@@ -1,13 +1,13 @@
 // The closed-beta gate, then a short first-run setup. Nothing personal is
 // shown here before the invite code is accepted.
 import { useEffect, useRef, useState } from 'react'
+import { EmailCodeForm } from '../components/EmailCodeForm'
 import { Icon } from '../components/Icons'
 import { PlaceField } from '../components/PlaceField'
 import { Screen } from '../components/Screen'
 import { Card, Radio } from '../components/ui'
 import type { Place } from '../types'
 import { checkInvite, inviteFromUrl, stripInvite } from '../engine/betaGate'
-import { RemoteAdapter, isValidServerUrl } from '../services/apiAdapter'
 import { loadSample, updateProfile, updateSettings } from '../state/actions'
 import { getData, setBeta, useBeta } from '../state/store'
 
@@ -93,32 +93,7 @@ function Gate() {
 /** Optional: point the app at a live GURU server and sign in with an emailed code. */
 function LiveServer() {
   const [url, setUrl] = useState(getData().settings.serverUrl ?? '')
-  const [email, setEmail] = useState('')
-  const [digits, setDigits] = useState(['', '', '', '', '', ''])
-  const [msg, setMsg] = useState('')
-  const refs = useRef<(HTMLInputElement | null)[]>([])
-
-  const api = () => (isValidServerUrl(url) ? new RemoteAdapter(url) : null)
-
-  async function sendCode() {
-    const a = api()
-    if (!a) return setMsg('Enter the server address first. It starts with https://')
-    if (!/^\S+@\S+\.\S+$/.test(email)) return setMsg('Enter the email you use with GURU.')
-    const r = await a.requestCode(email)
-    setMsg(r.ok ? 'Code sent. Check your email.' : r.error.message)
-  }
-
-  async function verify() {
-    const a = api()
-    const code = digits.join('')
-    if (!a) return setMsg('Enter the server address first. It starts with https://')
-    if (code.length !== 6) return setMsg('Enter all six digits.')
-    const r = await a.verifyCode(email, code)
-    if (r.ok) {
-      updateSettings({ serverUrl: url, serverToken: r.data.token })
-      setMsg('Signed in to your GURU server.')
-    } else setMsg(r.error.code === 'bad_code' ? 'That code did not match. Check the digits, or ask for a new code.' : r.error.message)
-  }
+  const [googleMsg, setGoogleMsg] = useState('')
 
   return (
     <details className="fold mt24">
@@ -134,62 +109,36 @@ function LiveServer() {
           <label htmlFor="server">Server address</label>
           <input id="server" className="input" type="url" inputMode="url" placeholder="https://your-guru.example" value={url} onChange={(e) => setUrl(e.target.value.trim())} />
         </div>
-        <div className="field">
-          <label htmlFor="email-live">Email</label>
-          <input id="email-live" className="input" type="email" placeholder="you@example.com" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        </div>
-        <button type="button" className="btn btn-outline btn-block" onClick={() => void sendCode()}>
-          <Icon.mail />
-          Email me a code
-        </button>
-        <div className="field">
-          <label htmlFor="code1">Six-digit code</label>
-          <div className="code">
-            {digits.map((d, i) => (
-              <input
-                key={i}
-                id={`code${i + 1}`}
-                ref={(el) => {
-                  refs.current[i] = el
-                }}
-                inputMode="numeric"
-                maxLength={1}
-                aria-label={`Digit ${i + 1}`}
-                value={d}
-                onChange={(e) => {
-                  const v = e.target.value.replace(/\D/g, '').slice(-1)
-                  setDigits((ds) => ds.map((x, j) => (j === i ? v : x)))
-                  if (v && i < 5) refs.current[i + 1]?.focus()
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Backspace' && !digits[i] && i > 0) refs.current[i - 1]?.focus()
-                }}
-              />
-            ))}
-          </div>
-          <div className="hint">The code is good for 10 minutes.</div>
-        </div>
-        <button type="button" className="btn btn-block" onClick={() => void verify()}>
-          Sign in
-        </button>
-        <div className="rowflex" style={{ gap: 12 }}>
-          <span className="sep" style={{ flex: 1, margin: 0 }} />
-          <span className="meta">or</span>
-          <span className="sep" style={{ flex: 1, margin: 0 }} />
-        </div>
-        <button
-          type="button"
-          className="btn btn-outline btn-block"
-          onClick={() => setMsg('Google sign-in needs a GURU server that has it turned on. Use an emailed code for now.')}
-        >
-          <Icon.globe />
-          Continue with Google
-        </button>
-        {msg && (
-          <p className="small" role="status">
-            {msg}
-          </p>
-        )}
+        <EmailCodeForm
+          url={url}
+          onSignedIn={(token) => {
+            updateSettings({ serverUrl: url, serverToken: token })
+            // A signed-in tester is already invited, so open GURU right away.
+            setBeta({ unlocked: true, at: new Date().toISOString() })
+          }}
+          extra={
+            <>
+              <div className="rowflex" style={{ gap: 12 }}>
+                <span className="sep" style={{ flex: 1, margin: 0 }} />
+                <span className="meta">or</span>
+                <span className="sep" style={{ flex: 1, margin: 0 }} />
+              </div>
+              <button
+                type="button"
+                className="btn btn-outline btn-block"
+                onClick={() => setGoogleMsg('Google sign-in needs a GURU server that has it turned on. Use an emailed code for now.')}
+              >
+                <Icon.globe />
+                Continue with Google
+              </button>
+              {googleMsg && (
+                <p className="small" role="status">
+                  {googleMsg}
+                </p>
+              )}
+            </>
+          }
+        />
       </div>
     </details>
   )

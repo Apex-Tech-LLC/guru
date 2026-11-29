@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { EmailCodeForm } from '../components/EmailCodeForm'
 import { Icon } from '../components/Icons'
 import { LunarConverter } from '../components/LunarConverter'
 import { PlaceField } from '../components/PlaceField'
@@ -13,9 +14,11 @@ import { buildIcs, downloadIcs, type IcsEvent } from '../engine/ics'
 import { herePlace, myChart } from '../engine/profile'
 import { dayWindows, readDay } from '../engine/timing'
 import { DEFAULT_MODELS } from '../services/aiProvider'
-import { RemoteAdapter, isValidServerUrl } from '../services/apiAdapter'
+import { RemoteAdapter, isValidServerUrl, signedInRemote } from '../services/apiAdapter'
+import { disablePush } from '../services/push'
 import { promptInstall, useInstall } from '../pwa/install'
 import { pwaState, useOnline } from '../pwa/PwaBanners'
+import { LiveServerCards } from './LiveServerCards'
 import { clearSample, hasSample, loadSample, updateProfile, updateSettings } from '../state/actions'
 import { exportJson, importJson, replaceData, setTheme, signOut, useApp, useTheme } from '../state/store'
 
@@ -53,6 +56,7 @@ export function Me() {
             <Downloads data={data} />
             <AiCard data={data} />
             <ServerCard data={data} />
+            <LiveServerCards data={data} />
             <AppCard data={data} />
           </div>
         </div>
@@ -559,8 +563,12 @@ function AiCard({ data }: { data: AppData }) {
 function ServerCard({ data }: { data: AppData }) {
   const [url, setUrl] = useState(data.settings.serverUrl ?? '')
   const [msg, setMsg] = useState('')
+  const { serverUrl, serverToken } = data.settings
   return (
-    <Card title="Live GURU server (optional)" sub={data.settings.serverUrl ? 'Connected address saved' : 'Not connected. GURU runs fully on this device.'}>
+    <Card
+      title="Live GURU server (optional)"
+      sub={serverUrl ? (serverToken ? 'Connected and signed in' : 'Address saved. Sign in to finish.') : 'Not connected. GURU runs fully on this device.'}
+    >
       <div className="field">
         <label htmlFor="srv">Server address</label>
         <input id="srv" className="input" type="url" inputMode="url" placeholder="https://your-guru.example" value={url} onChange={(e) => setUrl(e.target.value.trim())} />
@@ -572,16 +580,17 @@ function ServerCard({ data }: { data: AppData }) {
           onClick={async () => {
             if (!isValidServerUrl(url)) return setMsg('The address must start with https://')
             setMsg('Checking…')
-            const r = await new RemoteAdapter(url, data.settings.serverToken).me()
-            if (r.ok) {
+            const r = await new RemoteAdapter(url, serverToken).me()
+            // Signed out, the server answers "not signed in", which still proves it is there.
+            if (r.ok || (r.error.code === 'unauthorized' && !serverToken)) {
               updateSettings({ serverUrl: url })
-              setMsg('Connected.')
+              setMsg(serverToken ? 'Connected.' : 'Server found. Sign in with your email below.')
             } else setMsg(r.error.message)
           }}
         >
           Test and save
         </button>
-        {data.settings.serverUrl && (
+        {serverUrl && (
           <button
             type="button"
             className="btn btn-outline btn-sm"
@@ -595,6 +604,34 @@ function ServerCard({ data }: { data: AppData }) {
           </button>
         )}
       </div>
+      {serverUrl && !serverToken && (
+        <div className="mt16">
+          <EmailCodeForm
+            url={serverUrl}
+            onSignedIn={(token) => {
+              updateSettings({ serverToken: token })
+              setMsg('Signed in to your GURU server.')
+            }}
+          />
+        </div>
+      )}
+      {serverUrl && serverToken && (
+        <div className="mt12">
+          <button
+            type="button"
+            className="btn btn-outline btn-block"
+            onClick={async () => {
+              // Stop phone alerts for this device first, so the server does not keep sending to it.
+              const api = signedInRemote(data.settings)
+              if (api) await disablePush(api).catch(() => undefined)
+              updateSettings({ serverToken: undefined })
+              setMsg('Signed out of the live server. GURU still works on this device.')
+            }}
+          >
+            Sign out of live server
+          </button>
+        </div>
+      )}
       {msg && (
         <p className="small mt8" role="status">
           {msg}

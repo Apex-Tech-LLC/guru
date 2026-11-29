@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { AddToCalendar } from '../components/AddToCalendar'
 import { Icon } from '../components/Icons'
 import { MeetingSheet } from '../components/MeetingSheet'
 import { Screen } from '../components/Screen'
@@ -272,17 +273,16 @@ function PrepCards({ data, now, onEdit, onAdd }: { data: AppData; now: Date; onE
               </>
             )}
             <div className="cf">
-              <button
-                type="button"
+              <AddToCalendar
+                settings={data.settings}
+                source="prep"
+                refId={m.id}
                 className="btn btn-block"
-                onClick={() => {
+                local={() => {
                   downloadIcs(`guru-prep-${safeFileName(m.title)}`, meetingIcs(m, data.people))
                   toast('Calendar file saved. Open it to add the event.')
                 }}
-              >
-                <Icon.calendar />
-                Add to Calendar
-              </button>
+              />
               <p className="meta">Goes to your Guru Cosmic Timing calendar and shows as free, so it never blocks a meeting.</p>
             </div>
           </Card>
@@ -357,17 +357,17 @@ function Morning({
             <Badge tier={best.tier} />
           </div>
           <p className="small mt8">{best.why}</p>
-          <button
-            type="button"
-            className="btn btn-outline btn-sm mt12"
-            onClick={() => {
-              downloadIcs('guru-best-hour', windowIcs(best, 'Best hour (GURU)'))
-              toast('Calendar file saved.')
-            }}
-          >
-            <Icon.calendar />
-            Add to Calendar
-          </button>
+          <div className="mt12">
+            <AddToCalendar
+              settings={data.settings}
+              source="good_time"
+              refId={best.start}
+              local={() => {
+                downloadIcs('guru-best-hour', windowIcs(best, 'Best hour (GURU)'))
+                toast('Calendar file saved.')
+              }}
+            />
+          </div>
         </div>
       )}
       {w.careful && (
@@ -481,6 +481,8 @@ function Evening({ data, reading }: { data: AppData; reading: { day: ReturnType<
 
 function DueThisWeek({ data }: { data: AppData }) {
   const goals = activeGoals(data.goals, 'week')
+  // Goals get an "Add to Calendar" button only with a live server; offline mode is unchanged.
+  const live = Boolean(data.settings.serverUrl && data.settings.serverToken)
   return (
     <Card title="Due this week" sub="From your goals">
       {goals.length === 0 && <p className="small">No goals for this week yet.</p>}
@@ -489,6 +491,20 @@ function DueThisWeek({ data }: { data: AppData }) {
           <div>
             <div className="v">{g.title}</div>
             {g.target_date && <div className="k">{shortDate(new Date(g.target_date + 'T12:00'))}</div>}
+            {live && (
+              <div className="mt8">
+                <AddToCalendar
+                  settings={data.settings}
+                  source="goal"
+                  refId={g.id}
+                  local={() => {
+                    const day = new Date((g.target_date ?? isoDate(new Date())) + 'T12:00')
+                    downloadIcs(`guru-goal-${safeFileName(g.title)}`, buildIcs([{ uid: `goal-${g.id}`, start: day, end: day, title: g.title, allDay: true }]))
+                    toast('Calendar file saved. Open it to add the goal.')
+                  }}
+                />
+              </div>
+            )}
           </div>
         </div>
       ))}

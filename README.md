@@ -41,23 +41,30 @@ Everything you enter stays in your own browser. Nothing is sent anywhere unless 
 The app works fully on its own today. Its data layer sits behind one adapter (`src/services/apiAdapter.ts`), so a GURU server can be connected later from the Me tab without changing the screens. The adapter expects these endpoints:
 
 ```
-GET  /app/today
+GET  /app/today          POST /app/today  { action: "add_to_calendar", source, ref }
 GET  /app/plan?horizon=week|month|year|life
 GET  /app/people
-GET  /app/me
-GET  /app/goals
-POST /app/goals
-POST /app/push
-POST /app/auth/email-code
-POST /app/auth/verify
+GET  /app/me             POST /app/me     { action: "calendar_feed", enable, rotate? }
+GET  /app/goals          POST /app/goals
+GET  /app/push           POST /app/push   { action: "subscribe" | "unsubscribe" | "test" }
+GET  /app/chat/passport
 ```
 
-Every answer uses one envelope:
+These need the sign-in token, sent as `Authorization: Bearer <token>`. Every answer uses one envelope:
 
 ```json
 { "ok": true, "data": {}, "meta": {} }
 { "ok": false, "error": { "code": "", "message": "", "retry": false, "field": "", "details": {} } }
 ```
+
+Sign-in is an emailed one-time code through the server's PocketBase, which answers in its own plain JSON (the adapter wraps it into the envelope above):
+
+```
+POST /pb/api/collections/users/request-otp   { email }             -> { otpId }
+POST /pb/api/collections/users/auth-with-otp { otpId, password }   -> { token, record? }
+```
+
+Signed in, Me also offers a private calendar feed and phone alerts (Web Push, handled by `public/push-sw.js`), and Today can write items straight to the server calendar. With no server address, none of this shows and everything stays on the device.
 
 ## Working on it
 

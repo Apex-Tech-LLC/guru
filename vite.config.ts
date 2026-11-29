@@ -40,6 +40,10 @@ export default defineConfig(({ command, isPreview }) => ({
         // Routes live in the hash, so this mainly covers reloads offline.
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
+        // Phone alert handlers (public/push-sw.js) run inside this worker.
+        // The file is loaded by the worker itself, so it is not precached.
+        importScripts: ['push-sw.js'],
+        globIgnores: ['push-sw.js'],
       },
       includeManifestIcons: false,
       manifest: {

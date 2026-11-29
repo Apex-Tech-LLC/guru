@@ -126,4 +126,15 @@ export const Icon = {
       <path d="M11 12l8-8M16 7l2 2" />
     </Svg>
   ),
+  copy: () => (
+    <Svg>
+      <rect x="9" y="9" width="11" height="11" rx="2" />
+      <path d="M5 15V6a2 2 0 0 1 2-2h8" />
+    </Svg>
+  ),
+  bell: () => (
+    <Svg>
+      <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z M10 21h4" />
+    </Svg>
+  ),
 }
