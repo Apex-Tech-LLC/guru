@@ -221,7 +221,8 @@ type When = 'any' | 'work' | 'home'
 interface Line { id: string; text: string; when?: When }        // default 'any'
 type Target = 'Sun'|'Moon'|'Mercury'|'Venus'|'Mars'|'Jupiter'|'Saturn'|'Ascendant'|'Midheaven'
 
-day.ts        OPENERS: Record<'strong'|'steady'|'slow', Line[]>        // 18 each, 2-5 words + full stop
+day.ts        OPENERS: Record<'strong'|'steady'|'slow', Line[]>        // 8 each, 2-6 words + full stop, max 26 chars, true on any such day
+              OPENERS_FOR: Record<Target, Record<'strong'|'steady'|'slow', Line[]>>   // 3 each, max 26 chars, names what the day is good for
               MOVES:   Record<Target, { lean: Line[]; ease: Line[] }>  // lean 12 (>=5 work, >=5 home), ease 10. Max 52 chars
               SKIPS:   Record<Target, Line[]>                          // 10 each, start with a noun or -ing verb, max 52
               TOMORROW: Record<'strong'|'steady'|'slow', Line[]>       // 10 each
@@ -256,6 +257,9 @@ export function pick(pool: Line[], seed: string, dayNumber: number, opts?: { whe
 ```
 
 `used` is shared by one screen so nothing repeats on it. When a filter leaves few lines, the rotation is over those lines.
+
+**First words.** No first word appears more than twice in a pool. Pools that show one line at a time are free of this: OPENERS, OPENERS_FOR,
+TOMORROW and the milestone titles.
 
 ## 5. Engine: the day, the hours, the long cycles
 
@@ -450,7 +454,10 @@ export function tomorrowOf(data: AppData, day: Date, now: Date): { date: string;
 export function whyDay(data: AppData, day: Date, now: Date): { compared: string; day: WhyRow[]; hours: WhyRow[] }   // "Stronger than 48 of the 60 days around it"
 ```
 
-`say` = an opener for the kind of day + a move from the biggest helpful part (`lean`), or on slow days from the biggest unhelpful part (`ease`).
+`say` = an opener + a move. The move comes from the biggest helpful part (`lean`), or on slow days from the biggest unhelpful part (`ease`).
+The opener only names the day: even day numbers take `OPENERS[kind]`, odd ones `OPENERS_FOR[target][kind]` with the move's target, each picked by
+`floor(dayNumber / 2)`. When the opener and the move share a word (three letters or more, endings cut, without day, today, the, and, for, you, your,
+not, one, with), take the next opener.
 `do` = 2 moves from the next helpful parts; `skip` = 2 from the most unhelpful parts. When a careful window lies ahead, one `skip` line may name its time.
 `hourRead`: `best` or `good` when at least half of the time lies in that window, `careful` the same way, else `even`. Text from `TIMING`.
 
