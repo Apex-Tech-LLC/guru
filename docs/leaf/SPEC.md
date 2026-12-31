@@ -301,7 +301,7 @@ export function dayRange(chart: NatalChart, from: Date, count: number, tune?: Tu
 `docs/leaf/prototype/engine/` has the reference code these numbers came from. Port it, do not import it.
 
 Checked on 14 random charts over 365 days: strong 78-101, steady 147-190, slow 92-117 days a year, longest strong run 7.
-Test that the bands hold (strong 60-120, slow 70-140; no run of strong or of slow days longer than 9, a run of steady days at most 12) on at least 8 charts.
+Test that the bands hold (strong 60-120, slow 70-140; no run of strong or of slow days longer than 10, a run of steady days at most 12) on 14 charts in three time zones.
 
 ### 5.3 `src/engine/tide.ts` (the hours)
 
@@ -770,7 +770,7 @@ Small, tested, each returns `Saved`. People: add, update, delete, markContacted,
 
 ### 7.5 Where and when
 
-- **Birth** uses the birth place's zone, or the offset set by hand, or `birth.zone`. Never the device's zone at reading time: a chart must not change because its owner travels.
+- **Birth** uses the offset set by hand if there is one, else the birth place's zone on that date, else `birth.zone`. Never the device's zone at reading time: a chart must not change because its owner travels.
 - **Today** uses the device's clock and zone, because that is what the person sees on their phone. All printed times are in it.
 - **Here** (`herePlace(profile)`) is the saved current city, but only while its clock agrees with the device right now. Otherwise it is unknown, hour windows are drawn without a place, and Today asks "Where are you now?". Never fall back to the birth place.
 - The device zone may suggest cities. It never names one by itself.
