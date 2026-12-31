@@ -222,11 +222,12 @@ interface Line { id: string; text: string; when?: When }        // default 'any'
 type Target = 'Sun'|'Moon'|'Mercury'|'Venus'|'Mars'|'Jupiter'|'Saturn'|'Ascendant'|'Midheaven'
 
 day.ts        OPENERS: Record<'strong'|'steady'|'slow', Line[]>        // 8 each, 2-6 words + full stop, max 26 chars, true on any such day
-              OPENERS_FOR: Record<Target, Record<'strong'|'steady'|'slow', Line[]>>   // 3 each, max 26 chars, names what the day is good for
+              OPENERS_FOR: Record<Target, Record<'strong'|'steady'|'slow', Line[]>>   // 3 each, max 26 chars, names what the day is good for, true next to every move of that target
               MOVES:   Record<Target, { lean: Line[]; ease: Line[] }>  // lean 12 (>=5 work, >=5 home), ease 10. Max 52 chars
               SKIPS:   Record<Target, Line[]>                          // 10 each, start with a noun or -ing verb, max 52
               TOMORROW: Record<'strong'|'steady'|'slow', Line[]>       // 10 each
-windows.ts    GOOD_FOR: Record<Ruler, { work: string[]; evening: string[]; home: string[] }>   // 3 each, max 36: "requests and first meetings"
+windows.ts    type Slot = 'morning'|'work'|'evening'|'home'
+              GOOD_FOR: Record<Ruler, Record<Slot, string[]>>          // 3 each, max 36: "requests and first meetings"
               CAREFUL:  Record<Ruler, Line[]>                          // 6 each, what to do instead
 why.ts        WHY_DAY:  Record<Target, { up: string; down: string }>   // max 56: "You come across clearly"
               WHY_HOUR: Record<Ruler, { up: string; down: string }>    // max 56
@@ -314,7 +315,7 @@ Test that the bands hold (strong 60-120, slow 70-140; no run of strong or of slo
 ### 5.3 `src/engine/tide.ts` (the hours)
 
 ```ts
-export interface TideWindow { start: Date; end: Date; peak: Date; level: number; kind: 'good'|'careful'; slot: 'work'|'evening'|'home'; ruler: Ruler; parts: HourPart[] }
+export interface TideWindow { start: Date; end: Date; peak: Date; level: number; kind: 'good'|'careful'; slot: 'morning'|'work'|'evening'|'home'; ruler: Ruler; parts: HourPart[] }
 export interface Tide { date: string; from: number; to: number; points: { t: number; m: number; level: number }[]; mean: number; good: TideWindow[]; careful: TideWindow[]; sun: {rise: Date; set: Date}|null; sharp: boolean }
 export function dayTide(chart: NatalChart, day: Date, place: LatLon | undefined, opts?: { from?: number; to?: number; workHours?: [number, number]; workdays?: number[]; tune?: Tuning }): Tide
 export function nextGood(t: Tide, now: Date): TideWindow | null
@@ -333,7 +334,7 @@ drawing go by `t`, so days with 23 and 25 hours come out right:
 
 Windows: start at each local high (or low), grow while the level stays within `max(3, 40% of its distance to the day's mean)`,
 30 to 120 minutes. Keep up to 3 good (peak at least mean + 3) and 2 careful (at most mean - 3). Two of the same kind are at least 30 minutes apart; a good and a careful one never overlap.
-`good` is sorted best first. `slot` is `work` when it starts inside work hours on a workday, `evening` after work hours, else `home`.
+`good` is sorted best first. `slot` goes by the start: `morning` before the work hours begin (on every day), `evening` after they end, `work` inside them on a workday, else `home`.
 `ruler` is the planet behind the biggest helpful (or unhelpful) part, natal planet first, hour ruler otherwise.
 `sharp` is false with no place or no birth time.
 
@@ -473,7 +474,8 @@ export function whyDay(data: AppData, day: Date, now: Date): { compared: string;
 The opener only names the day: even day numbers take `OPENERS[kind]`, odd ones `OPENERS_FOR[target][kind]` with the move's target, each picked by
 `floor(dayNumber / 2)`. When the opener and the move share a word (three letters or more, endings cut, without day, today, the, and, for, you, your,
 not, one, with), take the next opener.
-`do` = 2 moves from the next helpful parts; `skip` = 2 from the most unhelpful parts. When a careful window lies ahead, one `skip` line may name its time.
+`do` = 2 moves from the next helpful parts, on slow days 2 `ease` lines from the next unhelpful ones, so the page never asks for more on a day that has less;
+`skip` = 2 from the most unhelpful parts. A careful window takes lines marked `work` only when its slot is `work`. When a careful window lies ahead, one `skip` line may name its time.
 `hourRead`: `best` or `good` when at least half of the time lies in that window, `careful` the same way, else `even`. Text from `TIMING`.
 
 **`src/reading/recap.ts`** (what really happened; this is where GURU proves itself or admits it does not)
