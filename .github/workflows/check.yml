@@ -1,0 +1,52 @@
+name: Check
+
+on:
+  pull_request:
+    branches: [leaf, main]
+  push:
+    branches: [leaf]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx vitest run --maxWorkers=2
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: npm run build
+        env:
+          BUILD_ID: ${{ github.sha }}
+      - name: Check bundle for invite codes
+        run: |
+          if grep -riq -- 'GURU-BETA-' dist; then
+            echo '::error::An invite code was found in the build output.'
+            exit 1
+          else
+            status=$?
+            if [ "$status" -ne 1 ]; then
+              exit "$status"
+            fi
+          fi
