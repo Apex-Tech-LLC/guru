@@ -5,1783 +5,604 @@ export type DayKind = 'strong' | 'steady' | 'slow'
 export type Target = 'Sun' | 'Moon' | 'Mercury' | 'Venus' | 'Mars' | 'Jupiter' | 'Saturn' | 'Ascendant' | 'Midheaven'
 
 export const OPENERS: Record<DayKind, Line[]> = {
-  "strong": [
-    {
-      "id": "opener-strong-01",
-      "text": "A good day to ask."
-    },
-    {
-      "id": "opener-strong-02",
-      "text": "A day to go first."
-    },
-    {
-      "id": "opener-strong-03",
-      "text": "You can begin today."
-    },
-    {
-      "id": "opener-strong-04",
-      "text": "Start early today."
-    },
-    {
-      "id": "opener-strong-05",
-      "text": "Good timing today."
-    },
-    {
-      "id": "opener-strong-06",
-      "text": "Try a new task."
-    },
-    {
-      "id": "opener-strong-07",
-      "text": "Make a start today."
-    },
-    {
-      "id": "opener-strong-08",
-      "text": "Begin with one task."
-    },
-    {
-      "id": "opener-strong-09",
-      "text": "Ready for a start."
-    },
-    {
-      "id": "opener-strong-10",
-      "text": "Take the first turn."
-    },
-    {
-      "id": "opener-strong-11",
-      "text": "One task can begin."
-    },
-    {
-      "id": "opener-strong-12",
-      "text": "Ask early today."
-    },
-    {
-      "id": "opener-strong-13",
-      "text": "Choose one new task."
-    },
-    {
-      "id": "opener-strong-14",
-      "text": "Prepare, then begin."
-    },
-    {
-      "id": "opener-strong-15",
-      "text": "Use today to begin."
-    },
-    {
-      "id": "opener-strong-16",
-      "text": "Speak early today."
-    },
-    {
-      "id": "opener-strong-17",
-      "text": "Go first today."
-    },
-    {
-      "id": "opener-strong-18",
-      "text": "Bring your main task."
-    }
+  strong: [
+    { id: 'words-64ceac2df18fdd36', text: 'A strong day.' },
+    { id: 'words-14b1880c0732d46a', text: 'One of your better days.' },
+    { id: 'words-778fe7f3fa43505e', text: 'You have room today.' },
+    { id: 'opener-strong-05', text: 'Good timing today.' },
+    { id: 'words-8f38a14c0899a53f', text: 'Today is worth using.' },
+    { id: 'words-d0ecf11410a24701', text: 'A good day to begin.' },
+    { id: 'words-1a9c22de6b5dd43e', text: 'A useful day ahead.' },
+    { id: 'words-11703ef455c3c068', text: 'A good day for you.' },
   ],
-  "steady": [
-    {
-      "id": "opener-steady-01",
-      "text": "An even day."
-    },
-    {
-      "id": "opener-steady-02",
-      "text": "A steady day."
-    },
-    {
-      "id": "opener-steady-03",
-      "text": "A plain, useful day."
-    },
-    {
-      "id": "opener-steady-04",
-      "text": "An ordinary day."
-    },
-    {
-      "id": "opener-steady-05",
-      "text": "Keep your usual pace."
-    },
-    {
-      "id": "opener-steady-06",
-      "text": "One task at a time."
-    },
-    {
-      "id": "opener-steady-07",
-      "text": "No need to rush."
-    },
-    {
-      "id": "opener-steady-08",
-      "text": "Continue your plan."
-    },
-    {
-      "id": "opener-steady-09",
-      "text": "Use your usual method."
-    },
-    {
-      "id": "opener-steady-10",
-      "text": "Stay with one task."
-    },
-    {
-      "id": "opener-steady-11",
-      "text": "Finish the next part."
-    },
-    {
-      "id": "opener-steady-12",
-      "text": "Follow your plan."
-    },
-    {
-      "id": "opener-steady-13",
-      "text": "Do the regular work."
-    },
-    {
-      "id": "opener-steady-14",
-      "text": "Choose the next step."
-    },
-    {
-      "id": "opener-steady-15",
-      "text": "Set your usual hours."
-    },
-    {
-      "id": "opener-steady-16",
-      "text": "Make steady progress."
-    },
-    {
-      "id": "opener-steady-17",
-      "text": "Take things in order."
-    },
-    {
-      "id": "opener-steady-18",
-      "text": "Work at your pace."
-    }
+  steady: [
+    { id: 'opener-steady-02', text: 'A steady day.' },
+    { id: 'opener-steady-01', text: 'An even day.' },
+    { id: 'opener-steady-03', text: 'A plain, useful day.' },
+    { id: 'words-41a9ba0d58f954a6', text: 'A calm, ordinary day.' },
+    { id: 'opener-steady-07', text: 'No need to rush.' },
+    { id: 'words-0db72df4895956a2', text: 'Your usual pace is fine.' },
+    { id: 'words-8271fc9d3db77d51', text: 'A day like most days.' },
+    { id: 'words-fb1f75d126042b9d', text: 'A regular sort of day.' },
   ],
-  "slow": [
-    {
-      "id": "opener-slow-01",
-      "text": "A slower day."
-    },
-    {
-      "id": "opener-slow-02",
-      "text": "A quieter day."
-    },
-    {
-      "id": "opener-slow-03",
-      "text": "Half speed is fine."
-    },
-    {
-      "id": "opener-slow-04",
-      "text": "Keep it small today."
-    },
-    {
-      "id": "opener-slow-05",
-      "text": "Save the big request."
-    },
-    {
-      "id": "opener-slow-06",
-      "text": "Take your time."
-    },
-    {
-      "id": "opener-slow-07",
-      "text": "Less will do today."
-    },
-    {
-      "id": "opener-slow-08",
-      "text": "Shorten the list."
-    },
-    {
-      "id": "opener-slow-09",
-      "text": "Leave time to rest."
-    },
-    {
-      "id": "opener-slow-10",
-      "text": "Finish one small task."
-    },
-    {
-      "id": "opener-slow-11",
-      "text": "Choose the easy task."
-    },
-    {
-      "id": "opener-slow-12",
-      "text": "No need to hurry."
-    },
-    {
-      "id": "opener-slow-13",
-      "text": "Do a little less."
-    },
-    {
-      "id": "opener-slow-14",
-      "text": "Use the simpler plan."
-    },
-    {
-      "id": "opener-slow-15",
-      "text": "Pause between tasks."
-    },
-    {
-      "id": "opener-slow-16",
-      "text": "One thing, then rest."
-    },
-    {
-      "id": "opener-slow-17",
-      "text": "Stop at the set time."
-    },
-    {
-      "id": "opener-slow-18",
-      "text": "Allow for a break."
-    }
-  ]
+  slow: [
+    { id: 'opener-slow-01', text: 'A slower day.' },
+    { id: 'opener-slow-02', text: 'A quieter day.' },
+    { id: 'opener-slow-03', text: 'Half speed is fine.' },
+    { id: 'words-f13c115444cd58ac', text: 'A day for small things.' },
+    { id: 'words-cc776ab47b132a98', text: 'There is no hurry today.' },
+    { id: 'words-d53d798379642025', text: 'Less is enough today.' },
+    { id: 'words-5b9baeda8c06d572', text: 'A day with less in it.' },
+    { id: 'words-99b9ae7f3ccf95c9', text: 'A gentle sort of day.' },
+  ],
+}
+
+export const OPENERS_FOR: Record<Target, Record<DayKind, Line[]>> = {
+  Sun: {
+    strong: [
+      { id: 'words-dcff71eb3e91850e', text: 'A day to be seen.' },
+      { id: 'words-3911c9f26fd943a0', text: 'A good day to lead.' },
+      { id: 'words-da8c03962a56bf9f', text: 'A day for confidence.' },
+    ],
+    steady: [
+      { id: 'words-ae4634eaca2a92f2', text: 'A day to be yourself.' },
+      { id: 'words-8f6787e8923229ff', text: 'A day for introductions.' },
+      { id: 'words-7d999cb441c347f1', text: 'A simple, open day.' },
+    ],
+    slow: [
+      { id: 'words-3529cb578a177b2b', text: 'A quiet day for you.' },
+      { id: 'words-fed07834cd7084c4', text: 'Not a day for speeches.' },
+      { id: 'words-8d1709d3e61eac27', text: 'A day for less attention.' },
+    ],
+  },
+  Moon: {
+    strong: [
+      { id: 'words-e9f5d789d51cb00e', text: 'A good day for people.' },
+      { id: 'words-c3b79a21107aecd1', text: 'A day for good company.' },
+      { id: 'words-ba514211c9d45a7d', text: 'A warm sort of day.' },
+    ],
+    steady: [
+      { id: 'words-40e9147ab64cde4b', text: 'A day for simple things.' },
+      { id: 'words-a46246233f0c3577', text: 'A day for comfort.' },
+      { id: 'words-335d6c181579303c', text: 'A day for easy talk.' },
+    ],
+    slow: [
+      { id: 'words-877626da8f33c0a2', text: 'Low battery today.' },
+      { id: 'words-bf8ee89c01b2f5aa', text: 'A day to rest early.' },
+      { id: 'words-0db10cc9953bed6e', text: 'A tired sort of day.' },
+    ],
+  },
+  Mercury: {
+    strong: [
+      { id: 'words-78de476a674af169', text: 'A clear-headed day.' },
+      { id: 'words-3016319d8748b2ad', text: 'A day for clear words.' },
+      { id: 'words-534539a962892ad8', text: 'A good day for numbers.' },
+    ],
+    steady: [
+      { id: 'words-2d561f45d5428206', text: 'A day to get organised.' },
+      { id: 'words-aa77f06b9288d724', text: 'A tidy, practical day.' },
+      { id: 'words-f145f6e2d826bb48', text: 'A day for small errands.' },
+    ],
+    slow: [
+      { id: 'words-b96128f1b2f72a8f', text: 'Details slip today.' },
+      { id: 'words-a26820672a11781f', text: 'Easy to misread today.' },
+      { id: 'words-c278f0440f652deb', text: 'A day to go slowly.' },
+    ],
+  },
+  Venus: {
+    strong: [
+      { id: 'opener-strong-01', text: 'A good day to ask.' },
+      { id: 'words-52f8f46e033f2e60', text: 'A kind day.' },
+      { id: 'words-22d7d045e185cc1d', text: 'A good day for deals.' },
+    ],
+    steady: [
+      { id: 'words-44a948ed5f9bcd54', text: 'A friendly sort of day.' },
+      { id: 'words-48889e8c7112cbe3', text: 'A day to be generous.' },
+      { id: 'words-6ce2f3fef868411c', text: 'A day for good manners.' },
+    ],
+    slow: [
+      { id: 'words-baadc21edd38803b', text: 'Not a day for shopping.' },
+      { id: 'words-e1e60117e0666122', text: 'Spending needs care today.' },
+      { id: 'words-dd8d500e891f8715', text: 'A day to spend less.' },
+    ],
+  },
+  Mars: {
+    strong: [
+      { id: 'words-fea67e5119232dc6', text: 'A day for hard things.' },
+      { id: 'words-21d6f74fb1369a24', text: 'A day to be brave.' },
+      { id: 'words-83d100f05d346ad0', text: 'A day for firm decisions.' },
+    ],
+    steady: [
+      { id: 'words-a7e173e9640023d6', text: 'A day to get moving.' },
+      { id: 'words-ca8ae058a792f6fa', text: 'A day for practical tasks.' },
+      { id: 'words-77ca1d4766a70a85', text: 'A day for real work.' },
+    ],
+    slow: [
+      { id: 'words-de47c6fd2c8186af', text: 'A day for patience.' },
+      { id: 'words-5fdf339732e3ee0c', text: 'A day for a slower pace.' },
+      { id: 'words-45d7817102de0b7c', text: 'No need to win today.' },
+    ],
+  },
+  Jupiter: {
+    strong: [
+      { id: 'words-5b0935121e79a73f', text: 'A day to say yes.' },
+      { id: 'words-ccda3edeb2d53042', text: 'A day for big plans.' },
+      { id: 'words-6eb07548f1c6f6d1', text: 'A day for ambition.' },
+    ],
+    steady: [
+      { id: 'words-abd8872045caafb0', text: 'A curious sort of day.' },
+      { id: 'words-8f12463a8f389bb5', text: 'A day to try something.' },
+      { id: 'words-81f6bd970f96a22d', text: 'A day to look further.' },
+    ],
+    slow: [
+      { id: 'words-af7ee63437b8db06', text: 'A day for fewer plans.' },
+      { id: 'words-6b5e617202e2864a', text: 'Small plans are enough.' },
+      { id: 'words-98b15eed484f98e3', text: 'A day with limits.' },
+    ],
+  },
+  Saturn: {
+    strong: [
+      { id: 'words-a16467e182ab03bc', text: 'A day for serious work.' },
+      { id: 'words-44ce83576c277aa5', text: 'A solid day.' },
+      { id: 'words-dbb14890ebbe2974', text: 'A day to build.' },
+    ],
+    steady: [
+      { id: 'words-474ebdeaff3f1118', text: 'A patient, useful day.' },
+      { id: 'words-fc9a5237d2d8472a', text: 'A day for slow work.' },
+      { id: 'words-04fd6976ecc6ecdd', text: 'A day to be thorough.' },
+    ],
+    slow: [
+      { id: 'words-885d70e2957e2734', text: 'A heavier day.' },
+      { id: 'words-62daa5536e1f1ff3', text: 'A long sort of day.' },
+      { id: 'words-3b65b0fb53df6e5c', text: 'A day for a shorter list.' },
+    ],
+  },
+  Ascendant: {
+    strong: [
+      { id: 'words-a0372993cd908494', text: 'A day to meet people.' },
+      { id: 'words-5c9d14092e8c2d60', text: 'A good day to go out.' },
+      { id: 'words-240b0d4c1bb89b06', text: 'A day to be noticed.' },
+    ],
+    steady: [
+      { id: 'words-e4d32c18c809f341', text: 'A day to look your best.' },
+      { id: 'words-0bc785983752349c', text: 'A day for your own care.' },
+      { id: 'words-377fcdfd3030f5a5', text: 'A day to say hello.' },
+    ],
+    slow: [
+      { id: 'words-5645f40689c91295', text: 'A private day.' },
+      { id: 'words-54df28ce8d5bebbe', text: 'No need to impress.' },
+      { id: 'words-991624cdcac8d76b', text: 'A day for old clothes.' },
+    ],
+  },
+  Midheaven: {
+    strong: [
+      { id: 'words-3968fa889475f6dd', text: 'Good work shows today.' },
+      { id: 'words-d410f82d655c622a', text: 'A day to think ahead.' },
+      { id: 'words-3ccdb3ba8d9e3b9c', text: 'A day for your plans.' },
+    ],
+    steady: [
+      { id: 'words-465d8f622ef7aa22', text: 'A day to do it well.' },
+      { id: 'words-eae2ded7ff2ce94b', text: 'A day for proper work.' },
+      { id: 'words-bd2a6a16ea44fe80', text: 'Quality before speed.' },
+    ],
+    slow: [
+      { id: 'words-c71b0e4208fa3d78', text: 'Nothing to prove today.' },
+      { id: 'words-ab9e41562b7c143a', text: 'A day for plain work.' },
+      { id: 'words-83e0f00f3e4119f1', text: 'A day to stay modest.' },
+    ],
+  },
 }
 
 export const MOVES: Record<Target, { lean: Line[]; ease: Line[] }> = {
-  "Sun": {
-    "lean": [
-      {
-        "id": "lean-sun-01",
-        "text": "Put your name on the work you finished.",
-        "when": "work"
-      },
-      {
-        "id": "lean-sun-02",
-        "text": "Show the work before it is perfect.",
-        "when": "work"
-      },
-      {
-        "id": "lean-sun-03",
-        "text": "Take the first slot.",
-        "when": "work"
-      },
-      {
-        "id": "lean-sun-04",
-        "text": "Say what you want in one sentence.",
-        "when": "work"
-      },
-      {
-        "id": "lean-sun-05",
-        "text": "Choose the film tonight.",
-        "when": "home"
-      },
-      {
-        "id": "lean-sun-06",
-        "text": "Wear a colour you enjoy.",
-        "when": "home"
-      },
-      {
-        "id": "lean-sun-07",
-        "text": "Hang up something you made.",
-        "when": "home"
-      },
-      {
-        "id": "lean-sun-08",
-        "text": "Keep an hour for your own project.",
-        "when": "home"
-      },
-      {
-        "id": "lean-sun-09",
-        "text": "Name the part you did yourself.",
-        "when": "any"
-      },
-      {
-        "id": "lean-sun-10",
-        "text": "Offer to go first.",
-        "when": "any"
-      },
-      {
-        "id": "lean-sun-11",
-        "text": "Present the part you know best.",
-        "when": "work"
-      },
-      {
-        "id": "lean-sun-12",
-        "text": "Decide when to show your finished drawing.",
-        "when": "home"
-      }
+  Sun: {
+    lean: [
+      { id: 'lean-sun-01', text: 'Put your name on the work you finished.', when: 'work' },
+      { id: 'lean-sun-02', text: 'Show the work before it is perfect.', when: 'work' },
+      { id: 'lean-sun-04', text: 'Say what you want in one sentence.', when: 'work' },
+      { id: 'words-5b1f0da945816c5c', text: 'Tell people what you did this week.', when: 'work' },
+      { id: 'lean-sun-11', text: 'Present the part you know best.', when: 'work' },
+      { id: 'lean-sun-05', text: 'Choose the film tonight.', when: 'home' },
+      { id: 'lean-sun-06', text: 'Wear a colour you enjoy.', when: 'home' },
+      { id: 'lean-sun-07', text: 'Hang up something you made.', when: 'home' },
+      { id: 'lean-sun-08', text: 'Keep an hour for your own project.', when: 'home' },
+      { id: 'words-2dec335f6e4969aa', text: 'Send someone a photo you like of yourself.', when: 'home' },
+      { id: 'words-f41d7d26e863cf57', text: 'Go first when nobody else will.', when: 'any' },
+      { id: 'words-fd96c4dc82b0636b', text: 'Take the compliment and say thank you.', when: 'any' },
+      { id: 'lean-sun-09', text: 'Name the part you did yourself.', when: 'any' },
     ],
-    "ease": [
-      {
-        "id": "ease-sun-01",
-        "text": "Listen for the first ten minutes.",
-        "when": "any"
-      },
-      {
-        "id": "ease-sun-02",
-        "text": "Let someone else go first.",
-        "when": "any"
-      },
-      {
-        "id": "ease-sun-03",
-        "text": "Save the announcement as a draft.",
-        "when": "work"
-      },
-      {
-        "id": "ease-sun-04",
-        "text": "Decline the extra task before it is assigned.",
-        "when": "work"
-      },
-      {
-        "id": "ease-sun-05",
-        "text": "Wear what feels comfortable today.",
-        "when": "home"
-      },
-      {
-        "id": "ease-sun-06",
-        "text": "Leave the photo unposted.",
-        "when": "home"
-      },
-      {
-        "id": "ease-sun-07",
-        "text": "Practise before you show anyone.",
-        "when": "home"
-      },
-      {
-        "id": "ease-sun-08",
-        "text": "Accept a quiet thank-you.",
-        "when": "home"
-      },
-      {
-        "id": "ease-sun-09",
-        "text": "Ask for feedback on a small part.",
-        "when": "any"
-      },
-      {
-        "id": "ease-sun-10",
-        "text": "Wait until the draft is checked to share it.",
-        "when": "any"
-      }
-    ]
+    ease: [
+      { id: 'ease-sun-01', text: 'Listen for the first ten minutes.', when: 'any' },
+      { id: 'ease-sun-02', text: 'Let someone else go first.', when: 'any' },
+      { id: 'words-775d351cba2eea8f', text: 'Ask for help with a small part.', when: 'any' },
+      { id: 'words-4f9bb8a113945218', text: 'Answer with one sentence, then stop.', when: 'any' },
+      { id: 'ease-sun-03', text: 'Save the announcement as a draft.', when: 'work' },
+      { id: 'words-97eddf907b9d3a9f', text: 'Share the credit out loud.', when: 'work' },
+      { id: 'words-77e807bd578f528d', text: 'Do good work without telling anyone.', when: 'work' },
+      { id: 'ease-sun-06', text: 'Leave the photo unposted.', when: 'home' },
+      { id: 'words-1e035f9e9d76afc3', text: 'Wear what feels comfortable.', when: 'home' },
+      { id: 'ease-sun-07', text: 'Practise before you show anyone.', when: 'home' },
+    ],
   },
-  "Moon": {
-    "lean": [
-      {
-        "id": "lean-moon-01",
-        "text": "Eat lunch away from your desk.",
-        "when": "work"
-      },
-      {
-        "id": "lean-moon-02",
-        "text": "Ask how they are and wait for the answer.",
-        "when": "work"
-      },
-      {
-        "id": "lean-moon-03",
-        "text": "Check who has missed their break.",
-        "when": "work"
-      },
-      {
-        "id": "lean-moon-04",
-        "text": "Leave clear notes for the next shift.",
-        "when": "work"
-      },
-      {
-        "id": "lean-moon-05",
-        "text": "Cook something that takes an hour.",
-        "when": "home"
-      },
-      {
-        "id": "lean-moon-06",
-        "text": "Call someone who knew you as a child.",
-        "when": "home"
-      },
-      {
-        "id": "lean-moon-07",
-        "text": "Change the sheets before you go out.",
-        "when": "home"
-      },
-      {
-        "id": "lean-moon-08",
-        "text": "Restock the food you reach for first.",
-        "when": "home"
-      },
-      {
-        "id": "lean-moon-09",
-        "text": "Bring water with you.",
-        "when": "any"
-      },
-      {
-        "id": "lean-moon-10",
-        "text": "Sit somewhere quiet for a few minutes.",
-        "when": "any"
-      },
-      {
-        "id": "lean-moon-11",
-        "text": "Protect the break in your shift plan.",
-        "when": "work"
-      },
-      {
-        "id": "lean-moon-12",
-        "text": "Freeze a portion of what you cook.",
-        "when": "home"
-      }
+  Moon: {
+    lean: [
+      { id: 'words-44cc65ac557d65d2', text: 'Eat lunch away from your work.', when: 'work' },
+      { id: 'lean-moon-02', text: 'Ask how they are and wait for the answer.', when: 'work' },
+      { id: 'words-6c3daaa4b2468950', text: 'Bring something to eat and share it.', when: 'work' },
+      { id: 'lean-moon-03', text: 'Check who has missed their break.', when: 'work' },
+      { id: 'words-78656ba405d8320b', text: 'Sit with someone who eats alone.', when: 'work' },
+      { id: 'lean-moon-05', text: 'Cook something that takes an hour.', when: 'home' },
+      { id: 'lean-moon-06', text: 'Call someone who knew you as a child.', when: 'home' },
+      { id: 'lean-moon-07', text: 'Change the sheets before you go out.', when: 'home' },
+      { id: 'words-3747139485102376', text: 'Make enough for tomorrow as well.', when: 'home' },
+      { id: 'words-8686963fc7f27911', text: 'Eat at the table, phones away.', when: 'home' },
+      { id: 'words-d7d015607880ccb6', text: 'Go to bed an hour early.', when: 'any' },
+      { id: 'words-a3864d4960eb1daa', text: 'Tell someone you miss them.', when: 'any' },
+      { id: 'words-bc0ead19ab5e5d66', text: 'Share a meal with someone you miss.', when: 'any' },
     ],
-    "ease": [
-      {
-        "id": "ease-moon-01",
-        "text": "Go home on time.",
-        "when": "work"
-      },
-      {
-        "id": "ease-moon-02",
-        "text": "Say you are tired before the conversation.",
-        "when": "any"
-      },
-      {
-        "id": "ease-moon-03",
-        "text": "Take your full break.",
-        "when": "work"
-      },
-      {
-        "id": "ease-moon-04",
-        "text": "Cover only the shift you agreed to.",
-        "when": "work"
-      },
-      {
-        "id": "ease-moon-05",
-        "text": "Heat something you already have.",
-        "when": "home"
-      },
-      {
-        "id": "ease-moon-06",
-        "text": "Lower the sound for a while.",
-        "when": "home"
-      },
-      {
-        "id": "ease-moon-07",
-        "text": "Leave the washing until morning.",
-        "when": "home"
-      },
-      {
-        "id": "ease-moon-08",
-        "text": "Keep bedtime free of errands.",
-        "when": "home"
-      },
-      {
-        "id": "ease-moon-09",
-        "text": "Drink some water before the next task.",
-        "when": "any"
-      },
-      {
-        "id": "ease-moon-10",
-        "text": "Turn off one unnecessary reminder.",
-        "when": "any"
-      }
-    ]
+    ease: [
+      { id: 'words-d884f8b2ec4cfbed', text: 'Say you are tired before you say more.', when: 'any' },
+      { id: 'ease-moon-09', text: 'Drink some water before the next task.', when: 'any' },
+      { id: 'words-bbd991f69ecc5ec0', text: 'Turn off one reminder.', when: 'any' },
+      { id: 'words-964fdf6c7521264b', text: 'Take ten minutes alone, door closed.', when: 'any' },
+      { id: 'ease-moon-01', text: 'Go home on time.', when: 'work' },
+      { id: 'words-774a3784674a0b7b', text: 'Take your whole break.', when: 'work' },
+      { id: 'words-f943c090eff714b5', text: 'Save the hard talk for another day.', when: 'work' },
+      { id: 'ease-moon-05', text: 'Heat something you already have.', when: 'home' },
+      { id: 'ease-moon-07', text: 'Leave the washing until morning.', when: 'home' },
+      { id: 'ease-moon-08', text: 'Keep bedtime free of errands.', when: 'home' },
+    ],
   },
-  "Mercury": {
-    "lean": [
-      {
-        "id": "lean-mercury-01",
-        "text": "Send the message you have drafted twice.",
-        "when": "work"
-      },
-      {
-        "id": "lean-mercury-02",
-        "text": "Get the number in writing.",
-        "when": "work"
-      },
-      {
-        "id": "lean-mercury-03",
-        "text": "Clear the five oldest emails.",
-        "when": "work"
-      },
-      {
-        "id": "lean-mercury-04",
-        "text": "Explain it out loud to one person.",
-        "when": "work"
-      },
-      {
-        "id": "lean-mercury-05",
-        "text": "Check when the library closes.",
-        "when": "home"
-      },
-      {
-        "id": "lean-mercury-06",
-        "text": "Write the shopping list before leaving.",
-        "when": "home"
-      },
-      {
-        "id": "lean-mercury-07",
-        "text": "Label the spare keys.",
-        "when": "home"
-      },
-      {
-        "id": "lean-mercury-08",
-        "text": "Read the label before using the new cleaner.",
-        "when": "home"
-      },
-      {
-        "id": "lean-mercury-09",
-        "text": "Confirm the date before saying yes.",
-        "when": "any"
-      },
-      {
-        "id": "lean-mercury-10",
-        "text": "Save the address where you can find it.",
-        "when": "any"
-      },
-      {
-        "id": "lean-mercury-11",
-        "text": "Summarise the decision in the meeting notes.",
-        "when": "work"
-      },
-      {
-        "id": "lean-mercury-12",
-        "text": "Compare the opening hours for your errands.",
-        "when": "home"
-      }
+  Mercury: {
+    lean: [
+      { id: 'lean-mercury-01', text: 'Send the message you have drafted twice.', when: 'work' },
+      { id: 'lean-mercury-02', text: 'Get the number in writing.', when: 'work' },
+      { id: 'lean-mercury-03', text: 'Clear the five oldest emails.', when: 'work' },
+      { id: 'words-3e769b390e8cf8ce', text: 'Write down what was decided.', when: 'work' },
+      { id: 'lean-mercury-04', text: 'Explain it out loud to one person.', when: 'work' },
+      { id: 'words-ed494925f7e18a4f', text: 'Write the list before you leave home.', when: 'home' },
+      { id: 'lean-mercury-07', text: 'Label the spare keys.', when: 'home' },
+      { id: 'words-f310c3ad9676340a', text: 'Look up the thing you keep wondering.', when: 'home' },
+      { id: 'words-9cb235c3c50bfabd', text: 'Do three errands in one trip.', when: 'home' },
+      { id: 'words-ed42790e251660ad', text: 'Teach someone a word in your language.', when: 'home' },
+      { id: 'words-020f6a896f2fd66f', text: 'Confirm the date before you say yes.', when: 'any' },
+      { id: 'lean-mercury-10', text: 'Save the address where you can find it.', when: 'any' },
+      { id: 'words-f30f7fe68445bc21', text: 'Ask the question you think is silly.', when: 'any' },
     ],
-    "ease": [
-      {
-        "id": "ease-mercury-01",
-        "text": "Answer tomorrow, after another read.",
-        "when": "any"
-      },
-      {
-        "id": "ease-mercury-02",
-        "text": "Read it once more before you send it.",
-        "when": "any"
-      },
-      {
-        "id": "ease-mercury-03",
-        "text": "Copy the number rather than remembering it.",
-        "when": "work"
-      },
-      {
-        "id": "ease-mercury-04",
-        "text": "Close the tabs unrelated to this task.",
-        "when": "work"
-      },
-      {
-        "id": "ease-mercury-05",
-        "text": "Use a list for the errands.",
-        "when": "home"
-      },
-      {
-        "id": "ease-mercury-06",
-        "text": "Check the label before opening a packet.",
-        "when": "home"
-      },
-      {
-        "id": "ease-mercury-07",
-        "text": "Leave the group chat muted for an hour.",
-        "when": "home"
-      },
-      {
-        "id": "ease-mercury-08",
-        "text": "Repeat the address back.",
-        "when": "home"
-      },
-      {
-        "id": "ease-mercury-09",
-        "text": "Save a copy before changing the file.",
-        "when": "any"
-      },
-      {
-        "id": "ease-mercury-10",
-        "text": "Put the instructions beside the parts.",
-        "when": "any"
-      }
-    ]
+    ease: [
+      { id: 'ease-mercury-02', text: 'Read it once more before you send it.', when: 'any' },
+      { id: 'ease-mercury-01', text: 'Answer tomorrow, after another read.', when: 'any' },
+      { id: 'words-81355679367b7b74', text: 'Check that the day and the date match.', when: 'any' },
+      { id: 'words-0abf5788a1bd4ee4', text: 'Write it down so you can forget it.', when: 'any' },
+      { id: 'words-a80df6d3b3bcc678', text: 'Copy the number instead of typing it.', when: 'work' },
+      { id: 'words-a5a06347c9d169c3', text: 'Close the tabs you are not using.', when: 'work' },
+      { id: 'words-31611d4fcc724f01', text: 'Ask them to repeat the last part.', when: 'work' },
+      { id: 'words-4e3101d6d19aeefc', text: 'Take a list for the errands.', when: 'home' },
+      { id: 'words-81250ed0645d9b1a', text: 'Mute the group chat for an hour.', when: 'home' },
+      { id: 'words-9bda03e5d237b011', text: 'Read the label before you buy.', when: 'home' },
+    ],
   },
-  "Venus": {
-    "lean": [
-      {
-        "id": "lean-venus-01",
-        "text": "Make the request you keep putting off.",
-        "when": "work"
-      },
-      {
-        "id": "lean-venus-02",
-        "text": "Thank one person by name.",
-        "when": "work"
-      },
-      {
-        "id": "lean-venus-03",
-        "text": "Say your price, then stop talking.",
-        "when": "work"
-      },
-      {
-        "id": "lean-venus-04",
-        "text": "Credit the person who made the job easier.",
-        "when": "work"
-      },
-      {
-        "id": "lean-venus-05",
-        "text": "Fix the one thing at home that annoys you.",
-        "when": "home"
-      },
-      {
-        "id": "lean-venus-06",
-        "text": "Mend the pocket before it tears further.",
-        "when": "home"
-      },
-      {
-        "id": "lean-venus-07",
-        "text": "Use the bowl you save for visitors.",
-        "when": "home"
-      },
-      {
-        "id": "lean-venus-08",
-        "text": "Check the receipt while you still have it.",
-        "when": "home"
-      },
-      {
-        "id": "lean-venus-09",
-        "text": "Choose something you already own.",
-        "when": "any"
-      },
-      {
-        "id": "lean-venus-10",
-        "text": "Return what you borrowed.",
-        "when": "any"
-      },
-      {
-        "id": "lean-venus-11",
-        "text": "Check the rate before accepting more work.",
-        "when": "work"
-      },
-      {
-        "id": "lean-venus-12",
-        "text": "Arrange the things you use within easy reach.",
-        "when": "home"
-      }
+  Venus: {
+    lean: [
+      { id: 'lean-venus-01', text: 'Make the request you keep putting off.', when: 'work' },
+      { id: 'lean-venus-02', text: 'Thank one person by name.', when: 'work' },
+      { id: 'lean-venus-03', text: 'Say your price, then stop talking.', when: 'work' },
+      { id: 'words-f8adf147d9be7691', text: 'Praise one thing someone did well.', when: 'work' },
+      { id: 'words-2d21c4e5534c3348', text: 'Ask for the pay you think is fair.', when: 'work' },
+      { id: 'lean-venus-05', text: 'Fix the one thing at home that annoys you.', when: 'home' },
+      { id: 'lean-venus-07', text: 'Use the bowl you save for visitors.', when: 'home' },
+      { id: 'words-d7a9efcb27481a66', text: 'Bring flowers or fruit home.', when: 'home' },
+      { id: 'words-e7d584234ee48ac9', text: 'Wear the good shirt.', when: 'home' },
+      { id: 'words-158dbdf04c5ef9a2', text: 'Set the table properly tonight.', when: 'home' },
+      { id: 'lean-venus-10', text: 'Return what you borrowed.', when: 'any' },
+      { id: 'words-29602591540c63a2', text: 'Say the nice thing you are thinking.', when: 'any' },
+      { id: 'words-d9501b27f1a254f9', text: 'Invite someone to eat with you.', when: 'any' },
     ],
-    "ease": [
-      {
-        "id": "ease-venus-01",
-        "text": "Wait a day before you buy it.",
-        "when": "any"
-      },
-      {
-        "id": "ease-venus-02",
-        "text": "Leave the money talk for later this week.",
-        "when": "any"
-      },
-      {
-        "id": "ease-venus-03",
-        "text": "Quote only for the job in front of you.",
-        "when": "work"
-      },
-      {
-        "id": "ease-venus-04",
-        "text": "Check the refund rules before agreeing.",
-        "when": "work"
-      },
-      {
-        "id": "ease-venus-05",
-        "text": "Use up what is already in the cupboard.",
-        "when": "home"
-      },
-      {
-        "id": "ease-venus-06",
-        "text": "Wash the old shirt before replacing it.",
-        "when": "home"
-      },
-      {
-        "id": "ease-venus-07",
-        "text": "Offer thanks without buying anything.",
-        "when": "home"
-      },
-      {
-        "id": "ease-venus-08",
-        "text": "Borrow before you buy.",
-        "when": "home"
-      },
-      {
-        "id": "ease-venus-09",
-        "text": "Review the basket before paying.",
-        "when": "any"
-      },
-      {
-        "id": "ease-venus-10",
-        "text": "Choose the free version while you try it.",
-        "when": "any"
-      }
-    ]
+    ease: [
+      { id: 'ease-venus-01', text: 'Wait a day before you buy it.', when: 'any' },
+      { id: 'ease-venus-02', text: 'Leave the money talk for later this week.', when: 'any' },
+      { id: 'words-c1e335d755cbb9a7', text: 'Check the basket before you pay.', when: 'any' },
+      { id: 'words-a7129532bf0fe13e', text: 'Say thank you without a gift.', when: 'any' },
+      { id: 'ease-venus-03', text: 'Quote only for the job in front of you.', when: 'work' },
+      { id: 'words-9c142097b9f241b6', text: 'Check the refund rules before you agree.', when: 'work' },
+      { id: 'words-dbb7b9c3c0bb9c7f', text: 'Keep the price as it is for now.', when: 'work' },
+      { id: 'words-9e10001495bb2509', text: 'Use up what is in the cupboard.', when: 'home' },
+      { id: 'words-dfdcab09ecdd1056', text: 'Borrow it before you buy it.', when: 'home' },
+      { id: 'words-9da8c529af4b62c0', text: 'Wash the old one before you replace it.', when: 'home' },
+    ],
   },
-  "Mars": {
-    "lean": [
-      {
-        "id": "lean-mars-01",
-        "text": "Do the hardest task before ten.",
-        "when": "work"
-      },
-      {
-        "id": "lean-mars-02",
-        "text": "Make the call you keep avoiding.",
-        "when": "work"
-      },
-      {
-        "id": "lean-mars-03",
-        "text": "Walk to the meeting.",
-        "when": "work"
-      },
-      {
-        "id": "lean-mars-04",
-        "text": "Say where you disagree, early.",
-        "when": "work"
-      },
-      {
-        "id": "lean-mars-05",
-        "text": "Clear the drawer that jams.",
-        "when": "home"
-      },
-      {
-        "id": "lean-mars-06",
-        "text": "Tackle the stuck lid with the right tool.",
-        "when": "home"
-      },
-      {
-        "id": "lean-mars-07",
-        "text": "Move the obstacle by the door.",
-        "when": "home"
-      },
-      {
-        "id": "lean-mars-08",
-        "text": "Scrub the pan you left soaking.",
-        "when": "home"
-      },
-      {
-        "id": "lean-mars-09",
-        "text": "Start with the awkward part.",
-        "when": "any"
-      },
-      {
-        "id": "lean-mars-10",
-        "text": "Stop the timer when you need a break.",
-        "when": "any"
-      },
-      {
-        "id": "lean-mars-11",
-        "text": "Finish the difficult part before the meeting.",
-        "when": "work"
-      },
-      {
-        "id": "lean-mars-12",
-        "text": "Empty the bag you have left by the door.",
-        "when": "home"
-      }
+  Mars: {
+    lean: [
+      { id: 'lean-mars-01', text: 'Do the hardest task before ten.', when: 'work' },
+      { id: 'lean-mars-02', text: 'Make the call you keep avoiding.', when: 'work' },
+      { id: 'lean-mars-04', text: 'Say where you disagree, early.', when: 'work' },
+      { id: 'words-7bed8b9132923d36', text: 'Walk for ten minutes before lunch.', when: 'work' },
+      { id: 'words-7c8593b5f3f81536', text: 'Finish the difficult part first.', when: 'work' },
+      { id: 'lean-mars-05', text: 'Clear the drawer that jams.', when: 'home' },
+      { id: 'words-911ef97f0f5c8287', text: 'Empty the bag you left by the door.', when: 'home' },
+      { id: 'lean-mars-08', text: 'Scrub the pan you left soaking.', when: 'home' },
+      { id: 'words-801534f362c19c40', text: 'Move at a pace that feels comfortable.', when: 'home' },
+      { id: 'words-a1539888df246deb', text: 'Clear space for the task you avoid.', when: 'home' },
+      { id: 'lean-mars-09', text: 'Start with the awkward part.', when: 'any' },
+      { id: 'words-03a2d978a4798909', text: 'Give it twenty minutes, then decide.', when: 'any' },
+      { id: 'words-6867512ff5e67281', text: 'Say it directly, once.', when: 'any' },
     ],
-    "ease": [
-      {
-        "id": "ease-mars-01",
-        "text": "Take a walk before you reply.",
-        "when": "any"
-      },
-      {
-        "id": "ease-mars-02",
-        "text": "Let one small argument go.",
-        "when": "any"
-      },
-      {
-        "id": "ease-mars-03",
-        "text": "Pause the machine before clearing the jam.",
-        "when": "work"
-      },
-      {
-        "id": "ease-mars-04",
-        "text": "Write your objection before the meeting.",
-        "when": "work"
-      },
-      {
-        "id": "ease-mars-05",
-        "text": "Soak the pot instead of scrubbing harder.",
-        "when": "home"
-      },
-      {
-        "id": "ease-mars-06",
-        "text": "Break the heavy job into smaller loads.",
-        "when": "home"
-      },
-      {
-        "id": "ease-mars-07",
-        "text": "Sit down before making the difficult call.",
-        "when": "home"
-      },
-      {
-        "id": "ease-mars-08",
-        "text": "Give the sore part a rest.",
-        "when": "home"
-      },
-      {
-        "id": "ease-mars-09",
-        "text": "Use the smaller tool for the awkward part.",
-        "when": "any"
-      },
-      {
-        "id": "ease-mars-10",
-        "text": "Leave enough time to do the task safely.",
-        "when": "any"
-      }
-    ]
+    ease: [
+      { id: 'ease-mars-01', text: 'Take a walk before you reply.', when: 'any' },
+      { id: 'ease-mars-02', text: 'Let one small argument go.', when: 'any' },
+      { id: 'words-07c0087d9cc1987c', text: 'Count to ten before you answer.', when: 'any' },
+      { id: 'words-a81cbcacadd5ea8a', text: 'Allow more time for the trip.', when: 'any' },
+      { id: 'words-eb464dc27e997a12', text: 'Write your objection, send it later.', when: 'work' },
+      { id: 'words-4e3715aa8a050413', text: 'Leave the hardest task for tomorrow.', when: 'work' },
+      { id: 'words-32c0b8c50cf806de', text: 'Ask for five more minutes.', when: 'work' },
+      { id: 'words-81bcb27ae202e87b', text: 'Soak the pot instead of scrubbing.', when: 'home' },
+      { id: 'words-3b3365642f2f7e78', text: 'Carry it in two trips.', when: 'home' },
+      { id: 'words-dab6f301dec8f48c', text: 'Stretch before you lift anything.', when: 'home' },
+    ],
   },
-  "Jupiter": {
-    "lean": [
-      {
-        "id": "lean-jupiter-01",
-        "text": "Ask for twice the time you think you need.",
-        "when": "work"
-      },
-      {
-        "id": "lean-jupiter-02",
-        "text": "Propose the bigger version.",
-        "when": "work"
-      },
-      {
-        "id": "lean-jupiter-03",
-        "text": "Introduce two people who should meet.",
-        "when": "work"
-      },
-      {
-        "id": "lean-jupiter-04",
-        "text": "Apply for a role with something new to learn.",
-        "when": "work"
-      },
-      {
-        "id": "lean-jupiter-05",
-        "text": "Check the cost of the trip before booking.",
-        "when": "home"
-      },
-      {
-        "id": "lean-jupiter-06",
-        "text": "Borrow a book on something unfamiliar.",
-        "when": "home"
-      },
-      {
-        "id": "lean-jupiter-07",
-        "text": "Visit the place you usually pass.",
-        "when": "home"
-      },
-      {
-        "id": "lean-jupiter-08",
-        "text": "Learn one recipe from someone you know.",
-        "when": "home"
-      },
-      {
-        "id": "lean-jupiter-09",
-        "text": "Try the free lesson.",
-        "when": "any"
-      },
-      {
-        "id": "lean-jupiter-10",
-        "text": "Share a useful contact, with permission.",
-        "when": "any"
-      },
-      {
-        "id": "lean-jupiter-11",
-        "text": "Request a lesson on the unfamiliar equipment.",
-        "when": "work"
-      },
-      {
-        "id": "lean-jupiter-12",
-        "text": "Find a free talk about something new to you.",
-        "when": "home"
-      }
+  Jupiter: {
+    lean: [
+      { id: 'lean-jupiter-01', text: 'Ask for twice the time you think you need.', when: 'work' },
+      { id: 'lean-jupiter-02', text: 'Propose the bigger version.', when: 'work' },
+      { id: 'lean-jupiter-03', text: 'Introduce two people who should meet.', when: 'work' },
+      { id: 'words-d82df5552b8d0096', text: 'Apply, even if you are not sure.', when: 'work' },
+      { id: 'words-eff83db48c05124b', text: 'Offer to teach what you know.', when: 'work' },
+      { id: 'words-6e3c5dac29aee31a', text: 'Look up the price of that trip.', when: 'home' },
+      { id: 'words-c04aa2e4739bba95', text: 'Borrow a book on something new.', when: 'home' },
+      { id: 'lean-jupiter-07', text: 'Visit the place you usually pass.', when: 'home' },
+      { id: 'lean-jupiter-08', text: 'Learn one recipe from someone you know.', when: 'home' },
+      { id: 'words-7b05e221892426e4', text: 'Take the long way home.', when: 'home' },
+      { id: 'words-10940a76f54eead0', text: 'Accept one invitation.', when: 'any' },
+      { id: 'words-4b78209c22742b29', text: 'Share a contact that could help someone.', when: 'any' },
+      { id: 'words-c2088f1ba1f1ed5a', text: 'Find a free lesson to try.', when: 'any' },
     ],
-    "ease": [
-      {
-        "id": "ease-jupiter-01",
-        "text": "Promise half of what you want to promise.",
-        "when": "any"
-      },
-      {
-        "id": "ease-jupiter-02",
-        "text": "Leave one evening empty.",
-        "when": "any"
-      },
-      {
-        "id": "ease-jupiter-03",
-        "text": "Keep the proposal to its original size.",
-        "when": "work"
-      },
-      {
-        "id": "ease-jupiter-04",
-        "text": "Decline the second shift if you need rest.",
-        "when": "work"
-      },
-      {
-        "id": "ease-jupiter-05",
-        "text": "Read the travel rules before booking.",
-        "when": "home"
-      },
-      {
-        "id": "ease-jupiter-06",
-        "text": "Choose one place to visit.",
-        "when": "home"
-      },
-      {
-        "id": "ease-jupiter-07",
-        "text": "Try a sample before ordering the full size.",
-        "when": "home"
-      },
-      {
-        "id": "ease-jupiter-08",
-        "text": "Save the course page for another day.",
-        "when": "home"
-      },
-      {
-        "id": "ease-jupiter-09",
-        "text": "Check the full timetable before enrolling.",
-        "when": "any"
-      },
-      {
-        "id": "ease-jupiter-10",
-        "text": "Say when your offer of help ends.",
-        "when": "any"
-      }
-    ]
+    ease: [
+      { id: 'ease-jupiter-01', text: 'Promise half of what you want to promise.', when: 'any' },
+      { id: 'ease-jupiter-02', text: 'Leave one evening empty.', when: 'any' },
+      { id: 'ease-jupiter-10', text: 'Say when your offer of help ends.', when: 'any' },
+      { id: 'words-9172cecb451aba8f', text: 'Choose one plan and drop the other.', when: 'any' },
+      { id: 'words-2e799d0ef81fb1c4', text: 'Keep the proposal at its first size.', when: 'work' },
+      { id: 'words-e0e9a814f9efaf82', text: 'Refuse the extra work if you need rest.', when: 'work' },
+      { id: 'words-5d0292c5b4549153', text: 'Count the hours before you say yes.', when: 'work' },
+      { id: 'ease-jupiter-08', text: 'Save the course page for another day.', when: 'home' },
+      { id: 'words-1126f5e3196515a8', text: 'Read the rules before you book.', when: 'home' },
+      { id: 'words-408cfa495dd68b4a', text: 'Buy the smaller size first.', when: 'home' },
+    ],
   },
-  "Saturn": {
-    "lean": [
-      {
-        "id": "lean-saturn-01",
-        "text": "Block two hours and shut the door.",
-        "when": "work"
-      },
-      {
-        "id": "lean-saturn-02",
-        "text": "Read the contract to the last page.",
-        "when": "work"
-      },
-      {
-        "id": "lean-saturn-03",
-        "text": "Cancel one meeting you do not need.",
-        "when": "work"
-      },
-      {
-        "id": "lean-saturn-04",
-        "text": "Repair the thing you keep patching.",
-        "when": "work"
-      },
-      {
-        "id": "lean-saturn-05",
-        "text": "Tighten the loose handle.",
-        "when": "home"
-      },
-      {
-        "id": "lean-saturn-06",
-        "text": "Sort the papers in the kitchen pile.",
-        "when": "home"
-      },
-      {
-        "id": "lean-saturn-07",
-        "text": "Cancel the subscription you stopped using.",
-        "when": "home"
-      },
-      {
-        "id": "lean-saturn-08",
-        "text": "Put the repair date on the calendar.",
-        "when": "home"
-      },
-      {
-        "id": "lean-saturn-09",
-        "text": "Set a stopping time before you start.",
-        "when": "any"
-      },
-      {
-        "id": "lean-saturn-10",
-        "text": "Decline the extra task you cannot finish.",
-        "when": "any"
-      },
-      {
-        "id": "lean-saturn-11",
-        "text": "Confirm when the equipment needs maintenance.",
-        "when": "work"
-      },
-      {
-        "id": "lean-saturn-12",
-        "text": "Remove old batteries from unused devices.",
-        "when": "home"
-      }
+  Saturn: {
+    lean: [
+      { id: 'words-17f708b44f5ff0be', text: 'Keep time for one uninterrupted task.', when: 'work' },
+      { id: 'lean-saturn-02', text: 'Read the contract to the last page.', when: 'work' },
+      { id: 'words-cf464a6c5e38a177', text: 'Drop one thing from this week\'s plan.', when: 'work' },
+      { id: 'lean-saturn-04', text: 'Repair the thing you keep patching.', when: 'work' },
+      { id: 'words-23241fe744391f24', text: 'Set the end date as well as the start.', when: 'work' },
+      { id: 'lean-saturn-05', text: 'Tighten the loose handle.', when: 'home' },
+      { id: 'words-18c4b1477773b014', text: 'Sort one pile of papers.', when: 'home' },
+      { id: 'words-75c8b9d53bd4c6f4', text: 'Cancel the subscription you do not use.', when: 'home' },
+      { id: 'lean-saturn-08', text: 'Put the repair date on the calendar.', when: 'home' },
+      { id: 'words-f514cd0cbc692e00', text: 'Pay the bill before it is due.', when: 'home' },
+      { id: 'words-3c98998fa4ffcbb5', text: 'Decide when you stop before you start.', when: 'any' },
+      { id: 'words-b18a3220d1702697', text: 'Say no once, politely.', when: 'any' },
+      { id: 'words-5c2b6d059c7e6ab5', text: 'Keep the promise from last week.', when: 'any' },
     ],
-    "ease": [
-      {
-        "id": "ease-saturn-01",
-        "text": "One task at a time, then cross it off.",
-        "when": "any"
-      },
-      {
-        "id": "ease-saturn-02",
-        "text": "Finish what is already on your desk.",
-        "when": "work"
-      },
-      {
-        "id": "ease-saturn-03",
-        "text": "Mark where you stopped for the next shift.",
-        "when": "work"
-      },
-      {
-        "id": "ease-saturn-04",
-        "text": "Ask which deadline can move.",
-        "when": "work"
-      },
-      {
-        "id": "ease-saturn-05",
-        "text": "Leave one shelf unsorted.",
-        "when": "home"
-      },
-      {
-        "id": "ease-saturn-06",
-        "text": "Repair one hinge, then put the tools away.",
-        "when": "home"
-      },
-      {
-        "id": "ease-saturn-07",
-        "text": "Use the existing method today.",
-        "when": "home"
-      },
-      {
-        "id": "ease-saturn-08",
-        "text": "Stop when the allotted hour ends.",
-        "when": "home"
-      },
-      {
-        "id": "ease-saturn-09",
-        "text": "Keep the repair within the hour you set.",
-        "when": "any"
-      },
-      {
-        "id": "ease-saturn-10",
-        "text": "Choose the one job that must finish today.",
-        "when": "any"
-      }
-    ]
+    ease: [
+      { id: 'ease-saturn-01', text: 'One task at a time, then cross it off.', when: 'any' },
+      { id: 'ease-saturn-10', text: 'Choose the one job that must finish today.', when: 'any' },
+      { id: 'words-b4c4682d07b2490b', text: 'Do the minimum, and do it well.', when: 'any' },
+      { id: 'words-9f65afc16f5a7d7d', text: 'Stop at the time you set.', when: 'any' },
+      { id: 'words-dcaacb24208f575d', text: 'Finish what you already started.', when: 'work' },
+      { id: 'ease-saturn-04', text: 'Ask which deadline can move.', when: 'work' },
+      { id: 'words-2cfb42b80dfa298b', text: 'Leave a note where you stopped.', when: 'work' },
+      { id: 'ease-saturn-05', text: 'Leave one shelf unsorted.', when: 'home' },
+      { id: 'words-c1514893e7a2f9a8', text: 'Finish one repair, then leave the rest.', when: 'home' },
+      { id: 'words-9320c48471ae712c', text: 'Let the dust wait a day.', when: 'home' },
+    ],
   },
-  "Ascendant": {
-    "lean": [
-      {
-        "id": "lean-ascendant-01",
-        "text": "Introduce yourself first.",
-        "when": "work"
-      },
-      {
-        "id": "lean-ascendant-02",
-        "text": "Practise the first sentence of your proposal.",
-        "when": "work"
-      },
-      {
-        "id": "lean-ascendant-03",
-        "text": "Arrive with the right name written down.",
-        "when": "work"
-      },
-      {
-        "id": "lean-ascendant-04",
-        "text": "Ask for the equipment you need.",
-        "when": "work"
-      },
-      {
-        "id": "lean-ascendant-05",
-        "text": "Wear the jacket you like best.",
-        "when": "home"
-      },
-      {
-        "id": "lean-ascendant-06",
-        "text": "Book the checkup you keep moving.",
-        "when": "home"
-      },
-      {
-        "id": "lean-ascendant-07",
-        "text": "Prepare clothes that feel comfortable.",
-        "when": "home"
-      },
-      {
-        "id": "lean-ascendant-08",
-        "text": "Try the new route in daylight.",
-        "when": "home"
-      },
-      {
-        "id": "lean-ascendant-09",
-        "text": "Tell someone how to say your name.",
-        "when": "any"
-      },
-      {
-        "id": "lean-ascendant-10",
-        "text": "Keep your introduction to one sentence.",
-        "when": "any"
-      },
-      {
-        "id": "lean-ascendant-11",
-        "text": "Test the microphone before the first call.",
-        "when": "work"
-      },
-      {
-        "id": "lean-ascendant-12",
-        "text": "Write the appointment time on the calendar.",
-        "when": "home"
-      }
+  Ascendant: {
+    lean: [
+      { id: 'lean-ascendant-01', text: 'Introduce yourself first.', when: 'work' },
+      { id: 'words-f729f6a1674c592c', text: 'Learn one new name.', when: 'work' },
+      { id: 'words-5d83ff804bb25ab0', text: 'Practise your first sentence out loud.', when: 'work' },
+      { id: 'words-60befc58b9e40600', text: 'Arrive ten minutes early.', when: 'work' },
+      { id: 'words-2a2d5785530cdd94', text: 'Ask for the chair or tool you need.', when: 'work' },
+      { id: 'lean-ascendant-05', text: 'Wear the jacket you like best.', when: 'home' },
+      { id: 'lean-ascendant-06', text: 'Book the checkup you keep moving.', when: 'home' },
+      { id: 'words-5301ddc1ce6670b8', text: 'Visit someone you have not seen recently.', when: 'home' },
+      { id: 'words-bf3629e9a4dda17d', text: 'Go out for an hour without a plan.', when: 'home' },
+      { id: 'words-5adbcdf75a8bb04a', text: 'Try the new place nearby.', when: 'home' },
+      { id: 'lean-ascendant-09', text: 'Tell someone how to say your name.', when: 'any' },
+      { id: 'words-7ce67be21c3adb77', text: 'Smile at the first person you see.', when: 'any' },
+      { id: 'words-e7389d24a11009bd', text: 'Pause before introducing yourself.', when: 'any' },
     ],
-    "ease": [
-      {
-        "id": "ease-ascendant-01",
-        "text": "Arrive early and sit near the door.",
-        "when": "any"
-      },
-      {
-        "id": "ease-ascendant-02",
-        "text": "Say no to one invitation.",
-        "when": "any"
-      },
-      {
-        "id": "ease-ascendant-03",
-        "text": "Bring notes to the introduction.",
-        "when": "work"
-      },
-      {
-        "id": "ease-ascendant-04",
-        "text": "Let a colleague explain the new process.",
-        "when": "work"
-      },
-      {
-        "id": "ease-ascendant-05",
-        "text": "Take the familiar route today.",
-        "when": "home"
-      },
-      {
-        "id": "ease-ascendant-06",
-        "text": "Choose shoes you can stay in.",
-        "when": "home"
-      },
-      {
-        "id": "ease-ascendant-07",
-        "text": "Keep the visit short if you need to.",
-        "when": "home"
-      },
-      {
-        "id": "ease-ascendant-08",
-        "text": "Keep the introduction brief.",
-        "when": "home"
-      },
-      {
-        "id": "ease-ascendant-09",
-        "text": "Tell the organiser if you need a quiet seat.",
-        "when": "any"
-      },
-      {
-        "id": "ease-ascendant-10",
-        "text": "Allow more time for the first visit.",
-        "when": "any"
-      }
-    ]
+    ease: [
+      { id: 'ease-ascendant-01', text: 'Arrive early and sit near the door.', when: 'any' },
+      { id: 'ease-ascendant-02', text: 'Say no to one invitation.', when: 'any' },
+      { id: 'words-2fbb4b99f7206f40', text: 'Allow more time to get there.', when: 'any' },
+      { id: 'words-b3ebca6117b3d0f0', text: 'Keep the visit short.', when: 'any' },
+      { id: 'words-213124135f1cbadb', text: 'Bring notes to the first meeting.', when: 'work' },
+      { id: 'words-f9af8e21c8458ee7', text: 'Let someone else do the greeting.', when: 'work' },
+      { id: 'words-690a17435959b2e6', text: 'Let a colleague explain it to you.', when: 'work' },
+      { id: 'words-2c1e4f854989c00c', text: 'Take the familiar route.', when: 'home' },
+      { id: 'words-227db5043275acf5', text: 'Choose shoes you can stand in all day.', when: 'home' },
+      { id: 'words-413b4dee0a620ded', text: 'Stay in and eat something simple.', when: 'home' },
+    ],
   },
-  "Midheaven": {
-    "lean": [
-      {
-        "id": "lean-midheaven-01",
-        "text": "Tell your boss what you finished this week.",
-        "when": "work"
-      },
-      {
-        "id": "lean-midheaven-02",
-        "text": "Update the page people judge your work by.",
-        "when": "work"
-      },
-      {
-        "id": "lean-midheaven-03",
-        "text": "Ask what a good year would look like.",
-        "when": "work"
-      },
-      {
-        "id": "lean-midheaven-04",
-        "text": "Save an example of your best work.",
-        "when": "work"
-      },
-      {
-        "id": "lean-midheaven-05",
-        "text": "Choose a course before opening more tabs.",
-        "when": "home"
-      },
-      {
-        "id": "lean-midheaven-06",
-        "text": "List the skills your hobby has taught you.",
-        "when": "home"
-      },
-      {
-        "id": "lean-midheaven-07",
-        "text": "Spend an hour on your application.",
-        "when": "home"
-      },
-      {
-        "id": "lean-midheaven-08",
-        "text": "Read the entry rules for that qualification.",
-        "when": "home"
-      },
-      {
-        "id": "lean-midheaven-09",
-        "text": "Keep a copy of the praise you received.",
-        "when": "any"
-      },
-      {
-        "id": "lean-midheaven-10",
-        "text": "Tell someone what you want to learn next.",
-        "when": "any"
-      },
-      {
-        "id": "lean-midheaven-11",
-        "text": "Request feedback on one completed task.",
-        "when": "work"
-      },
-      {
-        "id": "lean-midheaven-12",
-        "text": "Choose someone to ask about the course.",
-        "when": "home"
-      }
+  Midheaven: {
+    lean: [
+      { id: 'words-efacfaae97a704a5', text: 'Tell someone at work what you finished.', when: 'work' },
+      { id: 'words-114f264924208427', text: 'Update your profile or your price list.', when: 'work' },
+      { id: 'words-d659d116f97af1c1', text: 'Ask what a good result looks like.', when: 'work' },
+      { id: 'words-25a9209c1731a7b0', text: 'Save one example of your best work.', when: 'work' },
+      { id: 'words-cb98e4b896ef2aa3', text: 'Request feedback on one finished job.', when: 'work' },
+      { id: 'words-a7104612750c64db', text: 'Write down what you want by next year.', when: 'home' },
+      { id: 'words-1c39a0d18c50c01b', text: 'Read about a course you could take.', when: 'home' },
+      { id: 'words-b4520d0d39b07b9e', text: 'List the skills you use outside work.', when: 'home' },
+      { id: 'words-cc275548e6bc2c1d', text: 'Call someone who does the job you want.', when: 'home' },
+      { id: 'words-739f93df7444789f', text: 'File your certificates in one place.', when: 'home' },
+      { id: 'lean-midheaven-09', text: 'Keep a copy of the praise you received.', when: 'any' },
+      { id: 'lean-midheaven-10', text: 'Tell someone what you want to learn next.', when: 'any' },
+      { id: 'words-73e88e7679a71358', text: 'Ask an older person how they chose.', when: 'any' },
     ],
-    "ease": [
-      {
-        "id": "ease-midheaven-01",
-        "text": "Do the plain part of the job well.",
-        "when": "work"
-      },
-      {
-        "id": "ease-midheaven-02",
-        "text": "Keep the big news for a better day.",
-        "when": "work"
-      },
-      {
-        "id": "ease-midheaven-03",
-        "text": "Finish the handover before the new proposal.",
-        "when": "work"
-      },
-      {
-        "id": "ease-midheaven-04",
-        "text": "Keep the evidence; skip the argument.",
-        "when": "work"
-      },
-      {
-        "id": "ease-midheaven-05",
-        "text": "File the certificate where you can find it.",
-        "when": "home"
-      },
-      {
-        "id": "ease-midheaven-06",
-        "text": "Check the application after a night's rest.",
-        "when": "home"
-      },
-      {
-        "id": "ease-midheaven-07",
-        "text": "Practise a skill without posting the result.",
-        "when": "home"
-      },
-      {
-        "id": "ease-midheaven-08",
-        "text": "Pick a smaller lesson today.",
-        "when": "home"
-      },
-      {
-        "id": "ease-midheaven-09",
-        "text": "Ask which part of the job is urgent.",
-        "when": "any"
-      },
-      {
-        "id": "ease-midheaven-10",
-        "text": "Store the latest version of your work.",
-        "when": "any"
-      }
-    ]
-  }
+    ease: [
+      { id: 'words-ae79631c58ef8b84', text: 'Ask which part is urgent.', when: 'any' },
+      { id: 'words-2999954b36386769', text: 'Save the latest version of your work.', when: 'any' },
+      { id: 'words-4a71564fe28c6f58', text: 'Compare yourself only with last month.', when: 'any' },
+      { id: 'words-e4e018ffad649edf', text: 'Finish the small job nobody will see.', when: 'any' },
+      { id: 'ease-midheaven-01', text: 'Do the plain part of the job well.', when: 'work' },
+      { id: 'ease-midheaven-02', text: 'Keep the big news for a better day.', when: 'work' },
+      { id: 'words-01ce33056eba5178', text: 'Check it once more before you hand it in.', when: 'work' },
+      { id: 'words-c57be099fead6b83', text: 'Decide about the course after some sleep.', when: 'home' },
+      { id: 'words-efdfb28f1563b8b4', text: 'Practise without posting the result.', when: 'home' },
+      { id: 'words-49becb0db3ff4701', text: 'Pick a smaller lesson.', when: 'home' },
+    ],
+  },
 }
 
 export const SKIPS: Record<Target, Line[]> = {
-  "Sun": [
-    {
-      "id": "skip-sun-01",
-      "text": "Explaining yourself three times."
-    },
-    {
-      "id": "skip-sun-02",
-      "text": "Filling a silence."
-    },
-    {
-      "id": "skip-sun-03",
-      "text": "Taking credit for someone else's work."
-    },
-    {
-      "id": "skip-sun-04",
-      "text": "Another announcement before the work is done."
-    },
-    {
-      "id": "skip-sun-05",
-      "text": "Apologising before you introduce yourself."
-    },
-    {
-      "id": "skip-sun-06",
-      "text": "Winning an argument nobody is having."
-    },
-    {
-      "id": "skip-sun-07",
-      "text": "Checking reactions every five minutes."
-    },
-    {
-      "id": "skip-sun-08",
-      "text": "A speech where a sentence would do."
-    },
-    {
-      "id": "skip-sun-09",
-      "text": "Interrupting to explain your own contribution."
-    },
-    {
-      "id": "skip-sun-10",
-      "text": "Changing your work only to get a reaction."
-    }
+  Sun: [
+    { id: 'skip-sun-01', text: 'Explaining yourself three times.', when: 'any' },
+    { id: 'skip-sun-02', text: 'Filling a silence.', when: 'any' },
+    { id: 'skip-sun-03', text: 'Taking credit for someone else\'s work.', when: 'work' },
+    { id: 'words-8eb7f2054a3e6921', text: 'Telling everyone before it is certain.', when: 'any' },
+    { id: 'skip-sun-05', text: 'Apologising before you introduce yourself.', when: 'any' },
+    { id: 'skip-sun-07', text: 'Checking reactions every five minutes.', when: 'any' },
+    { id: 'skip-sun-08', text: 'A speech where a sentence would do.', when: 'any' },
+    { id: 'words-6df4902076f57481', text: 'Interrupting to explain your own part.', when: 'any' },
+    { id: 'words-d73e606756c5c383', text: 'Changing your work only to please people.', when: 'any' },
+    { id: 'words-1122b8f0ff76c878', text: 'Waiting for praise before you go on.', when: 'any' },
   ],
-  "Moon": [
-    {
-      "id": "skip-moon-01",
-      "text": "A second coffee at four."
-    },
-    {
-      "id": "skip-moon-02",
-      "text": "Skipping lunch to finish more work."
-    },
-    {
-      "id": "skip-moon-03",
-      "text": "Reading messages in bed."
-    },
-    {
-      "id": "skip-moon-04",
-      "text": "Guessing why someone sounds tired."
-    },
-    {
-      "id": "skip-moon-05",
-      "text": "Solving everyone's problems before breakfast."
-    },
-    {
-      "id": "skip-moon-06",
-      "text": "Noise through the whole break."
-    },
-    {
-      "id": "skip-moon-07",
-      "text": "Another errand when you need to rest."
-    },
-    {
-      "id": "skip-moon-08",
-      "text": "A family argument by text."
-    },
-    {
-      "id": "skip-moon-09",
-      "text": "Filling the break with another task."
-    },
-    {
-      "id": "skip-moon-10",
-      "text": "Answering every message during a meal."
-    }
+  Moon: [
+    { id: 'skip-moon-01', text: 'A second coffee at four.', when: 'any' },
+    { id: 'skip-moon-02', text: 'Skipping lunch to finish more work.', when: 'work' },
+    { id: 'skip-moon-03', text: 'Reading messages in bed.', when: 'any' },
+    { id: 'skip-moon-04', text: 'Guessing why someone sounds tired.', when: 'any' },
+    { id: 'skip-moon-05', text: 'Solving everyone\'s problems before breakfast.', when: 'any' },
+    { id: 'skip-moon-07', text: 'Another errand when you need to rest.', when: 'any' },
+    { id: 'skip-moon-08', text: 'A family argument by text.', when: 'any' },
+    { id: 'skip-moon-10', text: 'Answering every message during a meal.', when: 'any' },
+    { id: 'words-cd6866d4228b613a', text: 'Saying you are fine when you are not.', when: 'any' },
+    { id: 'words-b9d1fcd0458a81ed', text: 'Cooking for everyone and eating last.', when: 'home' },
   ],
-  "Mercury": [
-    {
-      "id": "skip-mercury-01",
-      "text": "Answering before you have read it twice."
-    },
-    {
-      "id": "skip-mercury-02",
-      "text": "Long message threads after 4 pm."
-    },
-    {
-      "id": "skip-mercury-03",
-      "text": "Promising a date you have not checked."
-    },
-    {
-      "id": "skip-mercury-04",
-      "text": "Numbers copied from memory."
-    },
-    {
-      "id": "skip-mercury-05",
-      "text": "Sending the attachment without opening it."
-    },
-    {
-      "id": "skip-mercury-06",
-      "text": "Five questions in one message."
-    },
-    {
-      "id": "skip-mercury-07",
-      "text": "Replying to the wrong thread."
-    },
-    {
-      "id": "skip-mercury-08",
-      "text": "Instructions passed through three people."
-    },
-    {
-      "id": "skip-mercury-09",
-      "text": "An address saved without the building number."
-    },
-    {
-      "id": "skip-mercury-10",
-      "text": "Relying on an old copy of the schedule."
-    }
+  Mercury: [
+    { id: 'skip-mercury-01', text: 'Answering before you have read it twice.', when: 'any' },
+    { id: 'skip-mercury-02', text: 'Long message threads after 4 pm.', when: 'any' },
+    { id: 'skip-mercury-03', text: 'Promising a date you have not checked.', when: 'any' },
+    { id: 'skip-mercury-04', text: 'Numbers copied from memory.', when: 'any' },
+    { id: 'skip-mercury-05', text: 'Sending the attachment without opening it.', when: 'work' },
+    { id: 'skip-mercury-06', text: 'Five questions in one message.', when: 'any' },
+    { id: 'words-79a699d2a7c39606', text: 'Replying to the wrong chat.', when: 'any' },
+    { id: 'skip-mercury-08', text: 'Instructions passed through three people.', when: 'any' },
+    { id: 'words-41aa0e2f48d43f4a', text: 'An address without the building number.', when: 'any' },
+    { id: 'words-654f40549b3af680', text: 'Guessing what a short reply meant.', when: 'any' },
   ],
-  "Venus": [
-    {
-      "id": "skip-venus-01",
-      "text": "Big purchases after dinner."
-    },
-    {
-      "id": "skip-venus-02",
-      "text": "Agreeing to a price you have not added up."
-    },
-    {
-      "id": "skip-venus-03",
-      "text": "Shopping because the basket is nearly full."
-    },
-    {
-      "id": "skip-venus-04",
-      "text": "An offer made out of politeness."
-    },
-    {
-      "id": "skip-venus-05",
-      "text": "Comparing your room to a photograph."
-    },
-    {
-      "id": "skip-venus-06",
-      "text": "Another gift instead of an apology."
-    },
-    {
-      "id": "skip-venus-07",
-      "text": "Borrowing without asking first."
-    },
-    {
-      "id": "skip-venus-08",
-      "text": "Thanking the group and missing the helper."
-    },
-    {
-      "id": "skip-venus-09",
-      "text": "A discount on something you do not need."
-    },
-    {
-      "id": "skip-venus-10",
-      "text": "Replacing something before checking the repair."
-    }
+  Venus: [
+    { id: 'skip-venus-01', text: 'Big purchases after dinner.', when: 'any' },
+    { id: 'skip-venus-02', text: 'Agreeing to a price you have not added up.', when: 'any' },
+    { id: 'skip-venus-03', text: 'Shopping because the basket is nearly full.', when: 'any' },
+    { id: 'skip-venus-04', text: 'An offer made out of politeness.', when: 'any' },
+    { id: 'skip-venus-05', text: 'Comparing your room to a photograph.', when: 'any' },
+    { id: 'words-69d8dcf90d71195a', text: 'A gift instead of an apology.', when: 'any' },
+    { id: 'skip-venus-07', text: 'Borrowing without asking first.', when: 'any' },
+    { id: 'skip-venus-08', text: 'Thanking the group and missing the helper.', when: 'any' },
+    { id: 'skip-venus-09', text: 'A discount on something you do not need.', when: 'any' },
+    { id: 'words-8c927109e389e1fc', text: 'Lending money you need back soon.', when: 'any' },
   ],
-  "Mars": [
-    {
-      "id": "skip-mars-01",
-      "text": "Arguing while holding the tools."
-    },
-    {
-      "id": "skip-mars-02",
-      "text": "Rushing the part with a warning label."
-    },
-    {
-      "id": "skip-mars-03",
-      "text": "Another reply while you're still angry."
-    },
-    {
-      "id": "skip-mars-04",
-      "text": "A dare that leaves you sore."
-    },
-    {
-      "id": "skip-mars-05",
-      "text": "Interrupting before the objection is clear."
-    },
-    {
-      "id": "skip-mars-06",
-      "text": "Carrying everything in one trip."
-    },
-    {
-      "id": "skip-mars-07",
-      "text": "Starting a repair without turning it off."
-    },
-    {
-      "id": "skip-mars-08",
-      "text": "Proving a point after everyone agrees."
-    },
-    {
-      "id": "skip-mars-09",
-      "text": "Using the wrong tool to save a minute."
-    },
-    {
-      "id": "skip-mars-10",
-      "text": "Continuing after you have asked for a pause."
-    }
+  Mars: [
+    { id: 'words-43e2c63c39a7018f', text: 'Another reply while you are still angry.', when: 'any' },
+    { id: 'skip-mars-02', text: 'Rushing the part with a warning label.', when: 'any' },
+    { id: 'words-fdca0380e0b5cd34', text: 'Interrupting before they have finished.', when: 'any' },
+    { id: 'skip-mars-06', text: 'Carrying everything in one trip.', when: 'any' },
+    { id: 'skip-mars-08', text: 'Proving a point after everyone agrees.', when: 'any' },
+    { id: 'words-dd2d2bb80d3cf6b3', text: 'Driving as if you are late.', when: 'any' },
+    { id: 'words-946fa5448d0a9c6d', text: 'Three hard things at once.', when: 'any' },
+    { id: 'words-bbea18141abdf07f', text: 'Exercise that hurts the next morning.', when: 'any' },
+    { id: 'skip-mars-09', text: 'Using the wrong tool to save a minute.', when: 'any' },
+    { id: 'words-44a7fe8eeeb19dd1', text: 'The last word in a small argument.', when: 'any' },
   ],
-  "Jupiter": [
-    {
-      "id": "skip-jupiter-01",
-      "text": "Agreeing before checking the cost."
-    },
-    {
-      "id": "skip-jupiter-02",
-      "text": "Several new projects in one afternoon."
-    },
-    {
-      "id": "skip-jupiter-03",
-      "text": "A promise made for someone else."
-    },
-    {
-      "id": "skip-jupiter-04",
-      "text": "Booking without reading the cancellation rules."
-    },
-    {
-      "id": "skip-jupiter-05",
-      "text": "Adding a week to an already late plan."
-    },
-    {
-      "id": "skip-jupiter-06",
-      "text": "Another course before opening the first."
-    },
-    {
-      "id": "skip-jupiter-07",
-      "text": "Teaching what you have only skimmed."
-    },
-    {
-      "id": "skip-jupiter-08",
-      "text": "An offer that leaves you no way to stop."
-    },
-    {
-      "id": "skip-jupiter-09",
-      "text": "Offering every free hour in the week."
-    },
-    {
-      "id": "skip-jupiter-10",
-      "text": "Assuming a trial has no later charge."
-    }
+  Jupiter: [
+    { id: 'words-6f482106fa437e22', text: 'Agreeing before you know the cost.', when: 'any' },
+    { id: 'skip-jupiter-02', text: 'Several new projects in one afternoon.', when: 'any' },
+    { id: 'skip-jupiter-03', text: 'A promise made for someone else.', when: 'any' },
+    { id: 'skip-jupiter-04', text: 'Booking without reading the cancellation rules.', when: 'any' },
+    { id: 'words-8bda9dde22e88ee3', text: 'Adding a week to a plan that is already late.', when: 'work' },
+    { id: 'words-07b508ee1add7a14', text: 'Another course before finishing the first.', when: 'any' },
+    { id: 'words-1a4d6e6a03cec5bf', text: 'Advice on something you only skimmed.', when: 'any' },
+    { id: 'skip-jupiter-09', text: 'Offering every free hour in the week.', when: 'any' },
+    { id: 'words-533ec8ea6a52292e', text: 'Assuming a free trial stays free.', when: 'any' },
+    { id: 'words-56b3c564d94d09cc', text: 'Saying yes because the room went quiet.', when: 'any' },
   ],
-  "Saturn": [
-    {
-      "id": "skip-saturn-01",
-      "text": "Reopening what was settled last week."
-    },
-    {
-      "id": "skip-saturn-02",
-      "text": "Keeping a rule nobody can explain."
-    },
-    {
-      "id": "skip-saturn-03",
-      "text": "Another patch on the same broken part."
-    },
-    {
-      "id": "skip-saturn-04",
-      "text": "A deadline with no time for a break."
-    },
-    {
-      "id": "skip-saturn-05",
-      "text": "Doing the whole job twice to be safe."
-    },
-    {
-      "id": "skip-saturn-06",
-      "text": "Storing papers you can already find online."
-    },
-    {
-      "id": "skip-saturn-07",
-      "text": "Accepting a duty with no stopping point."
-    },
-    {
-      "id": "skip-saturn-08",
-      "text": "Working past the time you agreed."
-    },
-    {
-      "id": "skip-saturn-09",
-      "text": "A plan with no time for maintenance."
-    },
-    {
-      "id": "skip-saturn-10",
-      "text": "Renewing an agreement without reading it."
-    }
+  Saturn: [
+    { id: 'skip-saturn-01', text: 'Reopening what was settled last week.', when: 'any' },
+    { id: 'skip-saturn-02', text: 'Keeping a rule nobody can explain.', when: 'any' },
+    { id: 'skip-saturn-03', text: 'Another patch on the same broken part.', when: 'any' },
+    { id: 'skip-saturn-04', text: 'A deadline with no time for a break.', when: 'work' },
+    { id: 'skip-saturn-05', text: 'Doing the whole job twice to be safe.', when: 'any' },
+    { id: 'words-0a555df20816b2d6', text: 'Accepting a duty with no end date.', when: 'any' },
+    { id: 'skip-saturn-08', text: 'Working past the time you agreed.', when: 'work' },
+    { id: 'words-2452636365b3cde6', text: 'Renewing something without reading it.', when: 'any' },
+    { id: 'words-aa1b7129a87d3685', text: 'Doing a job that belongs to someone else.', when: 'any' },
+    { id: 'words-cde3d3d420e0f95b', text: 'Worrying about next year tonight.', when: 'any' },
   ],
-  "Ascendant": [
-    {
-      "id": "skip-ascendant-01",
-      "text": "An introduction longer than the visit."
-    },
-    {
-      "id": "skip-ascendant-02",
-      "text": "Wearing the shoes that hurt."
-    },
-    {
-      "id": "skip-ascendant-03",
-      "text": "Guessing someone's name instead of asking."
-    },
-    {
-      "id": "skip-ascendant-04",
-      "text": "Another invitation you already dread."
-    },
-    {
-      "id": "skip-ascendant-05",
-      "text": "Hiding a need to seem easygoing."
-    },
-    {
-      "id": "skip-ascendant-06",
-      "text": "Arriving without checking the entrance."
-    },
-    {
-      "id": "skip-ascendant-07",
-      "text": "Apologising for how your name is said."
-    },
-    {
-      "id": "skip-ascendant-08",
-      "text": "A new route with no time to spare."
-    },
-    {
-      "id": "skip-ascendant-09",
-      "text": "Guessing the access arrangements."
-    },
-    {
-      "id": "skip-ascendant-10",
-      "text": "Pretending you heard the introduction clearly."
-    }
+  Ascendant: [
+    { id: 'skip-ascendant-01', text: 'An introduction longer than the visit.', when: 'any' },
+    { id: 'skip-ascendant-02', text: 'Wearing the shoes that hurt.', when: 'any' },
+    { id: 'skip-ascendant-03', text: 'Guessing someone\'s name instead of asking.', when: 'any' },
+    { id: 'skip-ascendant-04', text: 'Another invitation you already dread.', when: 'any' },
+    { id: 'words-bda3e62c29380f44', text: 'Pretending you heard the name clearly.', when: 'any' },
+    { id: 'skip-ascendant-07', text: 'Apologising for how your name is said.', when: 'any' },
+    { id: 'skip-ascendant-08', text: 'A new route with no time to spare.', when: 'any' },
+    { id: 'words-1297c423b5d16fd1', text: 'Judging someone by the first five minutes.', when: 'any' },
+    { id: 'words-b664309a58ce3946', text: 'Comparing your body to a picture.', when: 'any' },
+    { id: 'words-cd8167228e2edfa1', text: 'Arriving hungry.', when: 'any' },
   ],
-  "Midheaven": [
-    {
-      "id": "skip-midheaven-01",
-      "text": "Comparing your first attempt to their tenth."
-    },
-    {
-      "id": "skip-midheaven-02",
-      "text": "A new title with the same unpaid duties."
-    },
-    {
-      "id": "skip-midheaven-03",
-      "text": "Changing your plan after one comment."
-    },
-    {
-      "id": "skip-midheaven-04",
-      "text": "Another edit after the deadline."
-    },
-    {
-      "id": "skip-midheaven-05",
-      "text": "Publishing work you have not checked."
-    },
-    {
-      "id": "skip-midheaven-06",
-      "text": "Measuring the week by one bad hour."
-    },
-    {
-      "id": "skip-midheaven-07",
-      "text": "Taking every comment as a reason to change."
-    },
-    {
-      "id": "skip-midheaven-08",
-      "text": "A qualification with no clear use for you."
-    },
-    {
-      "id": "skip-midheaven-09",
-      "text": "Naming a referee without asking them first."
-    },
-    {
-      "id": "skip-midheaven-10",
-      "text": "An application sent to the wrong address."
-    }
-  ]
+  Midheaven: [
+    { id: 'skip-midheaven-01', text: 'Comparing your first attempt to their tenth.', when: 'any' },
+    { id: 'words-be3197bb39a35cb6', text: 'A bigger title for the same pay.', when: 'work' },
+    { id: 'skip-midheaven-03', text: 'Changing your plan after one comment.', when: 'any' },
+    { id: 'skip-midheaven-04', text: 'Another edit after the deadline.', when: 'work' },
+    { id: 'words-97763e21fed25848', text: 'Sending out work you have not checked.', when: 'any' },
+    { id: 'skip-midheaven-06', text: 'Measuring the week by one bad hour.', when: 'any' },
+    { id: 'words-4bc07f195e612adf', text: 'Taking every comment as an order.', when: 'any' },
+    { id: 'words-fac5e83bc3d10519', text: 'Working for free to be polite.', when: 'any' },
+    { id: 'words-8ef664bf62cb9a15', text: 'Complaining about your boss in writing.', when: 'work' },
+    { id: 'words-e40cc52c8d2114cb', text: 'Announcing a plan you have not started.', when: 'any' },
+  ],
 }
 
 export const TOMORROW: Record<DayKind, Line[]> = {
-  "strong": [
-    {
-      "id": "tomorrow-strong-01",
-      "text": "Tomorrow is a good one. Set things out tonight."
-    },
-    {
-      "id": "tomorrow-strong-02",
-      "text": "Choose the task to start tomorrow."
-    },
-    {
-      "id": "tomorrow-strong-03",
-      "text": "A good day ahead. Prepare your main request."
-    },
-    {
-      "id": "tomorrow-strong-04",
-      "text": "Prepare one example for tomorrow."
-    },
-    {
-      "id": "tomorrow-strong-05",
-      "text": "Try tomorrow. Keep the draft handy."
-    },
-    {
-      "id": "tomorrow-strong-06",
-      "text": "Start early tomorrow. Leave the morning free."
-    },
-    {
-      "id": "tomorrow-strong-07",
-      "text": "Check who can approve tomorrow's request."
-    },
-    {
-      "id": "tomorrow-strong-08",
-      "text": "Cancel an unnecessary reminder before tomorrow."
-    },
-    {
-      "id": "tomorrow-strong-09",
-      "text": "Keep the address ready for tomorrow."
-    },
-    {
-      "id": "tomorrow-strong-10",
-      "text": "Tomorrow is useful for starting. Pick one task."
-    }
+  strong: [
+    { id: 'tomorrow-strong-01', text: 'Tomorrow is a good one. Set things out tonight.' },
+    { id: 'words-a27dfb2824444900', text: 'A strong day tomorrow. Decide tonight what comes first.' },
+    { id: 'words-37e11c8f792647c2', text: 'Tomorrow has room for something big. Sleep early.' },
+    { id: 'words-450bfa3486c07432', text: 'Good timing tomorrow. Have your question ready.' },
+    { id: 'words-16747a5b00751ce3', text: 'Tomorrow is one of your better days. Keep the morning free.' },
+    { id: 'words-579a476b4ed23d20', text: 'A good day is coming. Put the hard task first.' },
+    { id: 'words-f4b21c28bc6fc2a4', text: 'Tomorrow is worth an early start.' },
+    { id: 'words-0376587949d227c8', text: 'Keep the big request for tomorrow.' },
+    { id: 'words-69e7ee2740d4f46e', text: 'Tomorrow is better for starting than tonight.' },
+    { id: 'words-77d10fdd815734fd', text: 'A day to go first tomorrow. Write down your first sentence.' },
   ],
-  "steady": [
-    {
-      "id": "tomorrow-steady-01",
-      "text": "An even day tomorrow."
-    },
-    {
-      "id": "tomorrow-steady-02",
-      "text": "Tomorrow suits your usual tasks."
-    },
-    {
-      "id": "tomorrow-steady-03",
-      "text": "Keep tomorrow's plan to one page."
-    },
-    {
-      "id": "tomorrow-steady-04",
-      "text": "Leave the next step ready for morning."
-    },
-    {
-      "id": "tomorrow-steady-05",
-      "text": "No need to plan every minute of tomorrow."
-    },
-    {
-      "id": "tomorrow-steady-06",
-      "text": "Set a finishing time for tomorrow."
-    },
-    {
-      "id": "tomorrow-steady-07",
-      "text": "Continue the same task tomorrow if needed."
-    },
-    {
-      "id": "tomorrow-steady-08",
-      "text": "Allow the usual time for tomorrow's errands."
-    },
-    {
-      "id": "tomorrow-steady-09",
-      "text": "Choose a realistic finishing point for tomorrow."
-    },
-    {
-      "id": "tomorrow-steady-10",
-      "text": "Write tomorrow's appointment somewhere visible."
-    }
+  steady: [
+    { id: 'tomorrow-steady-01', text: 'An even day tomorrow.' },
+    { id: 'words-8f75b604bce04c79', text: 'Tomorrow is steady. Your usual plan will do.' },
+    { id: 'words-56cafdd4973f207e', text: 'A calm day tomorrow. Carry on where you stopped.' },
+    { id: 'words-c6d5bb8fcdf0e1e3', text: 'Tomorrow looks ordinary, which is useful.' },
+    { id: 'words-99453aaff6e21c1c', text: 'Nothing special tomorrow. Choose one thing to finish.' },
+    { id: 'words-6e6cba097a3ba506', text: 'A plain day tomorrow, good for errands.' },
+    { id: 'words-8a4df44b4b8d480b', text: 'Tomorrow keeps your usual pace.' },
+    { id: 'words-4e5c047104292b58', text: 'Tomorrow is easy to plan. Two tasks are enough.' },
+    { id: 'words-0dd30a192a26fa8e', text: 'A regular day tomorrow. Do the regular things.' },
+    { id: 'words-97f6fc13d191f6f0', text: 'Tomorrow is a day like most days.' },
   ],
-  "slow": [
-    {
-      "id": "tomorrow-slow-01",
-      "text": "Tomorrow is slower. Leave a gap after lunch."
-    },
-    {
-      "id": "tomorrow-slow-02",
-      "text": "Keep tomorrow's list short."
-    },
-    {
-      "id": "tomorrow-slow-03",
-      "text": "Save a simple meal for tomorrow."
-    },
-    {
-      "id": "tomorrow-slow-04",
-      "text": "Leave the extra errand off tomorrow's list."
-    },
-    {
-      "id": "tomorrow-slow-05",
-      "text": "Prepare the easy version for morning."
-    },
-    {
-      "id": "tomorrow-slow-06",
-      "text": "Leave time for a break tomorrow."
-    },
-    {
-      "id": "tomorrow-slow-07",
-      "text": "Plan a shorter session for tomorrow."
-    },
-    {
-      "id": "tomorrow-slow-08",
-      "text": "Check tomorrow's opening hours before leaving."
-    },
-    {
-      "id": "tomorrow-slow-09",
-      "text": "Choose a task you can finish in stages tomorrow."
-    },
-    {
-      "id": "tomorrow-slow-10",
-      "text": "Tomorrow needs less rushing. Check the route."
-    }
-  ]
+  slow: [
+    { id: 'tomorrow-slow-01', text: 'Tomorrow is slower. Leave a gap after lunch.' },
+    { id: 'words-2249c2e09ec34a26', text: 'A quieter day tomorrow. Keep the list short.' },
+    { id: 'words-abfd96b8712f17c5', text: 'Tomorrow needs less. Finish the big thing today.' },
+    { id: 'words-51ac3ddde47281c8', text: 'A slower day tomorrow. Cook enough tonight for both days.' },
+    { id: 'words-3c7c4381dee6b588', text: 'Plan nothing big for tomorrow.' },
+    { id: 'words-02e55b3bcffc4091', text: 'Tomorrow is for small tasks.' },
+    { id: 'words-5950cfdef5236ba8', text: 'Tomorrow is quieter. Allow more time to get there.' },
+    { id: 'words-c64e39d5168449e6', text: 'The big talk can wait past tomorrow.' },
+    { id: 'words-eb5aef32f204b616', text: 'A slow start tomorrow is fine.' },
+    { id: 'words-bbec185889bc18ef', text: 'Tomorrow is better for finishing than starting.' },
+  ],
 }

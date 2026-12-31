@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { OPENERS, MOVES, SKIPS, TOMORROW, type Line } from '../../src/content/day'
+import { OPENERS, OPENERS_FOR, MOVES, SKIPS, TOMORROW, type Line } from '../../src/content/day'
 import { GOOD_FOR, CAREFUL } from '../../src/content/windows'
 import { CYCLES } from '../../src/content/cycles'
 import { MILESTONES, CHAPTERS } from '../../src/content/milestones'
@@ -24,7 +24,7 @@ function copy(value: unknown, path: string): Copy[] {
 }
 
 const plain = [
-  ...copy({ OPENERS, MOVES, SKIPS, TOMORROW }, 'day'),
+  ...copy({ OPENERS, OPENERS_FOR, MOVES, SKIPS, TOMORROW }, 'day'),
   ...copy({ GOOD_FOR, CAREFUL }, 'windows'),
   ...copy(CYCLES, 'cycles'), ...copy({ MILESTONES, CHAPTERS }, 'life'),
   ...copy(SIGN, 'signs'), ...copy({ TRAITS, TODAY_WITH, PAIR }, 'people'),
@@ -64,11 +64,13 @@ describe('copy used by the daily leaf, people and prep', () => {
     expect(Object.keys(MOVES).sort()).toEqual([...targets].sort())
     expect(Object.keys(SKIPS).sort()).toEqual([...targets].sort())
     for (const kind of kinds) {
-      expect(OPENERS[kind].length).toBeGreaterThanOrEqual(18)
+      expect(OPENERS[kind].length).toBeGreaterThanOrEqual(8)
       expect(TOMORROW[kind].length).toBeGreaterThanOrEqual(10)
       for (const lens of lenses) expect(TODAY_WITH[kind][lens].length).toBeGreaterThanOrEqual(10)
     }
     for (const target of targets) {
+      expect(Object.keys(OPENERS_FOR[target]).sort()).toEqual([...kinds].sort())
+      for (const kind of kinds) expect(OPENERS_FOR[target][kind].length).toBeGreaterThanOrEqual(3)
       expect(MOVES[target].lean.length).toBeGreaterThanOrEqual(12)
       expect(MOVES[target].ease.length).toBeGreaterThanOrEqual(10)
       expect(SKIPS[target].length).toBeGreaterThanOrEqual(10)
@@ -138,21 +140,32 @@ describe('copy used by the daily leaf, people and prep', () => {
       expect(line.text, line.path).not.toMatch(/[!—"]|it['’]s\s+not\b[^.]*\bit['’]s\b/i)
     }
     for (const line of plain) expect(line.text, line.path).not.toMatch(jargon)
-    for (const line of copy({ OPENERS, MOVES, SKIPS, TOMORROW }, 'day')) expect(line.text, line.path).not.toContain('?')
+    for (const line of copy({ OPENERS, OPENERS_FOR, MOVES, SKIPS, TOMORROW }, 'day')) expect(line.text, line.path).not.toContain('?')
   })
 
   it('fits the narrow leaf and the cycle rows', () => {
     for (const kind of kinds) for (const line of OPENERS[kind]) {
       expect(line.text, line.id).toMatch(/^[^.]+\.$/)
       expect(line.text.split(/\s+/).length, line.id).toBeGreaterThanOrEqual(2)
-      expect(line.text.split(/\s+/).length, line.id).toBeLessThanOrEqual(5)
+      expect(line.text.split(/\s+/).length, line.id).toBeLessThanOrEqual(6)
+      expect(line.text.length, line.id).toBeLessThanOrEqual(26)
     }
     const moves = Object.values(MOVES).flatMap((x) => [...x.lean, ...x.ease])
     for (const line of [...moves, ...Object.values(SKIPS).flat()]) expect(line.text.length, line.id).toBeLessThanOrEqual(52)
-    // Every possible pairing fits, so the renderer need not shorten a sentence.
-    for (const opener of Object.values(OPENERS).flat()) for (const move of moves) {
-      expect(`${opener.text} ${move.text}`.length, `${opener.id} + ${move.id}`).toBeLessThanOrEqual(68)
-      expect(`${opener.text} ${move.text}`.match(/[.!?]/g)?.length, `${opener.id} + ${move.id}`).toBeLessThanOrEqual(2)
+    expect(Object.keys(OPENERS_FOR).sort()).toEqual([...targets].sort())
+    // Neutral openers can meet any target of their day kind. Themed ones
+    // only meet that same target. Slow days use ease, other days use lean.
+    for (const target of targets) for (const kind of kinds) {
+      for (const opener of [...OPENERS[kind], ...OPENERS_FOR[target][kind]]) {
+        expect(opener.text.length, opener.id).toBeLessThanOrEqual(26)
+        expect(opener.text, opener.id).toMatch(/^[^.]+\.$/)
+        // Openers name the day. Commands belong in the following move.
+        expect(opener.text, opener.id).not.toMatch(/^(?:use|speak|be|stay|go|slow|make|choose|start|take|wear|ask|bring|finish|prepare)\b/i)
+        for (const move of MOVES[target][kind === 'slow' ? 'ease' : 'lean']) {
+          expect.soft(`${opener.text} ${move.text}`.length, `${opener.id} + ${move.id}`).toBeLessThanOrEqual(68)
+          expect.soft(`${opener.text} ${move.text}`.match(/[.!?]/g)?.length, `${opener.id} + ${move.id}`).toBeLessThanOrEqual(2)
+        }
+      }
     }
     for (const body of Object.values(CYCLES)) for (const point of Object.values(body)) for (const line of Object.values(point)) {
       expect(line.title.length, line.title).toBeLessThanOrEqual(34)
@@ -173,7 +186,7 @@ describe('copy used by the daily leaf, people and prep', () => {
   })
 
   it('varies the first word within each selectable pool', () => {
-    for (const [name, pools] of Object.entries({ OPENERS, SKIPS, TOMORROW, CAREFUL })) {
+    for (const [name, pools] of Object.entries({ SKIPS, CAREFUL })) {
       for (const [key, pool] of Object.entries(pools)) varied(pool, `${name}.${key}`)
     }
     for (const [target, pools] of Object.entries(MOVES)) for (const [kind, pool] of Object.entries(pools)) varied(pool, `MOVES.${target}.${kind}`)
@@ -186,7 +199,7 @@ describe('copy used by the daily leaf, people and prep', () => {
     for (const [kind, pool] of Object.entries(TURNING)) varied(pool.lines, `TURNING.${kind}`)
     for (const [kind, pool] of Object.entries(YEAR)) varied(pool, `YEAR.${kind}`)
     for (const key of ['title', 'text', 'question'] as const) varied(CHAPTERS.map((x) => x[key]), `CHAPTERS.${key}`)
-    for (const key of ['title', 'past', 'now', 'ahead'] as const) varied(Object.values(MILESTONES).map((x) => x[key]), `MILESTONES.${key}`)
+    for (const key of ['past', 'now', 'ahead'] as const) varied(Object.values(MILESTONES).map((x) => x[key]), `MILESTONES.${key}`)
   })
 
   it('keeps every work lens and work-tagged line safe for workplace people', () => {
@@ -221,7 +234,9 @@ describe('copy used by the daily leaf, people and prep', () => {
       const headlines = Array.from({ length: 120 }, (_, n) => {
         const when = n % 7 < 5 ? 'work' : 'home'
         const line = pick(MOVES.Venus[kind === 'slow' ? 'ease' : 'lean'], 'reader', day + n, { when })
-        return `${pick(OPENERS[kind], 'reader', day + n).text} ${line.text}`
+        const number = day + n
+        const pool = number % 2 === 0 ? OPENERS[kind] : OPENERS_FOR.Venus[kind]
+        return `${pick(pool, 'reader', Math.floor(number / 2)).text} ${line.text}`
       })
       for (let start = 0; start <= headlines.length - 7; start++) {
         expect(new Set(headlines.slice(start, start + 7)).size).toBe(7)

@@ -2,100 +2,16 @@ import type { SignName } from '../engine/astro'
 export interface SignCopy { sunLine: string; moonLine: string; risingLine: string; drives: string; settles: string; meets: string }
 
 export const SIGN: Record<SignName, SignCopy> = {
-  "Aries": {
-    "sunLine": "You start quickly. Check who needs notice.",
-    "moonLine": "Moving can help you settle. Take the short route.",
-    "risingLine": "Your direct answers can sound final. Say when an idea is still a trial.",
-    "drives": "A clear first step helps you start. Write yours down.",
-    "settles": "Allow yourself a pause before starting again.",
-    "meets": "Let the other person finish their introduction."
-  },
-  "Taurus": {
-    "sunLine": "You continue until a task is finished. Check they still need doing.",
-    "moonLine": "Familiar things can settle you. Keep one within reach.",
-    "risingLine": "Your pauses can be long. Tell someone when you need time.",
-    "drives": "Proof helps you choose. Ask to see the working version.",
-    "settles": "Make a small corner comfortable before sorting the rest.",
-    "meets": "Say how much time you need before agreeing to the task."
-  },
-  "Gemini": {
-    "sunLine": "You think by talking. Write down the decision at the end.",
-    "moonLine": "A change of task can help you settle. Finish one small piece first.",
-    "risingLine": "Your ideas can sound like plans. Say when you are still thinking.",
-    "drives": "Questions keep you interested. Pick one to investigate.",
-    "settles": "Tell someone what is on your mind without opening another topic.",
-    "meets": "Pause after asking for someone else's view."
-  },
-  "Cancer": {
-    "sunLine": "You notice who needs help. Ask before taking over.",
-    "moonLine": "A familiar meal can settle you. Keep its ingredients handy.",
-    "risingLine": "Your introductions can be cautious. Offer a small welcome.",
-    "drives": "Looking after people matters to you. Include your own break.",
-    "settles": "Write where you stopped before leaving the task.",
-    "meets": "Say what you need rather than hoping someone notices."
-  },
-  "Leo": {
-    "sunLine": "You like to make things your own way. Show a finished part.",
-    "moonLine": "Being noticed can settle you. Tell someone what you worked on.",
-    "risingLine": "Your introductions can sound confident. Ask for help when you need it.",
-    "drives": "A chance to make something yours gets you started.",
-    "settles": "Accept a compliment without adding what went wrong.",
-    "meets": "Allow time for the quieter person to introduce themselves."
-  },
-  "Virgo": {
-    "sunLine": "You spot what needs fixing. Ask which detail matters most.",
-    "moonLine": "Order can help you rest. Clear one small surface.",
-    "risingLine": "Your advice can sound like criticism. Ask before editing.",
-    "drives": "A task with a clear finish suits you. Define the finish first.",
-    "settles": "Stop checking when you reach the limit you set.",
-    "meets": "Mention what works before listing the repairs."
-  },
-  "Libra": {
-    "sunLine": "You weigh both sides. Give yourself a time to decide.",
-    "moonLine": "An unfinished disagreement can linger. Arrange a time to return to it.",
-    "risingLine": "Your polite reply can sound like agreement. Say where you differ.",
-    "drives": "Fairness matters to you. Ask who has not had a turn.",
-    "settles": "Choose one thing without asking everyone you know.",
-    "meets": "State your own preference before offering the alternatives."
-  },
-  "Scorpio": {
-    "sunLine": "You question the first answer. Ask before deciding what someone meant.",
-    "moonLine": "Privacy can help you settle. Ask for time without company.",
-    "risingLine": "Your replies can take time. Say when you will answer.",
-    "drives": "Trust matters to you. Make one promise small enough to keep.",
-    "settles": "Put the unanswered question on paper before resting.",
-    "meets": "Offer one detail rather than waiting to tell the whole story."
-  },
-  "Sagittarius": {
-    "sunLine": "You see the bigger possibility. Add the first practical step.",
-    "moonLine": "Choosing your own activity can help you rest. Leave an hour unplanned.",
-    "risingLine": "Your first answer can sound blunt. Pause before speaking.",
-    "drives": "A reason gets you moving. Name what this job is for.",
-    "settles": "Check the small print before committing to the adventure.",
-    "meets": "Ask a question before telling the long story."
-  },
-  "Capricorn": {
-    "sunLine": "You take duties seriously. Check which ones are actually yours.",
-    "moonLine": "A finished task can help you rest. Choose one you can finish soon.",
-    "risingLine": "Your introduction can focus on tasks. Say how you are doing as well.",
-    "drives": "Useful work matters to you. Ask how the result will be used.",
-    "settles": "Set tomorrow's stopping time before adding another job.",
-    "meets": "Tell someone when you are still learning."
-  },
-  "Aquarius": {
-    "sunLine": "You question the usual method. Test the replacement on a small job.",
-    "moonLine": "Thinking time can settle you. Keep some time without a screen.",
-    "risingLine": "Your concentration can leave you quiet. Explain when you need thinking time.",
-    "drives": "A different approach interests you. Write down what it would improve.",
-    "settles": "Speak to someone outside the usual discussion.",
-    "meets": "Check whether the other person wants an idea or an answer."
-  },
-  "Pisces": {
-    "sunLine": "You listen before speaking. Name your own view as well.",
-    "moonLine": "Quiet can help you settle. Find ten minutes without another voice.",
-    "risingLine": "Your kind reply can sound like a yes. Make your answer clear.",
-    "drives": "Making something matters to you. Keep a page for unfinished ideas.",
-    "settles": "Finish the visit before you are too tired to leave.",
-    "meets": "Ask what someone meant before deciding how to respond."
-  }
+  Aries: { sunLine: 'You start while others are still deciding. Tell them where you are going, so they can follow.', moonLine: 'Your feelings come fast and leave fast. Wait one hour before you answer.', risingLine: 'People notice your speed first. Ask one question before you give your opinion.', drives: 'Being first to try something, and being trusted to do it your way.', settles: 'Moving your body, then saying the thing directly.', meets: 'As someone direct who gets to the point.' },
+  Taurus: { sunLine: 'You finish what you start, in your own time. Say how long you need, so nobody has to guess.', moonLine: 'Safe means familiar to you. Keep one thing fixed when the rest changes.', risingLine: 'People see someone calm. They may not notice when you have had enough, so tell them.', drives: 'Things that last: good food, good work, money you can count on.', settles: 'A familiar meal, a quiet room and no hurry.', meets: 'As someone calm who does not change their mind quickly.' },
+  Gemini: { sunLine: 'You learn by asking and talking. Write the best idea down before the next one arrives.', moonLine: 'A feeling makes sense once you have explained it to someone.', risingLine: 'People meet your questions first. Let them answer before the next one.', drives: 'New things to learn, and people to tell about them.', settles: 'Talking it through with someone who lets you change the subject.', meets: 'As someone quick, curious and easy to talk to.' },
+  Cancer: { sunLine: 'You look after people before they ask. Put your own name on that list.', moonLine: 'Years later you still know how something felt. Keep the good memories where you can see them.', risingLine: 'Your care can be easy to notice. Say when you need help as well.', drives: 'Keeping the people you love safe and fed.', settles: 'Home, a closed door and food you know.', meets: 'As someone careful who gets warmer with time.' },
+  Leo: { sunLine: 'You give more when someone notices. Tell people what you made, and praise what they made.', moonLine: 'Being ignored hurts you more than being criticised. Say when you need a kind word.', risingLine: 'People look your way when you come in. Use it to introduce someone else too.', drives: 'Making something you can be proud of, in front of people you like.', settles: 'Laughing with someone who likes you as you are.', meets: 'As someone warm and hard to miss.' },
+  Virgo: { sunLine: 'You see what needs fixing before anyone else does. Choose one thing and leave the rest.', moonLine: 'Worry gets smaller when there is something useful to do. Rest is useful too.', risingLine: 'People see someone careful. Say what you like before you say what you would change.', drives: 'Doing something well that makes a normal day easier.', settles: 'A clean table, a short list and one thing crossed off.', meets: 'As someone modest who notices details.' },
+  Libra: { sunLine: 'You can see both sides, which makes you fair and sometimes slow. Give yourself a time to decide.', moonLine: 'An argument stays with you for days. Settle the small ones early.', risingLine: 'People find you easy to be with. When you mean no, say no clearly.', drives: 'Fair agreements, good company and things that look right.', settles: 'Making up after an argument, and a tidy, pretty room.', meets: 'As someone polite who makes room for others.' },
+  Scorpio: { sunLine: 'You want the whole truth more than the polite version. Ask before you decide what someone meant.', moonLine: 'Strong feelings, little to see from outside. Tell one person.', risingLine: 'People can tell that you are watching. Share one small thing about yourself early.', drives: 'Trust, and knowing what is really going on.', settles: 'Privacy, and one person who keeps secrets.', meets: 'As someone private who listens closely.' },
+  Sagittarius: { sunLine: 'You need something ahead to look forward to. Promise a little less and do all of it.', moonLine: 'A bad mood gets better when you can go somewhere. Plan the trip, even a short one.', risingLine: 'You speak honestly. Check whether advice is wanted before adding more.', drives: 'Learning, going somewhere new, and a reason that is bigger than money.', settles: 'Open air, a joke and a plan for next month.', meets: 'As someone open who says what they think.' },
+  Capricorn: { sunLine: 'You carry the serious jobs and you do them well. Some of them belong to other people.', moonLine: 'When something hurts, you go quiet and work. Tell someone it was a hard day.', risingLine: 'People see someone serious. They may miss your humour, so use it early.', drives: 'Reaching something difficult, one step at a time.', settles: 'A finished job and a plan for tomorrow.', meets: 'As someone serious who keeps their word.' },
+  Aquarius: { sunLine: 'You see another way to do it. Show it working on something small first.', moonLine: 'Strong feelings make you step back. Say that you are coming back.', risingLine: 'People notice that you are different. It helps when you explain how you think.', drives: 'Good ideas, and being free to do things your way.', settles: 'Time alone, then a friend who does not ask too much.', meets: 'As someone friendly who keeps a little distance.' },
+  Pisces: { sunLine: 'You notice moods that others miss. Check which ones are really yours.', moonLine: 'Other people\'s troubles stay with you. Give yourself an evening without any.', risingLine: 'People tell you things quickly. Decide how much you want to carry.', drives: 'Kindness, music, stories and helping someone who is struggling.', settles: 'Water, music, sleep, and nobody asking why.', meets: 'As someone gentle who is easy to trust.' },
 }

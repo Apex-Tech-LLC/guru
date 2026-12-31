@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { pick } from '../../src/content/pick'
-import { OPENERS, MOVES, SKIPS, TOMORROW, type Line } from '../../src/content/day'
+import { OPENERS, OPENERS_FOR, MOVES, SKIPS, TOMORROW, type Line } from '../../src/content/day'
 import { CAREFUL } from '../../src/content/windows'
 import { TODAY_WITH } from '../../src/content/people'
 import { OPENERS_BY_ELEMENT, PREP_DO, PREP_SKIP, MESSAGES, TIMING } from '../../src/content/prep'
@@ -8,6 +8,7 @@ import { TURNING, YEAR } from '../../src/content/turning'
 
 const pools: Line[][] = [
   ...Object.values(OPENERS), ...Object.values(TOMORROW), ...Object.values(SKIPS), ...Object.values(CAREFUL),
+  ...Object.values(OPENERS_FOR).flatMap((x) => Object.values(x)),
   ...Object.values(MOVES).flatMap((x) => [x.lean, x.ease]),
   ...[TODAY_WITH, OPENERS_BY_ELEMENT, PREP_DO, PREP_SKIP, MESSAGES, TIMING].flatMap((x) => Object.values(x).flatMap((y) => [y.work, y.personal])),
   ...Object.values(TURNING).map((x) => x.lines), ...Object.values(YEAR),

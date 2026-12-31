@@ -3,298 +3,112 @@ export type TurningKind = 'new-moon' | 'full-moon' | 'season' | 'check-start' | 
 export type YearTone = 'open' | 'test' | 'mixed' | 'quiet'
 
 export const TURNING: Record<TurningKind, { title: string; lines: Line[] }> = {
-  "new-moon": {
-    "title": "A small beginning",
-    "lines": [
-      {
-        "id": "turn-new-01",
-        "text": "Start one small thing this week."
-      },
-      {
-        "id": "turn-new-02",
-        "text": "Choose a task you can try without making a long promise."
-      },
-      {
-        "id": "turn-new-03",
-        "text": "Prepare the tools for something you want to begin."
-      },
-      {
-        "id": "turn-new-04",
-        "text": "Write down the first step rather than the whole plan."
-      },
-      {
-        "id": "turn-new-05",
-        "text": "Give a new routine a short trial, with a date to review it."
-      },
-      {
-        "id": "turn-new-06",
-        "text": "Keep the first attempt small enough to finish."
-      }
-    ]
+  'new-moon': {
+    title: 'A small beginning',
+    lines: [
+      { id: 'turn-new-01', text: 'Start one small thing this week.' },
+      { id: 'words-2fd9c0ac94c7cffe', text: 'Choose something you can try for two weeks.' },
+      { id: 'words-495ab0ba4e183b92', text: 'Begin a habit small enough to keep on a bad day.' },
+      { id: 'words-3347a44ae6b45b4f', text: 'Put the first date in your calendar.' },
+      { id: 'words-e4fe6e78f414b1ce', text: 'Tell one person what you are starting.' },
+      { id: 'words-f7d87f097db6585b', text: 'Write down the first step and do it before the weekend.' },
+    ],
   },
-  "full-moon": {
-    "title": "Time to finish",
-    "lines": [
-      {
-        "id": "turn-full-01",
-        "text": "Look at what you started two weeks ago. Finish it or stop it."
-      },
-      {
-        "id": "turn-full-02",
-        "text": "Review the work already done before starting another version."
-      },
-      {
-        "id": "turn-full-03",
-        "text": "Check which unfinished task is closest to being useful."
-      },
-      {
-        "id": "turn-full-04",
-        "text": "Choose what to complete and what no longer needs doing."
-      },
-      {
-        "id": "turn-full-05",
-        "text": "Put the finished work where you can find it again."
-      },
-      {
-        "id": "turn-full-06",
-        "text": "Close the task with a note about anything still outstanding."
-      }
-    ]
+  'full-moon': {
+    title: 'Time to finish',
+    lines: [
+      { id: 'words-5c9bf4b2c84e81d6', text: 'Look at what you started two weeks ago. Finish it or drop it.' },
+      { id: 'words-74038f8c62cb0bbc', text: 'Choose the task that is nearly done and complete it.' },
+      { id: 'words-a551a8a80b0f31e8', text: 'Show someone the finished part.' },
+      { id: 'words-1dcff0b9e8804fb6', text: 'Clear one table, one inbox or one list.' },
+      { id: 'words-d42ae6a2c699053a', text: 'Decide what you are no longer going to do.' },
+      { id: 'words-859a0c9c2d216aa2', text: 'Finish one thing before you begin another.' },
+    ],
   },
-  "season": {
-    "title": "A change of focus",
-    "lines": [
-      {
-        "id": "turn-season-01",
-        "text": "Review the next month before filling the empty dates."
-      },
-      {
-        "id": "turn-season-02",
-        "text": "Choose a regular task to keep through the coming month."
-      },
-      {
-        "id": "turn-season-03",
-        "text": "Make time to review the routine you started last month."
-      },
-      {
-        "id": "turn-season-04",
-        "text": "Check whether the plan still fits your available hours."
-      },
-      {
-        "id": "turn-season-05",
-        "text": "Set one practical aim for the next few weeks."
-      },
-      {
-        "id": "turn-season-06",
-        "text": "Leave one part of the month unplanned for now."
-      }
-    ]
+  season: {
+    title: 'A change of season',
+    lines: [
+      { id: 'words-830e58209e1f90f7', text: 'Look at the next three months and choose one aim.' },
+      { id: 'words-fcd4471d86dea891', text: 'Put one visit and one rest day in the calendar.' },
+      { id: 'words-8f4d5dcfc4e9b9f8', text: 'Keep the habit that worked. Drop the one that did not.' },
+      { id: 'words-d8a5ceea3bbfcb09', text: 'Change something at home for the new season.' },
+      { id: 'words-749e6d6d4478c981', text: 'Check your plans against the time you really have.' },
+      { id: 'words-7045b0c46c204981', text: 'Write down what you want to keep from the last three months.' },
+    ],
   },
-  "check-start": {
-    "title": "Weeks for checking details",
-    "lines": [
-      {
-        "id": "turn-check-start-01",
-        "text": "Confirm dates, addresses and amounts until {until}."
-      },
-      {
-        "id": "turn-check-start-02",
-        "text": "Keep a copy of each changed agreement until {until}."
-      },
-      {
-        "id": "turn-check-start-03",
-        "text": "Read attachments before sending them during the weeks until {until}."
-      },
-      {
-        "id": "turn-check-start-04",
-        "text": "Check the latest version of each plan until {until}."
-      },
-      {
-        "id": "turn-check-start-05",
-        "text": "Allow time for a second read before {until}."
-      },
-      {
-        "id": "turn-check-start-06",
-        "text": "Write changes beside the original dates until {until}."
-      }
-    ]
+  'check-start': {
+    title: 'Three weeks of double-checking',
+    lines: [
+      { id: 'turn-check-start-01', text: 'Confirm dates, addresses and amounts until {until}.' },
+      { id: 'words-083245050f816c77', text: 'Keep a copy of every change until {until}.' },
+      { id: 'words-dec97d57329bef30', text: 'Open the attachment before you send it. This lasts until {until}.' },
+      { id: 'words-7aacee93dc5ac7e7', text: 'Allow extra time for travel and repairs until {until}.' },
+      { id: 'words-71293d85bcb05812', text: 'Read every agreement twice before {until}.' },
+      { id: 'words-0f7c8c9cb21741c0', text: 'Write changes down, with the date, until {until}.' },
+    ],
   },
-  "check-end": {
-    "title": "Review the changes",
-    "lines": [
-      {
-        "id": "turn-check-end-01",
-        "text": "Check which revised dates are now confirmed."
-      },
-      {
-        "id": "turn-check-end-02",
-        "text": "Read the final agreement beside your earlier notes."
-      },
-      {
-        "id": "turn-check-end-03",
-        "text": "Confirm the next step before restarting the paused task."
-      },
-      {
-        "id": "turn-check-end-04",
-        "text": "Clear out old copies after saving the agreed version."
-      },
-      {
-        "id": "turn-check-end-05",
-        "text": "Ask whether the appointment time has stayed the same."
-      },
-      {
-        "id": "turn-check-end-06",
-        "text": "Keep a record of what changed before putting the papers away."
-      }
-    ]
+  'check-end': {
+    title: 'Details settle again',
+    lines: [
+      { id: 'words-50d488fea08f9c93', text: 'Check which new dates are now confirmed.' },
+      { id: 'words-090c16b059c622e5', text: 'Read the paper you put aside, and decide.' },
+      { id: 'words-299536920bb2d457', text: 'Restart the task you paused.' },
+      { id: 'words-c4d4f87f76affc81', text: 'Throw away the old versions.' },
+      { id: 'words-851441ec3bf97af9', text: 'Ask whether the appointment is still at the same time.' },
+      { id: 'words-dd97293c67bd92ed', text: 'Send the message you kept as a draft.' },
+    ],
   },
-  "sun-eclipse": {
-    "title": "Time before a big decision",
-    "lines": [
-      {
-        "id": "turn-sun-eclipse-01",
-        "text": "Wait a few days before the big decision, if the deadline allows."
-      },
-      {
-        "id": "turn-sun-eclipse-02",
-        "text": "Keep the decision open while you check the missing information."
-      },
-      {
-        "id": "turn-sun-eclipse-03",
-        "text": "Ask for more time rather than guessing an important detail."
-      },
-      {
-        "id": "turn-sun-eclipse-04",
-        "text": "Write the options down and return after a pause."
-      },
-      {
-        "id": "turn-sun-eclipse-05",
-        "text": "Save the announcement until you have checked the facts."
-      },
-      {
-        "id": "turn-sun-eclipse-06",
-        "text": "Review what is reversible before making the change."
-      }
-    ]
+  'sun-eclipse': {
+    title: 'Wait before a big decision',
+    lines: [
+      { id: 'words-2ec39caa086597d3', text: 'Wait a few days before the big decision, if you can.' },
+      { id: 'words-fabebf78ddc6ebde', text: 'Keep your options open until you have the missing facts.' },
+      { id: 'words-93d4d48196bb46d4', text: 'Ask for more time instead of guessing.' },
+      { id: 'words-92a82f629c7e630f', text: 'Write the choices down and come back to them next week.' },
+      { id: 'turn-sun-eclipse-05', text: 'Save the announcement until you have checked the facts.' },
+      { id: 'words-38ff611c20cb2b24', text: 'Choose the step you can still take back.' },
+    ],
   },
-  "moon-eclipse": {
-    "title": "A pause to review",
-    "lines": [
-      {
-        "id": "turn-moon-eclipse-01",
-        "text": "Allow a few days before deciding what this means for the plan."
-      },
-      {
-        "id": "turn-moon-eclipse-02",
-        "text": "Look at the full account before drawing a conclusion."
-      },
-      {
-        "id": "turn-moon-eclipse-03",
-        "text": "Separate the part you know from the part you still need to ask."
-      },
-      {
-        "id": "turn-moon-eclipse-04",
-        "text": "Give the unfinished conversation a time to continue."
-      },
-      {
-        "id": "turn-moon-eclipse-05",
-        "text": "Check what still matters after the first reaction has passed."
-      },
-      {
-        "id": "turn-moon-eclipse-06",
-        "text": "Keep the notes until you are ready to review the whole decision."
-      }
-    ]
-  }
+  'moon-eclipse': {
+    title: 'Let things settle first',
+    lines: [
+      { id: 'words-04320b637c8c984f', text: 'Allow a few days before you decide what this means.' },
+      { id: 'words-0fcfe40d5a27c308', text: 'Give a strong feeling two nights before you act on it.' },
+      { id: 'words-a5c0ddb8547926d3', text: 'Separate what you know from what you fear.' },
+      { id: 'words-1087455360053f45', text: 'Leave the unfinished talk for next week, and say so.' },
+      { id: 'words-03d5c08454b07a88', text: 'Look at the whole account before you judge it.' },
+      { id: 'words-90cea80c12f90acf', text: 'Keep the evening free and the phone quiet.' },
+    ],
+  },
 }
 
 export const YEAR: Record<YearTone, Line[]> = {
-  "open": [
-    {
-      "id": "year-open-01",
-      "text": "More chances until {until}. Choose two and finish them."
-    },
-    {
-      "id": "year-open-02",
-      "text": "Use the months before {until} to try one larger plan."
-    },
-    {
-      "id": "year-open-03",
-      "text": "Prepare your main request before {until}, with the details written down."
-    },
-    {
-      "id": "year-open-04",
-      "text": "Choose a skill to practise regularly through {until}."
-    },
-    {
-      "id": "year-open-05",
-      "text": "Leave time for a new task before {until}; check the hours it needs."
-    }
+  open: [
+    { id: 'year-open-01', text: 'More chances until {until}. Choose two and finish them.' },
+    { id: 'words-a445e12f3a54267f', text: 'There is room for something bigger until {until}. Ask for it early.' },
+    { id: 'words-5a4c9db63ee195e0', text: 'Good months for starting run until {until}. Take the first step this week.' },
+    { id: 'words-c90af14c0379b10e', text: 'Use the time before {until} to learn one thing properly.' },
+    { id: 'words-5440c0d75bf7e049', text: 'Your plans can grow until {until}. Leave space for one surprise.' },
   ],
-  "test": [
-    {
-      "id": "year-test-01",
-      "text": "A demanding stretch begins in {from}. Make fewer promises and keep them."
-    },
-    {
-      "id": "year-test-02",
-      "text": "Review your regular duties before {from}. Decide what you can complete."
-    },
-    {
-      "id": "year-test-03",
-      "text": "Leave time for unfinished work from {from}."
-    },
-    {
-      "id": "year-test-04",
-      "text": "Check long agreements before {from}, especially the ending dates."
-    },
-    {
-      "id": "year-test-05",
-      "text": "Plan shorter working lists from {from}, with time left for repairs."
-    }
+  test: [
+    { id: 'year-test-01', text: 'A demanding stretch begins in {from}. Make fewer promises and keep them.' },
+    { id: 'words-af94a1d0df575e57', text: 'Finish old work before {from}. The months after it are for fewer things, done well.' },
+    { id: 'words-f0af2a90414dace3', text: 'From {from}, take on less and rest more.' },
+    { id: 'words-c51e9ae80715f8e1', text: 'Check long agreements before {from}, especially the end dates.' },
+    { id: 'words-32f40763d8970ad1', text: 'The year gets heavier from {from}. Decide now what you will not do.' },
   ],
-  "mixed": [
-    {
-      "id": "year-mixed-01",
-      "text": "Use the months before {until} to begin. From {from}, finish what you started."
-    },
-    {
-      "id": "year-mixed-02",
-      "text": "Prepare the larger plan before {until}; keep the later months less crowded."
-    },
-    {
-      "id": "year-mixed-03",
-      "text": "Check what is still useful from {from}, rather than adding another project."
-    },
-    {
-      "id": "year-mixed-04",
-      "text": "Allow time to review your choices after {from}."
-    },
-    {
-      "id": "year-mixed-05",
-      "text": "Give the first plan a stopping point before making the next one."
-    }
+  mixed: [
+    { id: 'year-mixed-01', text: 'Use the months before {until} to begin. From {from}, finish what you started.' },
+    { id: 'words-d8eaf2b911c2a521', text: 'Start big things before {until}. Keep the months from {from} lighter.' },
+    { id: 'words-b0cd961a3f1bd0c4', text: 'Two parts this year: begin until {until}, repair and finish from {from}.' },
+    { id: 'words-97da1dd1da8b9fcf', text: 'Say yes before {until}. Say no more often from {from}.' },
+    { id: 'words-0dd4b2875d27719d', text: 'Ask early. Use the easier months until {until}; keep plans smaller from {from}.' },
   ],
-  "quiet": [
-    {
-      "id": "year-quiet-01",
-      "text": "Choose one useful routine and keep checking whether it suits your week."
-    },
-    {
-      "id": "year-quiet-02",
-      "text": "Make this a year of manageable tasks, with a clear finish for each."
-    },
-    {
-      "id": "year-quiet-03",
-      "text": "Keep a record of the work you do; review it every few months."
-    },
-    {
-      "id": "year-quiet-04",
-      "text": "Use the ordinary weeks to practise one skill you want to keep."
-    },
-    {
-      "id": "year-quiet-05",
-      "text": "Protect time for rest alongside the plans already on your calendar."
-    }
-  ]
+  quiet: [
+    { id: 'words-3dc98b8780bffa6b', text: 'A calm year. Choose one useful habit and keep it.' },
+    { id: 'words-49090b3bd526cc82', text: 'Steady plans this year. Finish one thing before adding another.' },
+    { id: 'words-52cf61008608ba68', text: 'An even year. Practise one skill and keep a record of what improves.' },
+    { id: 'words-fc304ab25a9e222c', text: 'Your own plans can guide this year. Choose one direction to follow.' },
+    { id: 'words-c4e95cf23ce7c0b9', text: 'A year for ordinary good things. Protect your rest.' },
+  ],
 }
