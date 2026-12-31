@@ -705,16 +705,19 @@ AppData += version: 2; rev: number            // rev goes up by one with every s
 Settings += clock: 'auto'|'12'|'24'; waking: [number, number]; workdays: number[]; workHours: [number, number]; lunar: boolean
             calendarApp: 'ask'|'google'|'file'; remindBefore: number; morning: { on: boolean; kinds: MorningKind[] }
             backup?: { at: string; rev: number }; seen: Record<string, string>        // one-time hints and prompts -> when
+type MorningKind = 'brief'|'window'|'prep'|'birthday'|'follow-up'|'date'
+// defaults: clock 'auto', waking [7, 22], workdays [1,2,3,4,5] (0 = Sunday), workHours [9, 17], calendarApp 'ask', remindBefore 30, morning off with all kinds
 Profile += paperBirthDate?: string; discovery?: { at: string; confidence: string }
 BirthData += zone?: string                    // time zone used when the birth place is not known. Saved once, never read from the device again
 Person += phone?: string; email?: string; followUps: FollowUp[]; quietUntil?: string      // "Not now" in someone to reach
 FollowUp { id; text; due?: string; createdAt: string; doneAt?: string; meetingId?: string }
 Note += meetingId?: string; kind?: 'note'|'debrief'
 Meeting += goal?: string; place?: string; outcome?: 'well'|'mixed'|'hard'; debriefAt?: string; said?: 'best'|'good'|'even'|'careful'; cancelled?: boolean
-           source?: { calendar: string; uid: string; occurrence?: string; stamp?: string }       // see 7.6
+           source?: { calendar: string; uid: string; occurrence?: string; stamp?: string; seen: { title: string; start: string; minutes: number; place?: string } }   // 7.6; seen = what the calendar said last time
 Pulse += said?: 'strong'|'steady'|'slow'      // what GURU said that day, stored when the day is rated
 Goal += perWeek?: number; ticks?: string[]    // dates
 KeepDate { id; title: string; personId?: string; calendar: 'solar'|'lunar'; month: number; day: number; leap?: boolean; createdAt: string }
+Goal, Pulse, KeepDate += sample?: boolean     // sample goals, check-ins and dates exist only while the birthday is the sample one, and go when a real one is entered
 ```
 
 Chat cards hold ids, dates and plain values, never functions or finished rows, so a card still works after a reload:
@@ -763,7 +766,7 @@ When a write fails, memory stays at the last saved state, the form stays open wi
 
 ### 7.4 Actions (`src/state/actions.ts`)
 
-Small, tested, each returns `Saved`. People: add, update, delete, markContacted, hideUntil. Notes and follow-ups: add, edit, delete, tick. Meetings: add, update, delete, `saveDebrief({ meetingId, outcome, said?, note?, personIds, followUp? })` in one step for the meeting and every chosen person, marking them contacted. `saveCheckIn({ date, rating, said?, note? })`, one per date, editable. Goals: add (3 active per span), update, `tickGoal(id, date, on)`, done, archive, restore. Reviews, dates, settings, profile. `applyPeople(plan)` and `applyCalendar(plan)` for the previews of 7.6 and 7.7. `restoreBackup(preview)` keeps the current data under its own key first and can be undone. `deleteEverything()` removes every `guru.*` key, the saved mornings and the push subscription. Every delete and archive has `undo`. Adding a note does not mark contact.
+Small, tested, each returns `Saved`. People: add, update, delete, markContacted, hideUntil. Notes and follow-ups: add, edit, delete, tick. Meetings: add, update, delete, `saveDebrief({ meetingId, outcome, said?, note?, personIds, followUp? })` in one step for the meeting and every chosen person, marking them contacted. `saveCheckIn({ date, rating, said?, note? })`, one per date, editable. Goals: add (3 active per span), update, `tickGoal(id, date, on)`, done, archive, restore. Reviews, dates, settings, profile. `applyPeople(plan)` and `applyCalendar(plan)` for the previews of 7.6 and 7.7. `restoreBackup(preview)` keeps the current data under its own key first and can be undone. `deleteEverything()` removes every `guru.*` key, the saved mornings and the push subscription, and keeps only the fact that the invite was accepted. Every delete and archive has `undo`. Adding a note does not mark contact.
 
 ### 7.5 Where and when
 
@@ -773,10 +776,30 @@ Small, tested, each returns `Saved`. People: add, update, delete, markContacted,
 - The device zone may suggest cities. It never names one by itself.
 - Lunar dates follow Vietnamese rules at UTC+7 for the plain calendar date, whatever zone the person is in. Leap months keep their mark, and a typed lunar date is checked by converting it back.
 - Build local times from calendar fields, never by adding milliseconds across a day. Test days with 23 and 25 hours.
+- `src/engine/keep.ts`: `nextKeep(d: KeepDate, from: Date): string | null` and `keepBetween(dates, from, to): { id; date }[]`. A lunar date is worked out for each lunar year. Day 30 in a month
+  of 29 days falls on the 29th; a date in a leap month falls in the ordinary month of the same number in years without that leap month. 29 February falls on 28 February in other years. Same rule for birthdays.
 
 ### 7.6 Calendar files in (`src/services/importIcs.ts`, `ical.js`, lazy)
 
-Returns a preview and changes nothing: `{ added, changed, conflicts, skipped: { title, when, why }[] }`. `applyCalendar(plan)` saves the chosen ones in one step.
+Returns a preview and changes nothing. `applyCalendar(picks)` saves the chosen ones in one step.
+
+```ts
+export interface CalendarEntry { title: string; start: string; minutes: number; place?: string; source: { calendar: string; uid: string; occurrence?: string; stamp?: string }; people: { name: string; email?: string }[] }
+type MeetingField = 'title'|'start'|'minutes'|'place'
+export interface CalendarPlan {
+  file: string; range: { from: string; to: string }
+  added: CalendarEntry[]
+  changed: { id: string; entry: CalendarEntry; fields: MeetingField[] }[]
+  conflicts: { id: string; entry: CalendarEntry; fields: MeetingField[] }[]     // both the user and the calendar changed it: current value differs from source.seen
+  cancelled: { id: string; title: string; start: string }[]
+  checkTime: { entry: CalendarEntry; zone: string }[]                           // a zone nobody knows
+  birthdays: { name: string; month: number; day: number; year?: number }[]
+  skipped: { title: string; when: string; why: string }[]
+}
+export async function readCalendar(text: string, opts: { file: string; from: Date; to: Date; zone: string; meetings: Meeting[] }): Promise<CalendarPlan>
+// src/state/actions.ts
+export function applyCalendar(picks: { entry: CalendarEntry; id?: string; attendeeIds?: string[]; take?: MeetingField[] }[], cancelled: string[]): Saved<{ added: number; changed: number }>
+```
 
 - An event is recognised by calendar + `UID` + its original start (`RECURRENCE-ID`), so every meeting of a series is its own meeting and a moved one stays the same meeting.
 - On a second import, title, time and place are updated by the newer `SEQUENCE`/`LAST-MODIFIED`; the user's people, goal, notes and debrief stay. A meeting the user changed by hand is a conflict to choose. Cancelled ones are marked, not deleted.
@@ -786,7 +809,22 @@ Returns a preview and changes nothing: `{ added, changed, conflicts, skipped: { 
 
 ### 7.7 Contacts in (`importVcf.ts`, `contacts.ts`)
 
-vCard 2.1, 3.0, 4.0 through `ical.js` or a small reader where it falls short; birthdays with and without a year. The phone's contact picker asks only for name, phone and email, which is all it can give. The preview marks each one: new, adds to someone you have (what exactly), same. A saved birthday is never replaced or emptied by an import; a different one is a question.
+vCard 2.1, 3.0, 4.0 through `ical.js` or a small reader where it falls short; birthdays with and without a year. The phone's contact picker asks only for name, phone and email, which is all it can give. A saved birthday is never replaced or emptied by an import; a different one is a question. The same person is found by email, then phone (last nine digits), then a full name that only one person has.
+
+```ts
+export interface PersonDraft { name: string; org?: string; title?: string; phone?: string; email?: string; birthDate?: string; monthDay?: string }
+export interface PeoplePlan {
+  added: PersonDraft[]
+  changed: { id: string; draft: PersonDraft; adds: string[] }[]                       // "phone", "birthday"
+  questions: { id: string; draft: PersonDraft; mine: string; theirs: string }[]       // two different birthdays
+  same: number; skipped: { name: string; why: string }[]
+}
+export async function readContacts(text: string, people: Person[]): Promise<PeoplePlan>
+export function canPickContacts(): boolean
+export async function pickContacts(people: Person[]): Promise<PeoplePlan | null>        // null when the user closes it
+// src/state/actions.ts
+export function applyPeople(picks: { draft: PersonDraft; id?: string; role?: Role; birthday?: 'keep'|'replace' }[]): Saved<{ added: number; changed: number }>
+```
 
 ### 7.8 Calendar out
 
@@ -796,6 +834,14 @@ vCard 2.1, 3.0, 4.0 through `ical.js` or a small reader where it falls short; bi
 export interface CalendarItem { uid: string; title: string; start: Date; end: Date; note?: string; place?: string; alarms?: number[]; allDay?: boolean }
 export function googleLink(item: CalendarItem): string                                     // one event, opens Google Calendar filled in
 export async function calendarFile(items: CalendarItem[], name: string): Promise<'shared'|'downloaded'|'cancelled'|'failed'>
+// src/engine/calendarPlan.ts: plain input, so it depends on no other package
+export interface PlanInput {
+  days: { date: string; kind: string; say: string; best?: { start: Date; end: Date; what: string } }[]; wake: number
+  meetings: { id: string; title: string; start: Date; minutes: number; place?: string; line?: string }[]
+  dates: { id: string; title: string; date: string; kind: 'birthday'|'follow-up'|'date' }[]
+  kinds: MorningKind[]; remindBefore: number; link: string
+}
+export function calendarItems(input: PlanInput): CalendarItem[]
 ```
 
 The first "Add to calendar" asks once: "Google Calendar" or "Apple, Outlook or another". A file or a link is not proof, so never say "Added". Say "Google Calendar is open. Save the event there." or "Calendar file ready. Open it to add the event."
@@ -864,7 +910,7 @@ Branch from `origin/leaf`, open a PR **into `leaf`**, never into `main`. Touch o
 | **A2 Shell** | `index.html`, `vite.config.ts`, `src/main.tsx`, `src/App.tsx`, `src/router.ts`, `src/components/shell/**`, `src/lib/{format,now,theme,sheet,transition}.ts`, `src/pwa/**`, manifest, app icons, `scripts/make-icons.mjs`, the shell and theme checks inside `scripts/e2e-check.mjs`, the theme block of `src/state/store.ts` |
 | **B Engine** | `src/engine/{sky,day,tide,cycles,milestones,together,finddate,almanac,track}.ts` and their tests |
 | **C Words** | `src/content/**` except discovery, `src/content/pick.ts`, content tests |
-| **D1 Data** | `src/types.ts`, `src/state/**` (without the theme block), `src/engine/{goals,people,profile,sample}.ts`, the zone lines of `astro.ts` |
+| **D1 Data** | `src/types.ts`, `src/state/**` (without the theme block), `src/engine/{goals,people,profile,sample,keep}.ts`, the zone lines of `astro.ts` |
 | **D2 In and out** | `src/engine/{ics,calendarPlan,places}.ts`, `src/services/{importIcs,importVcf,contacts,calendarOut}.ts`, `scripts/make-cities.mjs`, `public/data`, `package.json` and its lockfile |
 | **E Find my chart** | `src/engine/discovery.ts`, `src/content/discovery.ts`, tests |
 | **R1 Readings: days** | `src/reading/{shared,day,plan,recap}.ts` |
