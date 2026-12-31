@@ -15,6 +15,7 @@ function person(role: Person['role'], extra: Partial<Person> = {}): Person {
     role,
     circle: 'active',
     birth: { date: '1979-01-08', dateTier: 'verified', timeTier: 'not_public', placeTier: 'not_public' },
+    followUps: [],
     notes: [],
     manual: [],
     createdAt: '2026-01-01T00:00:00Z',

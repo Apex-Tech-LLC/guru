@@ -137,7 +137,7 @@ function Message({ m, data, last, onSend, onAdd }: { m: ChatMessage; data: AppDa
 }
 
 function InlineCard({ card, data, onAdd }: { card: ChatCard; data: AppData; onAdd: () => void }) {
-  const d = (card.data ?? {}) as Record<string, unknown>
+  const d = (('data' in card ? card.data : undefined) ?? {}) as Record<string, unknown>
   switch (card.type) {
     case 'lunar':
       return (

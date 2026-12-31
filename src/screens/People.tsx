@@ -126,6 +126,7 @@ export function AddPersonSheet({ onClose }: { onClose: () => void }) {
   function save() {
     const hasDate = yearKnown ? !!date && result.dateTier !== 'not_public' : !!monthDay
     const p: Person = {
+      followUps: [],
       id: uid('person'),
       name: name.trim(),
       role,

@@ -52,12 +52,24 @@ export interface BirthData {
   /** Clock offset from UTC at birth, in hours. Worked out from place and date unless set by hand. */
   utcOffset?: number
   utcOffsetManual?: boolean
+  zone?: string
 }
 
 export interface Note {
   id: string
   at: string
   text: string
+  meetingId?: string
+  kind?: 'note' | 'debrief'
+}
+
+export interface FollowUp {
+  id: string
+  text: string
+  due?: string
+  createdAt: string
+  doneAt?: string
+  meetingId?: string
 }
 
 export interface Person {
@@ -70,6 +82,10 @@ export interface Person {
   circle: Circle
   birth?: Partial<BirthData> & { monthDay?: string }
   birthSource?: string
+  phone?: string
+  email?: string
+  followUps: FollowUp[]
+  quietUntil?: string
   notes: Note[]
   /** "How they tick" lines the user wrote. Derived lines are added on top. */
   manual: string[]
@@ -85,6 +101,13 @@ export interface Meeting {
   start: string
   minutes: number
   attendeeIds: string[]
+  goal?: string
+  place?: string
+  outcome?: 'well' | 'mixed' | 'hard'
+  debriefAt?: string
+  said?: 'best' | 'good' | 'even' | 'careful'
+  cancelled?: boolean
+  source?: { calendar: string; uid: string; occurrence?: string; stamp?: string; seen: { title: string; start: string; minutes: number; place?: string } }
   sample?: boolean
 }
 
@@ -98,6 +121,9 @@ export interface Goal {
   status: 'active' | 'done' | 'archived'
   createdAt: string
   doneAt?: string
+  perWeek?: number
+  ticks?: string[]
+  sample?: boolean
 }
 
 export interface Review {
@@ -118,6 +144,20 @@ export interface Pulse {
   rating: PulseRating
   note?: string
   meetingId?: string
+  said?: 'strong' | 'steady' | 'slow'
+  sample?: boolean
+}
+
+export interface KeepDate {
+  id: string
+  title: string
+  personId?: string
+  calendar: 'solar' | 'lunar'
+  month: number
+  day: number
+  leap?: boolean
+  createdAt: string
+  sample?: boolean
 }
 
 export interface InboxAction {
@@ -158,7 +198,19 @@ export interface AiSettings {
   baseUrl?: string
 }
 
+export type MorningKind = 'brief' | 'window' | 'prep' | 'birthday' | 'follow-up' | 'date'
+
 export interface Settings {
+  clock: 'auto' | '12' | '24'
+  waking: [number, number]
+  workdays: number[]
+  workHours: [number, number]
+  lunar: boolean
+  calendarApp: 'ask' | 'google' | 'file'
+  remindBefore: number
+  morning: { on: boolean; kinds: MorningKind[] }
+  backup?: { at: string; rev: number }
+  seen: Record<string, string>
   readingStyle: ReadingStyle
   tradition: Tradition
   ai?: AiSettings
@@ -168,6 +220,8 @@ export interface Settings {
 
 export interface Profile {
   name: string
+  paperBirthDate?: string
+  discovery?: { at: string; confidence: string }
   email?: string
   gender?: 'female' | 'male'
   birth?: BirthData
@@ -176,10 +230,27 @@ export interface Profile {
   sampleBirth?: boolean
 }
 
-export interface ChatCard {
-  type: 'verify' | 'pick-date' | 'brief' | 'lunar' | 'person' | 'facts'
-  data: unknown
-}
+export type Purpose = 'ask' | 'hard-talk' | 'first-meeting' | 'sign' | 'launch' | 'travel' | 'together' | 'start' | 'finish'
+
+export type Draft =
+  | { kind: 'note'; personId: string; text: string }
+  | { kind: 'follow-up'; personId: string; text: string; due?: string }
+  | { kind: 'meeting'; title: string; start: string; minutes: number; personIds: string[]; names: string[] }
+  | { kind: 'goal'; horizon: Horizon; title: string }
+  | { kind: 'date'; title: string; calendar: 'solar' | 'lunar'; month: number; day: number; personId?: string }
+
+export type ChatCard =
+  | { type: 'day'; date: string }
+  | { type: 'window'; date: string; start: string; end: string }
+  | { type: 'dates'; purpose: Purpose; personId?: string; picks: { date: string; start?: string; end?: string }[] }
+  | { type: 'someone'; personId: string }
+  | { type: 'prep'; meetingId: string }
+  | { type: 'cycle'; cycleId: string; year: number }
+  | { type: 'goal-list'; horizon: Horizon }
+  | { type: 'moon-date'; date: string }
+  | { type: 'known'; personId?: string }
+  | { type: 'draft'; draft: Draft; state: 'open' | 'saved' | 'dropped'; savedId?: string }
+  | { type: 'verify' | 'pick-date' | 'brief' | 'lunar' | 'person' | 'facts'; data: unknown }
 
 export interface ChatMessage {
   id: string
@@ -193,7 +264,9 @@ export interface ChatMessage {
 }
 
 export interface AppData {
-  version: 1
+  version: 2
+  rev: number
+  dates: KeepDate[]
   profile: Profile
   settings: Settings
   people: Person[]
