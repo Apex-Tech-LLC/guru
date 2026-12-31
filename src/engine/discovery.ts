@@ -4,7 +4,7 @@ import { anglesAt, birthJd, bodyAt, norm, resolveOffset, separation, signOf, typ
 import { zoneOffsetAt } from './dates'
 import { DISCOVERY_PROMPTS, DISCOVERY_RESULTS, type DiscoveryPart } from '../content/discovery'
 
-export interface DiscoveryBirth { date: string; place?: Pick<Place, 'lat' | 'lon' | 'tz'>; utcOffset?: number }
+export interface DiscoveryBirth { date: string; place?: Pick<Place, 'lat' | 'lon' | 'tz'>; utcOffset?: number; zone?: string }
 export interface DiscoveryWindow { from: string; to: string }
 export interface Candidate {
   id: string
@@ -44,7 +44,11 @@ function minute(time: string): number {
 }
 
 function input(birth: DiscoveryBirth, time: string): BirthInput {
-  return { date: birth.date, time, lat: birth.place?.lat, lon: birth.place?.lon, tz: birth.place?.tz, utcOffset: birth.utcOffset }
+  // Only a caller supplying no place, zone or manual offset gets the UTC+7 default.
+  // Always pass a zone, so resolveOffset never reads the device zone.
+  const tz = birth.place ? birth.place.tz ?? 'UTC' : birth.zone ?? 'UTC'
+  const utcOffset = birth.utcOffset ?? (!birth.place && birth.zone === undefined ? 7 : undefined)
+  return { date: birth.date, time, lat: birth.place?.lat, lon: birth.place?.lon, tz, utcOffset }
 }
 
 function instant(birth: DiscoveryBirth, time: string): Date {
@@ -73,7 +77,7 @@ export function candidates(birth: DiscoveryBirth, window?: DiscoveryWindow): Can
       const at = new Date((jd - JD_EPOCH) * 86400000)
       // The rest of the app resolves a repeated hour to one occurrence. Match that;
       // skip nonexistent spring-forward clocks rather than counting them twice.
-      if (birth.utcOffset === undefined && b.tz) {
+      if (b.utcOffset === undefined && b.tz) {
         try {
           if (Math.abs(zoneOffsetAt(b.tz, Math.round(at.getTime() / 1000) * 1000) - offset) > 0.001) {
             group = undefined
@@ -268,16 +272,18 @@ function withMilestones(state: DiscoveryState, years: readonly Milestone[]): Dis
   const scored = state.candidates.map(c => {
     if (c.rising === null) return c
     const { asc, mc } = anglesAt(instant(state.birth, c.mid), lat, lon)
-    let bonus = 0
+    let hits = 0
     for (const m of years) {
       const angles = m.kind === 'home' ? [mc, norm(mc + 180)]
         : m.kind === 'work' ? [mc, asc]
           : m.kind === 'partner' ? [asc, norm(asc + 180)]
             : m.kind === 'child' ? [mc, norm(mc + 180), asc, norm(asc + 180)]
               : m.kind === 'health' ? [asc, norm(asc + 180)] : [mc, norm(mc + 180), asc, norm(asc + 180)]
-      // One bonus per milestone, regardless of how many samples or planets touch it.
-      if (samples.get(m.year)!.some(p => angles.some(a => separation(p, a) <= 1.5))) bonus += 1.5
+      // One hit per reported year/kind, regardless of the number of passes.
+      if (samples.get(m.year)!.some(p => angles.some(a => separation(p, a) <= 1.5))) hits++
     }
+    // Weak evidence across all years: even all hits together cannot add more than two.
+    const bonus = 2 * hits / years.length
     return { ...c, score: c.score + bonus }
   })
   return { ...state, candidates: scored }
@@ -314,6 +320,6 @@ export function result(state: DiscoveryState): { ranked: Candidate[]; confidence
   // Three binary choices alone agree by chance too often to call them clear.
   const distinct = new Set(order.map(c => `${c.rising}:${c.moon}`)).size
   const confidence: DiscoveryConfidence = lead >= 3 && supporting >= 3 && !contradicted && chance * distinct <= 0.1
-    ? 'clear' : lead >= 1.5 ? 'leaning' : 'open'
+    ? 'clear' : lead >= 1.5 && supporting >= 2 ? 'leaning' : 'open'
   return { ranked: order, confidence, text: DISCOVERY_RESULTS[confidence].text }
 }

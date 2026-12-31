@@ -134,17 +134,17 @@ describe('Find my chart: answer, reload, Back and choose an honest result', () =
     const four = { ...initial, candidates: initial.candidates.slice(0, 4) }
     const two = { ...initial, candidates: initial.candidates.slice(0, 2) }
     const inputs = [initial, two, four, createDiscovery({ date: '2024-01-03', utcOffset: 0 })]
-    let clear = 0
+    const counts = { clear: 0, leaning: 0, open: 0 }
     for (let i = 0; i < 500; i++) {
       const rng = random(i + 1)
       const state = finish(inputs[i % inputs.length], s => {
         const options = nextQuestion(s)!.options
         return options[Math.floor(rng() * options.length)].id
       })
-      if (result(state).confidence === 'clear') clear++
+      counts[result(state).confidence]++
     }
-    console.info(`Discovery random clear: ${clear}/500 (${clear / 5}%)`)
-    expect(clear).toBeLessThan(75)
+    console.info(`Discovery random clear: ${counts.clear}/500 (${counts.clear / 5}%), leaning: ${counts.leaning}/500 (${counts.leaning / 5}%), open: ${counts.open}/500 (${counts.open / 5}%)`)
+    expect(counts.clear).toBeLessThan(75)
   })
 
   it('can be clear with three distinct answers, but treats three binary answers as only a leaning', () => {
@@ -157,7 +157,7 @@ describe('Find my chart: answer, reload, Back and choose an honest result', () =
     const two = { ...initial, candidates: initial.candidates.slice(0, 2) }
     expect(result(finish(two, s => chooseSign(s, target, 'rising'))).confidence).toBe('leaning')
     const first = nextQuestion(four)!
-    expect(result(answer(four, first.id, first.options[0].id)).confidence).not.toBe('clear')
+    expect(result(answer(four, first.id, first.options[0].id)).confidence).toBe('open')
   })
 
   it('brings the three group winners together after a full-day first round', () => {
@@ -234,6 +234,39 @@ describe('Find my chart: birth clocks, real boundaries and speed', () => {
     expect(candidates({ date: '1968-05-01', place: north })).toEqual(candidates({ date: '1968-05-01', place: north, utcOffset: 7 }))
   })
 
+  it('uses the saved zone without a place and gives the same candidates on two device zones', () => {
+    const original = process.env.TZ
+    const clocks: DiscoveryBirth[] = [
+      { date: '2024-01-03' },
+      { date: '2024-01-03', zone: 'America/New_York' },
+      { date: '2024-01-03', zone: 'Asia/Kolkata' },
+      { date: '2024-01-03', zone: 'America/New_York', utcOffset: 0 },
+      { date: '2024-01-03', place: { lat: 0, lon: 0 } },
+    ]
+    const devices = ['Pacific/Honolulu', 'Europe/Helsinki']
+    const observed = new Set<string>()
+    const results = []
+    try {
+      for (const zone of devices) {
+        process.env.TZ = zone
+        observed.add(Intl.DateTimeFormat().resolvedOptions().timeZone)
+        results.push(clocks.map(b => candidates(b)))
+      }
+      expect(observed.size).toBe(2)
+      expect(results[0]).toEqual(results[1])
+      expect(results[0][0]).toEqual(candidates({ date: '2024-01-03', utcOffset: 7 }))
+      expect(results[0][1]).toEqual(candidates({ date: '2024-01-03', utcOffset: -5 }))
+      expect(results[0][2]).toEqual(candidates({ date: '2024-01-03', utcOffset: 5.5 }))
+      expect(results[0][3]).toEqual(candidates({ date: '2024-01-03', utcOffset: 0 }))
+      expect(results[0][4]).toEqual(candidates({ ...clocks[4], utcOffset: 0 }))
+      expect(results[0][0]).not.toEqual(results[0][3])
+      expect(candidates({ ...birth, zone: 'America/New_York' })).toEqual(candidates(birth))
+    } finally {
+      if (original === undefined) delete process.env.TZ
+      else process.env.TZ = original
+    }
+  })
+
   it('uses each side of a spring clock change and excludes clocks that did not occur', () => {
     const p = { lat: 40.71, lon: -74.01, tz: 'America/New_York' }
     const b = { date: '2024-03-10', place: p }
@@ -255,25 +288,43 @@ describe('Find my chart: birth clocks, real boundaries and speed', () => {
   })
 
   it('applies optional years once, keeps answers and Undo, and samples eight years within budget', () => {
-    const initial = createDiscovery(birth)
+    const fullDay = createDiscovery(birth)
+    const initial = { ...fullDay, candidates: fullDay.candidates.slice(0, 4) }
+    const target = initial.candidates[0].rising!
     const first = nextQuestion(initial)!
-    const answered = answer(initial, first.id, first.options[0].id)
+    const once = answer(initial, first.id, chooseSign(initial, target, 'rising'))
+    const second = nextQuestion(once)!
+    const answered = answer(once, second.id, chooseSign(once, target, 'rising'))
+    const order = result(answered).ranked
+    expect(order[0].score - order[1].score).toBeGreaterThan(2)
+    expect(result(once).confidence).toBe('open')
+    expect(result(answered).confidence).toBe('leaning')
     const years: Milestone[] = Array.from({ length: 8 }, (_, i) => ({ year: 2030 + i, kind: 'home' }))
     const start = performance.now()
-    const state = applyMilestones(answered, years)
+    const fullYears = applyMilestones(fullDay, years)
     const elapsed = performance.now() - start
-    console.info(`Discovery milestones: 8 years, ${state.candidates.length} candidates, ${elapsed.toFixed(1)} ms (budget 200 ms)`)
+    console.info(`Discovery milestones: 8 years, ${fullYears.candidates.length} candidates, ${elapsed.toFixed(1)} ms (budget 200 ms)`)
     expect(elapsed).toBeLessThan(600)
+    const state = applyMilestones(answered, years)
     expect(state.answers).toEqual(answered.answers)
-    expect(nextQuestion(state)).toEqual(nextQuestion(answered))
-    expect(state.candidates.every((c, i) => c.score >= answered.candidates[i].score && c.score <= answered.candidates[i].score + 12)).toBe(true)
+    expect(state.candidates.every((c, i) => c.score >= answered.candidates[i].score && c.score <= answered.candidates[i].score + 2)).toBe(true)
     expect(state.candidates.some((c, i) => c.score > answered.candidates[i].score)).toBe(true)
+    expect(result(state).ranked[0].id).toBe(order[0].id)
+    expect(fullYears.candidates.every(c => c.score >= 0 && c.score <= 2)).toBe(true)
+    expect(result(fullYears).confidence).toBe('open')
+    const oneYear = applyMilestones(fullDay, [years[0]])
+    const hit = oneYear.candidates.find(c => c.score === 2)!
+    const missed = oneYear.candidates.find(c => c.score === 0)!
+    expect(hit).toBeDefined()
+    expect(missed).toBeDefined()
+    // Even a full two-point lead from optional years alone is still open.
+    expect(result({ ...oneYear, candidates: [hit, missed] }).confidence).toBe('open')
+    expect(result(applyMilestones(once, years)).confidence).toBe('open')
     expect(applyMilestones(state, [...years, years[0]])).toEqual(state)
     expect(applyMilestones(state, [])).toEqual(answered)
-    expect(undo(state)).toEqual(applyMilestones(initial, years))
+    expect(undo(state)).toEqual(applyMilestones(once, years))
     const next = nextQuestion(state)!
     expect(undo(answer(state, next.id, next.options[0].id))).toEqual(state)
-    expect(result(applyMilestones(initial, years)).confidence).not.toBe('clear')
     expect(applyMilestones(createDiscovery({ date: '2024-01-03', utcOffset: 0 }), years).candidates.every(c => c.score === 0)).toBe(true)
   })
 })
@@ -286,7 +337,8 @@ describe('Find my chart: blind, concrete, balanced wording', () => {
     expect(lines).toHaveLength(60)
     expect(new Set(lines.map(l => l.id)).size).toBe(60)
     expect(new Set(lines.map(l => l.text)).size).toBe(60)
-    const banned = /\b(?:energy|energies|vibe|universe|cosmic|align|journey|embrace|navigate|unlock|harness|manifest|elevate|empower|tapestry|delve|destiny|fate|doom|curse|consider|chart|planet|sign|house|aspect|transit|retrograde)\b|lean into|hold space|show up as|remember that|perfect time to|now is the time|trust the process|bad luck|[!—]/i
+    // The supplied p22 uses "house" literally, and p63 uses "asks" as a verb.
+    const banned = /\b(?:energy|energies|vibe|universe|cosmic|align|journey|embrace|navigate|unlock|harness|manifest|elevate|empower|tapestry|delve|destiny|fate|doom|curse|consider|chart|planet|sign|aspect|transit|retrograde)\b|\b(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|\d+(?:st|nd|rd|th)) house\b|lean into|hold space|show up as|remember that|perfect time to|now is the time|trust the process|bad luck|bring receipts|big swing|low-hanging|circle back|touch base|move the needle|on the same page|ballpark|bandwidth|\b(?:your|our|the|many|big|bigger|small|smaller) asks\b|\bpitch\b|double down|bite the bullet|piece of cake|sit still|get a grip|[!—]/i
     const revealing = new RegExp(`\\b(?:${[...SIGNS.map(s => s.name), 'Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'].join('|')})\\b`, 'i')
     for (const prompt of DISCOVERY_PROMPTS) {
       expect(Object.keys(prompt.options)).toHaveLength(12)
