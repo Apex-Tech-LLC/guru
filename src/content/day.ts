@@ -8,11 +8,11 @@ export const OPENERS: Record<DayKind, Line[]> = {
   strong: [
     { id: 'words-64ceac2df18fdd36', text: 'A strong day.' },
     { id: 'words-14b1880c0732d46a', text: 'One of your better days.' },
-    { id: 'words-778fe7f3fa43505e', text: 'You have room today.' },
+    { id: 'words-600cc2650936b946', text: 'You can do more today.' },
     { id: 'opener-strong-05', text: 'Good timing today.' },
     { id: 'words-8f38a14c0899a53f', text: 'Today is worth using.' },
     { id: 'words-d0ecf11410a24701', text: 'A good day to begin.' },
-    { id: 'words-1a9c22de6b5dd43e', text: 'A useful day ahead.' },
+    { id: 'words-c94c8e86ac8f3394', text: 'A day that helps you.' },
     { id: 'words-11703ef455c3c068', text: 'A good day for you.' },
   ],
   steady: [
@@ -40,34 +40,34 @@ export const OPENERS: Record<DayKind, Line[]> = {
 export const OPENERS_FOR: Record<Target, Record<DayKind, Line[]>> = {
   Sun: {
     strong: [
+      { id: 'words-a8f09db7d35d52bf', text: 'Your turn today.' },
       { id: 'words-dcff71eb3e91850e', text: 'A day to be seen.' },
-      { id: 'words-3911c9f26fd943a0', text: 'A good day to lead.' },
-      { id: 'words-da8c03962a56bf9f', text: 'A day for confidence.' },
+      { id: 'words-72cdb74cb2adb4f0', text: 'A day for what you want.' },
     ],
     steady: [
       { id: 'words-ae4634eaca2a92f2', text: 'A day to be yourself.' },
-      { id: 'words-8f6787e8923229ff', text: 'A day for introductions.' },
+      { id: 'words-9db599409229e8e4', text: 'A day to take part.' },
       { id: 'words-7d999cb441c347f1', text: 'A simple, open day.' },
     ],
     slow: [
       { id: 'words-3529cb578a177b2b', text: 'A quiet day for you.' },
       { id: 'words-fed07834cd7084c4', text: 'Not a day for speeches.' },
-      { id: 'words-8d1709d3e61eac27', text: 'A day for less attention.' },
+      { id: 'words-342ffc3028d27181', text: 'A day without an audience.' },
     ],
   },
   Moon: {
     strong: [
-      { id: 'words-e9f5d789d51cb00e', text: 'A good day for people.' },
-      { id: 'words-c3b79a21107aecd1', text: 'A day for good company.' },
-      { id: 'words-ba514211c9d45a7d', text: 'A warm sort of day.' },
+      { id: 'words-7ddcf8668ce4692a', text: 'A good day to take care.' },
+      { id: 'words-401138d99f86db96', text: 'A soft, easy day.' },
+      { id: 'words-e781bcd2074c9e09', text: 'A day for what feels good.' },
     ],
     steady: [
       { id: 'words-40e9147ab64cde4b', text: 'A day for simple things.' },
       { id: 'words-a46246233f0c3577', text: 'A day for comfort.' },
-      { id: 'words-335d6c181579303c', text: 'A day for easy talk.' },
+      { id: 'words-ca198466b5f14c59', text: 'A gentle, normal day.' },
     ],
     slow: [
-      { id: 'words-877626da8f33c0a2', text: 'Low battery today.' },
+      { id: 'words-06e7ddeb2315cc13', text: 'A day when rest helps.' },
       { id: 'words-bf8ee89c01b2f5aa', text: 'A day to rest early.' },
       { id: 'words-0db10cc9953bed6e', text: 'A tired sort of day.' },
     ],
@@ -75,13 +75,13 @@ export const OPENERS_FOR: Record<Target, Record<DayKind, Line[]>> = {
   Mercury: {
     strong: [
       { id: 'words-78de476a674af169', text: 'A clear-headed day.' },
-      { id: 'words-3016319d8748b2ad', text: 'A day for clear words.' },
-      { id: 'words-534539a962892ad8', text: 'A good day for numbers.' },
+      { id: 'words-96723d8bfc14129f', text: 'Your mind is quick today.' },
+      { id: 'words-06300287f0b3a211', text: 'A good day to catch up.' },
     ],
     steady: [
       { id: 'words-2d561f45d5428206', text: 'A day to get organised.' },
       { id: 'words-aa77f06b9288d724', text: 'A tidy, practical day.' },
-      { id: 'words-f145f6e2d826bb48', text: 'A day for small errands.' },
+      { id: 'words-23e3efa048cbb725', text: 'A day for small jobs.' },
     ],
     slow: [
       { id: 'words-b96128f1b2f72a8f', text: 'Details slip today.' },
@@ -91,30 +91,30 @@ export const OPENERS_FOR: Record<Target, Record<DayKind, Line[]>> = {
   },
   Venus: {
     strong: [
-      { id: 'opener-strong-01', text: 'A good day to ask.' },
       { id: 'words-52f8f46e033f2e60', text: 'A kind day.' },
-      { id: 'words-22d7d045e185cc1d', text: 'A good day for deals.' },
+      { id: 'words-fb53e70eab7e764c', text: 'A friendly day.' },
+      { id: 'words-134ef223ed8bba0b', text: 'A day for good things.' },
     ],
     steady: [
-      { id: 'words-44a948ed5f9bcd54', text: 'A friendly sort of day.' },
-      { id: 'words-48889e8c7112cbe3', text: 'A day to be generous.' },
-      { id: 'words-6ce2f3fef868411c', text: 'A day for good manners.' },
+      { id: 'words-bbfc075e43a3aa93', text: 'A pleasant, normal day.' },
+      { id: 'words-2ad20a04340d2b75', text: 'A day to be polite.' },
+      { id: 'words-6d4e02ef0a428fa6', text: 'A day to make it nicer.' },
     ],
     slow: [
       { id: 'words-baadc21edd38803b', text: 'Not a day for shopping.' },
-      { id: 'words-e1e60117e0666122', text: 'Spending needs care today.' },
       { id: 'words-dd8d500e891f8715', text: 'A day to spend less.' },
+      { id: 'words-475b18c763f61edf', text: 'A day to keep your money.' },
     ],
   },
   Mars: {
     strong: [
       { id: 'words-fea67e5119232dc6', text: 'A day for hard things.' },
-      { id: 'words-21d6f74fb1369a24', text: 'A day to be brave.' },
-      { id: 'words-83d100f05d346ad0', text: 'A day for firm decisions.' },
+      { id: 'words-001116ef4ac01a8a', text: 'A day to begin at once.' },
+      { id: 'words-29a6094f5858a681', text: 'A day to get it done.' },
     ],
     steady: [
       { id: 'words-a7e173e9640023d6', text: 'A day to get moving.' },
-      { id: 'words-ca8ae058a792f6fa', text: 'A day for practical tasks.' },
+      { id: 'words-7602c4d2163a9fa8', text: 'A day for action.' },
       { id: 'words-77ca1d4766a70a85', text: 'A day for real work.' },
     ],
     slow: [
@@ -126,7 +126,7 @@ export const OPENERS_FOR: Record<Target, Record<DayKind, Line[]>> = {
   Jupiter: {
     strong: [
       { id: 'words-5b0935121e79a73f', text: 'A day to say yes.' },
-      { id: 'words-ccda3edeb2d53042', text: 'A day for big plans.' },
+      { id: 'words-3a45c608af8a184e', text: 'A day to think bigger.' },
       { id: 'words-6eb07548f1c6f6d1', text: 'A day for ambition.' },
     ],
     steady: [
@@ -137,58 +137,58 @@ export const OPENERS_FOR: Record<Target, Record<DayKind, Line[]>> = {
     slow: [
       { id: 'words-af7ee63437b8db06', text: 'A day for fewer plans.' },
       { id: 'words-6b5e617202e2864a', text: 'Small plans are enough.' },
-      { id: 'words-98b15eed484f98e3', text: 'A day with limits.' },
+      { id: 'words-48a441e53af9a738', text: 'Not everything fits today.' },
     ],
   },
   Saturn: {
     strong: [
-      { id: 'words-a16467e182ab03bc', text: 'A day for serious work.' },
+      { id: 'words-731bd247d406642d', text: 'A day to finish things.' },
       { id: 'words-44ce83576c277aa5', text: 'A solid day.' },
-      { id: 'words-dbb14890ebbe2974', text: 'A day to build.' },
+      { id: 'words-7f0bbecccf8b126d', text: 'A day to sort things out.' },
     ],
     steady: [
       { id: 'words-474ebdeaff3f1118', text: 'A patient, useful day.' },
-      { id: 'words-fc9a5237d2d8472a', text: 'A day for slow work.' },
-      { id: 'words-04fd6976ecc6ecdd', text: 'A day to be thorough.' },
+      { id: 'words-02be921a6b661d23', text: 'A day for one thing.' },
+      { id: 'words-d2b3362311e7f908', text: 'A day to do it properly.' },
     ],
     slow: [
       { id: 'words-885d70e2957e2734', text: 'A heavier day.' },
       { id: 'words-62daa5536e1f1ff3', text: 'A long sort of day.' },
-      { id: 'words-3b65b0fb53df6e5c', text: 'A day for a shorter list.' },
+      { id: 'words-229d963b83b25b1d', text: 'A day to keep short.' },
     ],
   },
   Ascendant: {
     strong: [
-      { id: 'words-a0372993cd908494', text: 'A day to meet people.' },
-      { id: 'words-5c9d14092e8c2d60', text: 'A good day to go out.' },
+      { id: 'words-3f611be64e5fe73b', text: 'A fresh sort of day.' },
       { id: 'words-240b0d4c1bb89b06', text: 'A day to be noticed.' },
+      { id: 'words-fedbbe6730812e52', text: 'A day for first steps.' },
     ],
     steady: [
       { id: 'words-e4d32c18c809f341', text: 'A day to look your best.' },
       { id: 'words-0bc785983752349c', text: 'A day for your own care.' },
-      { id: 'words-377fcdfd3030f5a5', text: 'A day to say hello.' },
+      { id: 'words-56be9c3168d807c2', text: 'A light, open day.' },
     ],
     slow: [
       { id: 'words-5645f40689c91295', text: 'A private day.' },
       { id: 'words-54df28ce8d5bebbe', text: 'No need to impress.' },
-      { id: 'words-991624cdcac8d76b', text: 'A day for old clothes.' },
+      { id: 'words-7cafc9949d7c0c80', text: 'A day to keep to yourself.' },
     ],
   },
   Midheaven: {
     strong: [
-      { id: 'words-3968fa889475f6dd', text: 'Good work shows today.' },
+      { id: 'words-45f68dc43ebc77ff', text: 'A day for your future.' },
       { id: 'words-d410f82d655c622a', text: 'A day to think ahead.' },
       { id: 'words-3ccdb3ba8d9e3b9c', text: 'A day for your plans.' },
     ],
     steady: [
       { id: 'words-465d8f622ef7aa22', text: 'A day to do it well.' },
-      { id: 'words-eae2ded7ff2ce94b', text: 'A day for proper work.' },
-      { id: 'words-bd2a6a16ea44fe80', text: 'Quality before speed.' },
+      { id: 'words-92136e478e666e8d', text: 'A day to look ahead.' },
+      { id: 'words-da154d0e7b42fb40', text: 'One step is enough today.' },
     ],
     slow: [
       { id: 'words-c71b0e4208fa3d78', text: 'Nothing to prove today.' },
-      { id: 'words-ab9e41562b7c143a', text: 'A day for plain work.' },
       { id: 'words-83e0f00f3e4119f1', text: 'A day to stay modest.' },
+      { id: 'words-9b36de43c4a887df', text: 'Small steps are fine.' },
     ],
   },
 }

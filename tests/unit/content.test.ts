@@ -82,7 +82,7 @@ describe('copy used by the daily leaf, people and prep', () => {
     expect(Object.keys(CAREFUL).sort()).toEqual([...rulers].sort())
     for (const ruler of rulers) {
       expect(CAREFUL[ruler].length).toBeGreaterThanOrEqual(6)
-      expect(Object.keys(GOOD_FOR[ruler]).sort()).toEqual(['evening', 'home', 'work'])
+      expect(Object.keys(GOOD_FOR[ruler]).sort()).toEqual(['evening', 'home', 'morning', 'work'])
       for (const phrases of Object.values(GOOD_FOR[ruler])) expect(phrases.length).toBeGreaterThanOrEqual(3)
     }
     expect(Object.keys(CYCLES).sort()).toEqual([...bodies].sort())
