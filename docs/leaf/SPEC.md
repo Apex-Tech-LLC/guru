@@ -178,31 +178,32 @@ let the line and the water run off all edges. Regenerate with `scripts/make-icon
 
 ### 4.1 Voice
 
-`VOICE.md` next to this file has the model lines. Read it before you write or review a single string.
+`VOICE.md` next to this file has the test for a line and the model lines. Read it before you write or review a single string.
 
 GURU sounds like a well-read friend who has seen your calendar. Short sentences. Verbs first. Things you can touch: a
 number, a date, a draft, a door, a phone. Every line is something you could do today.
 
+- **Plain for everyone.** Many readers learned English as a second language. Literal words, no idioms, no slang.
 - Headline: at most two sentences, at most 68 characters together.
-- Plain English mode (default) has no astrology words at all: no planet, sign, house, aspect, transit, retrograde, chart ruler.
-  "Jupiter's day" on a leaf is the name of the day, and is fine. In `astro` mode add the reason in astrology terms after the plain line.
+- Plain English mode (default) has no astrology words at all: no planet, sign, house, aspect, transit, retrograde, chart ruler,
+  and no "Jupiter's day". In `astro` mode add the reason in astrology terms after the plain line.
 - Never: energy, vibe, universe, cosmic, align, journey, embrace, navigate, unlock, harness, manifest, elevate, empower,
   tapestry, delve, "lean into", "hold space", "show up as", "it's not X, it's Y", exclamation marks, em dashes,
   rhetorical questions, "remember that", "consider".
-- Never predict what another person will do as a fact. "Minh is short on time until four" is allowed only from data
-  (their calendar or a note). Otherwise "Give Minh the decision first."
+- Nothing invented. Say what another person does or wants only when a note or the calendar says so. No made-up amounts, events or moods.
 - Workday lines only on workdays, home lines only on days off.
-- No line appears twice on a screen, and no line repeats within 14 days for the same person.
+- No line or title appears twice on one screen. Lines rotate through their pool in a fixed order, so the same day always reads the same
+  and a line comes back only after the whole pool has been used. A headline does not come back within a week.
 - Times read "2:20 to 3:30 pm" (12-hour) or "14:20 to 15:30" (24-hour), by the clock setting.
 
-Good: "An open day. Ask for the thing you have been circling." / "A quieter day. Finish what is already on the desk." /
-"Steady water. Lead with the one decision you need." / "Write it down before you say it." / "Say the number, then stop talking." /
-"Pick up the phone. The thread is too long." / "Answer tomorrow. It will read better."
-Bad: "A clear-headed morning. Good for hard conversations." (vague) / "Trust the process." / "Big energy today!" / "Avoid conflict." (no action)
+Good: "A good day to ask. Make the request you keep putting off." / "A quieter day. Finish what is already on your desk." /
+"Write it down before you say it." / "Say your price, then stop talking." / "Answer tomorrow. It will read better."
+Bad: "A clear-headed morning. Good for hard conversations." (vague) / "Trust the process." / "Big energy today!" / "Avoid conflict." (no action) /
+"Bring receipts." (slang) / "Minh is short on time until four." (we do not know that)
 
 ### 4.2 Fixed names
 
-Tabs: Today, Plan, People, Ask, Me. Day kinds: Strong, Steady, Slow. Windows: "Best", "Good for …", "Careful".
+Tabs: Today, Plan, People, Ask, Me. Day kinds: Strong day, Steady day, Slow day. Windows: "Best", "Good", "Careful".
 Check-in: "Did today match?" with Spot on, Partly, Not really. Tiers on facts: Verified → "Confirmed",
 Estimated → "Best guess", Not public → "Not known". (Code keeps `verified|estimated|not_public`.)
 Tier tags appear on birth facts only, never next to advice.
@@ -212,42 +213,48 @@ Delete always offers "Undo" in the toast for 8 seconds instead of asking first; 
 
 ### 4.3 Content files (`src/content/`)
 
-Plain data, typed, no logic. Every line has a stable `id`.
+Plain data, typed, no logic. Every line has a stable `id`. The counts are minimums; a pool of good lines beats a longer pool.
 
 ```ts
 type When = 'any' | 'work' | 'home'
 interface Line { id: string; text: string; when?: When }        // default 'any'
 type Target = 'Sun'|'Moon'|'Mercury'|'Venus'|'Mars'|'Jupiter'|'Saturn'|'Ascendant'|'Midheaven'
 
-day.ts        OPENERS: Record<'strong'|'steady'|'slow', Line[]>        // 14 each, 2-4 words + full stop
-              MOVES:   Record<Target, { lean: Line[]; ease: Line[] }>  // lean 10 (>=4 work, >=4 home), ease 8. Max 52 chars
-              SKIPS:   Record<Target, Line[]>                          // 8 each, start with a noun or -ing verb, max 52
-              TOMORROW: Record<'strong'|'steady'|'slow', Line[]>       // 6 each
-windows.ts    GOOD_FOR: Record<Ruler, { work: string; evening: string; home: string }>   // "asks and first meetings"
-              CAREFUL:  Record<Ruler, Line[]>                          // 4 each, what to do instead
-cycles.ts     CYCLES: Record<SlowBody, Record<CyclePoint, { open: {title, text}, test: {title, text} }>>   // title max 34, text max 92
-milestones.ts MILESTONES: Record<MilestoneKind, { title: string; past: string; now: string; ahead: string }>
+day.ts        OPENERS: Record<'strong'|'steady'|'slow', Line[]>        // 18 each, 2-5 words + full stop
+              MOVES:   Record<Target, { lean: Line[]; ease: Line[] }>  // lean 12 (>=5 work, >=5 home), ease 10. Max 52 chars
+              SKIPS:   Record<Target, Line[]>                          // 10 each, start with a noun or -ing verb, max 52
+              TOMORROW: Record<'strong'|'steady'|'slow', Line[]>       // 10 each
+windows.ts    GOOD_FOR: Record<Ruler, { work: string[]; evening: string[]; home: string[] }>   // 3 each, max 36: "requests and first meetings"
+              CAREFUL:  Record<Ruler, Line[]>                          // 6 each, what to do instead
+why.ts        WHY_DAY:  Record<Target, { up: string; down: string }>   // max 56: "You come across clearly"
+              WHY_HOUR: Record<Ruler, { up: string; down: string }>    // max 56
+cycles.ts     CYCLES: Record<SlowBody, Record<CyclePoint, { open: {title, text}, test: {title, text} }>>   // title max 34, text max 92, all titles different
+milestones.ts MILESTONES: Record<MilestoneKind, { title: string; past: string; now: string; ahead: string }>  // plain titles, no planet
               CHAPTERS: 13 seven-year chapters { title, text, question }
+turning.ts    TURNING: Record<'new-moon'|'full-moon'|'season'|'check-start'|'check-end'|'sun-eclipse'|'moon-eclipse', { title: string; lines: Line[] }>  // 6 lines each, max 92.
+              // 'season' only shows in astro mode; 'check-*' are the start and end of Mercury retrograde, in plain words; {until} placeholder
+              YEAR: Record<'open'|'test'|'mixed'|'quiet', Line[]>      // 5 each, max 110, {from} / {until} month names
 signs.ts      SIGN: Record<SignName, { sunLine, moonLine, risingLine, drives, settles, meets }>   // second person, plain
 people.ts     TRAITS: Record<Situation, Record<SignName, { work: string; personal: string }>>
               // ask (Mercury), bad-news (Mercury), quiet (Moon), disagree (Mars), thanks (Venus), cares (Sun). {name} placeholder
-              TODAY_WITH: Record<'strong'|'steady'|'slow', { work: Line[]; personal: Line[] }>          // 6 each
+              TODAY_WITH: Record<'strong'|'steady'|'slow', { work: Line[]; personal: Line[] }>          // 10 each
               PAIR: Record<'Sun'|'Moon'|'Mercury'|'Venus'|'Mars'|'Saturn'|'Ascendant', { easy: {work, personal}, hard: {work, personal} }>
 prep.ts       OPENERS_BY_ELEMENT: Record<Element, { work: Line[]; personal: Line[] }>   // 6 each, a sentence you can say out loud, in quotes
               PREP_DO / PREP_SKIP by element, 6 each per lens
+              TIMING: Record<'best'|'good'|'even'|'careful', { work: Line[]; personal: Line[] }>        // 5 each, max 84: what this hour is good for
               MESSAGES: reach-out texts by lens, 6 each; birthday texts by lens, 5 each
 discovery.ts  section 6.8
-terms.ts      GLOSSARY for astro mode: planet, sign, aspect names in one plain line each
+terms.ts      GLOSSARY for astro mode: planet, sign, aspect names in one plain line each; DAY_NAME ("Jupiter's day") for astro mode
 ```
 
 `src/content/pick.ts`:
 
 ```ts
-/** Walks a seeded shuffle of the pool by day number, so a line cannot come back until the pool is used up. */
+/** Walks a seeded shuffle of the lines that fit, by day number: the same day gives the same line, and a line comes back only when the pool is used up. */
 export function pick(pool: Line[], seed: string, dayNumber: number, opts?: { when?: When; used?: Set<string>; skip?: number }): Line
 ```
 
-`used` is shared by one screen so nothing repeats on it.
+`used` is shared by one screen so nothing repeats on it. When a filter leaves few lines, the rotation is over those lines.
 
 ## 5. Engine: the day, the hours, the long cycles
 
