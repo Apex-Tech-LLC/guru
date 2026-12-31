@@ -77,16 +77,93 @@ function fold(s: string): string {
     .toLowerCase()
 }
 
-/** Finds cities by name, ignoring accents (so "da nang" finds "Đà Nẵng"). */
-export function searchPlaces(q: string, limit = 6): Place[] {
-  const t = fold(q.trim())
-  if (!t) return []
-  const starts = PLACES.filter((p) => fold(p.name).startsWith(t))
-  const has = PLACES.filter((p) => !starts.includes(p) && fold(p.name).includes(t))
-  return [...starts, ...has].slice(0, limit)
+export interface PlaceHit { place: Place; sub: string }
+interface Indexed { hit: PlaceHit; names: string[]; population: number }
+const aliases: Record<string, string[]> = {
+  'Hồ Chí Minh City (Sài Gòn)': ['sai gon', 'saigon', 'ho chi minh', 'tphcm'],
+  Mumbai: ['bombay'], 'New York': ['nyc'], 'Hà Nội': ['hanoi'],
+}
+const normalize = (s: string) => fold(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\s+/g, ' ')
+const builtins: Indexed[] = PLACES.map(p => {
+  const [city, ...sub] = p.name.split(', ')
+  return { hit: { place: { ...p, name: city }, sub: sub.join(', ') }, names: [city, ...(aliases[city] ?? [])].map(normalize), population: 0 }
+})
+let index = builtins
+let loaded = false
+let loading: Promise<'ready' | 'offline'> | undefined
+
+/** At once, including the built-in list before the larger file arrives. */
+export function searchPlaces(q: string, limit = 6): PlaceHit[] {
+  const query = normalize(q)
+  if (!query || !Number.isFinite(limit) || limit <= 0) return []
+  const hits: { row: Indexed; rank: number; order: number }[] = []
+  for (let i = 0; i < index.length; i++) {
+    const row = index[i]
+    let rank = 4
+    for (const name of row.names) {
+      if (name === query) { rank = 0; break }
+      if (name.startsWith(query)) rank = Math.min(rank, 1)
+      else if (name.includes(` ${query}`)) rank = Math.min(rank, 2)
+    }
+    if (rank < 4) hits.push({ row, rank, order: i })
+  }
+  hits.sort((a, b) => a.rank - b.rank || b.row.population - a.row.population || a.order - b.order)
+  return hits.slice(0, Math.min(100, Math.floor(limit))).map(h => h.row.hit)
+}
+
+type Row = [string, string, string, number, number, number, number, string[]]
+function checked(data: unknown): { zones: string[]; rows: Row[] } | null {
+  if (!data || typeof data !== 'object') return null
+  const d = data as { version?: unknown; zones?: unknown; rows?: unknown }
+  if (d.version !== 1 || !Array.isArray(d.zones) || !d.zones.length || d.zones.length > 1000 || !d.zones.every(z => typeof z === 'string' && z.length < 100) || !Array.isArray(d.rows) || !d.rows.length || d.rows.length > 100000) return null
+  const zones = d.zones as string[]
+  // Validate zone names once, not once per city or keypress.
+  try { for (const zone of zones) new Intl.DateTimeFormat('en', { timeZone: zone }) } catch { return null }
+  for (const row of d.rows) {
+    if (!Array.isArray(row) || row.length !== 8 || !row.slice(0, 3).every(s => typeof s === 'string' && s.length < 200) || !row[0] ||
+      !/^[A-Z]{2}$/.test(row[2]) || !Number.isFinite(row[3]) || Math.abs(row[3]) > 90 || !Number.isFinite(row[4]) || Math.abs(row[4]) > 180 ||
+      !Number.isInteger(row[5]) || row[5] < 0 || row[5] >= zones.length || !Number.isInteger(row[6]) || row[6] < 0 ||
+      !Array.isArray(row[7]) || row[7].length > 100 || !row[7].every(s => typeof s === 'string' && s.length < 200)) return null
+  }
+  return { zones, rows: d.rows as Row[] }
+}
+
+/** Missing, damaged and offline data leave the built-ins usable; a later focus can retry. */
+export function loadCities(): Promise<'ready' | 'offline'> {
+  if (loaded) return Promise.resolve('ready')
+  if (loading) return loading
+  loading = (async () => {
+    try {
+      const response = await fetch(`${import.meta.env.BASE_URL}data/cities.json`)
+      if (!response.ok) return 'offline' as const
+      const data = checked(await response.json())
+      if (!data) return 'offline' as const
+      const countries = new Intl.DisplayNames(['en'], { type: 'region' })
+      const next = builtins.map(b => ({ ...b, names: [...b.names] }))
+      const original = [...next]
+      for (const [name, admin, country, lat, lon, zoneIndex, population, local] of data.rows) {
+        const names = [name, ...local].map(normalize)
+        const builtin = original.find(b => Math.abs(b.hit.place.lat - lat) < 0.5 && Math.abs(b.hit.place.lon - lon) < 0.5 && b.names.some(n => names.includes(n) || n.startsWith(names[0] + ' ')))
+        if (builtin) { builtin.population = population; builtin.names.push(...names); continue }
+        // GeoNames uses modern Vietnam's zone; the north needs Bangkok's clock history.
+        const tz = country === 'VN' ? lat > 17 ? 'Asia/Bangkok' : 'Asia/Ho_Chi_Minh' : data.zones[zoneIndex]
+        let nation: string
+        try { nation = countries.of(country) ?? country } catch { nation = country }
+        next.push({ hit: { place: { name, lat, lon, tz }, sub: [admin, nation].filter(Boolean).join(', ') }, names, population })
+      }
+      index = next; loaded = true
+      return 'ready' as const
+    } catch { return 'offline' as const }
+    finally { loading = undefined }
+  })()
+  return loading
+}
+
+export function placesInZone(zone: string, limit = 6): PlaceHit[] {
+  return index.filter(r => r.hit.place.tz === zone).sort((a, b) => b.population - a.population).slice(0, Math.max(0, limit)).map(r => r.hit)
 }
 
 export function findPlace(name: string): Place | undefined {
   const t = fold(name)
-  return PLACES.find((p) => fold(p.name) === t) ?? searchPlaces(name, 1)[0]
+  return PLACES.find((p) => fold(p.name) === t) ?? searchPlaces(name, 1)[0]?.place
 }

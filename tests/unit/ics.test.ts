@@ -20,10 +20,10 @@ describe('calendar files', () => {
   )
   const lines = ics.split('\r\n')
 
-  it('is a valid calendar named Guru Cosmic Timing', () => {
+  it('is a valid calendar named GURU', () => {
     expect(lines[0]).toBe('BEGIN:VCALENDAR')
     expect(ics).toContain('VERSION:2.0')
-    expect(ics).toContain('X-WR-CALNAME:Guru Cosmic Timing')
+    expect(ics).toContain('X-WR-CALNAME:GURU')
     expect(ics.trimEnd().endsWith('END:VCALENDAR')).toBe(true)
     expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2)
   })

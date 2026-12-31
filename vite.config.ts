@@ -44,6 +44,7 @@ export default defineConfig(({ command, isPreview }) => ({
         // The file is loaded by the worker itself, so it is not precached.
         importScripts: ['push-sw.js'],
         globIgnores: ['push-sw.js'],
+        runtimeCaching: [{ urlPattern: /\/data\//, handler: 'CacheFirst', options: { cacheName: 'guru-city-data', cacheableResponse: { statuses: [200] } } }],
       },
       includeManifestIcons: false,
       manifest: {
