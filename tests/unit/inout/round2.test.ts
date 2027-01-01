@@ -156,13 +156,12 @@ describe('independent calendar cases', () => {
     const plan = await read(name)
     if (name === 'broken.ics') expect(plan.skipped[0].why).toContain('could not read')
     else if (name === 'unknown-zone.ics') expect(plan.checkTime[0].zone).toBe('Unknown/Zone')
-    else if (name === 'all-day-birthday.ics') expect(plan.birthdays[0]).toMatchObject({ month: 7, day: 5, year: 1990 })
+    else if (['all-day-export.ics', 'calendarFile-first.ics', 'calendarFile-second.ics', 'export-edited.ics', 'export.ics'].includes(name)) {
+      expect(plan.added).toEqual([]); expect(plan.birthdays).toEqual([])
+      expect(plan.skipped).toHaveLength(1); expect(plan.skipped[0].title).toMatch(/events? that came from GURU/)
+    } else if (name === 'all-day-birthday.ics') expect(plan.birthdays[0]).toMatchObject({ month: 7, day: 5, year: 1990 })
     else if (name === 'all-day.ics') expect(plan.skipped[0].why).toContain('all-day')
-    else if (name === 'all-day-export.ics') {
-      const dates = await readCalendar(fixture(name), { ...opts(), from: new Date('2028-02-01T00:00:00Z'), to: new Date('2028-03-01T00:00:00Z') })
-      expect(dates.birthdays[0]).toMatchObject({ month: 2, day: 29 })
-      expect(dates.skipped[0].why).toContain('all-day')
-    } else if (name.startsWith('floating-')) {
+    else if (name.startsWith('floating-')) {
       const clocks: Record<string, [string, string]> = { Ho_Chi_Minh: ['Asia/Ho_Chi_Minh', '02:00'], Kathmandu: ['Asia/Kathmandu', '03:15'], London: ['Europe/London', '08:00'], Los_Angeles: ['America/Los_Angeles', '16:00'] }
       const [zone, clock] = clocks[name.slice(9, -4)]
       const local = await readCalendar(fixture(name), { ...opts(), zone })
@@ -193,7 +192,7 @@ describe('other independent cases', () => {
   it('uses one increasing export sequence for the whole file, including calendarFile', async () => {
     vi.useFakeTimers()
     const files: string[] = [], now = new Date('2026-07-05T00:01:00Z')
-    vi.stubGlobal('navigator', { canShare: () => true, share: async ({ files: incoming }: { files: File[] }) => { files.push(await incoming[0].text()) } })
+    vi.stubGlobal('navigator', { userAgent: 'iPhone Version/26 Safari/605', platform: 'iPhone', standalone: true, canShare: () => true, share: async ({ files: incoming }: { files: File[] }) => { files.push(await incoming[0].text()) } })
     const items = [1, 2].map(i => ({ uid: `sequence-${i}`, title: 'Draft review', start: new Date('2026-07-05T02:00:00Z'), end: new Date('2026-07-05T03:00:00Z'), sequence: i }))
     for (const time of [now, new Date(+now + 60000)]) { vi.setSystemTime(time); expect(await calendarFile(items, 'Review')).toBe('shared') }
     for (const [i, text] of files.entries()) {
