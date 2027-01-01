@@ -117,7 +117,8 @@ export const checks = {
       await heading(t, 'Put GURU on your home screen first.')
       assert.equal(await t.page.getByLabel('Invite code', { exact: true }).count(), 0)
       assert.ok((await t.page.locator('.g-note').innerText()).includes('LOTUS-7'))
-      await t.page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw Error('denied') } } }))
+      // Neither the clipboard nor the older way takes the code
+      await t.page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw Error('denied') } } }); document.execCommand = () => false })
       await tap(t, 'Copy')
       assert.equal(await t.page.evaluate(() => getSelection().toString()), 'LOTUS-7')
       await t.page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => {} } }))
