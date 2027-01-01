@@ -197,9 +197,6 @@ export default function Year({ data, day, now, weekStart }: SpanProps) {
         </>
       ) : (
         <>
-          <p className="g-voice g-lede g-year-lede">
-            {reading?.line ?? '\u00a0'}
-          </p>
           <Range
             title={String(year)}
             span="year"
@@ -207,6 +204,9 @@ export default function Year({ data, day, now, weekStart }: SpanProps) {
             now={now}
             weekStart={weekStart}
           />
+          <p className="g-voice g-lede g-year-lede">
+            {reading?.line ?? '\u00a0'}
+          </p>
           <p className="g-sub">Every week of your year. Higher is easier.</p>
           <div
             className="g-year"

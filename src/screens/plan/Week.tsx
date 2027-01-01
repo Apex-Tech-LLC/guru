@@ -32,11 +32,6 @@ export default function Week({ data, day, now, weekStart }: SpanProps) {
   return (
     <>
       <div className="g-a">
-        {data.profile.birth?.date ? (
-          <p className="g-voice g-lede">{reading.line}</p>
-        ) : (
-          <Birthday />
-        )}
         <Range
           title={reading.title}
           span="week"
@@ -44,6 +39,11 @@ export default function Week({ data, day, now, weekStart }: SpanProps) {
           now={now}
           weekStart={weekStart}
         />
+        {data.profile.birth?.date ? (
+          <p className="g-voice g-lede">{reading.line}</p>
+        ) : (
+          <Birthday />
+        )}
         {!!earlier.length && (
           <div className="g-was" role="group" aria-label="Earlier this week">
             {earlier.map((d) => (
