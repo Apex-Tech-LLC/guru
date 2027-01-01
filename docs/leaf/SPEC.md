@@ -992,7 +992,7 @@ When a write fails, memory stays at the last saved state, the form stays open wi
 
 **Undo** reverses its own change on the newest data, including references (a deleted person goes back into their meetings), and touches nothing else. After "Delete everything" it also brings back that Welcome is done.
 
-**A backup** is looked at before it is restored: `previewBackup(text)` gives its data, its drafts and `exported`, the moment it was made, or throws the sentence that says what is wrong with the file.
+**A backup** is looked at before it is restored: `previewBackup(text)` gives its data, its drafts and `exported`, the moment it was made, or throws the sentence that says what is wrong with the file. Once it is restored, that file is the last backup and the changes count from there.
 
 ### 7.3 Drafts
 

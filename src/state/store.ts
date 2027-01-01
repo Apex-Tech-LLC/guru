@@ -175,7 +175,8 @@ export function normalise(value: unknown): AppData {
         calendarApp: choice(s.calendarApp, ['ask', 'google', 'file'], 'ask'), remindBefore: Number.isFinite(s.remindBefore) && s.remindBefore >= 0 ? s.remindBefore : 30,
         morning: {
             ...morning, on: morning.on === true, kinds: Array.isArray(morning.kinds) ? morning.kinds.filter((k: any) => e.settings.morning.kinds.includes(k)) : e.settings.morning.kinds
-        }, seen: Object.fromEntries(Object.entries(object(s.seen)).filter(([, v]) => typeof v === 'string'))
+        }, seen: Object.fromEntries(Object.entries(object(s.seen)).filter(([, v]) => typeof v === 'string')),
+        backup: validMoment(object(s.backup).at) && Number.isSafeInteger(object(s.backup).rev) ? s.backup : undefined
     };
     return {
         ...d, version: 2, rev: Number.isSafeInteger(d.rev) && d.rev >= 0 ? d.rev : 0, profile, settings,
@@ -577,7 +578,7 @@ export function createStore(storage: Storage | undefined = browserStorage()) {
             });
         }
     }
-    function recover(data: AppData, afterWrite?: () => Saved): Saved {
+    function recover(data: AppData, afterWrite?: () => Saved, exported?: string): Saved {
         const before = clone(state), previousHealth = health, previousPending = pendingRaw;
         let made: string | undefined, wrote = false, previousRaw: string | null = null;
         try {
@@ -595,8 +596,9 @@ export function createStore(storage: Storage | undefined = browserStorage()) {
                     }
                 }
             }
-            const prepared = clone(data);
-            prepared.rev = Math.max(state.rev, prepared.rev) + 1;
+            const prepared = clone(data), rev = Math.max(state.rev, prepared.rev) + 1;
+            markBackup(prepared, exported, rev);
+            prepared.rev = rev;
             const text = JSON.stringify(prepared);
             verifiedWrite(DATA_KEY, text); wrote = true;
             const staged = afterWrite?.();
@@ -760,12 +762,22 @@ export function setData(update: (d: AppData) => AppData): Saved {
         Object.assign(d, update(d));
     });
 }
-export function replaceData(d: AppData): Saved {
+/** What comes back from a file is the newest backup, and nothing has changed since. A file without a date keeps its distance to the backup before it. */
+function markBackup(data: AppData, exported: string | undefined, rev: number) {
+    const held = data.settings.backup;
+    if (exported) data.settings.backup = { at: exported, rev };
+    else if (held) held.rev = rev - Math.max(0, data.rev - held.rev);
+}
+export function replaceData(d: AppData, exported?: string): Saved {
     try {
         validateData(d);
         const original = importedRaw.get(d);
         if (original) preserveData(original, 'import');
-        return commit(next => { Object.assign(next, normalise(d)); });
+        return commit(next => {
+            const rev = next.rev + 1;
+            Object.assign(next, normalise(d));
+            markBackup(next, exported, rev);
+        });
     } catch (e) { return object(e).ok===false?e as Saved:failure(writeWhy(e)); }
 }
 export function useApp(): AppData {
@@ -901,21 +913,21 @@ export function previewBackup(text: string): BackupPreview {
     // First: it says in plain words what is wrong with a file that is no backup.
     const data = importJson(text), file = JSON.parse(text);
     return {
-        data, drafts: file.drafts, exported: Number.isNaN(Date.parse(file.exported)) ? undefined : file.exported
+        data, drafts: file.drafts, exported: validMoment(file.exported) ? file.exported : undefined
     };
 }
 export function restoreBackup(preview: BackupPreview | AppData): Saved {
     const data = 'data' in preview ? preview.data : preview;
     try{validateData(data);}catch(error){return object(error).ok===false?error as Saved:failure('invalid');}
     const beforeDrafts = openDrafts();
-    const recovering = getStorage().read !== 'ok', incoming = 'data' in preview ? preview.drafts ?? [] : [];
+    const recovering = getStorage().read !== 'ok', incoming = 'data' in preview ? preview.drafts ?? [] : [], exported = 'data' in preview ? preview.exported : undefined;
     let staged: Saved = recovering ? {ok:true,value:undefined} : restoreDrafts(incoming);
     const report = (saved: Saved): Saved => {if(!saved.ok && (saved.why==='full'||saved.why==='blocked'))store.setWrite(saved.why);return saved;};
     if (!staged.ok) return report(staged);
     const rollBackDrafts=()=>{const rolled=staged.ok ? staged.undo?.() : undefined;if(rolled&&!rolled.ok){forgetDrafts();for(const draft of beforeDrafts)writeDraft(draft.key,draft.value);}};
     try {
         if (getStorage().read === 'ok') preserveData(JSON.stringify({data:getData(),drafts:beforeDrafts}), 'backup');
-        const result = recovering ? recoverData(data, () => {staged=restoreDrafts(incoming);return staged;}) : replaceData(data);
+        const result = recovering ? recoverData(data, () => {staged=restoreDrafts(incoming);return staged;}, exported) : replaceData(data, exported);
         if (!result.ok) {rollBackDrafts();return result;}
         const undo = result.undo;
         return {...result,undo:()=>{

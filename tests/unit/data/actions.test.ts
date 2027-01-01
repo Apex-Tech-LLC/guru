@@ -74,6 +74,27 @@ it('says in plain words what is wrong with a chosen file, and when a real backup
   expect(store.previewBackup(JSON.stringify(store.emptyData())).exported).toBeUndefined()
   expect(store.previewBackup(JSON.stringify({exported:'last week',data:store.emptyData()})).exported).toBeUndefined()
 })
+it('counts changes from the restored file on, also on a phone that is new',async()=>{
+  const {store,actions:a}=await setup(),{changesSince}=await import('../../../src/lib/backup')
+  // Saved after 412 changes, 11 of them since the backup before it.
+  const made='2026-03-03T05:12:00.000Z',data={...store.emptyData(),rev:412,people:[fakePerson('a')]}
+  data.settings.backup={at:'2026-02-01T12:00:00.000Z',rev:401}
+  const file=JSON.stringify({app:'guru',exported:made,data}),marked=()=>store.getData().settings.backup
+  const restored=store.restoreBackup(store.previewBackup(file));expect(restored.ok).toBe(true)
+  expect(store.getData().rev).toBe(1);expect(marked()).toEqual({at:made,rev:1});expect(changesSince(store.getData())).toBe('Nothing changed since then.')
+  a.updatePerson('a',{phone:'5550101'});expect(changesSince(store.getData())).toBe('1 change since then.')
+  expect(restored.ok&&restored.undo?.().ok).toBe(true);expect(marked()).toBeUndefined()
+  // A kept copy says nothing about its own day: what it knew still counts.
+  expect(store.restoreBackup(store.previewBackup(JSON.stringify({data}))).ok).toBe(true)
+  expect(marked()?.at).toBe('2026-02-01T12:00:00.000Z');expect(changesSince(store.getData())).toBe('11 changes since then.')
+  // The same when the saved text cannot be read.
+  for(const [text,says] of [[file,'Nothing changed since then.'],[JSON.stringify({data}),'11 changes since then.']]){
+    storage.setItem('guru.data.v2','{"broken');vi.resetModules()
+    const fresh=await import('../../../src/state/store');expect(fresh.getStorage().read).toBe('unreadable')
+    expect(fresh.restoreBackup(fresh.previewBackup(text)).ok).toBe(true);expect(changesSince(fresh.getData())).toBe(says)
+  }
+  expect(store.normalise({...data,settings:{...data.settings,backup:{at:'last week',rev:3}}}).settings.backup).toBeUndefined()
+})
 // A repaired import keeps the supplied file as well as the previous saved data.
 it('preserves damaged imported text before saving repaired rows', async () => {
   const {store}=await setup()
