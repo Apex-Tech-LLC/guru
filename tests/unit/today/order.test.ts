@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { zoneOffsetAt } from '../../../src/engine/dates'
 import { orderOf, type OrderInput } from '../../../src/screens/today/order'
 import type { WindowRow } from '../../../src/reading/day'
 import type { Prep } from '../../../src/reading/people'
@@ -14,6 +15,16 @@ const day = ['next', 'debrief', 'advice', 'hours', 'reach', 'goals', 'dates', 'l
 const evening = ['check', 'debrief', 'tomorrow', 'goals', 'reach', 'advice']
 
 describe('the sections someone sees when opening a day', () => {
+  it('reuses a city clock across readings without freezing its summer offset', () => {
+    const NativeFormat = Intl.DateTimeFormat
+    const formats = vi.spyOn(Intl, 'DateTimeFormat').mockImplementation((locales, options) => new NativeFormat(locales, options))
+    try {
+      expect(zoneOffsetAt('America/New_York', Date.UTC(2027, 0, 7, 12))).toBe(-5)
+      expect(zoneOffsetAt('America/New_York', Date.UTC(2027, 6, 7, 12))).toBe(-4)
+      expect(zoneOffsetAt('America/New_York', Date.UTC(2027, 0, 8, 12))).toBe(-5)
+      expect(formats).toHaveBeenCalledTimes(1)
+    } finally { formats.mockRestore() }
+  })
   it.each([[7, 0], [11, 59], [0, 30]])('asks about yesterday after Next up at %i:%i', (h, m) => {
     expect(orderOf(facts(h, m))).toEqual(['next', 'check', ...day.slice(1)])
   })

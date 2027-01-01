@@ -91,18 +91,26 @@ export function greetingFor(d: Date): string {
   return 'Good evening'
 }
 
+const zoneClocks = new Map<string, Intl.DateTimeFormat>()
+
 /** Offset of an IANA zone from UTC at a UTC instant, in hours. */
 export function zoneOffsetAt(tz: string, utcMs: number): number {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: tz,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  }).formatToParts(new Date(utcMs))
+  let clock = zoneClocks.get(tz)
+  if (!clock) {
+    clock = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })
+    zoneClocks.set(tz, clock)
+    if (zoneClocks.size > 32) zoneClocks.delete(zoneClocks.keys().next().value!)
+  }
+  const parts = clock.formatToParts(new Date(utcMs))
   const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0)
   const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour') % 24, get('minute'), get('second'))
   return Math.round(((asUtc - utcMs) / 3600000) * 4) / 4
