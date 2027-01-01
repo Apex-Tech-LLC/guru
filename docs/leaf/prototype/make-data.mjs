@@ -23,7 +23,7 @@ const win = w => w && { id: w.id, kind: w.kind, state: w.state, a: min(w.start),
 const day = (d, at, who = data) => { const { tide, windows, next, foot, meetings, ...rest } = dayReading(who, d, at)
   return { ...rest, from, to, pts: tide && tide.points.map(p => [p.m, Math.round(p.level * 10) / 10]), windows: windows.map(win), next: win(next), foot: foot && { ...foot, window: win(foot.window) }, meetings: meetings.map(m => ({ ...m, a: min(m.start), b: min(m.end) })) } }
 const plan = p => ({ ...p, best: win(p.best) }), all = (n, first, f) => Object.fromEntries(Array.from({ length: n }, (_, i) => { const d = noon(first + i); return [isoDate(d), f(d)] }))
-const cycle = c => ({ ...c, curve: c.curve.map(p => [Math.round(p.t / 864e5), Math.round(p.v * 100) / 100]) }), year = yearReading(data, 2027, now), week = weekReading(data, noon(7), now)
+const cycle = c => ({ ...c, curve: c.curve.map(p => [Math.round(p.t / 864e5), Math.round(p.v * 100) / 100]) }), year = yearReading(data, 2027, now), week = weekReading(data, noon(3), now)
 const nobody = { ...data, profile: { ...data.profile, name: '', birth: undefined }, people: [], meetings: [], goals: [], dates: [], pulses: [], reviews: [] }
 const evening = { ...data, pulses: [...data.pulses, { id: 'tonight', date: '2027-01-07', rating: 'spot_on', said: 'strong', at: eve.toISOString() }] }
 const added = { ...data, people: [...data.people, { id: 'kim', name: 'Kim Ngo', role: 'coworker', circle: 'active', manual: [], notes: [], followUps: [], createdAt: now.toISOString() }] }
