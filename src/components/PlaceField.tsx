@@ -17,7 +17,7 @@ export function PlaceField({
   const id = useId()
   const [q, setQ] = useState(value?.name ?? '')
   const [open, setOpen] = useState(false)
-  const results = open ? searchPlaces(q) : []
+  const results = open ? searchPlaces(q).map(hit => hit.place) : []
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>

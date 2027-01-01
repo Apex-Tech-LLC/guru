@@ -1,4 +1,4 @@
-// Calendar files (RFC 5545). Events go to a "Guru Cosmic Timing" calendar
+// Calendar files (RFC 5545). Events go to a "GURU" calendar
 // and show as free time, so they never block anyone's diary.
 
 export interface IcsEvent {
@@ -7,11 +7,16 @@ export interface IcsEvent {
   end: Date
   title: string
   description?: string
+  place?: string
+  alarms?: number[]
+  /** Kept for old callers; a file's sequence is derived from its export time. */
+  sequence?: number
+  lastModified?: Date
   allDay?: boolean
 }
 
 export function escapeText(s: string): string {
-  return s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
+  return s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r\n|\r|\n/g, '\\n')
 }
 
 /** Folds a line at 75 octets, continuing with CRLF and one space. */
@@ -48,17 +53,19 @@ function dateStamp(d: Date): string {
   return `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}`
 }
 
-export function buildIcs(events: IcsEvent[], calName = 'Guru Cosmic Timing', now = new Date()): string {
+export function buildIcs(events: IcsEvent[], calName = 'GURU', now = new Date()): string {
+  const sequence = Math.floor((now.getTime() - Date.UTC(2026, 0, 1)) / 60000)
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//GURU//Cosmic Timing//EN',
+    'PRODID:-//GURU//Calendar//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     `X-WR-CALNAME:${escapeText(calName)}`,
   ]
   for (const e of events) {
-    lines.push('BEGIN:VEVENT', `UID:${e.uid}@guru`, `DTSTAMP:${utcStamp(now)}`)
+    lines.push('BEGIN:VEVENT', `UID:${escapeText(e.uid.includes('@') ? e.uid : `${e.uid}@guru`)}`, `DTSTAMP:${utcStamp(now)}`,
+      `LAST-MODIFIED:${utcStamp(e.lastModified ?? now)}`, `SEQUENCE:${sequence}`)
     if (e.allDay) {
       const next = new Date(e.start)
       next.setDate(next.getDate() + 1)
@@ -68,6 +75,12 @@ export function buildIcs(events: IcsEvent[], calName = 'Guru Cosmic Timing', now
     }
     lines.push(`SUMMARY:${escapeText(e.title)}`)
     if (e.description) lines.push(`DESCRIPTION:${escapeText(e.description)}`)
+    if (e.place) lines.push(`LOCATION:${escapeText(e.place)}`)
+    for (const minutes of new Set(e.alarms ?? [])) {
+      if (!Number.isFinite(minutes) || minutes < 0) continue
+      lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escapeText(e.title)}`,
+        `TRIGGER:${minutes ? '-' : ''}PT${Math.round(minutes)}M`, 'END:VALARM')
+    }
     lines.push('TRANSP:TRANSPARENT', 'END:VEVENT')
   }
   lines.push('END:VCALENDAR')
