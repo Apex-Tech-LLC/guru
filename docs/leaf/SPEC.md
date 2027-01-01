@@ -64,6 +64,8 @@ cannot be told apart at 390, 768 and 1280 wide, light and dark.
 - Values that the stylesheets already hold are not repeated here. Do not write a second stylesheet for something they do, and no inline styles except for sizes that are data.
 - All class names start with `g-` and everything stands inside `.g-app`.
 - Each screen package owns one file in `src/styles/screens/`. A change to a shared file (`tokens, base, ui, leaf, shell`) changes every screen: keep it small, look at `?s=kit` and two other screens after it, and name it in the PR.
+- All screens are loaded ahead, so all their style files stand on the same page in the end. Every selector in a screen's file therefore names at least one class that only this file styles, and a screen uses no
+  class that only another screen's file styles. What two screens need stands in `ui.css`, `leaf.css` or `shell.css`. `tests/unit/shell/styles.test.ts` checks both.
 
 ### 3.1 Colour
 
@@ -792,7 +794,7 @@ forecast of events. Your check-ins change how much each part counts."
 
 ### 6.3 Plan (`week, week:open, month, year, life`)
 
-- **Week** (`weekReading`): the line, the range with arrows, seven rows; a row opens that day's leaf. Goals. Then looking back (`reviewState`): while `open`, "Look back on the week" with "Answer now"; on other days a section "You wrote" with the user's own line and when it was (`last`); nothing when there is none.
+- **Week** (`weekReading`): the line, the range with arrows, seven rows; a row opens that day's leaf. In the running week the days that are over shrink into one row of pale cells (`g-was`, a group called "Earlier this week", each cell a link with day, date and kind of day), so today stands first; the line then speaks only of the days that are left, and "See next week" stands under the last row. Every other week, before or after, shows all seven rows. Goals. Then looking back (`reviewState`): while `open`, "Look back on the week" with "Answer now"; on other days a section "You wrote" with the user's own line and when it was (`last`); nothing when there is none.
 - **Month** (`monthReading`): the grid, usable with the arrow keys, its legend, and the card of the chosen day (`planDay`; the first chosen one is today) with "Open the day". A mark opens what it stands for: a meeting its prep sheet, the others the person in `personId`. Turning points, "Add a date", goals.
 - **Year** (`yearReading`): "Every week of your year. Higher is easier." Solid is Opening, hatched is Testing. Periods that run now are open, coming ones are closed but show their swell. Eclipses when there are any. Goals this year.
 - **Life** (`lifeReading`): the ink block with the age and thirteen chapters, the question with "Write an answer" (sheet `chapter`, kept in `profile.chapters` under the chapter's first age), goals for this chapter, the milestones as a road with "You are here".

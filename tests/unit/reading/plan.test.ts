@@ -44,6 +44,28 @@ describe('planning from the same day leaf', () => {
     } finally { spy.mockRestore() }
   })
 
+  it.each([
+    ['two left', [3, 7, 9], 7, 'Two strong days left this week: today and Saturday.'],
+    ['one left', [3, 4, 8], 7, 'One strong day left this week: Friday.'],
+    ['none left', [3, 4], 7, /^No strong day left this week\. The best is (today|Friday|Saturday)\.$/],
+    ['the last day is strong', [3, 9], 9, 'One strong day left this week: today.'],
+    ['the last day is not', [3, 4], 9, 'Today is the last day of this week.'],
+    ['the first day counts all seven', [3, 4], 3, 'Two strong days this week: today and Monday.'],
+  ] as [string, number[], number, string | RegExp][])('speaks only of the days that are left: %s', (_, strongDays, today, line) => {
+    const data = sampleData(), sunday = new Date(2027, 0, 3, 12), original = dayEngine.dayIndex
+    const spy = vi.spyOn(dayEngine, 'dayIndex').mockImplementation((chart, day, tune) => {
+      const strong = strongDays.includes(day.getDate())
+      return { ...original(chart, day, tune), score: strong ? 70 : 50, quality: strong ? 'strong' : 'steady' }
+    })
+    try {
+      const week = weekReading(data, sunday, new Date(2027, 0, today, 13))
+      expect(week.days).toHaveLength(7)
+      if (typeof line === 'string') expect(week.line).toBe(line)
+      else expect(week.line).toMatch(line)
+      checkText(week.line)
+    } finally { spy.mockRestore() }
+  })
+
   it('names a birthday the way people are called', () => {
     const data = sampleData(), now = new Date(2027, 0, 7, 13)
     const names = ['Nguyễn Văn Minh', 'Thomas Lee', 'Anh Tuan', 'Dana Smith']

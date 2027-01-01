@@ -266,7 +266,7 @@ export const checks = {
   async tabsAndScroll() {
     await withApp({}, async t => {
       await t.page.addStyleTag({ content: '.g-main::after{content:"";display:block;height:2000px}' })
-      await t.call('goTo', { name: 'plan', span: 'year', at: '2028' }); await waitRoute(t, 'plan')
+      await t.call('goTo', { name: 'plan', span: 'month', at: '2028-02' }); await waitRoute(t, 'plan')
       await t.page.evaluate(() => scrollTo(0, 620))
       await t.page.getByRole('link', { name: 'People', exact: true }).click()
       await waitRoute(t, 'people')
@@ -277,7 +277,7 @@ export const checks = {
       await t.page.goBack()
       assert.equal(await t.page.evaluate(() => scrollY), 350)
       await t.page.getByRole('link', { name: 'Plan', exact: true }).click()
-      assert.equal((await t.call('readRoute')).at, '2028')
+      assert.equal((await t.call('readRoute')).at, '2028-02')
       assert.equal(await t.page.evaluate(() => scrollY), 620)
       await t.page.getByRole('link', { name: 'Plan', exact: true }).click()
       assert.equal((await t.call('readRoute')).span, 'week')
