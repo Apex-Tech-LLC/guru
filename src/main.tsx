@@ -13,6 +13,7 @@ import { App } from './App'
 import { parseHash, writeAddress, goTo, readRoute, hrefOf, readMovement } from './router'
 import { screens, warmScreens } from './shell/screens'
 import { startUpdates } from './pwa/updates'
+import { startMornings } from './pwa/mornings'
 import './styles/fonts.css'
 import './styles/tokens.css'
 import './styles/base.css'
@@ -30,3 +31,4 @@ createRoot(document.getElementById('root')!).render(<StrictMode><App invite={inv
 warmScreens()
 warmSheets()
 startUpdates()
+startMornings()

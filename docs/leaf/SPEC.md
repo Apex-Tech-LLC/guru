@@ -693,8 +693,10 @@ The user's own words (notes, follow-ups, "You wrote", meeting titles, goals, a j
 ### 6.1 Shell
 
 **What is shown, in this order.** Saved data that cannot be read (`unread`) or comes from a newer GURU (`newer`): the recovery page. The invite is not accepted yet: the gate (`gate`), on an iPhone or iPad in the browser
-`gatehome` first. Welcome is not finished and not left with "Look around first": Welcome. Then the screens. An error boundary stands around each screen and each sheet (`broke`): "Reload", "Go to Today", "Save a backup", and a
-short report to copy that contains no names, dates or notes. When a file cannot be loaded after an update, only the part that needs it says "Reload to continue", never a white page. A file that failed in the background is tried again when it is needed.
+`gatehome` first. Welcome is not finished and not left with "Look around first": Welcome. Then the screens. An error boundary stands around each screen, each sheet and the whole app (`broke`): "Reload", "Go to Today", "Save a backup", and a
+short report to copy. A screen that breaks leaves the tabs standing, because the other screens still work. When a file cannot be loaded after an update, only the part that needs it says "Reload to continue", never a white page. A file that failed in the background is tried again when it is needed.
+
+**The report** (`src/lib/report.ts`, `reportText(where, error?)`, `copyReport(where, error?)`). Version, screen or sheet, browser, storage, and where in the code it happened. No names, dates, notes or ids: the words of an error are left out unless they have a known, harmless form. The crash page shows it before it is copied; Me offers it under "About GURU".
 
 **Addresses** (`src/router.ts`), all in the hash:
 
@@ -733,11 +735,13 @@ never leaves the app. Behind an open sheet the shell is `inert`, and the focus c
 **The keyboard** (`src/lib/keyboard.ts`, from `visualViewport`). While it is open `<html>` carries `data-kb`, `--kb` (how much of the bottom it covers) and `--see` (the height that is left). Sheets, the message field and the button of a step page stand on
 it, and the tabs step aside on a phone. No `interactive-widget` in the viewport tag. `&kb=310` shows it in the prototype.
 
-**Saving.** "Saved" appears only after `ok: true`. `tell(result, words)` (`src/lib/tell.ts`) is the one way to say what a change did: the words as a toast, with "Undo" where the result has one, or the sentence why it failed, when the banner does not say it already. It returns `result.ok`. When a write fails, the banner (`nosave`) names the cause ("This phone is out of space." or "Your browser doesn't let GURU save here. A private window does that.") and offers "Save a backup" until a write works again. `saveBackup()` (`src/lib/backup.ts`) is the one way to save a backup, and `saveFile(name, content, type)` (`src/lib/file.ts`, text or a Blob) the one way to hand out any other file: the phone's share sheet where it takes files, else a download, also when sharing fails. Both say `shared`, `downloaded`, `cancelled` or `failed`.
+**Saving.** "Saved" appears only after `ok: true`. `tell(result, words)` (`src/lib/tell.ts`) is the one way to say what a change did: the words as a toast, with "Undo" where the result has one, or the sentence why it failed, when the banner does not say it already. It returns `result.ok`. When a write fails, the banner (`nosave`) names the cause ("This phone is out of space." or "Your browser doesn't let GURU save here. A private window does that.") and offers "Save a backup" until a write works again. `saveBackupAndSay()` (`src/lib/backup.ts`) is what every "Save a backup" button calls: it hands out the file and says where it went ("Your backup is in your downloads.", "Nothing was saved."); `changesSince(data)` gives "11 changes since then." `saveFile(name, content, type)` (`src/lib/file.ts`, text or a Blob) is the one way to hand out any other file: the phone's share sheet where it takes files, else a download, also when sharing fails. Both say `shared`, `downloaded`, `cancelled` or `failed`.
+
+**Space.** GURU keeps what it replaces (`src/state/copies.ts`): the text of an imported file, what stood here before a restore, and a text it had to repair or could not read. When a write fails because the browser is full, the store gives those copies back, imported files first, then the oldest, and tries once more; only then the banner comes. A text that could not be read is given back only after it was saved as a file. Me lists the copies, to save or delete them.
 
 **Toasts.** One at a time: 8 seconds with Undo, 4 without, and not while the pointer or the focus is on it. Deleting never asks first and always offers Undo; only "Delete everything" asks.
 
-**Updates.** A new version waits behind a toast (`update`) that stays until it is closed and comes back at the next start. Before it reloads, every open tab saves its drafts, and a tab in the middle of saving finishes first. No tab reloads by itself.
+**Updates.** A new version waits behind a toast (`update`) that stays until it is closed and comes back at the next start. Only the tab where "Reload" was pressed reloads; the others save their drafts and keep their toast. GURU looks for a new version when it starts, and when it becomes visible again and the last look is more than an hour ago.
 
 **The device word** (`src/lib/device.ts`). `deviceWord()` gives phone, tablet or computer for every sentence that says "this phone". `isIos()`, `isStandalone()`.
 
@@ -746,8 +750,17 @@ it, and the tabs step aside on a phone. No `interactive-widget` in the viewport 
 that is added opens as an app ([Safari 26](https://webkit.org/blog/17333/)). `navigator.storage.persist()` is granted by rules like being opened from the home screen ([WebKit](https://webkit.org/blog/14403/updates-to-storage-policy/)). So:
 
 - An iPhone or iPad in the browser sees `gatehome` before anything is typed. "Go on in Safari" leads to the normal gate.
-- Who goes on in Safari finds the warning on top of "Your data" in Me (`me:safari`). "Show me how" opens the `install` sheet: save a backup, add to the home screen, open it there, restore.
-- Everywhere else Today shows one note (`installnote`) on the second visit, only when the browser's own prompt is there. Me always has the row, with the steps for that device when there is no prompt.
+- Who goes on in Safari finds the warning on top of "Your data" in Me (`me:safari`), and from the second day on also on Today. "Show me how" opens the `install` sheet: save a backup, add to the home screen, open it there, restore.
+- Everywhere else the `install` sheet has the steps for that device, or one button where the browser offers its own prompt.
+
+**The one note on Today** (`src/shell/HomeNote.tsx`, first in the view; which one is decided by a pure function in `src/shell/notes.ts`). Never two at once; the first that applies:
+
+| When | Note | Buttons |
+|---|---|---|
+| iPhone or iPad in the browser, from the second day on | "Put GURU on your home screen" "Safari deletes what is saved here when you stay away for seven days." | "Show me how", "Not now" (two weeks) |
+| the 30-day calendar file (7.8) ends within five days | "Your calendar runs out of mornings" "The 30 days you added end on 6 February." | "Add the next 30", "Not now" (until the next file) |
+| no backup for 30 days (14 days after the first opening) and at least 10 changes | "Time for a backup" "The last one is from 3 January. 41 changes since then." | "Save a backup", "Not now" (two weeks) |
+| the browser can install GURU, from the second day on | `installnote` | "Install", "Not now" (for good; Me keeps the row) |
 
 **Add to calendar** (`src/lib/addTo.ts`, `addTo(item)`). The first time it asks "Google Calendar" or "Apple, Outlook or another" (sheet `calendar-app` with the value `add: '1'`), remembers the answer and goes on. Opened from Me without that value, the sheet only remembers the app. Then the sentences of 7.8, never "Added".
 
@@ -779,7 +792,7 @@ forecast of events. Your check-ins change how much each part counts."
 
 ### 6.3 Plan (`week, week:open, month, year, life`)
 
-- **Week** (`weekReading`): the line, the range with arrows, seven rows; a row opens that day's leaf. Goals. Then looking back (`reviewState`): while `open`, "Look back on the week" with "Answer now"; on other days a section "You wrote" with the user's own line and when it was (`last`); nothing when there is none.
+- **Week** (`weekReading`): the line, the range with arrows, seven rows; a row opens that day's leaf. In the running week the days that are over shrink into one row of pale cells (`g-was`, a group called "Earlier this week", each cell a link with day, date and kind of day), so today stands first; the line then speaks only of the days that are left, and "See next week" stands under the last row. Every other week, before or after, shows all seven rows. Goals. Then looking back (`reviewState`): while `open`, "Look back on the week" with "Answer now"; on other days a section "You wrote" with the user's own line and when it was (`last`); nothing when there is none.
 - **Month** (`monthReading`): the grid, usable with the arrow keys, its legend, and the card of the chosen day (`planDay`; the first chosen one is today) with "Open the day". A mark opens what it stands for: a meeting its prep sheet, the others the person in `personId`. Turning points, "Add a date", goals.
 - **Year** (`yearReading`): "Every week of your year. Higher is easier." Solid is Opening, hatched is Testing. Periods that run now are open, coming ones are closed but show their swell. Eclipses when there are any. Goals this year.
 - **Life** (`lifeReading`): the ink block with the age and thirteen chapters, the question with "Write an answer" (sheet `chapter`, kept in `profile.chapters` under the chapter's first age), goals for this chapter, the milestones as a road with "You are here".
@@ -819,6 +832,8 @@ GURU answers in the voice face straight on the canvas, the user's words stand in
 - Something to write down becomes a card that is saved only with "Save". A date inside a note offers the switch "Show it again on 28 January", which saves a follow-up for that day.
 - A question it does not know: one honest sentence and three chips that work. Never the same menu twice in a row.
 - With an AI key the text comes from the provider, the cards still come from the coach, and `guardText` stays. "GURU is writing" with "Stop" (`writing`) exists only then.
+- The names of the AI models stand in one list in `src/services/aiProvider.ts`, best first. When a key is saved in the `ai` sheet, GURU asks them one after the other and keeps the first that answers with this key; when that one is switched off some day, it does so again by itself. With a free Google key the sheet says that Google may use what is sent to improve its products.
+- Somebody in danger, or thinking of hurting themselves, gets one calm fixed answer that leads to a person, never a reading and never an AI text.
 
 ### 6.7 Welcome (`gatehome, gatehome:code, gate, w1, w1:blank, w2, find, found, payoff, w4, w5, w6, w6:push, lunarborn, papers`)
 
@@ -860,8 +875,8 @@ Content: 12 signs × 3 Rising questions (first impression, how you enter a room,
 3. **Your chart** (`selfReading`): three rows in plain words, each with its source in small text, and "Show the chart". The sheet (`chart`, `tuvi`, `tuvi0`, `bazi`, `places`) has four tabs: Western, Tử Vi, BaZi, Places (the chart as it would look in another city). The three slow planets are folded under "Three you share with people your age". In `astro` mode the wheel stands in the section itself.
 4. **Mornings and calendar**: only what this device can do (7.9), the 30-day calendar file, which calendar "Add to calendar" uses, and importing a calendar.
 5. **Settings**: where you are now, hours you are up, work, dates to remember, light or dark, clock, the Vietnamese lunar calendar, astrology terms.
-6. **Your data**: "Save a backup", restore (`restore`), the last backup and the changes since, sample people, "Delete everything" (`delall`). In Safari the home-screen note comes first.
-7. Folded: **Advanced** (AI answers, your own server with email sign-in, its alerts and calendar feed) and **About GURU** (version, what GURU is and is not, privacy in three sentences, credits: the fonts, GeoNames, celestine).
+6. **Your data**: "Save a backup", restore (`restore`), the last backup and the changes since, sample people, "Delete everything" (`delall`). In Safari the home-screen note comes first. When GURU kept older data (6.1, Space), one row says so and lets you save or delete it.
+7. Folded: **Advanced** (AI answers, your own server with email sign-in, its alerts and calendar feed) and **About GURU** (version, what GURU is and is not, privacy in three sentences, credits: the fonts, GeoNames, celestine, and a report to copy when something is wrong).
 
 A row that opens something has a chevron, a yes-or-no row has a switch.
 
@@ -878,12 +893,13 @@ Made from the parts, in the style of the drawn ones, with one job each: where yo
 | `person` (add and edit), `contacts`, `reach`, `note`, `follow-up` | `src/screens/people/` | H1 |
 | `meeting` (add and edit), `prep`, `debrief`, `calendar-in` | `src/screens/meetings/` | H2 |
 | `lunar-birthday`, `two-birthdays` | `src/screens/welcome/` | I1 |
-| `where`, `hours`, `work`, `look`, `clock`, `words`, `restore`, `delete-all`, `ai`, `server` | `src/screens/me/` | I2 |
+| `where`, `hours`, `work`, `look`, `clock`, `words`, `restore`, `delete-all`, `server` | `src/screens/me/` | I2 |
+| `ai` | `src/screens/me/` | J |
 | `chart` | `src/screens/charts/` | I3 |
 | `calendar-out` | `src/screens/mornings/` | I3 |
 | `ask-more` | `src/screens/ask/` | J |
 | `calendar-app` | `src/shell/` | A2 |
-| `install` | `src/shell/` | A3 |
+| `install` | `src/shell/` | A4 |
 
 The file is the name in capitals with `Sheet` behind it, with a default export: `find-day` is `src/screens/plan/FindDaySheet.tsx`, `delete-all` is `src/screens/me/DeleteAllSheet.tsx`. Every sheet gets `{ id, values, close }`. The screens are `src/screens/{today/Today,plan/Plan,people/People,ask/Ask,me/Me,welcome/Welcome,welcome/Gate,welcome/GateHome}.tsx`.
 
@@ -903,11 +919,11 @@ AppData += version: 2; rev: number            // rev goes up by one with every s
 Settings += clock: 'auto'|'12'|'24'; waking: [number, number]; workdays: number[]; workHours: [number, number]; lunar: boolean
             calendarApp: 'ask'|'google'|'file'; remindBefore: number; morning: { on: boolean; kinds: MorningKind[] }
             backup?: { at: string; rev: number }; seen: Record<string, string>        // one-time hints and prompts -> when.
-            // 'opened': the first time GURU was opened, 'curve': the hint on the first leaf, 'home-note': the home-screen note on Today, 'thirty-days': the last 30-day calendar file
+            // 'opened': the first time GURU was opened, 'curve': the hint on the first leaf, 'home-note', 'home-screen', 'thirty-note', 'backup-note': when "Not now" was said to that note on Today (6.1), 'thirty-days': the last 30-day calendar file
 type MorningKind = 'brief'|'window'|'prep'|'birthday'|'follow-up'|'date'
 // defaults: clock 'auto', waking [7, 22], workdays [1,2,3,4,5] (0 = Sunday), workHours [9, 17], calendarApp 'ask', remindBefore 30, morning off with all kinds
 Profile += paperBirthDate?: string; discovery?: { at: string; confidence: string }
-           chapters?: Record<string, { text: string; at: string }>      // answers to the questions of Life, by the chapter's first age. Package G adds this to the types and to the store's repair step
+           chapters?: Record<string, string>         // answers to the questions of Life, by the chapter's first age. Package G adds this to the types and to the store's repair step
 BirthData += zone?: string                    // time zone used when the birth place is not known. Saved once, never read from the device again
 Person += phone?: string; email?: string; followUps: FollowUp[]; quietUntil?: string; lives?: Place      // "Not now" in someone to reach; where they live, for shared times
 Role += 'report'                              // "My team"
@@ -1071,6 +1087,8 @@ export function useMorningWay(): MorningWay
 export function turnOnMornings(): Promise<{ ok: true } | { ok: false; why: 'denied' | 'failed' }>      // from a button
 export function turnOffMornings(): Promise<void>
 export function saveMornings(data: AppData, now: Date): Promise<void>                                    // the next 14 mornings, for the service worker
+export function startMornings(): void             // once at the start: keeps them fresh while mornings are on, and the badge
+export function forgetMornings(): Promise<void>   // part of "Delete everything"
 // src/services/thirtyDays.ts
 export function thirtyDays(data: AppData, now: Date, o: { kinds: MorningKind[]; remindBefore: number }): Promise<{ result: 'shared' | 'downloaded' | 'cancelled' | 'failed'; count: number }>
 ```
@@ -1160,20 +1178,21 @@ Done and merged: the engine, the words, the data layer, files in and out, Find m
 |---|---|
 | **A1 Parts** (merged) | `src/styles/{fonts,tokens,base,ui,leaf}.css`, `src/styles/screens/kit.css`, `src/parts/**`, `kit.html`, `src/kit/**` |
 | **A2 Shell** (merged) | `index.html`, `vite.config.ts`, `package.json` and its lockfile, `src/main.tsx`, `src/App.tsx`, `src/router.ts`, `src/shell/**`, `src/styles/shell.css`, `src/lib/{now,theme,sheet,transition,keyboard,device,addTo,tell,file,backup}.ts`, the theme block of `src/state/store.ts`, `tests/browser/{run,harness,server,shell}.mjs`; makes a small stand-in for every screen and sheet; removes the old screens, components and styles |
-| **A3 Safety net** | `src/pwa/{updates,install}.ts`, the recovery, crash, save and update notes and the `install` sheet in `src/shell/`, the manifest block, the app icons and `scripts/make-icons.mjs`, the home-screen note on Today |
+| **A3 Safety net** | `src/pwa/updates.ts`, `src/lib/report.ts`, the recovery and crash page, the save and update notes in `src/shell/`, `src/state/{store,copies}.ts` (space) |
+| **A4 Home screen** | `src/pwa/install.ts`, the `install` sheet, the note on Today (`src/shell/{HomeNote.tsx,notes.ts}`), the manifest block of `vite.config.ts`, `index.html`, the app icons and `scripts/make-icons.mjs` |
 | **F Today** | `src/screens/today/**`, `src/styles/screens/today.css`, the share picture |
 | **G Plan** | `src/screens/plan/**`, `src/styles/screens/plan.css` |
 | **H1 People** | `src/screens/people/**`, `src/styles/screens/people.css` |
 | **H2 Meetings** | `src/screens/meetings/**`, `src/styles/screens/meetings.css`, `src/engine/sentence.ts` (one typed line) |
 | **I1 Welcome** | `src/screens/welcome/**`, `src/styles/screens/welcome.css` |
-| **I2 Me** | `src/screens/me/**`, `src/styles/screens/me.css` |
+| **I2 Me** | `src/screens/me/**` without `AiSheet.tsx`, `src/styles/screens/me.css` |
 | **I3 Charts and mornings** | `src/screens/charts/**`, `src/styles/screens/charts.css`, `src/screens/mornings/**`, `src/pwa/mornings.ts`, `src/services/thirtyDays.ts`, `public/push-sw.js` |
-| **J Ask** | `src/screens/ask/**`, `src/styles/screens/ask.css`, `src/ask/**` (the coach and the chat state, taken out of `guruCoach.ts` and `actions.ts`), `src/services/aiProvider.ts` |
+| **J Ask** | `src/screens/ask/**`, `src/styles/screens/ask.css`, `src/ask/**` (the coach and the chat state, taken out of `guruCoach.ts` and `actions.ts`), `src/services/aiProvider.ts`, `src/screens/me/AiSheet.tsx` |
 | **K Finish** | what nothing uses any more (`timing.ts` once `apiAdapter.ts` and `inbox.ts` are off it, `guruCoach.ts`, unused exports), parts that two screens built twice, the finish check, `docs/leaf/PHONE-CHECK.md`, `README.md`, `docs/architecture/**` |
 
-Every package from F on also owns `tests/browser/<its name>.mjs` (`today`, `plan`, `people`, `meetings`, `welcome`, `me`, `charts`, `ask`), its own unit tests, and the entries of its own screens in `docs/leaf/prototype/states.mjs`.
+Every package from F on also owns `tests/browser/<its name>.mjs` (`today`, `plan`, `people`, `meetings`, `welcome`, `me`, `charts`, `ask`; A3 `safety`, A4 `home`), its own unit tests, and the entries of its own screens in `docs/leaf/prototype/states.mjs`.
 
-A1 and A2 came first. Then F, G, H1, H2 and I1 side by side, then A3, I2, I3 and J, and K last. Small duplicates between packages that run at the same time are fine; K puts them together.
+A1 and A2 came first. Then F, G, H1, H2 and I1 side by side, then A3, A4, I2, I3 and J, and K last. Small duplicates between packages that run at the same time are fine; K puts them together.
 
 `src/shell/screens.ts` and `src/shell/sheets.ts` point to the real files. Each of them holds a stand-in until the package that owns the file replaces it, so nobody edits the maps.
 
