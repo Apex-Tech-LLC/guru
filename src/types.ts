@@ -129,6 +129,7 @@ export interface Goal {
 }
 
 export interface Review {
+  goalId?: string
   id: string
   kind: 'weekly' | 'monthly'
   at: string
@@ -220,6 +221,7 @@ export interface Settings {
 }
 
 export interface Profile {
+  chapters?: Record<string, string>
   name: string
   paperBirthDate?: string
   discovery?: { at: string; confidence: string }
