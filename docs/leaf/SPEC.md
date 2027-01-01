@@ -128,7 +128,8 @@ draws itself. A step forward with the arrows is the same, twice as fast. A step 
 - It is built as in `leaf.css` and `page.js`: a copy of the old page in a `.g-tear` wrapper, `aria-hidden` and `inert`, directly before the new `.g-page`. The new page is there and usable from the first frame. The copy goes
   on `animationend` of the element that moves, or on any tap.
 - The curve draws itself only when Today opens and after the tear of a new day, never when stepping and never on a resize.
-- Tapping a small leaf grows it into that day's leaf (a view transition named `leaf`; a plain change where there is none).
+- Tapping a small leaf grows it into that day's leaf (`growLeaf(from, change)` in `src/lib/transition.ts`, a view transition named `leaf`; a plain change where there is none).
+- A sheet comes up in .24 s. When it goes, by whatever way, a copy of it fades in its place in .15 s, like the torn page. Not when another sheet takes its place.
 - Nothing else moves by itself except the small wave while something is on its way. With reduced motion everything changes at once.
 - `navigator.vibrate?.(8)` on a tear, a finished goal and a saved check-in.
 
@@ -145,17 +146,17 @@ Segmented({ label, value, onChange, options })                          // tabli
 DayToggles({ label, value, onChange, items: { value, short, full }[], single? })                          // seven round toggles: weekdays, times a week
 Answers({ label, value, onChange, options: { value, label, shape: HourKind | 0|1|2|3 }[] })               // three answers with a shape: a kind of hour, or a fuller and emptier circle
 Form  Field({ label, hint?, error?, children })  Group({ label, hint?, children })  TextInput  TextArea({ voice?, rows? })  Select  SearchInput
-DateField({ label, value, onChange, yearOptional?, error?, hint?, birthday? })     // day, month and year boxes in the reader's order, real validation, value YYYY-MM-DD or --MM-DD. Only the wrong box is marked. birthday: the browser may fill in the owner's own
-  // "There is no 31 April. That month has 30 days." / "2023 has no 29 February." / "That day is still ahead." (birthday) / "Type the year with four numbers."
+DateField({ label, value, onChange, yearOptional?, error?, hint?, birthday? })     // day, month and year boxes in the reader's order, real validation, value YYYY-MM-DD or --MM-DD, null while it is unfinished or wrong; onChange(value, wrong). Only the wrong box is marked. birthday: true: not ahead, not before 1900. 'own': the browser may fill it in too
+  // "There is no 31 April. That month has 30 days." / "2023 has no 29 February." / "That day is still ahead." / "GURU knows birthdays from 1900 on." (both birthday) / "Type the year with four numbers."
 TimeField({ label, value, onChange, hint? })                            PlaceField({ label, value, onChange, zone? })     // 7.10; loadCities() on focus. zone: three cities of that time zone as chips
-PickPeople({ label, people: Face[], value, onChange, multi?, onAdd?(name) })          // the first three as chips, "Someone else" opens a search. onAdd: "Add Kim" for a name nobody has
+PickPeople({ label, people: Face[], value: string[], onChange, multi?, onAdd?(name) })          // the first three as chips, "Someone else" opens a search. onAdd: "Add Kim" for a name nobody has
 Check  Switch  Ring({ value })  Dots({ done, of })  Progress({ step, of })  Steps  Counts  Wave  Legend({ items })  Tag  KindTag({ kind })
 Section({ title?, end?, order?, first?, children })  Rows  Row({ lead?, title, sub?, end?, action?, href?, onClick?, top? })  CheckRow  SwitchRow  OpenRow
 Card  Note({ lead?, title, action?, href?, children })  Trait({ title, source?, children })  Fact  Empty({ title, text, children })  Fold({ title, open?, children })
 IdHeader({ leaf, title, lines, end? })       // the small leaf with a name: a person, a meeting, me
 Bar({ title, back?: { label, onClick }, end? })  Tabs({ current, number, hrefs })  StepPage({ day, top, foot, children })  StepBar({ step, of?, onBack?, skip? })
 Sheet({ title, onClose, foot?, children })   // focus goes in and comes back, Esc, drag down by its head, tap outside. All end in onClose, which is safe to call twice
-toast(text, { action?, onAction?, stay? })   ToastHost                  // one at a time
+toast(text, { action?, onAction?, stay? })   ToastHost                  // one at a time; one that stays waits behind a short one and comes back after it
 Banner({ title, text, action })                                         DraftNote({ onStartOver })          // on top of a form that was left half finished
 Leaf  Bind  Torn  Page  Under  DateBlock     Tide  Swatch({ kind })  Cell({ level, size? })  MiniLeaf({ day, number, size })  PersonMark({ face, size? })  Moon({ lit, waxing })  DoSkip({ do, skip })
 ```
@@ -704,7 +705,9 @@ short report to copy that contains no names, dates or notes. A file that cannot 
 | `#/me` | Me |
 | `#/welcome/1` to `/6`, `#/welcome/find`, with `?edit` to change one's own birth data (the old `#/signin` too) | Welcome |
 
-An impossible date leads to today, an unknown person to People, an unknown address to Today. `?invite=` opens the gate without typing and is taken out of the address at once. Scroll position is kept per tab.
+An impossible date leads to today, an unknown person to People, an unknown address to Today. `?invite=` opens the gate without typing and is taken out of the address at once.
+
+Plan and People lead back to where you were in them, as long as the app stays open. Today always leads to today. Pressing the tab you are on leads to its start and to the top. The scroll position is kept for every page, and it is there again after Back.
 
 ```ts
 type Route = { name: 'today'; date: string | null } | { name: 'plan'; span: 'week'|'month'|'year'|'life'; at: string | null } | { name: 'people'; id: string | null }
@@ -713,7 +716,7 @@ parseHash(hash): Route     hrefOf(route): string     goTo(route, { replace? })  
 ```
 
 **Maps.** `src/shell/screens.ts` and `src/shell/sheets.ts` load every screen and every sheet from one lazy line each. The current screen starts loading before the first render, the others when the browser is idle, so a tap is instant.
-The list of sheets with their files and owners is at the end of this section.
+The list of sheets with their files and owners is at the end of this section. Every screen gets its own part of the route: `type ScreenProps<N> = { route: Extract<Route, { name: N }> }`. Every sheet gets `SheetProps`: `{ id, values, close }`.
 
 **The clock** (`src/lib/now.ts`). One shared clock: `useNow()` reads the real time on the minute while the page is visible, and at once on `focus`, `pageshow` and when the page becomes visible. Never a stored clock that is counted up.
 Countdowns are whole minutes. Before anything time-sensitive happens (adding a window, saving a check-in) the time is read again with `readNow()`. Nothing repeats more often than once a minute; a one-off delay, like hiding a toast, is fine.
@@ -728,7 +731,7 @@ never leaves the app. Behind an open sheet the shell is `inert`, and the focus c
 **The keyboard** (`src/lib/keyboard.ts`, from `visualViewport`). While it is open `<html>` carries `data-kb`, `--kb` (how much of the bottom it covers) and `--see` (the height that is left). Sheets, the message field and the button of a step page stand on
 it, and the tabs step aside on a phone. No `interactive-widget` in the viewport tag. `&kb=310` shows it in the prototype.
 
-**Saving.** "Saved" appears only after `ok: true`. `tell(result, words)` (`src/lib/tell.ts`) is the one way to say what a change did: the words as a toast, with "Undo" where the result has one, or the sentence why it failed, when the banner does not say it already. It returns `result.ok`. When a write fails, the banner (`nosave`) names the cause ("This phone is out of space." or "Your browser doesn't let GURU save here. A private window does that.") and offers "Save a backup" until a write works again.
+**Saving.** "Saved" appears only after `ok: true`. `tell(result, words)` (`src/lib/tell.ts`) is the one way to say what a change did: the words as a toast, with "Undo" where the result has one, or the sentence why it failed, when the banner does not say it already. It returns `result.ok`. When a write fails, the banner (`nosave`) names the cause ("This phone is out of space." or "Your browser doesn't let GURU save here. A private window does that.") and offers "Save a backup" until a write works again. `saveBackup()` (`src/lib/backup.ts`) is the one way to save a backup, and `saveFile(name, text, type)` the one way to hand out any other file: the phone's share sheet where it takes files, else a download. Both say `shared`, `downloaded`, `cancelled` or `failed`.
 
 **Toasts.** One at a time: 8 seconds with Undo, 4 without, and not while the pointer or the focus is on it. Deleting never asks first and always offers Undo; only "Delete everything" asks.
 
@@ -1118,7 +1121,7 @@ await t.audit('week')                              // the audits below for what 
 await t.shot('week')                               // a picture, when SHOTS names a folder
 ```
 
-`user.json` is what GURU has saved for the made-up user of the drawings, made by `make-user.mjs`. A check that needs another state changes a copy of it.
+`user.json` is what GURU has saved for the made-up user of the drawings, made by `make-user.mjs`. A check that needs another state changes a copy of it. The server gives out the build with the invite hash of `LOTUS-7`, the made-up code of the drawings, so the gate is checked without the real code.
 
 **What is checked by whom.** Shell: nothing personal behind the gate, addresses, scroll per tab, sheets and Android back, focus, midnight, theme, offline reload. Safety net: unreadable, newer, full and blocked storage lose nothing and say so; an update between two builds with two tabs open; two tabs editing at once.
 Today: day by day, the tear, a check-in that changes the record, reach. Plan: every span, goal limit, find a day, a lunar date. People: add, edit, delete and undo, `.vcf` import, the boss page has no romance words. Meetings: one typed line, prep, a debrief that lands on the person,
@@ -1127,7 +1130,7 @@ Today: day by day, the tear, a check-in that changes the record, reach. Plan: ev
 **Audits** on every route at 320, 390, 768 and 1280 wide in light and dark: sideways overflow (also with text at 200%), targets, text size, axe-core (contrast, names, roles), leaked words (`undefined`, `NaN`, `null`, `not_public`, `sample-`), the same sentence twice on one screen, banned words from 4.1,
 console errors, failed requests. The clock is fixed at a morning, an afternoon and an evening, across midnight and on a clock-change day, so results do not depend on when it runs. The fields are also looked at with the keyboard open (a visible height of 534 on a 390 × 844 phone).
 
-**Beside the drawing.** `node docs/leaf/prototype/pair.mjs out/ week person:dark prep::768` opens the app with the made-up user of the drawings, at the same minute, on the matching address, and puts both pictures next to each other.
+**Beside the drawing.** `node docs/leaf/prototype/pair.mjs out/ week person:dark prep::768` opens the app with the made-up user of the drawings, at the same minute, on the matching address, and compares it with the drawing piece by piece. It prints what differs, where, and what stands there on both sides, and puts only the pieces that differ into a picture. `kit` compares the parts.
 
 What a desktop browser cannot prove (Safari and the home screen on an iPhone, installing on Android, keyboards over sheets, calendar apps opening the file) is a written list in `docs/leaf/PHONE-CHECK.md`, marked as not tested until somebody has done it on a phone.
 
@@ -1149,7 +1152,7 @@ Done and merged: the engine, the words, the data layer, files in and out, Find m
 | Package | Owns |
 |---|---|
 | **A1 Parts** | `src/styles/{fonts,tokens,base,ui,leaf}.css`, `src/styles/screens/kit.css`, `src/parts/**`, `kit.html`, `src/kit/**` |
-| **A2 Shell** | `index.html`, `vite.config.ts`, `package.json` and its lockfile, `src/main.tsx`, `src/App.tsx`, `src/router.ts`, `src/shell/**`, `src/styles/shell.css`, `src/lib/{now,theme,sheet,transition,keyboard,device,addTo}.ts`, the theme block of `src/state/store.ts`, `tests/browser/{run,harness,shell}.mjs`; makes a small stand-in for every screen and sheet; removes the old screens, components and styles |
+| **A2 Shell** | `index.html`, `vite.config.ts`, `package.json` and its lockfile, `src/main.tsx`, `src/App.tsx`, `src/router.ts`, `src/shell/**`, `src/styles/shell.css`, `src/lib/{now,theme,sheet,transition,keyboard,device,addTo,tell,backup}.ts`, the theme block of `src/state/store.ts`, `tests/browser/{run,harness,shell}.mjs`; makes a small stand-in for every screen and sheet; removes the old screens, components and styles |
 | **A3 Safety net** | `src/pwa/{updates,install}.ts`, the recovery, crash, save and update notes and the `install` sheet in `src/shell/`, the manifest block, the app icons and `scripts/make-icons.mjs`, the home-screen note on Today |
 | **F Today** | `src/screens/today/**`, `src/styles/screens/today.css`, the share picture |
 | **G Plan** | `src/screens/plan/**`, `src/styles/screens/plan.css` |
