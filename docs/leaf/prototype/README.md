@@ -9,7 +9,7 @@ The stylesheets are the app's own (`src/styles/`), so a change there shows here 
 |---|---|
 | `s=` | the screen. The names stand in `SPEC.md` section 6, in brackets; `s=kit` has every part in every state |
 | `t=dark` | the dark theme |
-| `v=open` | a variant: `week:open`, `gatehome:code`, `w1:blank`, `w6:push`, `w6:done`, `calout:again`, `me:safari`, `me:push` |
+| `v=open` | a variant: `week:open`, `gatehome:code`, `w1:blank`, `w6:browser`, `w6:push`, `w6:done`, `calout:again`, `me:safari`, `me:push` |
 | `kb=310` | the phone's keyboard is open and covers 310 pixels |
 | `whole` | nothing sticks to an edge, for pictures of a whole page |
 

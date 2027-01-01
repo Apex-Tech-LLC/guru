@@ -847,7 +847,7 @@ GURU answers in the voice face straight on the canvas, the user's words stand in
 - The names of the AI models stand in one list in `src/services/aiProvider.ts`, best first. When a key is saved in the `ai` sheet, GURU asks them one after the other and keeps the first that answers with this key; when that one is switched off some day, it does so again by itself. With a free Google key the sheet says that Google may use what is sent to improve its products.
 - Somebody in danger, or thinking of hurting themselves, gets one calm fixed answer that leads to a person, never a reading and never an AI text.
 
-### 6.7 Welcome (`gateapp, gateapp:open, gateapp:android, gatehome, gatehome:code, gate, w1, w1:blank, w2, find, found, payoff, w4, w5, w6, w6:push, w6:done, lunarborn, papers`)
+### 6.7 Welcome (`gateapp, gateapp:open, gateapp:android, gatehome, gatehome:code, gate, w1, w1:blank, w2, find, found, payoff, w4, w5, w6, w6:browser, w6:push, w6:done, lunarborn, papers`)
 
 As drawn: the gate, then six steps with Back. Safari passes an invite on to the home screen only as a cookie, and not for certain, so `gatehome` also shows the code of an invite link with "Copy" (`gatehome:code`). GURU opened inside another app shows `gateapp` first (6.1). Every step but the first can be skipped. The step and everything typed survive a reload (a draft).
 
@@ -856,7 +856,7 @@ As drawn: the gate, then six steps with Back. Safari passes an invite on to the 
 3. **What GURU sees** (`selfReading`, `dayReading`): the leaf of the day you were born says `line`. Under it today with your next good time, then what drives you, what calms you and how people meet you.
 4. **Where you are now, your waking hours and your workdays.** Cities are suggested from the device's time zone, never filled in by themselves.
 5. **The first person**, or sample people, or later.
-6. **A note every morning**, by what this device can do (7.9): the calendar file, the browser's own note, or a real message from a connected server. When the calendar file is out the page stays and says how it gets into the calendar (`w6:done`).
+6. **A note every morning**, by what this device can do (7.9): the calendar file, the browser's own note, or a real message from a connected server. Only the calendar file has an hour, so only there the step asks for one. When the calendar file is out the page stays and says how it gets into the calendar (`w6:done`).
 
 The button of step 5 or 6 also asks the browser to keep the data (`keepStorage`). Then Today, with the tear. Me opens the same steps with `?edit`, and "Save" leads back there.
 
@@ -1085,6 +1085,8 @@ What is over, cancelled, overdue or made up (sample people) stays out. The title
 
 **On an iPhone** the share sheet offers no calendar for a file. What works is "Save to Files", then the file in the Files app, "Add All" and a calendar ([iOS 26 and 18](https://www.text-2-ics.com/blog/add-ics-file-to-iphone-calendar)). The words say this before the share sheet opens, because GURU cannot speak while it is there.
 
+**Reminders.** Every event of the file carries its own, but a calendar app decides what it takes over. People report that Google Calendar drops them on import ([Google's community](https://support.google.com/calendar/thread/46877460/how-to-import-ics-events-with-alarms?hl=en)), and Google says that the settings of a calendar decide how its new events remind you ([Google's help](https://support.google.com/calendar/answer/37242?hl=en&co=GENIE.Platform%3DDesktop)). So the sheet says that the calendar "can" remind you, and for Google the steps name that setting before the import.
+
 ### 7.9 A morning note without a server (`public/push-sw.js`, `src/pwa/mornings.ts`)
 
 Three ways, the best one this device can do, and the others are not shown at all:
@@ -1092,7 +1094,7 @@ Three ways, the best one this device can do, and the others are not shown at all
 | Way | Where | What the row says |
 |---|---|---|
 | `push` | a connected server (6.9, Advanced) | "From your GURU server, on this phone" |
-| `browser` | GURU installed in Chrome or Edge | "Each morning, when your browser wakes up" |
+| `browser` | GURU installed in Chrome or Edge | "Each morning, at a time your browser picks" |
 | `calendar` | everywhere, and the only one on an iPhone without a server | the 30-day file (7.8) |
 
 ```ts

@@ -37,12 +37,13 @@ ${form(group('City', `<div class="g-find"><span>${ic('search')}</span>${input(''
 S.w5 = () => step('wed', stepBar(5), `<h1 class="g-ask-h">Who do you deal with most this week?</h1><p class="g-sub">GURU helps you get ready for them. Nobody is told.</p>${personForm('', '', 'Month')}`, `${btn('Add and go on', 'is-wide is-big')}<button class="g-link g-stop">Show me with sample people</button>`)
 /* A browser without a server cannot wake a phone, a calendar can. Where GURU can send the note itself (variant push) it asks for that.
    The note says what the leaf of that day says. ?v=done: the file is out, and the page says how it gets into the calendar */
-S.w6 = ({ v } = {}) => { const own = v === 'push'
+/* browser, push: GURU's own note instead of the calendar. Nobody can choose its hour, so none is asked for and none is named */
+const OWN6 = { browser: 'One short note each morning. Your browser picks the time. Before 7 am it makes no sound.', push: 'One short note each morning, from your GURU server.' }
+S.w6 = ({ v } = {}) => { const own = OWN6[v]
   if (v === 'done') return step('wed', stepBar(6, ''), `<h1 class="g-ask-h">Your mornings are in one file.</h1><p class="g-sub">Two steps bring them into your calendar.</p>${steps30('phone', true)}`, `${btn('Done', 'is-wide is-big')}<button class="g-link g-stop">Make the file again</button>`)
-  return step('wed', stepBar(6), `<h1 class="g-ask-h">Want a note every morning?</h1><p class="g-sub">${own ? 'One short note. It works without internet.' : 'GURU puts 30 mornings into your calendar, each with your best hour.'}</p>
-${first30(G.tomorrow.date)}
-${form(`<div class="g-two">${field('What time?', input('7:00 am'))}</div>`)}${own ? `
-<div class="g-rows g-foot">${row({ lead: ic('add'), title: 'Put it in my calendar instead', sub: '30 mornings, with your best hour each day', end: chev, tag: 'a' })}</div>` : ''}`, `${btn(own ? 'Yes, every morning' : 'Put them in my calendar', 'is-wide is-big')}<button class="g-link g-stop">No thanks</button>`) }
+  return step('wed', stepBar(6), `<h1 class="g-ask-h">Want a note every morning?</h1><p class="g-sub">${own ?? 'GURU puts 30 mornings into your calendar, each with your best hour.'}</p>
+${first30(G.tomorrow.date, !own)}
+${own ? `<div class="g-rows">${row({ lead: ic('add'), title: 'Put it in my calendar instead', sub: '30 mornings, with your best hour each day', end: chev, tag: 'a' })}</div>` : form(`<div class="g-two">${field('What time?', input('7:00 am'))}</div>`)}`, `${btn(own ? 'Yes, every morning' : 'Put them in my calendar', 'is-wide is-big')}<button class="g-link g-stop">No thanks</button>`) }
 /* Two sheets that open from step one. Both end in one real date */
 S.lunarborn = () => { const t = S.w1({ v: 'blank' }); return { ...t, html: t.html + sheet('Your lunar birthday', `${form(
   `<div class="g-pair">${field('Day', input('18', '', 'inputmode="numeric"'))}${field('Lunar month', select('Tháng 2'))}</div>`, field('Lunar year', select('Canh Ngọ, 1990')))}

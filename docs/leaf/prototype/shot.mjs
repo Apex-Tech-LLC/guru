@@ -8,7 +8,7 @@ import { launch, page } from './browser.mjs'
 
 const SHEETS = 'why reach findday adddate prep prep2 debrief addmeeting addperson importcal chart tuvi tuvi0 bazi places calout install share delall restore addgoal review lunarborn papers'.split(' ')
 const PAGES = 'today evening other blank week month year life people nobody person friend client nobirthday asknew ask asklost me gate w1 w2 find found payoff w4 w5 w6 unread newer broke gatehome gateapp installnote undo update nosave lunarday writing picture kit'.split(' ')
-const VARIANTS = ['gatehome:code', 'gateapp:open', 'gateapp:android', 'w1:blank', 'w6:push', 'w6:done', 'week:open', 'me:safari', 'me:push']
+const VARIANTS = ['gatehome:code', 'gateapp:open', 'gateapp:android', 'w1:blank', 'w6:browser', 'w6:push', 'w6:done', 'week:open', 'me:safari', 'me:push']
 
 const [out, ...asked] = process.argv.slice(2)
 mkdirSync(out.endsWith('/') ? out : dirname(out), { recursive: true })
