@@ -353,7 +353,16 @@ export const checks = {
     try {
       await ready(p, 'week')
       await click(p, 'Answer now')
-      await click(p, 'Save')
+      // The cursor is in the empty field before the tap is over: a frame later the next words land in the wrong one.
+      assert.equal(
+        await p
+          .getByRole('button', { name: 'Save', exact: true })
+          .evaluate((b) => {
+            b.click()
+            return document.activeElement?.getAttribute('aria-invalid')
+          }),
+        'true',
+      )
       await p
         .getByLabel('One thing for next week', { exact: true })
         .fill('Ask for a clear answer')

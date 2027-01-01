@@ -24,7 +24,8 @@ import {
 import { tell } from '../../lib/tell'
 import type { SheetProps } from '../../lib/sheet'
 import type { Horizon } from '../../types'
-import { enterSave, focusInvalid } from './helpers'
+import { focusMissing } from '../../lib/focus'
+import { enterSave } from './helpers'
 import '../../styles/screens/plan.css'
 const spans = ['week', 'month', 'year', 'life'] as const
 export default function GoalSheet({ id, values, close }: SheetProps) {
@@ -48,7 +49,7 @@ export default function GoalSheet({ id, values, close }: SheetProps) {
   const save = () => {
     if (!draft.title.trim()) {
       mark(true)
-      focusInvalid(box.current)
+      focusMissing(box.current)
       return
     }
     const edited = {

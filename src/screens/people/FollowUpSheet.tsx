@@ -8,7 +8,8 @@ import { useApp } from '../../state/store'
 import { readNow } from '../../lib/now'
 import { tell } from '../../lib/tell'
 import type { SheetProps } from '../../lib/sheet'
-import { Gone, PersonChoice, Problem, focusField, inDialog, markOf, saveOnEnter } from './support'
+import { focusMissing } from '../../lib/focus'
+import { Gone, PersonChoice, Problem, inDialog, markOf, saveOnEnter } from './support'
 
 type When = 'tomorrow' | 'monday' | 'week' | 'pick' | 'none'
 interface Draft { text: string; when: When; date: string | null }
@@ -37,9 +38,9 @@ function Editor({ first, saved, close }: { first: Person | undefined; saved: Fol
 
   function save() {
     setTried(true)
-    if (!person) return focusField(inDialog(), 'button')
-    if (noText) return focusField(inDialog(), 'input')
-    if (noDate || wrong) return focusField(inDialog(), '[aria-label="Day"]')
+    if (!person) return focusMissing(inDialog(), 'button')
+    if (noText) return focusMissing(inDialog(), 'input')
+    if (noDate || wrong) return focusMissing(inDialog(), '[aria-label="Day"]')
     const due = dueOf(draft, readNow())
     if (saved) {
       const patch = { ...(draft.text !== saved.text ? { text: draft.text } : {}), ...(due !== saved.due ? { due } : {}) }

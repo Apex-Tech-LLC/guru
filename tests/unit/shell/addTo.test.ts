@@ -37,6 +37,12 @@ describe('add to a calendar from the tap itself', () => {
     mocks.toast.mockClear(); mocks.file.mockResolvedValue('cancelled'); addTo(item); await Promise.resolve()
     expect(mocks.toast).not.toHaveBeenCalled()
   })
+  it('says on an iPhone where the file is, because its share sheet has no calendar', async () => {
+    const { addTo } = await import('../../../src/lib/addTo')
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X)', platform: 'iPhone' })
+    mocks.app = 'file'; mocks.file.mockResolvedValue('shared'); addTo(item); await Promise.resolve()
+    expect(mocks.toast).toHaveBeenCalledWith('Saved to Files? Open it there to add the event.')
+  })
   it('only sends for an add-marked choice and never announces a failed save', async () => {
     const { addTo, chooseCalendar } = await import('../../../src/lib/addTo')
     addTo(item); chooseCalendar('google', false)

@@ -339,6 +339,7 @@ export const checks = {
       })
       await dialog(t).waitFor()
       assert.equal((await t.call('readSheet')).values.add, '1')
+      assert.match(await dialog(t).innerText(), /GURU makes a file that your calendar app opens\./)
       await t.page.getByRole('button', { name: 'Google Calendar', exact: true }).click()
       const opened = await t.page.evaluate(() => window.__openedCalendar)
       assert.equal(opened.length, 1); assert.equal(opened[0].active, true)

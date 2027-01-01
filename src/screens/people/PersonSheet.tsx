@@ -10,7 +10,8 @@ import { readNow, useNow } from '../../lib/now'
 import { tell } from '../../lib/tell'
 import type { SheetProps } from '../../lib/sheet'
 import { CIRCLES, PRONOUNS, ROLES, addLabel, formOf, issues, missing, sourceOptions, toInput, toPatch, untouched, type PersonForm } from './form'
-import { Gone, Problem, callName, focusField, saveOnEnter } from './support'
+import { focusField, focusMissing } from '../../lib/focus'
+import { Gone, Problem, callName, saveOnEnter } from './support'
 
 const FIELDS: Record<string, string> = { birthday: '[aria-label="Day"]', year: '[aria-label="Year"]', time: 'input[type="time"]', place: '[aria-label="City"],[aria-label="Change the city"]' }
 const filled = (f: PersonForm) => !!(f.time || f.place || f.org || f.title || f.phone || f.email || f.pronoun || f.lives || f.manual.length)
@@ -34,9 +35,9 @@ function Editor({ person, values, close }: { person: Person | undefined; values:
   const lack = missing(form), check = issues(form, now)
   function save() {
     setTried(true)
-    if (wrong) return focusField(document.querySelector('[role="dialog"]'), '[aria-invalid="true"]')
-    if (lack === 'name') return focusField(document.querySelector('[role="dialog"]'), 'input')
-    if (lack === 'role') return focusField(role.current, 'button')
+    if (wrong) return focusMissing(document.querySelector('[role="dialog"]'))
+    if (lack === 'name') return focusMissing(document.querySelector('[role="dialog"]'), 'input')
+    if (lack === 'role') return focusMissing(role.current, 'button')
     const at = readNow()
     if (person && untouched(opened, form, at)) { clear(); close(); return }
     const result = person ? updatePerson(person.id, toPatch(opened, form, at)) : addPerson(toInput(form, at))
