@@ -14,6 +14,7 @@ import { verifyMatch } from '../../../src/engine/verify'
 import { normalise } from '../../../src/state/store'
 import { peopleRows, personReading, prepFor, reachFor, searchPeople, someoneToReach } from '../../../src/reading/people'
 import { checkText, sampleData } from './check'
+import { withDeviceZone } from '../../fixtures/leaf/chart'
 
 const now = new Date(2027, 0, 7, 14, 8)
 const person = (extra: Partial<Person> = {}): Person => ({ id: 'p', name: 'Chris', role: 'friend', circle: 'inner', notes: [], manual: [], followUps: [], createdAt: now.toISOString(), ...extra })
@@ -277,7 +278,7 @@ describe('people before a conversation', () => {
     }
   })
 
-  it('keeps an Auckland boss inside the saved work hours and workdays', () => {
+  it('keeps an Auckland boss inside the saved work hours and workdays', () => withDeviceZone('America/Los_Angeles', () => {
     const data = sample(), p = data.people[0]
     data.settings.workHours = [8, 16]; data.settings.workdays = [1, 2, 3, 4, 5]
     p.lives = { name: 'Auckland', lat: -36.85, lon: 174.76, tz: 'Pacific/Auckland' }
@@ -288,12 +289,13 @@ describe('people before a conversation', () => {
       expect(clock.minute).toBeGreaterThanOrEqual(480); expect(clock.minute).toBeLessThanOrEqual(960)
       expect(data.settings.workdays).toContain(new Date(Date.UTC(clock.year, clock.month - 1, clock.day)).getUTCDay())
     }
-  })
+  }))
 
   it.each([
-    ['she', 'she wants', 'she does', 'her'], ['he', 'he wants', 'he does', 'him'], ['they', 'they want', 'they do', 'them'],
-  ] as const)('carries the saved %s pronoun through the person page, today and prep', (pronoun, wants, does, object) => {
+    ['she', 'she wants', 'she does', 'her'], ['he', 'he wants', 'he does', 'his'], ['they', 'they want', 'they do', 'their'],
+  ] as const)('carries the saved %s pronoun through the person page, today and prep', (pronoun, wants, does, possessive) => {
     const data = sampleData(), p = person({ name: 'Mom', role: 'family', pronoun, birth: { monthDay: '07-19' } })
+    delete data.profile.birth
     data.people = [p]; data.meetings = [{ id: 'm', title: 'Lunch', start: now.toISOString(), minutes: 60, attendeeIds: [p.id] }]
     const page = personReading(data, p.id, now)!, rows = [...page.rows, ...page.more]
     expect(rows.find(r => r.id === 'quiet')!.text).toBe(`Ask Mom whether ${wants} company or a little quiet.`)
@@ -307,6 +309,7 @@ describe('people before a conversation', () => {
       todays.add(personReading(data, p.id, day)!.today)
     }
     expect(advice.has(`Ask if ${wants} advice before offering it.`)).toBe(true)
-    expect([...todays].some(text => text.includes(`let ${object} cook`))).toBe(true)
+    expect(todays.has(`Ask Mom about the thing ${pronoun} last mentioned.`)).toBe(true)
+    expect(todays.has(`Ask Mom how ${possessive} week is going.`)).toBe(true)
   })
 })
