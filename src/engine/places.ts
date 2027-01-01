@@ -195,6 +195,12 @@ export function findPlace(name: string): Place | undefined {
   return PLACES.find((p) => fold(p.name) === t) ?? searchPlaces(name, 1)[0]?.place
 }
 
+export function inVietnam(place: Place | null | undefined): boolean {
+  if (!place) return false
+  return place.tz === 'Asia/Ho_Chi_Minh' || place.tz === 'Asia/Saigon' || /Vietnam|Việt Nam/i.test(place.name)
+    || place.tz === 'Asia/Bangkok' && place.lat >= 17 && place.lon >= (place.lat >= 19.5 ? 102 : 105)
+}
+
 export function subOf(place: Place): string {
   const name = fold(place.name.split(',')[0].trim())
   return index.find(({ hit }) => fold(hit.place.name) === name

@@ -98,7 +98,7 @@ it('refuses invalid birth and form fields while keeping the last saved data',asy
   expect(a.updatePerson('a',{birth:{monthDay:'02-30'}})).toMatchObject({ok:false,why:'invalid'})
   expect(a.updateProfile({birth:{date:'2000-02-30',dateTier:'verified',timeTier:'not_public',placeTier:'not_public'}})).toMatchObject({ok:false,why:'invalid'})
   expect(a.addFollowUp('a',{text:'Follow up',due:'2026-02-30'})).toMatchObject({ok:false,why:'invalid'})
-  expect(a.updateSettings({waking:[22,7]})).toMatchObject({ok:false,why:'invalid'})
+  expect(a.updateSettings({waking:[7,7]})).toMatchObject({ok:false,why:'invalid'})
   expect(JSON.stringify(store.getData())).toBe(previous)
 })
 it('keeps ratings made on the sample birthday out of a real chart and repaired backups',async()=>{

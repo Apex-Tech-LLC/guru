@@ -45,3 +45,10 @@ describe('the dates and times a reader sees', () => {
     expect(us.range(new Date(1979, 0, 8, 11, 20), day)).toBe('11:20\u00a0am\u00a0to\u00a03\u00a0pm')
   })
 })
+
+it('writes the two ends after between with one shared period and no-break spaces', () => {
+  const d = (h: number, m = 0) => new Date(2027, 0, 7, h, m), f = formatOf({ clock: '12' })
+  expect(f.between(d(7, 10), d(8, 50))).toBe('7:10\u00a0and\u00a08:50\u00a0am')
+  expect(f.between(d(11, 30), d(13))).toBe('11:30\u00a0am\u00a0and\u00a01\u00a0pm')
+  expect(formatOf({ clock: '24' }).between(d(19, 10), d(20, 50))).toBe('19:10\u00a0and\u00a020:50')
+})

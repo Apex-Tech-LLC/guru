@@ -4,14 +4,16 @@ export function TimeField({
   value,
   onChange,
   hint,
+  error,
 }: {
   label: string
   value: string | null
   onChange(value: string | null): void
   hint?: string
+  error?: string | null
 }) {
   return (
-    <Field label={label} hint={hint}>
+    <Field label={label} hint={hint} error={error}>
       <TextInput
         type="time"
         value={value ?? ''}
