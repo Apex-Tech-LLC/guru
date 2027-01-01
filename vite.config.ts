@@ -1,7 +1,6 @@
 /// <reference types="vitest/config" />
 import { execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -21,8 +20,6 @@ function buildId(): string {
 const version = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version.replace(/\.0$/, '')
 
 export default defineConfig(({ command, isPreview }) => ({
-  // Vite 6 does not resolve chrono's nested wildcard export on Windows.
-  resolve: { alias: { 'chrono-node/en': fileURLToPath(new URL('./node_modules/chrono-node/dist/esm/locales/en/index.js', import.meta.url)) } },
   // GitHub Pages serves the app from /guru/. Builds and `npm run preview`
   // use it so preview behaves exactly like the live site; dev stays at /.
   base: command === 'build' || isPreview ? '/guru/' : '/',
