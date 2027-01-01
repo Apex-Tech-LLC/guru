@@ -1,3 +1,4 @@
+import { isIos } from '../lib/device'
 import { buildIcs, safeFileName, utcStamp } from '../engine/ics'
 import { saveFile, type FileResult } from '../lib/file'
 
@@ -40,6 +41,6 @@ export async function calendarFile(items: CalendarItem[], name: string): Promise
   try {
     const text = buildIcs(items.map(i => ({ ...i, description: i.note })), 'GURU')
     const filename = `${safeFileName(name.replace(/\.ics$/i, ''))}.ics`
-    return saveFile(filename, text, 'text/calendar;charset=utf-8')
+    return saveFile(filename, text, 'text/calendar;charset=utf-8', { share: typeof navigator !== 'undefined' && isIos() }).catch(() => 'failed' as const)
   } catch { return 'failed' }
 }

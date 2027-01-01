@@ -73,7 +73,7 @@ describe('calendar output workflow', () => {
     const item: CalendarItem = { uid: 'share-test', title: 'Đọc bản thảo', start: new Date('2026-11-02T09:00:00Z'), end: new Date('2026-11-02T10:00:00Z'), alarms: [10], note: 'Ghi lại số.' }
     const shared: File[] = []
     const share = vi.fn(async (data: { files: File[] }) => { shared.push(...data.files) })
-    vi.stubGlobal('navigator', { canShare: () => true, share })
+    vi.stubGlobal('navigator', { userAgent: 'iPhone Version/26 Safari/605', platform: 'iPhone', standalone: true, canShare: () => true, share })
     expect(await calendarFile([item], 'Team plan')).toBe('shared')
     const parsed = new ICAL.Event(new ICAL.Component(ICAL.parse(await shared[0].text())).getFirstSubcomponent('vevent')!)
     expect(parsed.summary).toBe(item.title)
@@ -88,10 +88,10 @@ describe('calendar output workflow', () => {
     const download = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:calendar')
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
     vi.useFakeTimers()
-    share.mockRejectedValueOnce(new Error('Broken share'))
+    vi.stubGlobal('navigator', { userAgent: 'Chrome', platform: 'Linux', canShare: () => true, share })
     expect(await calendarFile([item], 'Team')).toBe('downloaded')
     expect(new ICAL.Component(ICAL.parse(await (download.mock.calls[0][0] as Blob).text())).name).toBe('vcalendar')
-    vi.stubGlobal('navigator', { canShare: () => false })
+    vi.stubGlobal('navigator', { userAgent: 'Chrome', platform: 'Linux', canShare: () => false })
     expect(await calendarFile([item], 'Team')).toBe('downloaded')
     expect(link.click).toHaveBeenCalledTimes(2)
     await vi.advanceTimersByTimeAsync(60000)

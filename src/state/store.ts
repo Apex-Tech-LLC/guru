@@ -102,7 +102,7 @@ export function emptyData(): AppData {
         },
         settings: {
             readingStyle: 'plain', tradition: 'western', clock: 'auto', waking: [7, 22], workdays: [1, 2, 3, 4, 5], workHours: [9, 17], lunar: false, calendarApp: 'ask', remindBefore: 30, morning: {
-                on: false, kinds: ['brief', 'window', 'prep', 'birthday', 'follow-up', 'date']
+                on: false, kinds: ['brief', 'prep', 'birthday', 'follow-up', 'date']
             }, seen: {}
         },
         people: [], meetings: [], goals: [], reviews: [], pulses: [], inbox: [], chat: [], dates: []
@@ -174,7 +174,7 @@ export function normalise(value: unknown): AppData {
         lunar: typeof s.lunar === 'boolean' ? s.lunar : inVietnam(profile.birth?.place),
         calendarApp: choice(s.calendarApp, ['ask', 'google', 'file'], 'ask'), remindBefore: Number.isFinite(s.remindBefore) && s.remindBefore >= 0 ? s.remindBefore : 30,
         morning: {
-            ...morning, on: morning.on === true, kinds: Array.isArray(morning.kinds) ? morning.kinds.filter((k: any) => e.settings.morning.kinds.includes(k)) : e.settings.morning.kinds
+            ...morning, on: morning.on === true, kinds: Array.isArray(morning.kinds) ? morning.kinds.filter((k: any) => ['brief', 'window', 'prep', 'birthday', 'follow-up', 'date'].includes(k)) : e.settings.morning.kinds
         }, seen: Object.fromEntries(Object.entries(object(s.seen)).filter(([, v]) => typeof v === 'string')),
         backup: validMoment(object(s.backup).at) && Number.isSafeInteger(object(s.backup).rev) ? s.backup : undefined
     };
@@ -754,6 +754,7 @@ export function createStore(storage: Storage | undefined = browserStorage()) {
 }
 const importedRaw = new WeakMap<AppData, string>();
 const store = createStore();
+export const subscribeData = store.subscribe, subscribeStorage = store.subscribeHealth;
 export const getData = store.getData, commit = store.commit, getStorage = store.getHealth, rawData = store.raw, olderPreview = store.legacyPreview, preserveData = store.preserve, recoverData = store.recover;
 export const retryStorage = store.probe, rememberOriginalSaved = store.originalSaved;
 export const startFresh = () => store.recover(emptyData());
