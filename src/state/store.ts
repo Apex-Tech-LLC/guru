@@ -786,6 +786,8 @@ export interface BetaState {
     unlocked: boolean;
     at?: string;
     onboarded?: boolean;
+    /** The invite code, kept to show it again when GURU moves to the home screen. */
+    code?: string;
 }
 let beta: BetaState = readJson<BetaState>(BETA_KEY, {
     unlocked: false

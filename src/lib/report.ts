@@ -1,4 +1,4 @@
-import { getData, getStorage, rawData, type StorageHealth } from '../state/store'
+import { getBeta, getData, getStorage, rawData, type StorageHealth } from '../state/store'
 import { openDrafts } from '../state/drafts'
 import { deviceLabel } from '../services/push'
 import { isStandalone } from './device'
@@ -70,7 +70,7 @@ function context(): ReportContext {
   try {
     const raw = rawData(); let original: unknown = raw
     try { original = JSON.parse(raw ?? 'null') } catch { /* Unreadable text still excludes its own words. */ }
-    data = [getData(), original, openDrafts()]; storage = getStorage()
+    data = [getData(), getBeta(), original, openDrafts()]; storage = getStorage()
   } catch { /* A report must also work around the whole app. */ }
   return {data, storage, userAgent:typeof navigator === 'undefined' ? '' : navigator.userAgent,
     standalone:typeof window !== 'undefined' && isStandalone(), online:typeof navigator === 'undefined' || navigator.onLine}
