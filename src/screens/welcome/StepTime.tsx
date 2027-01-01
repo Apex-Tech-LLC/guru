@@ -1,15 +1,15 @@
 import { useRef, useState } from 'react'
 import { Button, Card, Chips, DraftNote, Form, Group, PlaceField, Segmented, StepPage, TimeField, LinkButton } from '../../parts'
-import { useDraft } from '../../state/drafts'
 import { formPatch, updateProfile } from '../../state/actions'
 import { useApp } from '../../state/store'
+import { formatOf } from '../../lib/format'
 import { tell } from '../../lib/tell'
-import { clockNote, savedBirth, TIME_DRAFT, timeForm, timeParts, type TimeForm } from './birth'
+import { useFormDraft, clockNote, savedBirth, TIME_DRAFT, timeForm, timeParts, type TimeForm } from './birth'
 import { moveStep, StepTop, useStepPage, type StepProps } from './WelcomeParts'
 
 export default function StepTime({ route, day, next, back }: StepProps) {
-  const { profile } = useApp(), [initial] = useState(() => timeForm(profile))
-  const [form, set, clear, left] = useDraft(`${TIME_DRAFT}/${initial.date ?? 'none'}`, initial)
+  const { profile, settings } = useApp(), [opened] = useState(() => ({ birth: profile.birth, discovery: profile.discovery })), [initial] = useState(() => timeForm(profile))
+  const [form, set, clear, left] = useFormDraft(`${TIME_DRAFT}/${initial.date ?? 'none'}`, initial)
   const [error, setError] = useState<string | null>(null), body = useRef<HTMLFormElement>(null)
   useStepPage(day, 2)
   const save = (value = form, find = false) => {
@@ -22,7 +22,7 @@ export default function StepTime({ route, day, next, back }: StepProps) {
       body.current?.querySelector<HTMLInputElement>('input[type="time"]')?.focus()
       return false
     }
-    const before = value.opened, result = updateProfile(formPatch(before, { ...before, birth: savedBirth(value, profile.birth), discovery: value.found ? before.discovery : undefined }))
+    const before = opened, result = updateProfile(formPatch(before, { ...before, birth: savedBirth(value, profile.birth), discovery: value.found ? before.discovery : undefined }))
     if (!result.ok) { tell(result, 'Birth details saved.'); return false }
     return true
   }
@@ -36,6 +36,8 @@ export default function StepTime({ route, day, next, back }: StepProps) {
     if (save(value, true)) { set({ ...value, finding: false }); moveStep('find', route.edit) }
   }
   const change = (patch: Partial<TimeForm>) => { set({ ...form, ...patch, found: undefined }); setError(null) }
+  const clock = (time: string) => new Date('2000-01-01T' + time)
+  const foundSpan = form.found ? formatOf(settings).range(clock(form.found.from), clock(form.found.to)) : null
   const note = initial.date ? clockNote(initial.date, form.place, form.knows === 'yes' ? form.time : null) : null
   return <StepPage day={day} top={<StepTop step={2} edit={route.edit} back={back} next={next} />} foot={<Button size="l" wide onClick={() => { if (save()) { clear(); next() } }}>{route.edit ? 'Save' : 'Next'}</Button>}>
     <h1 tabIndex={-1} className="g-ask-h">What time were you born?</h1><p className="g-sub">With the time, GURU can also read how people meet you and what calms you.</p>
@@ -47,7 +49,7 @@ export default function StepTime({ route, day, next, back }: StepProps) {
         <PlaceField label="Where were you born?" value={form.place} onChange={place => { const value = { ...form, place, found: undefined }; set(value); setError(null); if (place && form.finding) find(value) }} />
       </Form>
       {error && (form.knows !== 'yes' || !!form.time || !initial.date) && <p className="g-error">{error}{!initial.date && <LinkButton onClick={() => moveStep(1, route.edit)}>Enter my birthday</LinkButton>}</p>}
-      {form.knows !== 'yes' && <Card className="g-offer"><p className="g-strong">GURU can narrow it down</p><p className="g-sub">Up to seven quick questions about how you are. It takes a minute.</p><Button kind="quiet" size="s" icon="star" onClick={() => find()}>Find my time</Button></Card>}
+      {form.knows !== 'yes' && <Card className="g-offer"><p className="g-strong">{foundSpan ? `Most likely ${foundSpan}` : 'GURU can narrow it down'}</p><p className="g-sub">{foundSpan ? 'GURU worked this out from your answers. You can answer again, or choose a part of the day.' : 'Up to seven quick questions about how you are. It takes a minute.'}</p><Button kind="quiet" size="s" icon="star" onClick={() => find({ ...form, found: undefined })}>{foundSpan ? 'Answer again' : 'Find my time'}</Button></Card>}
       <button hidden type="submit" tabIndex={-1}>Continue</button>
     </form>
   </StepPage>

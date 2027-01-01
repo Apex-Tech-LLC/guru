@@ -26,6 +26,7 @@ export default function LunarBirthdaySheet({ close }: SheetProps) {
   const date = form.day && form.month && form.year ? westernBirthday(Number(form.day), Number(form.month), Number(form.year), leap) : null
   const tooLate = date && date > `${readNow().getFullYear()}-${String(readNow().getMonth() + 1).padStart(2, '0')}-${String(readNow().getDate()).padStart(2, '0')}`
   const wrong = form.day && form.month && form.year && !date ? 'That lunar month did not have this day. Check the day or the leap month.' : tooLate ? 'That day is still ahead.' : ''
+  const [opened] = useState(() => ({ name: profile.name, birth: profile.birth, sampleBirth: profile.sampleBirth, paperBirthDate: profile.paperBirthDate, discovery: profile.discovery }))
   const save = () => {
     if (!date || wrong) {
       setError(wrong || 'Enter the lunar day, month and year.')
@@ -34,7 +35,7 @@ export default function LunarBirthdaySheet({ close }: SheetProps) {
       return
     }
     const edited = { ...source, date, boxes: boxesOf(date) }
-    const saved = inWelcome ? (writeBirthday(edited), { ok: true as const, value: undefined }) : updateProfile(birthdayPatch(edited, Intl.DateTimeFormat().resolvedOptions().timeZone))
+    const saved = inWelcome ? (writeBirthday(edited), { ok: true as const, value: undefined }) : updateProfile(birthdayPatch(edited, Intl.DateTimeFormat().resolvedOptions().timeZone, opened))
     if (saved.ok) { clear(); close() }
     tell(saved, inWelcome ? 'Birthday chosen.' : 'Birthday saved.')
   }

@@ -1,3 +1,4 @@
+import { inVietnam } from '../engine/places';
 // All user data goes through a synchronous, verified commit.
 import { useSyncExternalStore } from 'react';
 import type { AppData, Settings } from '../types';
@@ -168,7 +169,7 @@ export function normalise(value: unknown): AppData {
         ...e.settings, ...s, readingStyle: choice(s.readingStyle, ['plain', 'astro'], 'plain'), tradition: choice(s.tradition, ['western', 'tuvi', 'bazi', 'combined'], 'western'),
         clock: choice(s.clock, ['auto', '12', '24'], 'auto'), waking: span(s.waking, [7, 22]), workHours: span(s.workHours, [9, 17]),
         workdays: Array.isArray(s.workdays) ? [...new Set<number>(s.workdays.filter((x: unknown) => Number.isInteger(x) && Number(x) >= 0 && Number(x) <= 6))] : e.settings.workdays,
-        lunar: typeof s.lunar === 'boolean' ? s.lunar : /Ho_Chi_Minh|Saigon/.test(profile.birth?.place?.tz ?? '') || /vietnam|Hanoi/i.test(profile.birth?.place?.name ?? ''),
+        lunar: typeof s.lunar === 'boolean' ? s.lunar : inVietnam(profile.birth?.place),
         calendarApp: choice(s.calendarApp, ['ask', 'google', 'file'], 'ask'), remindBefore: Number.isFinite(s.remindBefore) && s.remindBefore >= 0 ? s.remindBefore : 30,
         morning: {
             ...morning, on: morning.on === true, kinds: Array.isArray(morning.kinds) ? morning.kinds.filter((k: any) => e.settings.morning.kinds.includes(k)) : e.settings.morning.kinds

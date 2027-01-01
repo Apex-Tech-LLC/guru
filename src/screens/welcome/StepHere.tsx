@@ -2,15 +2,14 @@ import { useRef, useState } from 'react'
 import { Button, DayToggles, DraftNote, Form, Group, PlaceField, StepPage, TimeField } from '../../parts'
 import { formPatch, updateProfile, updateSettings } from '../../state/actions'
 import { useApp } from '../../state/store'
-import { useDraft } from '../../state/drafts'
 import { tell } from '../../lib/tell'
-import { hoursOf, timeOf } from './birth'
+import { useFormDraft, hoursOf, timeOf } from './birth'
 import { StepTop, useStepPage, type StepProps } from './WelcomeParts'
 
 const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 export default function StepHere({ route, day, next, back }: StepProps) {
-  const data = useApp(), [initial] = useState(() => ({ opened: data, place: data.profile.currentPlace ?? null, wake: timeOf(data.settings.waking[0]), bed: timeOf(data.settings.waking[1]), days: data.settings.workdays.map(String), start: timeOf(data.settings.workHours[0]), end: timeOf(data.settings.workHours[1]) }))
-  const [form, set, clear, left] = useDraft('welcome-here', initial), [error, setError] = useState(''), body = useRef<HTMLFormElement>(null)
+  const data = useApp(), [opened] = useState(() => ({ settings: { waking: data.settings.waking, workHours: data.settings.workHours, workdays: data.settings.workdays }, profile: { currentPlace: data.profile.currentPlace } })), [initial] = useState(() => ({ place: data.profile.currentPlace ?? null, wake: timeOf(data.settings.waking[0]), bed: timeOf(data.settings.waking[1]), days: data.settings.workdays.map(String), start: timeOf(data.settings.workHours[0]), end: timeOf(data.settings.workHours[1]) }))
+  const [form, set, clear, left] = useFormDraft('welcome-here', initial), [error, setError] = useState(''), body = useRef<HTMLFormElement>(null)
   useStepPage(day, 4)
   const save = () => {
     if (!form.wake || !form.bed || (form.days.length && (!form.start || !form.end))) {
@@ -24,9 +23,9 @@ export default function StepHere({ route, day, next, back }: StepProps) {
       body.current?.querySelectorAll<HTMLInputElement>('input[type="time"]')[form.wake === form.bed ? 1 : 3]?.focus()
       return
     }
-    const settings = updateSettings(formPatch(initial.opened.settings, { ...initial.opened.settings, waking: [hoursOf(form.wake), hoursOf(form.bed)], workdays: form.days.map(Number), workHours: form.days.length ? [hoursOf(form.start), hoursOf(form.end)] : initial.opened.settings.workHours }))
+    const settings = updateSettings(formPatch(opened.settings, { ...opened.settings, waking: [hoursOf(form.wake), hoursOf(form.bed)], workdays: form.days.map(Number), workHours: form.days.length ? [hoursOf(form.start), hoursOf(form.end)] : opened.settings.workHours }))
     if (!settings.ok) { tell(settings, 'Hours saved.'); return }
-    const profile = updateProfile(formPatch(initial.opened.profile, { ...initial.opened.profile, currentPlace: form.place ?? undefined }))
+    const profile = updateProfile(formPatch(opened.profile, { ...opened.profile, currentPlace: form.place ?? undefined }))
     if (!profile.ok) { tell(profile, 'City saved.'); return }
     clear(); next()
   }

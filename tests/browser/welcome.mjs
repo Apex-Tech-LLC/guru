@@ -6,7 +6,10 @@ const sample = JSON.parse(readFileSync(new URL('../../docs/leaf/prototype/user.j
 const start = { data: null, beta: { unlocked: true, onboarded: false }, at: '#/welcome/1' }
 const tap = (t, name) => t.page.getByRole('button', { name, exact: true }).click()
 const step = (t, n) => t.page.waitForFunction(n => location.hash === '#/welcome/' + n && !!document.querySelector('.g-step h1'), n)
-const heading = (t, words) => t.page.getByRole('heading', { name: words, exact: true }).waitFor()
+async function heading(t, words) {
+  try { await t.page.getByRole('heading', { name: words, exact: true }).waitFor() }
+  catch (error) { throw new Error(error.message + ' at ' + t.page.url() + ' ' + (await t.page.locator('body').innerText()).slice(0, 700)) }
+}
 async function using(options, check) { const t = await open(options); try { await check(t) } finally { await t.close() } }
 async function date(root, day = '14', month = '3', year = '1990') {
   await root.getByLabel('Day', { exact: true }).fill(day)
@@ -35,6 +38,68 @@ async function findToEnd(t, both = false) {
 }
 
 export const checks = {
+  async smallPrivateDrafts() {
+    const data = structuredClone(sample)
+    data.settings.ai = { ...data.settings.ai, key: 'SECRET-KEY' }
+    data.settings.serverToken = 'SECRET-TOKEN'
+    data.people = Array.from({ length: 30 }, (_, i) => ({ ...data.people[0], id: 'person-' + i }))
+    await using({ data, beta: start.beta, at: '#/welcome/1' }, async t => {
+      // A draft written by the earlier build loses its opening snapshot on reopening.
+      await t.page.evaluate(() => {
+        localStorage.setItem('guru.draft.welcome-here', JSON.stringify({ place: null, wake: '07:00', bed: '22:00', days: ['1'], start: '09:00', end: '17:00', opened: { settings: { ai: { key: 'SECRET-KEY' }, serverToken: 'SECRET-TOKEN' } } }))
+        localStorage.setItem('guru.draft.welcome-morning', JSON.stringify({ time: '07:00', settings: { ai: { key: 'SECRET-KEY' }, serverToken: 'SECRET-TOKEN' } }))
+      })
+      for (const n of [1, 2, 4, 6]) {
+        if (n !== 1) { await t.go('#/welcome/' + n); await step(t, n) }
+        if (n === 1) await t.page.getByLabel('What should GURU call you?').fill('An')
+        if (n === 2) { await t.page.getByRole('tab', { name: 'Yes', exact: true }).click(); await t.page.getByLabel('Time of birth').fill('08:13') }
+        if (n === 4) await t.page.getByLabel('You get up').fill('06:40')
+        if (n === 6) await t.page.getByLabel('What time?', { exact: true }).fill('06:50')
+        const key = 'guru.draft.' + ({ 1: 'welcome-birth', 2: 'welcome-time/' + data.profile.birth.date, 4: 'welcome-here', 6: 'welcome-morning' })[n]
+        await t.page.waitForFunction(({ key, value }) => localStorage.getItem(key)?.includes(value), { key, value: ({ 1: 'An', 2: '08:13', 4: '06:40', 6: '06:50' })[n] })
+      }
+      const drafts = await t.page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('guru.draft.')).map(k => [k, localStorage.getItem(k)]))
+      assert.equal(drafts.length, 4)
+      for (const [key, text] of drafts) {
+        assert.ok(!/SECRET-KEY|SECRET-TOKEN/.test(text), key + ' contains only this form’s fields')
+        assert.ok(Buffer.byteLength(text) < 4096, key + ' stays below 4 kB')
+        assert.ok(!/"opened"|"settings"/.test(text), key + ' has no opening snapshot')
+      }
+    })
+  },
+  async nextStepWarmsBeforeTap() {
+    await using({ data: null }, async t => {
+      const context = await t.context.browser().newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } })
+      let release
+      const held = new Promise(resolve => { release = resolve })
+      let requested
+      const asked = new Promise(resolve => { requested = resolve })
+      try {
+        await context.addInitScript(() => {
+          localStorage.setItem('guru.beta', JSON.stringify({ unlocked: true, onboarded: false }))
+        })
+        await context.route(/StepTime-[^/]+\.js$/, async route => { requested(); await held; await route.continue() })
+        const page = await context.newPage(), url = new URL(t.page.url()); url.hash = '/welcome/1'
+        await page.goto(url.href)
+        await page.getByRole('heading', { name: 'Hello. Which day is yours?' }).waitFor()
+        await Promise.race([asked, new Promise((_, reject) => setTimeout(() => reject(Error('Step 2 was not requested before Next')), 5000))])
+        assert.equal(new URL(page.url()).hash, '#/welcome/1')
+        await date(page)
+        const loaded = page.waitForEvent('requestfinished', request => /StepTime-[^/]+\.js$/.test(request.url()))
+        release(); await loaded
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+        await page.evaluate(() => {
+          window.__welcomeFlashed = false
+          new MutationObserver(() => { if (document.querySelector('.g-loading')) window.__welcomeFlashed = true }).observe(document.querySelector('.g-app'), { subtree: true, childList: true })
+        })
+        const findRequested = page.waitForRequest(/StepFind-[^/]+\.js$/)
+        await page.getByRole('button', { name: 'Next', exact: true }).click()
+        await page.getByRole('heading', { name: 'What time were you born?' }).waitFor()
+        await findRequested
+        assert.equal(await page.evaluate(() => window.__welcomeFlashed), false)
+      } finally { release(); await context.close() }
+    })
+  },
   async invitation() {
     await using({ data: null }, async t => {
       await t.page.getByLabel('Invite code').fill('wrong')
@@ -190,6 +255,7 @@ export const checks = {
   async discovery() {
     const data = structuredClone(sample)
     delete data.profile.birth.time; delete data.profile.birth.timeWindow; data.profile.birth.timeTier = 'not_public'
+    let foundData
     await using({ data, beta: start.beta, at: '#/welcome/2' }, async t => {
       await tap(t, 'Find my time')
       await t.page.locator('.g-picks').waitFor()
@@ -202,16 +268,47 @@ export const checks = {
       await tap(t, 'Back'); assert.equal(await t.page.locator('.g-bind-t').innerText(), first)
       await findToEnd(t)
       await t.page.getByText('Add years that changed something', { exact: true }).click()
-      await t.page.getByLabel('Year 1', { exact: true }).fill('2015')
-      await t.page.getByLabel('What changed 1', { exact: true }).selectOption('work')
+      await t.page.getByRole('group', { name: 'First change', exact: true }).getByLabel('Year', { exact: true }).fill('2015')
+      await t.page.getByRole('group', { name: 'First change', exact: true }).getByLabel('What changed', { exact: true }).selectOption('work')
       await tap(t, 'Update the guess'); await heading(t, 'How sure is this?')
       await tap(t, 'Use this time'); await step(t, 3)
       const saved = (await t.stored()).profile
       assert.equal(saved.birth.timeTier, 'estimated'); assert.ok(saved.birth.timeWindow); assert.ok(saved.discovery)
+      foundData = await t.stored()
+      await t.go('#/welcome/2'); await heading(t, 'What time were you born?')
+      await t.page.getByText(/^Most likely /).waitFor()
+      await t.page.getByRole('tab', { name: 'Yes', exact: true }).click()
+      assert.equal(await t.page.getByLabel('Time of birth').inputValue(), '')
+      await tap(t, 'Next')
+      await t.page.getByText('Enter the time, or choose Roughly or No idea.').waitFor()
+      assert.equal((await t.stored()).profile.birth.timeTier, 'estimated')
       await t.go('#/welcome/1')
       await date(t.page, '15', '3', '1990'); await tap(t, 'Next'); await step(t, 2)
       assert.equal((await t.stored()).profile.birth.time, undefined)
     })
+    for (const clock of ['12', '24']) {
+      const saved = structuredClone(foundData); saved.settings.clock = clock
+      await using({ data: saved, at: '#/me' }, async t => {
+        await heading(t, 'Me')
+        await t.go('#/welcome/2?edit'); await heading(t, 'What time were you born?')
+        const digits = time => {
+          const [h, m] = time.split(':').map(Number)
+          return clock === '24' ? time : String(h % 12 || 12) + (m ? ':' + String(m).padStart(2, '0') : '')
+        }
+        const { from, to } = saved.profile.birth.timeWindow
+        const period = time => Number(time.slice(0, 2)) < 12 ? 'am' : 'pm'
+        const span = clock === '24' ? digits(from) + ' to ' + digits(to) : digits(from) + (period(from) === period(to) ? '' : ' ' + period(from)) + ' to ' + digits(to) + ' ' + period(to)
+        assert.equal((await t.page.locator('.g-offer .g-strong').innerText()).replace(/\s/g, ' '), 'Most likely ' + span)
+        await t.page.getByText('GURU worked this out from your answers. You can answer again, or choose a part of the day.', { exact: true }).waitFor()
+        if (clock === '24') {
+          await tap(t, 'Answer again'); await t.page.locator('.g-picks').waitFor()
+        } else {
+          await tap(t, 'Morning'); await tap(t, 'Save'); await heading(t, 'Me')
+          assert.equal((await t.stored()).profile.birth.time, undefined)
+          assert.equal((await t.stored()).profile.discovery, undefined)
+        }
+      })
+    }
     await using({ data, beta: start.beta, at: '#/welcome/find' }, async t => {
       await t.page.locator('.g-picks').waitFor(); await findToEnd(t, true)
       await t.page.getByText('Your answers did not settle it.', { exact: true }).waitFor()

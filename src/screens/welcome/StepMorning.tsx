@@ -2,28 +2,28 @@ import { useMemo, useState } from 'react'
 import { Button, DraftNote, Form, LinkButton, MiniLeaf, Row, Icon, StepPage, TimeField, toast } from '../../parts'
 import { useApp, getData, keepStorage } from '../../state/store'
 import { formPatch, updateSettings } from '../../state/actions'
-import { useDraft } from '../../state/drafts'
 import { turnOnMornings, useMorningWay } from '../../pwa/mornings'
 import { thirtyDays } from '../../services/thirtyDays'
 import { useNow, readNow } from '../../lib/now'
 import { tell } from '../../lib/tell'
 import { formatOf } from '../../lib/format'
 import { morningReading } from './reading'
-import { hoursOf, timeOf } from './birth'
+import { useFormDraft, hoursOf, timeOf } from './birth'
 import { finishWelcome, StepTop, useStepPage, type StepProps } from './WelcomeParts'
 
 export default function StepMorning({ route, day, next, back }: StepProps) {
   const data = useApp(), now = useNow(), available = useMorningWay(), [calendar, setCalendar] = useState(false)
   const way = calendar ? 'calendar' : available
-  const [initial] = useState(() => ({ settings: data.settings, time: timeOf(data.settings.waking[0]) }))
-  const [form, set, clear, left] = useDraft('welcome-morning', initial), [busy, setBusy] = useState(false), [error, setError] = useState('')
+  const [opened] = useState(() => ({ waking: data.settings.waking }))
+  const [initial] = useState(() => ({ time: timeOf(data.settings.waking[0]) }))
+  const [form, set, clear, left] = useFormDraft('welcome-morning', initial), [busy, setBusy] = useState(false), [error, setError] = useState('')
   const reading = useMemo(() => morningReading(data, now), [data, now])
   useStepPage(day, 6)
   const start = async () => {
     if (busy) return
     void keepStorage()
     if (!form.time) { setError('Choose the time for your morning note.'); document.querySelector<HTMLInputElement>('input[type="time"]')?.focus(); return }
-    const saved = updateSettings(formPatch(initial.settings, { ...initial.settings, waking: [hoursOf(form.time), data.settings.waking[1]] }))
+    const saved = updateSettings(formPatch(opened, { waking: [hoursOf(form.time), data.settings.waking[1]] }))
     if (!saved.ok) { tell(saved, 'Morning time saved.'); return }
     setBusy(true); setError('')
     try {

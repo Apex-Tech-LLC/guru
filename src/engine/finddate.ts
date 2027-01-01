@@ -2,7 +2,7 @@ import type { NatalChart } from './astro'
 import { dayIndex, type DayIndex } from './day'
 import { addDays, daysBetween, isoDate } from './dates'
 import { moonPhase, type LatLon } from './sky'
-import { dayTide, type TideWindow } from './tide'
+import { hourSpan, dayTide, type TideWindow } from './tide'
 import type { Tuning } from './track'
 
 export type Purpose = 'ask' | 'hard-talk' | 'first-meeting' | 'sign' | 'launch' | 'travel' | 'together' | 'start' | 'finish'
@@ -78,7 +78,7 @@ export function findDates(input: Input): DatePick[] {
     const tide = dayTide(input.chart, candidate.day, input.place ?? undefined, {
       from: input.hours?.[0], to: input.hours?.[1], workHours: input.workHours, workdays: input.workdays, tune: input.tune,
     })
-    const within = input.within?.map(hour => {
+    const within = input.within && hourSpan(input.within).map(hour => {
       const boundary = new Date(candidate.day)
       boundary.setHours(0, hour * 60, 0, 0)
       return boundary

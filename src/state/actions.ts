@@ -1,3 +1,4 @@
+import { inVietnam } from '../engine/places';
 // Changes take an id and the fields a form actually changed.
 import type { AppData, Goal, Horizon, Meeting, Person, PulseRating, Pulse, Review, Settings, Profile, ChatCard, FollowUp, Note, KeepDate, Role, Patch, PersonDraft, CalendarEntry, MeetingField } from '../types';
 import { uid } from '../engine/dates';
@@ -76,9 +77,11 @@ export function updateProfile(patch: Patch<Profile>): Saved {
     return commit(d => {
         checkBirth(patch.birth);
         const firstBirth = !d.profile.birth || (!!patch.birth?.place && !d.profile.birth.place);
+        const wasSample = !!d.profile.sampleBirth;
         d.profile = patchFields(d.profile, patch);
-        if (firstBirth && patch.birth) d.settings.lunar = normalise({profile: d.profile}).settings.lunar;
         cleanSample(d);
+        if (wasSample && !d.profile.sampleBirth) d.settings.lunar = inVietnam(d.profile.birth?.place);
+        else if (firstBirth && patch.birth && inVietnam(d.profile.birth?.place)) d.settings.lunar = true;
     });
 }
 export function updateSettings(patch: Patch<Settings>): Saved {

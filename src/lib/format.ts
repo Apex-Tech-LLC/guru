@@ -5,6 +5,7 @@ export interface Format {
   hour12: boolean; dayFirst: boolean; weekStart: 0 | 1 | 6
   time(d: Date): string
   range(a: Date, b: Date): string
+  between(a: Date, b: Date): string
   day(d: Date, o?: { weekday?: boolean; year?: boolean }): string
   relative(d: Date, now: Date): string
   countdown(d: Date, now: Date): string | null
@@ -34,6 +35,7 @@ export function formatOf(settings: Pick<Settings, 'clock'>, locale = Intl.DateTi
   const result: Format = {
     hour12, dayFirst, weekStart, time, day,
     range: (a, b) => `${hour12 && period(a) === period(b) ? digits(a) : time(a)}\u00a0to\u00a0${time(b)}`,
+    between: (a, b) => `${hour12 && period(a) === period(b) ? digits(a) : time(a)}\u00a0and\u00a0${time(b)}`,
     relative: (d, now) => {
       const n = calendarNumber(d) - calendarNumber(now)
       return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : n > 1 && n <= 6 ? `on ${dayName(d)}` : `on ${day(d, { year: d.getFullYear() !== now.getFullYear() })}`

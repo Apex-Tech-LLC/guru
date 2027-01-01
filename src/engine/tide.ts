@@ -26,9 +26,13 @@ function clock(day: Date, minute: number): Date {
   return date
 }
 
+/** Clock spans end on the following date when their end precedes their start. */
+export function hourSpan([from, to]: readonly [number, number]): [number, number] {
+  return [from, to < from ? to + 24 : to]
+}
+
 export function dayTide(chart: NatalChart, day: Date, place: LatLon | undefined, opts: Options = {}): Tide {
-  const from = Math.max(0, Math.min(24, opts.from ?? 7)), bedtime = Math.max(0, Math.min(24, opts.to ?? 22))
-  const to = bedtime < from ? bedtime + 24 : bedtime
+  const [from, to] = hourSpan([Math.max(0, Math.min(24, opts.from ?? 7)), Math.max(0, Math.min(24, opts.to ?? 22))])
   const targets = natalTargets(chart), planets = targets.filter(p => p.name !== 'Ascendant' && p.name !== 'Midheaven')
   const base = (dayIndex(chart, day, opts.tune).score - 50) * .35
   const usablePlace = place && Number.isFinite(place.lat) && Number.isFinite(place.lon) ? place : undefined

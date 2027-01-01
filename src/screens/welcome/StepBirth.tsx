@@ -11,6 +11,7 @@ export default function StepBirth({ route, next, back }: StepProps) {
   const { profile } = useApp(), { form, set, clear, left } = useBirthday(profile)
   const [wrong, setWrong] = useState<string | null>(null), body = useRef<HTMLFormElement>(null), [reset, setReset] = useState(0)
   const day = form.date ? datePage(form.date).day : 'blank'
+  const [opened] = useState(() => ({ name: profile.name, birth: profile.birth, sampleBirth: profile.sampleBirth, paperBirthDate: profile.paperBirthDate, discovery: profile.discovery }))
   const save = () => {
     if (!form.date) {
       setWrong(wrong ?? 'Enter your day, month and year of birth.')
@@ -19,7 +20,7 @@ export default function StepBirth({ route, next, back }: StepProps) {
       ;(missing || fields?.[0])?.focus()
       return
     }
-    const result = updateProfile(birthdayPatch(form, Intl.DateTimeFormat().resolvedOptions().timeZone))
+    const result = updateProfile(birthdayPatch(form, Intl.DateTimeFormat().resolvedOptions().timeZone, opened))
     if (!result.ok) { tell(result, 'Birthday saved.'); return }
     clear()
     next()

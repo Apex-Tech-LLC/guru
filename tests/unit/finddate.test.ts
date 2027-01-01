@@ -80,3 +80,18 @@ describe('finding dates for a real purpose', () => {
   })
 
 })
+
+it.each([[7, 1], [22, 6], [9, 17]] as [number, number][])('finds a usable date within clock hours %s to %s', (fromHour, toHour) => {
+  const hours: [number, number] = [fromHour, toHour], chart = sampleChart()
+  const picks = findDates({ chart, place: losAngeles, purpose: 'ask', from: new Date(2027, 0, 1), days: 60, count: 20, hours, within: hours })
+  expect(picks.some(p => p.window)).toBe(true)
+  for (const pick of picks) {
+    const day = parseIsoDate(pick.date), tide = dayTide(chart, day, losAngeles, { from: fromHour, to: toHour })
+    expect(pick.window).toEqual(tide.good[0] ?? null)
+    if (pick.window) {
+      const beginning = new Date(day); beginning.setHours(fromHour)
+      const ending = new Date(day); ending.setHours(toHour < fromHour ? toHour + 24 : toHour)
+      expect(pick.window.start >= beginning && pick.window.end <= ending).toBe(true)
+    }
+  }
+})

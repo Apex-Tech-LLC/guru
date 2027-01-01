@@ -15,6 +15,7 @@ export default function TwoBirthdaysSheet({ close }: SheetProps) {
   const [source] = useState(() => inWelcome ? readDraft(BIRTH_DRAFT, birthdayForm(profile)) : birthdayForm(profile))
   const [initial] = useState(() => ({ date: source.date, paper: source.paper, boxes: source.boxes, paperBoxes: boxesOf(source.paper) }))
   const [form, set, clear, left] = useDraft('two-birthdays', initial), [error, setError] = useState(''), [wrong, setWrong] = useState<string | null>(null), body = useRef<HTMLFormElement>(null), [reset, setReset] = useState(0)
+  const [opened] = useState(() => ({ name: profile.name, birth: profile.birth, sampleBirth: profile.sampleBirth, paperBirthDate: profile.paperBirthDate, discovery: profile.discovery }))
   const save = () => {
     if (!form.date || !form.paper || wrong) {
       setError(wrong ?? 'Enter both dates before saving.')
@@ -23,7 +24,7 @@ export default function TwoBirthdaysSheet({ close }: SheetProps) {
       return
     }
     const edited = { ...source, date: form.date, boxes: form.boxes, paper: form.paper }
-    const saved = inWelcome ? (writeBirthday(edited), { ok: true as const, value: undefined }) : updateProfile(birthdayPatch(edited, Intl.DateTimeFormat().resolvedOptions().timeZone))
+    const saved = inWelcome ? (writeBirthday(edited), { ok: true as const, value: undefined }) : updateProfile(birthdayPatch(edited, Intl.DateTimeFormat().resolvedOptions().timeZone, opened))
     if (saved.ok) { clear(); close() }
     tell(saved, inWelcome ? 'Birthdays chosen.' : 'Birthdays saved.')
   }
