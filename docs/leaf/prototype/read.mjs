@@ -81,9 +81,9 @@ export function dayReading(ctx, day, now) {
   }
 }
 export function whyDay(ctx, day, now) {
-  const ix = dayIndex(ctx.chart, day, ctx.tune), around = dayRange(ctx.chart, addDays(day, -30), 61, ctx.tune).filter(d => d.date !== ix.date), lower = around.filter(d => d.score < ix.score).length
+  const ix = dayIndex(ctx.chart, day, ctx.tune), all61 = dayRange(ctx.chart, addDays(day, -30), 61, ctx.tune), around = all61.filter(d => d.date !== ix.date), lower = around.filter(d => d.score < ix.score).length
   const all = whyRows(ix.parts, WHY_DAY), up = all.filter(r => r.value > 0), down = all.filter(r => r.value < 0)
-  return { compared: lower >= 30 ? `Stronger than ${lower} of the 60 days around it` : `Quieter than ${60 - lower} of the 60 days around it`, place: Math.round(lower / 60 * 100), day: [...up.slice(0, 3), ...down.slice(0, 2)].sort((a, b) => Math.abs(b.value) - Math.abs(a.value)), hours: windowsOf(ctx, day, now).rows.map(w => ({ id: w.id, when: range(w.start, w.end), kind: w.kind, text: w.why[0]?.text ?? '' })) }
+  return { around: all61.map(d => ({ date: d.date, level: Math.round(d.score) })), compared: lower >= 30 ? `Stronger than ${lower} of the 60 days around it` : `Quieter than ${60 - lower} of the 60 days around it`, place: Math.round(lower / 60 * 100), day: [...up.slice(0, 3), ...down.slice(0, 2)].sort((a, b) => Math.abs(b.value) - Math.abs(a.value)), hours: windowsOf(ctx, day, now).rows.map(w => ({ id: w.id, when: range(w.start, w.end), kind: w.kind, text: w.why[0]?.text ?? '' })) }
 }
 /** What kind of time a meeting has: at least half of it inside a window counts. */
 export function hourRead(ctx, start, end, lens, seed = '') {

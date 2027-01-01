@@ -128,6 +128,7 @@ A reason, never an instruction. Short and signed, about the person, never about 
 ## People
 
 `{name}` is replaced by the first name. Describe a tendency and what to do about it. Never a verdict on the person.
+For pronouns write the slots `{they}`, `{them}`, `{their}`, and for verbs `{they want}`, `{they need}`. They are filled with "they" until the user has said otherwise.
 The three lines about a sign answer "What drives you", "What calms you" and "How people meet you", so they describe and do not instruct:
 "Things that last: good food, good work, money you can count on." / "A familiar meal, a quiet room and no hurry." / "As someone warm and hard to miss."
 Work lines are about work. They never mention love, attraction, chemistry, dating or being meant for each other.

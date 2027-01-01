@@ -1,0 +1,22 @@
+/* The parts sheet itself. Only kit.html uses this file */
+.g-kit{display:grid;grid-template-columns:minmax(0,1fr);gap:0 4rem;max-width:84rem;margin:0 auto;padding:1rem var(--side) 4rem}
+.g-part{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;padding:1.75rem 0;border-top:1px solid var(--line)}
+.g-kit>div:first-child>.g-part:first-child{border-top:0}
+.g-part>.g-h{color:var(--text-2);font-size:1rem}
+.g-part>.g-sec,.g-part>.g-ds{margin-top:0}
+.g-part-l{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem}
+.g-part-n>.g-sub{margin-bottom:.125rem}
+.g-part-leaves{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17.5rem),1fr));gap:1.5rem;align-items:start}
+.g-part-leaf{margin:0 calc(var(--side)*-1)}
+.g-part-t{margin:0 calc(var(--side)*-1)}
+.g-part-inks{display:grid;gap:.875rem}
+.g-part-inks li{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.5rem}
+.g-part-inks .g-sub{width:100%}
+/* What is fixed on a screen stands still here */
+.g-kit .g-tabs,.g-kit .g-toast,.g-kit .g-sheet{position:static;translate:none;animation:none}
+.g-kit .g-tabs{flex-direction:row;width:auto;height:auto;padding:0 .25rem;box-shadow:inset 0 0 0 1px var(--line)}
+.g-kit .g-rail-w,.g-kit .g-veil{display:none}
+.g-kit .g-sheet{width:auto;max-height:none}
+.g-kit .g-month{margin:0}
+@media (min-width:700px){.g-part-leaf{margin:0}.g-part-t{margin:0}}
+@media (min-width:1080px){.g-kit{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.g-kit>div+div>.g-part:first-child{border-top:0}}

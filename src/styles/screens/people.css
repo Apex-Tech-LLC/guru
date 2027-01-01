@@ -1,0 +1,30 @@
+/* People */
+.g-filter{margin:.875rem 0 .5rem}
+.g-person{align-items:flex-start;padding:.9375rem 0}
+.g-person .g-mark{margin-top:.125rem}
+.g-live{display:flex!important;align-items:center;gap:.375rem;margin-top:.1875rem;color:var(--accent)!important;font-weight:500}
+/* One person */
+.g-gap{flex:1}
+.g-page-p .g-bar+.g-sec{margin-top:1rem}
+.g-hournow{margin-top:.75rem}
+.g-hournow .g-sw{width:2.25rem;height:1.875rem}
+.g-card+.g-rows{margin-top:.5rem}
+.g-addline{margin-bottom:.25rem}
+.g-notes{padding:.8125rem 0}
+.g-keep{display:flex;gap:.5rem;margin-top:1.75rem;font-size:.9375rem;line-height:1.4;color:var(--text-2)}
+.g-keep .g-ic{color:var(--accent)}
+.g-last{display:grid;gap:.625rem;justify-items:center;margin:1.25rem 0 1rem}
+.g-del{color:var(--text-2);flex-direction:row}
+/* List and person side by side */
+.g-split-b{display:none}
+.g-split.is-open .g-split-a{display:none}
+.g-split.is-open .g-split-b{display:block}
+@media (min-width:1080px){
+  .g-split{display:grid;grid-template-columns:26rem minmax(0,1fr);max-width:77rem}
+  .g-split .g-split-a,.g-split .g-split-b,.g-split.is-open .g-split-a{display:block}
+  .g-split-a{position:sticky;top:0;align-self:start;max-height:100dvh;overflow-y:auto;box-shadow:1px 0 0 var(--line)}
+  .g-split-b{padding:0 1.5rem 3rem}
+  .g-split-b .g-bar{max-width:42.5rem;padding-right:calc(var(--side) - .5rem)}
+  .g-split-b .g-bar .g-ib[aria-label^="Back"]{display:none}
+  .g-person[aria-current]{background:linear-gradient(var(--wash),var(--wash)) no-repeat center/calc(100% + 1.5rem) 100%}
+}

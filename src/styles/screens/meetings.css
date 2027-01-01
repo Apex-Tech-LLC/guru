@@ -1,0 +1,21 @@
+/* Prep */
+.g-when{margin-top:-.25rem}
+.g-hour{display:flex;align-items:center;gap:.875rem;margin-top:1rem;padding:.875rem 1rem;border-radius:1rem;background:var(--wash);line-height:1.4}
+.g-hour p{flex:1}
+.g-hour b{display:block;font-weight:600}
+.g-hour .g-sw{width:2.75rem;height:2.25rem}
+.g-hour.is-flat{flex-wrap:wrap;background:none;padding:0}
+.g-hour.is-flat p{flex:1 1 11rem}
+.g-whose{margin-top:1.25rem}
+.g-aim{position:relative;margin-top:1.5rem;padding-right:3rem}
+.g-aim .g-voice{font-size:1.5rem;line-height:1.24}
+.g-aim .g-ib{position:absolute;right:-.5rem;bottom:-.5rem}
+.g-aimf{margin-top:1.5rem}
+.g-quote{margin:0;font:500 1.5rem/1.28 var(--f-voice);text-wrap:balance;text-indent:-.42em;padding-left:.42em}
+.g-rem{margin-top:1rem;border-top:1px solid var(--line)}
+/* One line becomes a meeting */
+.g-gots{margin:.75rem 0 .5rem}
+.g-got{display:flex;align-items:center;gap:.875rem;min-height:3rem}
+.g-got>.g-ic{color:var(--accent)}
+.g-slot{margin:0 calc(var(--side)*-1)}
+.g-choose{display:grid;gap:.625rem}

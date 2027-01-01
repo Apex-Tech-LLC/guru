@@ -1,0 +1,30 @@
+# The drawings
+
+Every screen and every state of GURU as a plain page: real stylesheets, real words, real numbers, no app behind it.
+The stylesheets are the app's own (`src/styles/`), so a change there shows here and in the app at once.
+
+**Look at one.** Open `index.html?s=week` in a browser (from the file system, no server). More in the address:
+
+| | |
+|---|---|
+| `s=` | the screen. The names stand in `SPEC.md` section 6, in brackets; `s=kit` has every part in every state |
+| `t=dark` | the dark theme |
+| `v=open` | a variant: `week:open`, `w1:blank`, `w6:push`, `me:safari`, `me:push` |
+| `kb=310` | the phone's keyboard is open and covers 310 pixels |
+| `whole` | nothing sticks to an edge, for pictures of a whole page |
+
+**Take pictures.** `node docs/leaf/prototype/shot.mjs out/ week person:dark me:light:1280:900`. Each is `screen:theme:width:height:variant:full`, and everything after the
+screen may be left out. `all:light:390:844` takes all of them in about 20 seconds. It also reports sideways scrolling, small targets, tiny text and script errors.
+`frames.mjs` stops one movement at several moments, for the page that turns.
+
+**Where things are**
+
+- `lib.js`: the parts as functions that return markup. `src/parts/**` gives the same markup from React.
+- `screens/*.js`: one file for each package, `S.<name>` for each screen.
+- `page.js`: what moves: the curve and its reading line, the page that turns, the keyboard.
+- `data.js`: what the screens say, made with the app's own code from one made-up user, Sam, on Thursday 7 January 2027 at 2:08 pm in Los Angeles.
+  `node docs/leaf/prototype/run.mjs make-data.mjs` makes it again. Never edit it by hand.
+- `tokens.mjs`: makes `src/styles/tokens.css` and checks the contrast of every pair. Change a colour here.
+- `icon/icon.mjs`: makes the app icons.
+
+Everybody in the drawings is made up.

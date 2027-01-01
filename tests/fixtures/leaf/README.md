@@ -1,8 +1,8 @@
 # Leaf engine reference data
 
-`days.json` is the 42-day output supplied in `docs/leaf/prototype/data.js`.
-`cycles.json` copies the cycle identities, boundaries and coarse peaks from
-`docs/leaf/prototype/cycles.js`; the generated plotting points are omitted.
+`days.json` is the reference output for 42 days, and `cycles.json` the one for the long
+cycles (identities, boundaries and coarse peaks). They come from the first design study.
+Nothing makes them again: they are the reference now.
 Both were produced in `America/Los_Angeles` for the explicitly supplied synthetic
 chart in SPEC.md. Day/tide numerical comparisons always use that zone, even when
 the test process starts elsewhere, and restore the process zone afterwards.

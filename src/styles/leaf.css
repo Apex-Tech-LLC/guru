@@ -1,0 +1,141 @@
+/* The day leaf: binding, torn edge, page, curve, and everything small that is cut from the same paper. */
+.g-leaf{position:relative;color:#fff;isolation:isolate}
+.g-leaf,.g-pic{
+  --tear:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 12'%3E%3Cpath d='M0 0H160V5.3L156.0 8.2L153.5 4.3L151.0 10.6L148.5 5.0L144.5 7.8L142.0 5.8L139.5 7.0L133.0 6.6L129.0 9.7L126.5 7.6L120.0 7.0L112.0 3.8L104.0 8.4L100.0 4.4L93.5 10.6L87.0 4.8L82.0 9.0L78.5 4.2L76.0 5.6L69.5 3.5L63.0 9.4L56.5 6.1L51.5 11.5L45.0 6.1L37.0 5.8L33.5 5.3L31.0 10.3L24.5 5.4L18.0 6.4L11.5 5.3L6.5 10.7L0 5.3Z'/%3E%3C/svg%3E");
+}
+.g-leaf :focus-visible{outline-color:#fff}
+.g-bind{
+  position:relative;z-index:2;display:flex;align-items:center;gap:.25rem;background:var(--ink-deep);
+  padding:var(--top) .5rem 0 var(--side);min-height:calc(3.25rem + var(--top));
+}
+.g-bind h1,.g-bind-t{flex:1;font-size:1.0625rem;line-height:1.25;font-weight:600}
+.g-leaf .g-ib{color:#fff}
+.g-leaf .g-ib:hover{background:rgb(255 255 255/.12)}
+.g-word{flex:1;font:800 1.375rem/1 var(--f-num);letter-spacing:.02em}
+/* What is left of yesterday's page, still held by the binding */
+.g-torn{
+  position:relative;z-index:1;display:block;height:12px;margin-bottom:-12px;background:var(--ink);
+  -webkit-mask:var(--tear) 0 0/160px 12px repeat-x;mask:var(--tear) 0 0/160px 12px repeat-x;
+}
+.g-torn::after{content:"";position:absolute;inset:0;background:linear-gradient(rgb(0 0 0/.26),transparent 60%)}
+.g-page{position:relative;container:leaf/inline-size;background:var(--ink);overflow:hidden}
+/* Paper tooth: one small tile, drawn once */
+.g-page::before,.g-mini::before,.g-mark::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.5;mix-blend-mode:soft-light;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.100 -.1'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E") 0 0/180px;
+}
+.g-page>*{position:relative}
+.g-date{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.5rem 1.125rem;padding:2rem var(--side) 0}
+.g-num{
+  font:700 clamp(6rem,38cqi,10.25rem)/.74 var(--f-num);letter-spacing:-.025em;
+  font-variant-numeric:lining-nums proportional-nums;margin-left:-.03em;padding-top:.02em;
+}
+.g-date-t{flex:1 1 8.5rem;display:grid;gap:.125rem;font-size:1rem;line-height:1.35;padding-bottom:.0625rem}
+.g-date-w{font-size:1.25rem;line-height:1.2;font-weight:600}
+.g-date-l{display:flex;align-items:center;gap:.4375rem}
+.g-kind{display:inline-flex;align-items:center;gap:.4375rem;font-weight:600;margin-top:.1875rem}
+.g-say{
+  font:500 clamp(1.625rem,8cqi,2rem)/1.16 var(--f-voice);letter-spacing:-.006em;text-wrap:balance;
+  padding:1.625rem var(--side) 0;max-width:22em;
+}
+.g-say.is-long{font-size:clamp(1.4375rem,7cqi,1.75rem);line-height:1.2}
+/* The next good time, and the reading while a finger is on the curve */
+.g-next{display:flex;align-items:center;gap:.875rem;min-height:4.25rem;padding:.625rem .75rem .875rem var(--side)}
+.g-next-t{flex:1;min-width:0;font-size:.9375rem;line-height:1.35}
+.g-next-t b{display:block;font-size:1.1875rem;line-height:1.25;font-weight:600}
+/* Tomorrow and the day after, lying underneath */
+.g-under{display:block;background:var(--ink);height:6px;margin:0 20px;border-radius:0 0 3px 3px;position:relative;z-index:-2}
+.g-under.is-1{height:7px;margin:0 10px;z-index:-1;border-radius:0 0 4px 4px;box-shadow:0 1px 0 rgb(0 0 0/.18)}
+.g-under.is-1::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(rgb(0 0 0/.28),transparent)}
+
+/* On the leaf: one thing to do before the leaf can say more */
+.g-ask-in{display:grid;gap:.75rem;padding:1.75rem var(--side) 1.875rem;font-size:.9375rem;line-height:1.4}
+
+/* The curve */
+.g-tide{display:block;position:relative;margin-top:1rem;touch-action:pan-y;cursor:ew-resize}
+.g-tide svg{width:100%;overflow:visible}
+.g-tide text{font:600 .8125rem/1 var(--f-ui)}
+.g-tide .is-hour{font-weight:450}
+
+/* A day, filled to its level. The same picture as the curve, one day wide */
+.g-cell{
+  position:relative;display:block;overflow:hidden;background:var(--wash);border-radius:.5rem;color:var(--text);
+  --h:0%;isolation:isolate;
+}
+.g-cell::before{content:"";position:absolute;inset:auto 0 0;height:var(--h);background:var(--lvl);border-top:2px solid var(--accent);z-index:-1}
+.g-cell[data-l="0"]{--h:12%}
+.g-cell[data-l="1"]{--h:28%}
+.g-cell[data-l="2"]{--h:54%}
+.g-cell[data-l="3"],.g-cell[data-l="4"]{--h:100%;color:#fff}
+.g-cell[data-l="3"]::before,.g-cell[data-l="4"]::before{background:var(--fill);border:0}
+/* A cell with a date on it: nearly empty, half, full, so the figures never sit on the water line */
+.g-cell.is-day,.g-cell.is-date,.g-cell.is-key{display:block}
+.g-cell.is-day[data-l="0"],.g-cell.is-date[data-l="0"],.g-cell.is-key[data-l="0"]{--h:5%}
+.g-cell.is-day[data-l="1"],.g-cell.is-date[data-l="1"],.g-cell.is-key[data-l="1"]{--h:9%}
+.g-cell.is-day[data-l="2"],.g-cell.is-date[data-l="2"],.g-cell.is-key[data-l="2"]{--h:50%}
+.g-cell>b{position:absolute;left:.375rem;top:.3125rem;font-weight:600;font-size:1rem;line-height:1.25}
+.g-cell>small{position:absolute;right:.375rem;bottom:.375rem;font-size:.75rem;line-height:1.1}
+.g-cell>.g-dot{position:absolute;right:.4375rem;top:.6875rem}
+.g-dot{display:block;width:.375rem;height:.375rem;border-radius:50%;background:currentColor}
+/* tiny: a glass tube beside the word */
+.g-cell.is-tiny{flex:none;width:.5625rem;height:1.125rem;border-radius:.28125rem;background:none;box-shadow:inset 0 0 0 1.5px var(--accent)}
+.g-cell.is-tiny::before{background:var(--fill);border:0}
+.g-leaf .g-cell.is-tiny{box-shadow:inset 0 0 0 1.5px #fff}
+.g-leaf .g-cell.is-tiny::before{background:#fff}
+
+/* One hour window beside its time: a cut-out of the curve, drawn by swatch() */
+.g-sw{display:block;flex:none;width:2.25rem;height:1.875rem;overflow:visible;color:var(--sw,var(--accent))}
+.g-leaf{--sw:#fff;--sw-best:#fff}
+.g-sw [data-f="best"]{fill:var(--sw-best,var(--fill))}
+.g-sw [data-f="good"]{fill:currentColor;fill-opacity:.3}
+.g-sw [data-f="even"]{fill:currentColor;fill-opacity:.12}
+.g-sw [data-f="line"]{fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.g-sw [data-f="thin"]{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
+
+/* A small leaf: a date in its own ink. A person's mark is the same paper with initials */
+.g-mini,.g-mark{
+  position:relative;display:grid;place-items:center;flex:none;overflow:hidden;isolation:isolate;color:#fff;
+  width:3rem;height:3.5rem;border-radius:.5625rem;background:var(--fill);
+  font:700 1.625rem/1 var(--f-num);font-variant-numeric:lining-nums proportional-nums;letter-spacing:-.01em;padding-top:.5rem;
+}
+.g-mini::after,.g-mark::after{content:"";position:absolute;inset:0 0 auto;height:.5rem;background:rgb(0 0 0/.24)}
+.g-mark{height:3.125rem;font-size:1.1875rem;letter-spacing:0;padding-top:.4375rem}
+.g-mark::after{height:.4375rem}
+.g-mini.is-s{width:2.25rem;height:2.625rem;font-size:1.1875rem;border-radius:.4375rem;padding-top:.375rem}
+.g-mini.is-s::after{height:.375rem}
+.g-mark.is-s{width:2.25rem;height:2.375rem;font-size:.9375rem;border-radius:.4375rem;padding-top:.3125rem}
+.g-mark.is-s::after{height:.3125rem}
+.g-mini.is-l{width:4rem;height:4.75rem;font-size:2.375rem;border-radius:.75rem;padding-top:.625rem}
+.g-mini.is-l::after{height:.625rem}
+.g-mark.is-l{width:4rem;height:4.25rem;font-size:1.625rem;border-radius:.75rem;padding-top:.5625rem}
+.g-mark.is-l::after{height:.5625rem}
+
+/* Turning a page. .g-tear is a copy of the old page, hidden from screen readers and from touch, placed just before the new .g-page.
+   Forward it is torn off and falls. Back, the new page flies up and lands on it. A torn page has the ragged edge that fits what stays on the binding */
+.g-tear{position:absolute;inset:calc(3.25rem + var(--top)) 0 auto;z-index:1;pointer-events:none}
+.g-tear:not(.is-back),.g-tear.is-back+.g-page{
+  transform-origin:22% 0;animation:g-tear .68s both;will-change:transform;
+  -webkit-mask:linear-gradient(#000 0 0),var(--tear) 0 0/160px 12px repeat-x;-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0),var(--tear) 0 0/160px 12px repeat-x;mask-composite:exclude;
+}
+.g-tear::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,transparent 35%,rgb(0 0 0/.24));animation:g-tear-shade .68s both}
+.g-tear.is-fast,.g-tear.is-fast::after{animation-duration:.34s}
+.g-tear.is-back{z-index:0}
+.g-tear.is-back::after{animation:none;opacity:0}
+.g-tear.is-back+.g-page{z-index:1;animation-duration:.42s;animation-direction:reverse}
+/* While a page is in the air it is above everything but the tabs, and the window gets no scroll bar from it */
+.g-main:has(.g-tear){overflow:clip}
+.g-leaf:has(>.g-tear),.g-left:has(.g-tear){z-index:10}
+/* The lower edge comes towards you, the right side gives way first, then it swings and falls */
+@keyframes g-tear{
+  0%{transform:none;animation-timing-function:cubic-bezier(.3,0,.5,1)}
+  22%{transform:perspective(60rem) rotateX(7deg) translateY(.25rem);animation-timing-function:cubic-bezier(.6,0,.9,.5)}
+  38%{transform:perspective(60rem) rotateX(4deg) rotate(2.2deg) translateY(1rem);animation-timing-function:cubic-bezier(.45,.05,.8,.5)}
+  80%{opacity:1}
+  100%{transform:perspective(60rem) rotate(11deg) translate(1.5rem,130%);opacity:0}
+}
+@keyframes g-tear-shade{0%{opacity:0}30%{opacity:1}100%{opacity:.5}}
+.g-draw{animation:g-draw .6s .1s var(--ease) both}
+@keyframes g-draw{from{clip-path:inset(-2rem 100% -2rem 0)}to{clip-path:inset(-2rem -1rem -2rem 0)}}
+@media (prefers-reduced-motion:reduce){.g-tear{display:none}.g-tear+.g-page,.g-draw{animation:none!important}}
+.g-read{position:absolute;top:0;bottom:2.625rem;width:2px;margin-left:-1px;background:#fff;pointer-events:none}

@@ -1,0 +1,105 @@
+/* The frame: one page that scrolls, tabs at the bottom on a phone, a rail from 700px, the leaf in its own column from 1080px. */
+.g-shell{display:flex;flex-direction:column;min-height:100dvh}
+.g-main{flex:1;min-width:0;padding-bottom:calc(5.5rem + var(--foot))}
+.g-view{padding:0 var(--side);max-width:42.5rem}
+.g-view>.g-sec:first-child{margin-top:1.5rem}
+/* A screen without a big leaf starts with its name */
+.g-bar{display:flex;align-items:center;gap:.25rem;min-height:3.5rem;padding:calc(.875rem + var(--top)) .5rem .375rem var(--side)}
+.g-bar .g-title{flex:1}
+.g-bar.is-back{padding-left:.5rem}
+.g-bar>.g-btn{margin-right:calc(var(--side) - .5rem)}
+
+.g-tabs{
+  position:fixed;z-index:20;inset:auto 0 0;display:flex;background:var(--paper);box-shadow:0 -1px 0 var(--line);
+  padding:0 .25rem var(--foot);
+}
+.g-tab{
+  flex:1 1 0;min-width:0;display:grid;justify-items:center;align-content:center;gap:.1875rem;min-height:4rem;padding:.375rem 0 .4375rem;
+  font-size:.8125rem;line-height:1.15;font-weight:500;color:var(--text-2);
+}
+.g-tab-i{display:grid;place-items:center;width:3.25rem;height:1.875rem;border-radius:.9375rem;transition:background-color .16s}
+.g-tab[aria-current="page"]{color:var(--accent);font-weight:650}
+.g-tab[aria-current="page"] .g-tab-i{background:var(--wash)}
+/* Today's own tab is a tiny leaf with the date on it */
+.g-tab-d{position:relative;display:grid;place-items:center;width:1.5rem;height:1.625rem;border-radius:.3125rem;box-shadow:inset 0 0 0 1.75px currentColor;font:700 .875rem/1 var(--f-num);padding-top:.25rem;overflow:hidden}
+.g-tab-d::before{content:"";position:absolute;inset:0 0 auto;height:.3125rem;background:currentColor}
+.g-tab[aria-current="page"] .g-tab-d{background:var(--fill);color:#fff;box-shadow:none}
+.g-tab[aria-current="page"] .g-tab-d::before{background:rgb(0 0 0/.3)}
+.g-rail-w{display:none}
+/* Somebody is typing: the tabs step aside and the button of a step page stands on the keyboard */
+@media (max-width:699.98px){[data-kb] .g-tabs{display:none}}
+[data-kb] .g-step-f{bottom:var(--kb);padding-bottom:.75rem}
+
+@media (min-width:700px){
+  .g-app{--side:1.75rem}
+  .g-shell{flex-direction:row}
+  .g-main{padding-bottom:3rem}
+  .g-tabs{position:sticky;top:0;inset:auto;align-self:flex-start;flex-direction:column;gap:.25rem;width:5.5rem;height:100dvh;flex:none;padding:1rem .25rem;box-shadow:1px 0 0 var(--line)}
+  .g-tab{flex:none;min-height:4.25rem;border-radius:1rem}
+  .g-rail-w{display:block;text-align:center;font:800 1.1875rem/1 var(--f-num);letter-spacing:.01em;color:var(--accent);padding:.25rem 0 1rem}
+  .g-toast{bottom:1.5rem}
+}
+/* Screens in two parts: one column on a phone, side by side from 1080px */
+.g-view.is-two{display:grid;grid-template-columns:minmax(0,1fr);max-width:42.5rem}
+.g-view .is-first{margin-top:1.75rem}
+@media (min-width:1080px){
+  .g-view.is-two{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 3.5rem;max-width:74rem;align-items:start}
+  .g-view.is-two>.g-full{grid-column:1/-1}
+  .g-view.is-two>.g-full>.g-seg{max-width:26rem}
+  .g-bar{max-width:74rem;padding-right:var(--side)}
+  .g-bar>.g-btn{margin-right:0}
+}
+/* Today. On a phone everything is one column and order says what comes first. From 1080px the leaf is a pad that stays on the left */
+.g-day{display:flex;flex-direction:column}
+.g-day>.g-left,.g-day>.g-view{display:contents}
+.g-day .g-sec{margin-inline:var(--side)}
+@media (min-width:700px){
+  .g-day{max-width:38rem}
+  .g-day .g-leaf{margin:1.5rem var(--side) 0;filter:drop-shadow(0 18px 30px rgb(20 22 30/.2))}
+  .g-day .g-bind{border-radius:1.125rem 1.125rem 0 0}
+  .g-day .g-page{border-radius:0 0 .5rem .5rem}
+}
+@media (min-width:1080px){
+  .g-day{display:grid;grid-template-columns:28.5rem minmax(0,1fr);max-width:84rem}
+  .g-day>.g-left{display:block;position:sticky;top:0;align-self:start;padding-bottom:2rem}
+  .g-day>.g-view{display:block;max-width:none;padding:0 var(--side) 2rem .5rem;columns:2 20rem;column-gap:2.5rem}
+  .g-day>.g-view>.g-sec{break-inside:avoid;margin:0;padding-top:1.5rem}
+}
+
+/* A page that asks one thing: paper on top, one button at the foot. Welcome and the recovery pages stand on it */
+.g-step{display:flex;flex-direction:column;min-height:100dvh;background:var(--canvas)}
+.g-step-b{flex:1;width:100%;max-width:38rem;padding:1.5rem var(--side) 1.5rem;container-type:inline-size}
+.g-step-f{position:sticky;bottom:0;z-index:5;display:grid;justify-items:center;width:100%;max-width:38rem;padding:.75rem var(--side) calc(.875rem + var(--foot));background:linear-gradient(transparent,var(--canvas) 1rem)}
+.g-step .g-bind{gap:.5rem;padding-right:var(--side)}
+.g-step .g-bind>.g-ib{margin-left:-.75rem;color:#fff}
+.g-step .g-bind>.g-ib:hover{background:rgb(255 255 255/.12)}
+.g-step-h{color:#fff}
+.g-prog{flex:1;display:flex;gap:.3125rem}
+.g-prog i{flex:1;height:.3125rem;border-radius:.15625rem;background:rgb(255 255 255/.34)}
+.g-prog i.is-on{background:#fff}
+.g-skip{min-width:2.75rem;min-height:2.75rem;font-weight:600;font-size:.9375rem;color:#fff;text-align:right}
+.g-step-l .g-date{padding-top:1.75rem}
+.g-step-l .g-num{font-size:clamp(5.5rem,32cqi,8.5rem)}
+.g-step-l .g-say{padding-bottom:1.5rem}
+.g-step-l .g-say.is-q{padding-top:1.75rem}
+.g-step-l[data-day="blank"] .g-say{padding-block:3.25rem 2.5rem}
+.g-step .g-form{padding-top:0}
+.g-ask-h{font:500 1.75rem/1.16 var(--f-voice);letter-spacing:-.005em;text-wrap:balance;margin-bottom:.5rem}
+.g-ask-h+.g-sub{margin-bottom:1.5rem;max-width:30rem}
+.g-stop{justify-content:center;margin-top:.25rem}
+.g-step .g-find{margin-top:0}
+.g-step .g-note{color:inherit}
+.g-halt .g-say{padding-block:3rem 2.25rem!important}
+.g-halt-b{width:100%;margin-top:.625rem}
+.g-step-b .g-more{margin-top:1rem}
+@media (min-width:700px){
+  .g-step{align-items:center;padding-bottom:2rem}
+  .g-step-b{flex:none}
+  .g-step>.g-leaf,.g-step>.g-step-h{width:min(38rem,calc(100vw - 4rem));margin-top:2rem}
+  .g-step .g-bind{border-radius:1.125rem 1.125rem 0 0}
+  .g-step>.g-step-h{border-radius:1.125rem}
+}
+/* One tap to install, offered once on Today */
+.g-get{display:flex;gap:1rem;align-items:flex-start}
+.g-get .g-btns{margin-top:.75rem;gap:0 1rem;align-items:center}
+.g-getpic{flex:none;width:3.5rem;height:3.5rem;border-radius:.8125rem}
