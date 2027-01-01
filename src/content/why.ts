@@ -23,3 +23,30 @@ export const WHY_HOUR: Record<Ruler, ReasonCopy> = {
   Jupiter: { up: 'Bigger ideas feel possible', down: 'It is easy to go too far' },
   Saturn: { up: 'It is easier to concentrate', down: 'Work feels heavier this hour' },
 }
+
+export const WHY_DATE = {
+  Day: { strong: 'Your whole day is strong', steady: 'The day itself is ordinary', slow: 'The day itself is slower' },
+  Phase: { growing: 'The moon is growing, which suits a start', shrinking: 'The moon is getting smaller, which suits finishing' },
+  Person: { up: 'It is a good day for {name}', both: 'It is a good day for {name} too', down: 'It is a slower day for {name}' },
+  Check: { down: 'Mistakes slip in more easily that week' },
+}
+
+export const LEARNED: Record<Ruler, string> = {
+  Sun: 'bright', Moon: 'emotional', Mercury: 'busy, talkative', Venus: 'friendly', Mars: 'restless', Jupiter: 'generous', Saturn: 'serious',
+}
+export const LEARNED_LINES = {
+  both: 'Your answers taught GURU that {up} days count more for you, and {down} ones less.',
+  up: 'Your answers taught GURU that {up} days count more for you.',
+  down: 'Your answers taught GURU that {down} days count less for you.',
+}
+
+export const RECAP = {
+  hours: '{n} of your {m} good meetings were in a best or good hour.',
+  hour: 'Your good meeting was in a best or good hour.',
+  hourOther: 'Your good meeting was in an ordinary or careful hour.',
+  person: 'Meetings with {name} mostly go well. {n} of {m} did.',
+  careful: "Careful hours went as well as the others for you. You don't need to plan around them.",
+  days: 'GURU was right about {n} of your last {m} strong days.',
+  need: 'After 5 meetings with an answer, GURU can show what works for you. {k} to go.',
+  noGood: 'None of your last {m} meetings went well. Keep a note of what got in the way.',
+}
