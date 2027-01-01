@@ -48,8 +48,9 @@ export default defineConfig(({ command, isPreview }) => ({
         cleanupOutdatedCaches: true,
         // Phone alert handlers (public/push-sw.js) run inside this worker.
         // The file is loaded by the worker itself, so it is not precached.
+        // Pictures that only the system reads (install, home screen, notification, shortcuts) stay out of the offline store too.
         importScripts: ['push-sw.js'],
-        globIgnores: ['push-sw.js'],
+        globIgnores: ['push-sw.js', 'pwa-512x512.png', 'maskable-icon-512x512.png', 'apple-touch-icon.png', 'badge-96x96.png', 'shortcut-*.png'],
         runtimeCaching: [{ urlPattern: /\/data\//, handler: 'CacheFirst', options: { cacheName: 'guru-city-data', cacheableResponse: { statuses: [200] } } }],
       },
       includeManifestIcons: false,
@@ -63,9 +64,16 @@ export default defineConfig(({ command, isPreview }) => ({
         start_url: './',
         scope: './',
         display: 'standalone',
-        orientation: 'portrait',
-        theme_color: '#f1f1ee',
-        background_color: '#f1f1ee',
+        // No orientation: a tablet that stands on a keyboard would be locked.
+        theme_color: '#f6f7f8',
+        background_color: '#f6f7f8',
+        // An opened GURU takes a link to one of its screens instead of starting a second window.
+        launch_handler: { client_mode: ['navigate-existing', 'auto'] },
+        shortcuts: [
+          { name: 'Add a meeting', url: './#/today?sheet=meeting', icons: [{ src: 'shortcut-meeting.png', sizes: '96x96', type: 'image/png' }] },
+          { name: 'Ask GURU', url: './#/ask', icons: [{ src: 'shortcut-ask.png', sizes: '96x96', type: 'image/png' }] },
+          { name: 'People', url: './#/people', icons: [{ src: 'shortcut-people.png', sizes: '96x96', type: 'image/png' }] },
+        ],
         categories: ['productivity', 'lifestyle'],
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },

@@ -18,8 +18,10 @@ export function refreshInk(): void {
   const html = document.documentElement, last = ink.at(-1)
   html.dataset.theme = choice === 'system' ? media?.matches ? 'dark' : 'light' : choice
   if (last) html.dataset.day = last.day
-  const style = getComputedStyle(html), phone = window.matchMedia('(max-width: 699.98px)').matches
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', style.getPropertyValue(phone && last?.top === 'ink' ? '--ink-deep' : '--canvas').trim())
+  const style = getComputedStyle(html), inked = window.matchMedia('(max-width: 699.98px)').matches && last?.top === 'ink'
+  // Android and computers read the meta tag. Newer iPhones take the colour of the body behind the status bar.
+  html.dataset.top = inked ? 'ink' : 'paper'
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', style.getPropertyValue(inked ? '--ink-deep' : '--canvas').trim())
 }
 export function setTheme(value: ThemeChoice): void {
   choice = value

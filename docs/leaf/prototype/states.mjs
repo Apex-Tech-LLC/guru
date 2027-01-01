@@ -1,6 +1,6 @@
 // Where each drawing stands in the app, and what has to be so before the app looks like it. Used by pair.mjs.
 //   at       the address                          now      the moment, when it is not Thursday 7 January 2027, 2:08 pm
-//   user     changes Sam's saved data, null: nothing is saved yet            beta, ios, invite   as in tests/browser/harness.mjs
+//   user     changes Sam's saved data, null: nothing is saved yet            beta, ios, invite, installPrompt   as in tests/browser/harness.mjs
 //   act      what somebody does on the way, in order: type (label, text), pick (label, option), tap (words or label), file (name, content)
 //   broken   an address pattern: the part of the app behind it throws, so the crash page can be looked at
 //   extra    headings the app shows although the drawing leaves them out
@@ -25,6 +25,8 @@ export const STATES = {
   /* Today */
   today: { at: today, extra: ['Lunar day'] }, lunarday: { at: today }, other: { at: '#/today/2027-01-11' }, blank: { at: today, user: nobody, extra: ['Tomorrow', 'Lunar day'] },
   evening: { at: today, now: '2027-01-07T20:12:00-08:00', act: [['tap', 'Spot on']], extra: ['Lunar day'] },
+  /* The browser's own question comes once Today is there; Sam said no to the card long ago, so that is forgotten here */
+  installnote: { at: today, installPrompt: 'dismissed', user: d => { delete d.settings.seen['home-note'] }, extra: ['Lunar day'] },
   why: { at: today + '?sheet=why' }, share: { at: today + '?sheet=share' },
   /* Plan. The current week folds past days into the row of small cells.
      The drawing week:open is a Thursday; the app asks only at the end of a week, so it has no partner.

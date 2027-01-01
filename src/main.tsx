@@ -16,6 +16,7 @@ import { parseHash, writeAddress, goTo, readRoute, hrefOf, readMovement } from '
 import { screens, warmScreens } from './shell/screens'
 import { startUpdates } from './pwa/updates'
 import { startMornings } from './pwa/mornings'
+import { startInstall } from './pwa/install'
 import './styles/fonts.css'
 import './styles/tokens.css'
 import './styles/base.css'
@@ -30,6 +31,7 @@ void screens[parseHash(location.hash).name].preload().catch(() => {})
 if (import.meta.env.MODE === 'browser') Object.assign(window, { __guruShell: { goTo, readRoute, hrefOf, parseHash, openSheet, closeSheet, readSheet, setTheme, readNow, addTo, toast, growLeaf, readMovement, preloadSheet: (name: keyof typeof sheets) => sheets[name].preload() } })
 startReports()
 startKeyboard()
+startInstall()
 createRoot(document.getElementById('root')!).render(<StrictMode><Boundary name="app" at="app" whole><App invite={invite} /></Boundary></StrictMode>)
 warmScreens()
 warmSheets()

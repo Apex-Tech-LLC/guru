@@ -31,7 +31,7 @@ export async function open(o = {}) {
     locale: o.locale ?? 'en-US', timezoneId: o.zone ?? 'America/Los_Angeles',
     reducedMotion: o.motion ? 'no-preference' : 'reduce', ...(o.userAgent ? { userAgent: o.userAgent } : {}),
   })
-  await ctx.addInitScript(({ data, beta, choice, ios, storage, session }) => {
+  await ctx.addInitScript(({ data, beta, choice, ios, platform, storage, session }) => {
     // A reload must keep changes made by the app.
     if (!localStorage.getItem('__guru_check_seed')) {
       if (data !== null) localStorage.setItem('guru.data.v2', typeof data === 'string' ? data : JSON.stringify(data))
@@ -56,11 +56,13 @@ export async function open(o = {}) {
         return get.call(this, key)
       }
     }
+    // A Mac has no touch screen, whatever the computer that runs the check has
+    if (platform) { Object.defineProperty(navigator, 'platform', { get: () => platform }); Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 0 }) }
     if (ios) {
       Object.defineProperty(navigator, 'platform', { get: () => ios === 'ipad' ? 'MacIntel' : 'iPhone' })
       Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 })
     }
-  }, { data, beta: o.beta, choice: o.choice, ios: o.ios, storage:o.storage, session:o.session })
+  }, { data, beta: o.beta, choice: o.choice, ios: o.ios, platform: o.platform, storage:o.storage, session:o.session })
   let blocked, blockedRequests = 0
   const failure = new Promise(resolve => { blocked = resolve })
   if (o.block) await ctx.route(o.block, async route => { if (!route.request().serviceWorker()) blockedRequests++; await route.abort('failed'); blocked() })
@@ -83,8 +85,17 @@ export async function open(o = {}) {
     await page.waitForFunction(() => !!navigator.serviceWorker.controller)
     await ctx.setOffline(true)
   }
+  /** The browser's own "install this?", made up: it comes after the app has started, and answering it takes `outcome` ('accepted' or 'dismissed'). `window.__guruPrompts` counts how often it was asked */
+  const installPrompt = outcome => page.evaluate(outcome => {
+    const event = new Event('beforeinstallprompt', { cancelable: true })
+    let answer
+    event.userChoice = new Promise(ok => { answer = ok })
+    event.prompt = async () => { window.__guruPrompts = (window.__guruPrompts ?? 0) + 1; setTimeout(() => answer({ outcome, platform: 'web' })) }
+    window.dispatchEvent(event)
+  }, outcome)
+  if (o.installPrompt) await installPrompt(o.installPrompt)
   const t = {
-    page, context: ctx, errors, blocked: failure, get blockedRequests() { return blockedRequests },
+    page, context: ctx, installPrompt, errors, blocked: failure, get blockedRequests() { return blockedRequests },
     async tab(at = '#/today') {
       const next = await ctx.newPage(), errors = []
       next.setDefaultTimeout(8000)
