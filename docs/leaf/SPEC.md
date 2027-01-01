@@ -64,6 +64,8 @@ cannot be told apart at 390, 768 and 1280 wide, light and dark.
 - Values that the stylesheets already hold are not repeated here. Do not write a second stylesheet for something they do, and no inline styles except for sizes that are data.
 - All class names start with `g-` and everything stands inside `.g-app`.
 - Each screen package owns one file in `src/styles/screens/`. A change to a shared file (`tokens, base, ui, leaf, shell`) changes every screen: keep it small, look at `?s=kit` and two other screens after it, and name it in the PR.
+- All screens are loaded ahead, so all their style files stand on the same page in the end. Every selector in a screen's file therefore names at least one class that only this file styles, and a screen uses no
+  class that only another screen's file styles. What two screens need stands in `ui.css`, `leaf.css` or `shell.css`. `tests/unit/shell/styles.test.ts` checks both.
 
 ### 3.1 Colour
 

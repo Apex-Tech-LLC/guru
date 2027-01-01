@@ -32,6 +32,9 @@
 .g-ib.is-wash{background:var(--wash)}
 .g-link{display:inline-flex;align-items:center;gap:.25rem;min-height:2.75rem;color:var(--accent);font-weight:600;font-size:.9375rem}
 .g-link:hover{text-decoration:underline;text-underline-offset:.2em}
+/* Who or what a sheet is about: a mark or a small leaf, and a line beside it */
+.g-who{display:flex;gap:.875rem;align-items:center;margin:.5rem 0 1.25rem}
+.g-who p{line-height:1.4}
 /* Deleting is always possible and never loud */
 .g-del{color:var(--text-2);flex-direction:row}
 .g-sheet-f .g-del{margin:.25rem auto 0;display:flex}

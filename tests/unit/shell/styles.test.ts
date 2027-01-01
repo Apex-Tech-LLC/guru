@@ -58,19 +58,21 @@ describe('styles of one screen', () => {
     expect(reach).toEqual([])
   })
 
-  it('is complete without another screen: no class it uses is styled only in a file it does not load', () => {
+  it('is complete without another screen: no rule it needs stands in a file it does not load', () => {
     const missing: string[] = []
     for (const folder of [join(root, 'parts'), join(root, 'shell'), ...readdirSync(join(root, 'screens')).map(name => join(root, 'screens', name))]) {
       if (!existsSync(folder) || !statSync(folder).isDirectory()) continue
-      const files = sources(folder).map(path => [path, readFileSync(path, 'utf8')] as const)
-      const loaded = new Set(files.flatMap(([, text]) => [...text.matchAll(/styles\/screens\/([\w-]+)\.css/g)].map(m => m[1])))
+      const text = sources(folder).map(path => readFileSync(path, 'utf8')).join('\n')
+      const loaded = new Set([...text.matchAll(/styles\/screens\/([\w-]+)\.css/g)].map(m => m[1]))
       // A screen that is not built yet has no styles of its own to load.
       if (folder.includes('screens') && !loaded.size) continue
-      for (const [path, text] of files) for (const [, one] of text.matchAll(/[\s"'`](g-[a-z0-9-]+)(?=[\s"'`])/g)) {
-        const by = owners.get(one)
-        if (by && !shared.has(one) && ![...by].some(name => loaded.has(name))) missing.push(`${path.slice(root.length).replaceAll('\\', '/')}: ${one} stands in ${[...by].join(', ')}.css`)
+      const used = new Set([...text.matchAll(/[\s"'`](g-[a-z0-9-]+)(?=[\s"'`])/g)].map(m => m[1]))
+      // A rule can only apply here when every class it names is used here. One that is shared alone is the other test's.
+      for (const name of screens.filter(name => !loaded.has(name))) for (const one of new Set(rules[name])) {
+        const own = classesOf(one).filter(c => c.startsWith('g-') && !shared.has(c))
+        if (own.length && own.every(c => used.has(c))) missing.push(`${folder.slice(root.length).replaceAll('\\', '/')} needs ${one} of ${name}.css`)
       }
     }
-    expect([...new Set(missing)]).toEqual([])
+    expect(missing).toEqual([])
   })
 })
