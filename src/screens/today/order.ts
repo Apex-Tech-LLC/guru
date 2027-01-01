@@ -1,0 +1,56 @@
+import type { DayReading } from '../../reading/day'
+import type { MeetingRow, Prep } from '../../reading/people'
+import type { askCheckIn } from '../../reading/recap'
+import { isoDate } from '../../engine/dates'
+
+export type TodaySection = 'next' | 'check' | 'debrief' | 'advice' | 'hours' | 'tomorrow' | 'reach' | 'goals' | 'dates' | 'lunar' | 'that-day' | 'already'
+export interface OrderInput {
+  now: Date
+  reading: Pick<DayReading, 'date' | 'basis' | 'next' | 'windows'>
+  next: Prep | null
+  meetings: Pick<MeetingRow, 'id' | 'start' | 'end' | 'state'>[]
+  check: ReturnType<typeof askCheckIn>
+  debrief: boolean
+  reach: boolean
+  goals: boolean
+  dates: boolean
+  lunar: boolean
+  already: boolean
+}
+
+/** The list is also document order. Empty sections never need a placeholder. */
+export function orderOf(i: OrderInput): TodaySection[] {
+  const { reading: r, now } = i, today = r.date === isoDate(now)
+  if (!today) return [
+    ...(i.meetings.length || r.date > isoDate(now) ? ['that-day' as const] : []),
+    ...(r.basis !== 'none' ? ['advice' as const] : []),
+    ...(r.windows.length ? ['hours' as const] : []),
+  ]
+  const evening = now.getHours() >= 17 && !r.next
+  const nextToday = !!i.next && i.meetings.some(m => m.id === i.next!.id && m.end > now)
+  const urgent = i.meetings.some(m => m.state !== 'past' && m.end > now && +m.start - +now <= 3600000)
+  const check = !!i.check && (i.check.when === 'yesterday' ? now.getHours() < 12 : evening)
+  const hours = r.windows.some(w => w.end > now)
+  if (evening) return [
+    ...(nextToday || urgent ? ['next' as const] : []),
+    ...(check ? ['check' as const] : []),
+    ...(i.debrief ? ['debrief' as const] : []),
+    'tomorrow',
+    ...(i.goals ? ['goals' as const] : []),
+    ...(i.reach ? ['reach' as const] : []),
+    ...(r.basis !== 'none' ? ['advice' as const] : []),
+    ...(i.already ? ['already' as const] : []),
+  ]
+  return [
+    ...(i.next || r.basis !== 'none' || urgent ? ['next' as const] : []),
+    ...(check ? ['check' as const] : []),
+    ...(i.debrief ? ['debrief' as const] : []),
+    ...(r.basis !== 'none' ? ['advice' as const] : []),
+    ...(hours ? ['hours' as const] : ['tomorrow' as const]),
+    ...(i.reach ? ['reach' as const] : []),
+    ...(i.goals ? ['goals' as const] : []),
+    ...(i.dates ? ['dates' as const] : []),
+    ...(i.lunar ? ['lunar' as const] : []),
+    ...(i.already ? ['already' as const] : []),
+  ]
+}

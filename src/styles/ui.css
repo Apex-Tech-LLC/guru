@@ -9,7 +9,7 @@
 .g-btn:focus-visible,.g-chip:focus-visible,.g-ib:focus-visible{border-radius:1.75rem}
 .g-btn:hover{background:var(--ink-deep)}
 .g-btn:active{transform:scale(.975)}
-.g-btn.is-quiet{background:var(--wash);color:var(--accent)}
+.g-btn.is-quiet{background:var(--wash);color:var(--accent);transition:transform .14s var(--ease)}
 .g-btn.is-quiet:hover{background:var(--lvl);color:var(--text)}
 .g-btn.is-white{background:#fff;color:var(--ink-deep)}
 .g-btn.is-line{background:none;color:var(--text);box-shadow:inset 0 0 0 1.5px var(--edge)}
