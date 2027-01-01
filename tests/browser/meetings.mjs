@@ -64,6 +64,43 @@ export const checks={
     await t.page.getByRole('button',{name:'Undo',exact:true}).press('Enter')
     assert.equal((await t.stored()).meetings.find(m=>m.id===meeting.id).title,'Revised budget')
   })},
+  async sentenceTyping(){await use({width:390,clock:true,at:'#/today?sheet=meeting'},async t=>{
+    const entries=[
+      ['Budget review with Minh tomorrow 2:30pm for 30 min','Budget review','2027-01-08','14:30',30,''],
+      ['lunch w dana fri noon','lunch','2027-01-08','12:00',30,''],
+      ['Dinner at Uchi Friday 8','Dinner','2027-01-08','20:00',30,'Uchi'],
+      ['Q1 review Jan 14 10-11:30','Q1 review','2027-01-14','10:00',90,''],
+      ['Call with Priya on Zoom tomorrow 3pm','Call','2027-01-08','15:00',30,'Zoom'],
+      ['Review "March 3" tomorrow 09:15','Review "March 3"','2027-01-08','09:15',30,''],
+      ['Họp với Minh 3 giờ chiều mai','Họp','2027-01-08','15:00',30,''],
+      ['Họp từ 2h đến 4h chiều mai','Họp','2027-01-08','14:00',120,''],
+      ['Ăn trưa với Linh ngày mai 12h','Ăn trưa','2027-01-08','12:00',30,''],
+      ['hop voi Minh thu hai luc 14h','hop','2027-01-11','14:00',30,''],
+    ]
+    await t.page.evaluate(()=>document.fonts.ready)
+    await t.page.clock.pauseAt(await t.page.evaluate(()=>new Date(Date.now()+1000)))
+    const input=dialog(t).getByLabel('Say it the way you would write it to a friend')
+    for(const [text,title,date,time,minutes,place] of entries) {
+      await input.fill('')
+      await t.page.clock.runFor(600)
+      const before=await dialog(t).locator('.g-gots').evaluate(el=>({text:el.innerText,top:el.getBoundingClientRect().top}))
+      // Advance the phone clock between keystrokes: the 240 ms pause owns the parse.
+      for(const char of text) {
+        await input.pressSequentially(char)
+        await t.page.clock.runFor(150)
+        assert.equal(await dialog(t).locator('.g-gots').innerText(),before.text,'rows changed in the middle of typing '+text)
+        assert.equal(await dialog(t).locator('.g-gots').evaluate(el=>el.getBoundingClientRect().top),before.top,'rows moved in the middle of typing '+text)
+      }
+      await t.page.clock.runFor(600)
+      assert.equal(await dialog(t).locator('.g-got').nth(0).locator('b').innerText(),title)
+      assert.equal(await dialog(t).locator('.g-got').nth(3).locator('b').innerText(),place||'Add a place')
+      const draft=await t.page.evaluate(()=>JSON.parse(localStorage.getItem('guru.draft.meeting:new')))
+      assert.deepEqual({date:draft.date,time:draft.time,minutes:Number(draft.minutes)},{date,time,minutes})
+      assert.deepEqual(Object.keys(draft).sort(),['line','title','attendeeIds','date','time','minutes','place','manual','newName','role'].sort())
+    }
+    await t.page.clock.resume()
+    await t.audit('sentence-typing-390')
+  })},
   async better(){await use({at:'#/today?sheet=meeting'},async t=>{
     await dialog(t).getByLabel('Say it the way you would write it to a friend').fill(line)
     await button(t,'Move to 3\u00a0pm').waitFor();await button(t,'Move to 3\u00a0pm').press('Enter')

@@ -24,7 +24,7 @@ const cases: [string, string, string, string, number, string[]?, string?][] = [
   ['Review yesterday at 3','Review','2027-01-06','15:00',30],
   ['Coffee with Hoà tomorrow 9am','Coffee','2027-01-08','09:00',30,['hoa']],
   ['Coffee with Hoa tomorrow 9am','Coffee','2027-01-08','09:00',30,['hoa']],
-  ['Coffee with HOA tomorrow 9am','Coffee','2027-01-08','09:00',30,['hoa']],
+  ['Coffee with HOA tomorrow 9am','Coffee with HOA','2027-01-08','09:00',30,[]],
   ['Meet with Nguyễn Linh tomorrow 9am','Meet','2027-01-08','09:00',30,['linh']],
   ['Meet with Nguyen Linh tomorrow 9am','Meet','2027-01-08','09:00',30,['linh']],
   ['Coffee with Linh tomorrow 9am','Coffee','2027-01-08','09:00',30,['linh']],
@@ -194,8 +194,8 @@ it.each([
  ['12 January 10:00-11:30','','2027-01-12','10:00',90,[], ''],
  ['Jan 20 1:30pm-3pm with Dana, Minh and Priya in the big room','','2027-01-20','13:30',90,['dana','minh','priya'],'the big room'],
  ["Dinner at Linh's place tomorrow 7pm",'Dinner','2027-01-08','19:00',30,[],"Linh's place"],
- ["Table for 4 at Luigi's on Saturday at 8",'Table for 4','2027-01-09','08:00',30,[],"Luigi's"],
- ['Yesterday lunch with Priya at 12','lunch','2027-01-06','12:00',30,['priya'],''],
+ ["Table for 4 at Luigi's on Saturday at 8",'Table for 4','2027-01-09','20:00',30,[],"Luigi's"],
+ ['Yesterday lunch with Priya at 12','Lunch','2027-01-06','12:00',30,['priya'],''],
 ] as [string,string,string,string,number,string[],string][])('keeps: %s',(line,title,date,time,minutes,ids,place)=>{
  const r=readSentence(line,everyday);expect({title:r.title,date:isoDate(r.start),time:hhmm(r.start),minutes:r.minutes,ids:r.attendeeIds,place:r.place}).toEqual({title,date,time,minutes,ids,place})
 })
@@ -232,4 +232,91 @@ it.each([["at Linh's place","Linh's place"],['at Google','Google']])('reads a pl
 })
 it('reads a 24-hour clock on its own',()=>{
  const r=readSentence('14h30',everyday);expect(r.title).toBe('');expect(hhmm(r.start)).toBe('14:30');expect(r.said.time).toBe(true)
+})
+
+import { lines } from './lines'
+import { wordOwners } from '../../../src/engine/sentence'
+import { truthInput } from './lines'
+
+describe('the supplied truth table',()=>{
+  it.each(lines)('%s',(line,title,ids,day,time,minutes,place,unknown,flags)=>{
+    const r=readSentence(line,truthInput),list=(s:string)=>s==='-'?[]:s.split(',')
+    expect({title:r.title,people:r.attendeeIds,day:isoDate(r.start),time:r.said.time?hhmm(r.start):'-',minutes:r.minutes,place:r.place,unknown:r.unknown,flags:[...(r.said.day?['day']:[]),...(r.repeats?['repeats']:[])]}).toEqual({title:title==='-'?'':title,people:list(ids),day,time,minutes:Number(minutes),place:place==='-'?'':place,unknown:list(unknown),flags:list(flags)})
+    const owned=wordOwners(line,truthInput)
+    expect(owned.map(w=>line.slice(w.from,w.to))).toEqual(owned.map(w=>w.text))
+    for(let i=0;i<owned.length;i++) {
+      expect(owned[i].owner).toBeTruthy()
+      if(i) expect(owned[i].from).toBeGreaterThanOrEqual(owned[i-1].to)
+      if(owned[i].owner==='title') expect(r.title.toLowerCase()).toContain(owned[i].text.toLowerCase())
+    }
+  })
+})
+
+const fresh:[string,string,string,string,number,string,string[]][]=[
+ ['sync @3pm','sync','2027-01-07','15:00',30,'',[]],
+ ['catchup fri 3 p.m.','catchup','2027-01-08','15:00',30,'',[]],
+ ['quick call tomorrow at 930','quick call','2027-01-08','09:30',30,'',[]],
+ ['hang out with Dana tomorrow evening','hang out','2027-01-08','18:00',30,'',['dana']],
+ ['coffee with May next Tuesday 10am','coffee','2027-01-12','10:00',30,'',['may']],
+ ['May 3pm','May','2027-01-07','15:00',30,'',['may']],
+ ['standup tomorrow from 9 until noon','standup','2027-01-08','09:00',180,'',[]],
+ ['planning tomorrow 11 to 2pm','planning','2027-01-08','11:00',180,'',[]],
+ ['review tomorrow 9am to 10am ET','review','2027-01-08','06:00',60,'',[]],
+ ['demo tomorrow 5pm XYZ','demo XYZ','2027-01-08','17:00',30,'',[]],
+ ['prep tomorrow for half an hour at noon','prep','2027-01-08','12:00',30,'',[]],
+ ['90-minute call with Minh Friday at 2','call','2027-01-08','14:00',90,'',['minh']],
+ ['2-hour workshop tomorrow at 10','workshop','2027-01-08','10:00',120,'',[]],
+ ['dinner tomorrow at 8 at 12 Oak Street','dinner','2027-01-08','20:00',30,'12 Oak Street',[]],
+ ['call with Priya via Google Meet tomorrow 4pm','call','2027-01-08','16:00',30,'Google Meet',['priya']],
+ ['meet with Dana tomorrow 10 at home','meet','2027-01-08','10:00',30,'home',['dana']],
+ ['check in with Dr. Anna Lee tomorrow noon','check in with Dr. Anna Lee','2027-01-08','12:00',30,'',[]],
+ ['read 12 pages Friday at 3','read 12 pages','2027-01-08','15:00',30,'',[]],
+ ['offer 20% tomorrow at 11','offer 20%','2027-01-08','11:00',30,'',[]],
+ ['budget $300 Friday at 4','budget $300','2027-01-08','16:00',30,'',[]],
+ ['review "May 5" tomorrow at 2','review "May 5"','2027-01-08','14:00',30,'',[]],
+ ['lunch with Dana after tomorrow at 12','lunch after','2027-01-08','12:00',30,'',['dana']],
+ ['movie tomorrow night at 8','movie','2027-01-08','20:00',30,'',[]],
+ ['Morning run tomorrow 6:30','Morning run','2027-01-08','06:30',30,'',[]],
+ ['Afternoon tea with Linh Sunday at 3','Afternoon tea','2027-01-10','15:00',30,'',['linh']],
+ ['hẹn với Minh ngày mai lúc 14h','hẹn','2027-01-08','14:00',30,'',['minh']],
+ ['gặp Dana sáng mai lúc 9 giờ','gặp Dana','2027-01-08','09:00',30,'',['dana']],
+ ['Ăn tối thứ bảy lúc 7 giờ','Ăn tối','2027-01-09','19:00',30,'',[]],
+ ['hop voi Linh thu hai luc 14h','hop','2027-01-11','14:00',30,'',['linh']],
+ ['nhắn Priya ngày mai 3 giờ chiều','nhắn Priya','2027-01-08','15:00',30,'',['priya']],
+]
+it.each(fresh)('friend entry reviewed by hand: %s',(line,title,day,time,minutes,place,people)=>{
+ const r=readSentence(line,truthInput)
+ expect({title:r.title,day:isoDate(r.start),time:hhmm(r.start),minutes:r.minutes,place:r.place,people:r.attendeeIds}).toEqual({title,day,time,minutes,place,people})
+})
+it.each([['boss','my manager'],['client','my client'],['investor','my investor'],['coworker','my coworker'],['co-founder','my co-founder'],['partner','my wife']])('uses the unique role %s',(role,name)=>{
+ const r=readSentence('Review with '+name+' tomorrow at 3',{...truthInput,people:[{id:'known',name:'Known Person',role}]})
+ expect(r.title).toBe('Review');expect(r.attendeeIds).toEqual(['known'])
+ const ambiguous=readSentence('Review with '+name+' tomorrow at 3',{...truthInput,people:[{id:'a',name:'A Person',role},{id:'b',name:'B Person',role}]})
+ expect(ambiguous.attendeeIds).toEqual([]);expect(ambiguous.ambiguous).toHaveLength(1)
+})
+
+it.each([
+ ['Review tomorrow 2028','Review 2028','2027-01-08',null],
+ ['Review 29 February at 9am','Review','2028-02-29','09:00'],
+ ['standup every weekday at 9am','standup','2027-01-08','09:00'],
+ ['hop 3 gio 12/1','hop','2027-01-12','15:00'],
+] as [string,string,string,string|null][])('keeps a calendar boundary meaningful: %s',(line,title,date,time)=>{
+ const r=readSentence(line,truthInput)
+ expect(r.title).toBe(title);expect(isoDate(r.start)).toBe(date);expect(r.said.time).toBe(time!==null)
+ if(time) expect(hhmm(r.start)).toBe(time)
+})
+it('starts the next weekday occurrence after a Friday hour has passed',()=>{
+ const r=readSentence('standup every weekday at 9am',{...truthInput,now:new Date(2027,0,8,14)})
+ expect(isoDate(r.start)).toBe('2027-01-11')
+})
+it('keeps exact relative clocks at minute precision',()=>{
+ const r=readSentence('Call Dana in 20 minutes',{...truthInput,now:new Date(2027,0,7,14,8,37)})
+ expect(r.start).toEqual(new Date(2027,0,7,14,28))
+})
+
+it('keeps full names clear before a verb and handles an empty workday preference',()=>{
+ const named=readSentence('Will Chen call tomorrow 3pm',truthInput)
+ expect(named.attendeeIds).toEqual(['will']);expect(named.title).toBe('Will Chen call')
+ const r=readSentence('Standup every weekday at 9am',{...truthInput,workdays:[]})
+ expect(isoDate(r.start)).toBe('2027-01-08')
 })
