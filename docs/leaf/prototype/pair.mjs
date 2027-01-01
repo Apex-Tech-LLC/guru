@@ -102,6 +102,7 @@ async function built(state, { t, w, h, scale }, said) {
     const root = p.locator(await p.locator('.g-sheet').count() ? '.g-sheet' : '.g-app'), words = new RegExp(`^\\s*${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`), field = root.getByLabel(name, { exact: true }).and(root.locator('input,textarea,select')).first()
     try {
       if (what === 'type') await field.fill(value, { timeout: 2000 })
+      else if (what === 'choose') await root.getByRole('option', { name, exact: true }).click({ timeout: 2000 })
       else if (what === 'pick') await field.selectOption({ label: value }, { timeout: 2000 })
       else if (what === 'file') await p.locator('input[type=file]').first().setInputFiles({ name, mimeType: 'text/calendar', buffer: value })
       else await root.locator(`button:visible,a:visible,summary:visible`).filter({ hasText: words }).or(root.locator(`[aria-label="${name}"]`)).first().click({ timeout: 2000 })
