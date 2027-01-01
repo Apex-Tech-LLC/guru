@@ -223,3 +223,13 @@ it('keeps a month at its first working day in the future',()=>{
  expect(isoDate(r.start)).toBe('2028-05-01');expect(r.said.day).toBe(false)
  expect(isoDate(readSentence('Trip in May',{...everyday,workdays:[0]}).start)).toBe('2027-05-02')
 })
+
+it.each([['tomorrow','2027-01-08'],['Friday','2027-01-08'],['Sunday','2027-01-10']])('reads a day on its own: %s',(line,date)=>{
+ const r=readSentence(line,everyday);expect(r.title).toBe('');expect(isoDate(r.start)).toBe(date);expect(r.said).toMatchObject({day:true,time:false})
+})
+it.each([["at Linh's place","Linh's place"],['at Google','Google']])('reads a place on its own: %s',(line,place)=>{
+ const r=readSentence(line,everyday);expect(r.title).toBe('');expect(r.place).toBe(place);expect(r.attendeeIds).toEqual([])
+})
+it('reads a 24-hour clock on its own',()=>{
+ const r=readSentence('14h30',everyday);expect(r.title).toBe('');expect(hhmm(r.start)).toBe('14:30');expect(r.said.time).toBe(true)
+})

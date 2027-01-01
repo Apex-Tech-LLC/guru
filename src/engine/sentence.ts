@@ -178,7 +178,11 @@ export function readSentence(text: string, input: SentenceInput): Sentence {
   for(const m of text.matchAll(/"[^"]*"|(?<![\p{L}\p{N}])'[^']*'(?![\p{L}\p{N}])/gu)) spans.push({a:m.index!,b:m.index!+m[0].length,remove:false})
   const length=lengthOf(text,spans)
   const hidden=[...spans]
-  for(const m of tokens(mask(text,spans))) if(calendarWord.test(m[0])&&personCalendarWord(text,m.index!,m.index!+m[0].length)) hidden.push({a:m.index!,b:m.index!+m[0].length,remove:false})
+  for(const m of tokens(mask(text,spans))) {
+    const a=m.index!, name=m[0], known=input.people.some(p=>fold(p.name)===fold(name)||fold(firstName(p.name))===fold(name))
+    const prompted=/\b(?:with|and|call|meet)\s*$/i.test(text.slice(0,a))&&/^\p{Lu}/u.test(name)
+    if(calendarWord.test(name)&&personCalendarWord(text,a,a+name.length)&&(known||prompted)) hidden.push({a,b:a+name.length,remove:false})
+  }
   // An address's number is not an hour; the place itself is read after temporal spans.
   for(const m of mask(text,spans).matchAll(/\b(?:at|in)\s+\d+\s+[\p{L}\p{M}][\p{L}\p{M}\s.'’\-]*\b(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr)\b/giu)) hidden.push({a:m.index!,b:m.index!+m[0].length,remove:false})
   const normal=normalise(text,hidden,now), parser=input.dayFirst?en.GB:en

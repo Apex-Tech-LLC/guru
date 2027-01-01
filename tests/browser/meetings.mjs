@@ -87,8 +87,10 @@ export const checks={
     await button(t,'Monday').press('Enter');await button(t,'Save').press('Enter')
     const data=await t.stored(),person=data.people.find(p=>p.id==='dana'),meeting=data.meetings.find(m=>m.id==='m1')
     assert.equal(meeting.outcome,'mixed');assert.ok(['best','good','even','careful'].includes(meeting.said));assert.equal(person.notes.find(n=>n.meetingId==='m1').text,'Dana agreed to one table.');assert.equal(person.followUps.find(f=>f.meetingId==='m1').due,'2027-01-11')
+    await t.go('#/people/dana');await t.page.locator('.g-note-text').getByText('Dana agreed to one table.',{exact:true}).waitFor();await t.page.getByText('Send Dana the table',{exact:true}).waitFor()
     await sheet(t,'debrief','m1');await dialog(t).getByLabel('Anything to remember?').fill('Updated table note');await button(t,'Save').press('Enter')
     const edited=(await t.stored()).people.find(p=>p.id==='dana');assert.equal(edited.notes.filter(n=>n.meetingId==='m1').length,1);assert.equal(edited.followUps.filter(f=>f.meetingId==='m1').length,1)
+    await t.page.locator('.g-note-text').getByText('Updated table note',{exact:true}).waitFor();assert.equal(await t.page.locator('.g-note-text').getByText('Dana agreed to one table.',{exact:true}).count(),0)
   })},
   async calendar(){await use({at:'#/today?sheet=calendar-in'},async t=>{
     const series=event('weekly','Weekly planning','20270111T170000Z','20270111T180000Z','RRULE:FREQ=WEEKLY;COUNT=3\r\nATTENDEE;CN=Priya Natarajan:mailto:priya@example.com\r\n')
