@@ -37,6 +37,13 @@ function zip(files) {
 
 export const checks={
   async sentence(){await use({at:'#/today?sheet=meeting'},async t=>{
+    await dialog(t).getByLabel('Say it the way you would write it to a friend').fill('Standup every Monday 9am')
+    await dialog(t).getByText('GURU adds this one. Repeating meetings come in with your calendar.',{exact:true}).waitFor()
+    await button(t,'Save meeting').press('Enter')
+    await t.page.waitForFunction(()=>!document.querySelector('[role=dialog]'))
+    const standups=(await t.stored()).meetings.filter(m=>m.title==='Standup')
+    assert.equal(standups.length,1);assert.equal(standups[0].start,'2027-01-11T17:00:00.000Z')
+    await sheet(t,'meeting')
     await dialog(t).getByLabel('Say it the way you would write it to a friend').fill(line)
     await dialog(t).getByText('Budget review',{exact:true}).waitFor()
     await button(t,'Change title').press('Enter')
@@ -96,6 +103,8 @@ export const checks={
     await file(t,'calendars.zip',zip([['Work.ics',ics(event('one','Work calendar','20270112T170000Z','20270112T180000Z'))],['Gia đình.ics',ics(event('two','Family calendar','20270113T170000Z','20270113T180000Z'))]]))
     await dialog(t).getByRole('group',{name:'Which calendar?',exact:true}).waitFor();await button(t,'Gia đình').press('Enter');await dialog(t).getByRole('checkbox',{name:'Family calendar'}).waitFor();assert.equal(await dialog(t).getByRole('checkbox',{name:'Work calendar'}).count(),0)
     await button(t,'Save 1 meeting').press('Enter');assert.equal((await t.stored()).meetings.filter(m=>m.source?.uid==='two').length,1)
+    await sheet(t,'calendar-in');await file(t,'day.ics',ics('BEGIN:VEVENT\r\nUID:day\r\nDTSTAMP:20270107T000000Z\r\nSUMMARY:Day off\r\nDTSTART;VALUE=DATE:20270112\r\nDTEND;VALUE=DATE:20270113\r\nEND:VEVENT\r\n'))
+    await dialog(t).getByText('Left out: 1 all-day event',{exact:true}).waitFor()
   })},
   async peopleAndDrafts(){const data=structuredClone(sample);data.meetings.find(m=>m.id==='yesterday').attendeeIds=[]
     await use({data,at:'#/today?sheet=debrief:yesterday'},async t=>{

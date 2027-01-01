@@ -12,3 +12,14 @@ describe('a better hour',()=>{
   it('does not offer the same or a worse kind',()=>expect(better({...input,kind:'good'})).toBeNull())
   it('uses calendar fields for the end of a meeting',()=>{const start=new Date(2027,2,14,1,30);expect(endAt(start,90).getHours()).toBe(3);expect(endAt(start,90).getMinutes()).toBe(0)})
 })
+
+it('offers a complete free meeting across midnight within the saved span',()=>{
+ const night={...input,start:at(23,30),now:at(23,45),hours:[22,6] as [number,number],windows:[{start:at(23),end:at(30),kind:'best' as const}],busy:[{start:at(23),end:at(24,15)}]}
+ expect(better(night)?.start).toEqual(at(24,15))
+ expect(better({...night,now:at(29,45)})).toBeNull()
+ expect(better({...night,start:at(24,15),now:at(24,30)})?.start).toEqual(at(24,35))
+ const awake={...night,hours:[7,1] as [number,number]}
+ expect(better(awake)?.start).toEqual(at(24,15))
+ expect(better({...awake,now:at(24,45)})).toBeNull()
+ expect(better({...input,hours:[6.5,15.75],windows:[{start:at(15,20),end:at(16),kind:'best'}]})).toBeNull()
+})

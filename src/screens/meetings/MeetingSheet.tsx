@@ -29,7 +29,7 @@ function MeetingForm({ close, id, values, meeting }: SheetProps & { meeting?: Me
   const [typed] = useState(!meeting && !Object.keys(values).length)
   const busy = useMemo(() => data.meetings.filter(m => m.id !== id && !m.cancelled).map(m => ({ start: new Date(m.start), end: endAt(new Date(m.start), m.minutes) })), [data.meetings, id])
   const parser = (line: string) => {
-    const input = { now:readNow(),people:data.people,dayFirst:format.dayFirst,waking:data.settings.waking,workHours:data.settings.workHours,busy }
+    const input = { now:readNow(),people:data.people,dayFirst:format.dayFirst,waking:data.settings.waking,workHours:data.settings.workHours,workdays:data.settings.workdays,busy }
     const parsed = readSentence(line,input)
     if (parsed.said.time) return parsed
     return readSentence(line,{...input,windows:[parsed.start,...(parsed.said.day ? [] : [addDays(input.now,1)])].flatMap(d => hoursOf(data,d,input.now).windows)})
@@ -94,7 +94,7 @@ function MeetingForm({ close, id, values, meeting }: SheetProps & { meeting?: Me
       <div className="g-gots">
         {got('title', 'note', draft.title || 'Add a title', undefined, <Field label="Meeting title" error={error && !draft.title.trim() ? error : undefined}><TextInput aria-label="Meeting title" autoFocus value={draft.title} onChange={e => change('title', e.target.value)} /></Field>)}
         {got('people', 'people', chosen.map(p => p.name).join(', ') || 'Add people', chosen.length === 1 ? chosen[0].sub : undefined, <PickPeople label="Who is coming?" people={faces} value={draft.attendeeIds} multi onChange={ids => change('attendeeIds', ids)} onAdd={setNewName} />)}
-        {got('time', 'clock', validTime ? `${format.day(start!, { weekday: true })}, ${format.range(start!, end!)}` : 'Choose the day and time', read?.suggested && !draft.manual.includes('time') ? 'GURU chose a free hour for you.' : undefined, <><DateField label="Day" value={draft.date || null} onChange={date => change('date', date ?? '')} /><TimeField label="Time" value={draft.time} onChange={time => change('time', time ?? '')} /><Field label="Length in minutes"><TextInput type="number" min="1" value={draft.minutes} onChange={e => change('minutes', e.target.value)} /></Field></>)}
+        {got('time', 'clock', validTime ? `${format.day(start!, { weekday: true })}, ${format.range(start!, end!)}` : 'Choose the day and time', [read?.suggested && !draft.manual.includes('time') ? 'GURU chose a free hour for you.' : '',read?.repeats ? 'GURU adds this one. Repeating meetings come in with your calendar.' : ''].filter(Boolean).join(' ') || undefined, <><DateField label="Day" value={draft.date || null} onChange={date => change('date', date ?? '')} /><TimeField label="Time" value={draft.time} onChange={time => change('time', time ?? '')} /><Field label="Length in minutes"><TextInput type="number" min="1" value={draft.minutes} onChange={e => change('minutes', e.target.value)} /></Field></>)}
         {got('place', 'pin', draft.place || 'Add a place', undefined, <Field label="Place"><TextInput autoFocus value={draft.place} onChange={e => change('place', e.target.value)} /></Field>)}
       </div>
       {!draft.manual.includes('attendeeIds') && read?.ambiguous.map(a => <Group key={a.name} label={`Which ${a.name}?`}><Chips label={`Choose ${a.name}`} value={draft.attendeeIds} options={a.ids.map(id => ({ value:id,label:data.people.find(p => p.id === id)!.name }))} onChange={ids => change('attendeeIds', [...draft.attendeeIds, ...ids])} /></Group>)}

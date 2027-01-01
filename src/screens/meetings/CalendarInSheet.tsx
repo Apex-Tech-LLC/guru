@@ -89,7 +89,7 @@ function CalendarPreview({ plan, close, chooser, calendars }: { plan: CalendarPl
   const oldTime = (id: string) => { const meeting = data.meetings.find(m => m.id === id); return meeting ? format.time(new Date(meeting.start)) : '' }
   const section = (title: string, entries: CalendarEntry[], sub = when) => entries.length > 0 && <Section title={title} end={<span className="g-sub">{entries.length}</span>}><Rows>{entries.map(e => <CheckRow key={keyOf(e)} title={e.title} sub={sub(e)} on={!!picked[keyOf(e)]} onChange={on => toggle(keyOf(e),on)} />)}</Rows></Section>
   const nothing = !plan.added.length && !plan.changed.length && !plan.conflicts.length && !plan.cancelled.length && !plan.checkTime.length
-  const leftTitle = plan.skipped.length && plan.skipped.every(x => x.why.includes('all-day')) ? `Left out: ${plan.skipped.length} all-day events` : `Left out: ${plan.skipped.length + plan.birthdays.length}`
+  const leftTitle = plan.skipped.length && plan.skipped.every(x => x.why.includes('all-day')) ? `Left out: ${plan.skipped.length} all-day event${plan.skipped.length===1?'':'s'}` : `Left out: ${plan.skipped.length + plan.birthdays.length}`
   return <Sheet title="From your calendar" onClose={close} foot={<Button wide onClick={save}>{count ? `Save ${count} ${count === 1 ? 'meeting' : 'meetings'}` : 'Close'}</Button>}>
     <p className="g-sub">{plan.file}, the next 30 days. Nothing is saved until you press Save.</p>
     {left && <DraftNote onStartOver={clear} />}{calendars}
