@@ -1,5 +1,5 @@
 // How an answer names a time: the words a friend would use, always with the day when it is not obvious.
-import type { AppData } from '../types'
+import type { AppData, Settings } from '../types'
 import { addDays, isoDate, monthName, parseIsoDate, startOfDay } from '../engine/dates'
 import { formatOf } from '../lib/format'
 import { dayNumber } from '../reading/shared'
@@ -12,6 +12,9 @@ export function momentOf(span: Span): Date | null {
   moment.setHours(hour, minute, 0, 0)
   return moment
 }
+
+/** The hour after "at", as people say it when the day is known: "3", "3:30", with the 24-hour clock "15:00". */
+export const hourWord = (d: Date, settings: Pick<Settings, 'clock'>): string => formatOf(settings).time(d).replace(/\u00a0[ap]m$/, '')
 
 /** The Saturday of the weekend that is running or comes next. */
 function saturday(now: Date): Date {

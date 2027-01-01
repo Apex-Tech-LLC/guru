@@ -1,0 +1,240 @@
+# How Ask works
+
+The contract of `src/ask/`. SPEC 6.6 says what Ask is for and how it looks, this page says what every part does. The files in `tests/unit/ask/talks/` show it word for word: a question, what GURU understood, what it answers (section 11 explains how to read them). Where a talk file and this page differ, the talk file counts. The types stand in `src/ask/types.ts`, the cards in `src/types.ts` (`ChatCard`). Every example here is from the world of the tests: Sam in Los Angeles, Thursday 7 January 2027, 2:08 pm.
+
+## 1. What Ask is
+
+The fastest way to what GURU knows, and to writing something down in your own words. One line goes in. One to three sentences come back that answer exactly what was asked, a card where a card helps, and up to three next questions. The answer is there at once, without a server.
+
+GURU never pretends to be a person, and it promises only what really happens. It understands some Vietnamese and answers in English.
+
+## 2. From words to an answer
+
+1. `understand(text, context)` turns the line into an `Understood`: what was meant, in plain values (`understand.ts`, its tables in `words.ts`).
+2. `answer(understood, data, now, zone)` turns that into a `Reply`. One function answers each intent, in `answers/`. It sees only the `Understood`, never the typed line and never the conversation.
+3. `chat.ts` keeps the conversation, does what the reply's `act` says, and asks an AI service when there is a key (section 10).
+
+`understand` goes through these steps, and the first one that fits wins:
+
+1. **Even out the line.** Vietnamese marks are folded for comparing only, `text` keeps the words as they were typed. A no-break space is a space. An address ("hey guru", "guru ơi") and politeness ("pls", "giùm tôi", "nha", "nhé") go.
+2. **Danger**, also inside a note or a reminder. In doubt it is danger. Figures of speech are not: "this meeting is killing me", "dying to know how tomorrow looks", "đói muốn chết". "Tôi muốn chết" and "muốn chết quách cho rồi" are.
+3. **Commands**: a note, a reminder, a goal, a date, a meeting, a new person, words for a message. Also a birthday or a yearly day that is told ("our anniversary is June 12").
+4. **Health**: a symptom, an illness or a medicine that the user has or asks about. "Remind me to take my pills at 9 tonight" was caught by step 3, and "eye doctor next Friday at 11" is a meeting.
+5. **Words after an answer**, when there was one (section 5).
+6. **Questions**, by their shape.
+7. A statement with a day or an hour and something to do, and no question: `meeting`.
+8. A statement about somebody GURU knows ("Linh hates phone calls"): `note`.
+9. One word: the name of a person is `person`, a big word such as "love" is `word`.
+10. Everything else is `lost`, with the whole line as `text`.
+
+Tables of words and shapes do this work. Nothing exists for one single question. Days, hours and people are read only through `readWhen` and `readPeople` (`src/engine/sentence`). A question that looks back gives them `back: true`.
+
+## 3. The fields of `Understood`
+
+- **`people`**: ids in the order in which they were named. Nobody means the user alone. "My boss" is the person with that role when there is exactly one. **`unknown`**: names without a person. **`unsure`**: one name, more than one person.
+- **`when`**: the time that was meant, absent when none was. A day that was said always stands there, also today. A part of the day without a day is today's. A week, a weekend, a month or a year is the whole one; answers look only ahead in it.
+- **`purpose`**: what the time is for.
+  - `ask`: a raise, a promotion, a budget, selling, negotiating, a price
+  - `hard-talk`: feedback, bad news, calling something off, a complaint
+  - `first-meeting`: an interview, a first date, somebody new
+  - `sign`: a contract, a lease, papers, a loan, a house, a bank account
+  - `launch`: announcing, publishing, going live, opening a shop ("khai trương")
+  - `travel`: a trip, a flight, moving house
+  - `together`: a call with Mom, dinner, lunch, catching up, family
+  - `start`: a job, a project, a habit
+  - `finish`: deep work, closing, completing
+- **`situation`**: `ask`, `bad-news`, `quiet`, `disagree`, `thanks`, `cares`. The same words as the rows on a person's page.
+- **`text`**: the user's words as typed, without the words of the command. It is what to keep (`note`, `follow-up`, `goal`, `date`), the activity ("sign the lease"), the line for the sentence reader (`meeting`), the words to look for (`known`, `when-is`), or the whole line (`lost`).
+- **`topic`**: one word from the lists in section 4.
+- **`pick`**: `worst` for the slow side of a day or a week; `best` for a good day that was told (`rate`).
+- **`unit`**: `day` only when a day is asked for ("which day", "best day", "find me a day"). Questions about hours leave it out.
+- **`nth`**: 1 is the first, -1 the last. **`next`**: "my next meeting with Dana".
+- **`what`**: `meetings`, `goals`, `days`, `people` (for `back`), `birthday` (for `date`), `mine` (the user's own birthday).
+- **`message`**, **`tone`**: which words, short or soft. **`horizon`** ("this quarter" is `year`), **`perWeek`**: for a goal. **`minutes`**, **`place`**: when they were said. **`lunar`**: the day was given in the lunar calendar. **`doubt`**: "are you sure?". **`done`**: it has happened already.
+- **`offered`**, **`shown`**: what an answer named (section 5).
+
+## 4. Intents
+
+### Days and hours
+
+- **`day`**: "hows today looking for me", "energy check for this saturday", "how does the rest of my afternoon look", "How is this week?", "how is february looking", "hôm nay của tôi sao rồi guru". `when`, none means today. `topic` `do` ("what should I focus on today") or `skip` ("What should I avoid today?"). `pick` `worst`.
+- **`best-time`**: "When should I ask Dana for more budget?", "best day this month to ask Dana for a promotion", "find me a day to travel next month", "best time for a run tomorrow", "When is my best hour today?", "mấy giờ thì nên gọi cho mẹ", "what's the worst hour today". `people`, `when` (none means from now on), `purpose`, `text`, `unit`, `pick`.
+- **`good-time`**: "would 11am friday be a good hour to send the investor update", "is now a good time to ask for a raise?" (this minute), "is it a good day to ask my boss for time off", "3h chiều thứ 3 ký giấy tờ vay ngân hàng được không bạn". `when` with an hour, or a day alone.
+- **`agenda`**: "WHATS MY SCHEDULE TOMORROW MORNING", "any calls tonight?", "when is my next meeting w Dana Whitfield" (`next`), "What is coming up?" (no `when`). `when`, `people`, `next`.
+- **`free`**: "am i free tomorrow between 1 and 4" is 13:00 and 180 minutes; or a part of a day.
+- **`year`**: "what kind of year is 2027 shaping up to be for me", "whats the main theme for me over the next 6 months", "how will my health be this year". `when`; `topic` `work`, `money`, `home`, `love`, `health`. **`life`**: this time of life; the same topics.
+- **`when-is`**: `topic` `tet`, `full-moon`, `mid-autumn` (without a `when`, the answer finds the next one), a day to convert in `when` ("whats today's lunar date", "convert 5 March 1988 to lunar"), or `text` to look up among the dates the user keeps ("when is Ba's giỗ this year in lunar date").
+
+### People
+
+- **`person`**: "How does Linh like to be asked?" (`ask`), "best way to give Priya blunt feedback without stressing her out" (`bad-news`), "what makes Dana tick in 1:1s" (`cares`), "Dana là người thế nào", a name alone. `people`, `situation`.
+- **`match`**: "are Minh and Priya a good team". `topic` `animals`: "tuổi Thân với tuổi Dần có hợp không".
+- **`prep`**: "Get me ready for my 3 pm" (`when` with the hour), "Prep me for my next meeting with Priya" (`people`, `next`), "What do I say to Dana first?".
+- **`open`**: "What is open with Dana?", "what do i owe Minh", "any follow ups due this week".
+- **`birthday`**: "whens Linh Pham's bday again??", "how many days until my birthday" (`what: 'mine'`), "Whose birthday is next?" (`next`).
+- **`reach`**: "Who should I write to?", "who havent i talked to in way too long".
+
+### Writing down
+
+- **`note`**: "remember that Linh is moving to Sunset in March", "Note on Linh: keys on the 28th", "Linh hates phone calls". The whole clause is `text`; a date inside it stands in `when` as well, a month as its first day.
+- **`follow-up`** (on the screen a reminder): "dont let me forget to order flowers for Linh's bday next fri", "nhắc tôi uống thuốc lúc 9h tối". `text` is without the words of the day that was understood: "ping me tmrw at 9am to check flight checkin" keeps "check flight checkin". An hour counts only together with a day.
+- **`meeting`**: "Lunch with Minh tomorrow at noon", "schedule a call with Alex on Tuesday at 10", "put gym on my calendar tomorrow 6am" (`text` "gym tomorrow 6am").
+- **`goal`**: "I want to run three times a week starting monday" (`horizon` `week`, `perWeek` 3, `text` "run three times a week"), "I want to read more this year", "goal: sleep before midnight on weeknights".
+- **`date`**: "Mom's birthday is May 3" (`what: 'birthday'`), "our anniversary is June 12", "Grandpa's giỗ is 10/12 lunar" (`lunar`).
+- **`new-person`**: "add Tom, my new coworker" (`unknown` Tom). **`rate`**: "today was great" (`pick` `best`), "hôm nay tệ quá" (`worst`).
+- **`say`**: "write a birthday message for Minh", "how do I tell Will I need to move our lunch" (`later`), "Tell Dana I will be late" (`late`), "say sorry to Mom for missing her call" (`sorry`). `people`, `message`, `tone`, `when`, `text`.
+- **`change`** (`of` and only what changes), **`save`** (`of`, `nth`), **`drop`** (`of`): section 5.
+
+### What GURU knows and can do
+
+- **`back`**: "how did my first week of january go", "how was last week", "lần cuối tôi gặp Long là khi nào". `people`, `when`, `what`.
+- **`known`**: "What do you know about me?", "show me all my notes on Alex Romero". `people`; `text` to look for; `topic` `family`.
+- **`worked`**: "Has my timing worked?"; `topic` `hours`: "Which hours work best for me?".
+- **`goals`**: "What are my goals this week?", "did i actually hit my workout goal last week", "I did my walk after lunch" (`done`).
+- **`charts`**: `topic` `western` ("what's my rising sign"), `tuvi`, `bazi`, `places` ("where in the world would I do well"). The only answers with words from astrology.
+- **`help`**: `topic` `all` ("what can you do"), `add-person`, `contacts`, `change-meeting`, `calendar`, `calendar-in` ("import my google calendar"), `reminders`, `mornings`, `my-birthday` ("I was born on 14 March 1990"), `birth-time`, `backup` ("how do I back up my data"), `install` ("can I get this on my phone"), `delete`, `ai` ("do you use AI"), `privacy` ("can anyone else read what i type in guru or is it private"), `server`, `look` ("dark mode"), `hours` ("change my working hours"), `where` ("I moved to Houston"), `language`, `about` ("Is astrology real?").
+
+### Talk, and what GURU does not answer
+
+- **`danger`**: `topic` `self` (somebody thinks of ending their life or hurts themselves), `someone` (somebody else may), `hurt` (somebody is hit or threatened at home). **`health`**: see step 4 above.
+- **`not-mine`**: `topic` `law`, `tax`, `money` (what to buy), `luck` (lottery numbers), `weather`, `news`, `mind` (what somebody thinks or will do), `harm`.
+- **`word`**: a big word alone ("love", "tình yêu"); `topic` `love`, `money`, `work`, `health`, `home`.
+- **`feeling`**: `topic` `tired`, `lonely`, `stressed`, `angry` (with `people` when somebody is named), `happy`, `sad`, `bored`.
+- **`hello`**, **`thanks`**, **`chat`** ("🫠"), **`upset`** (GURU got it wrong), **`lost`**.
+
+## 5. After an answer
+
+`last` is the topic of the newest answer, however old it is. These lines are about it:
+
+- **Only a new time**: the same question for that time ("and monday?", "còn ngày mai?"). A new part of the day keeps the day ("what about earlier in the morning"). A new day keeps the hour that was asked about: after "Is 4 pm tomorrow good for signing the lease?" the line "and Monday?" means Monday at 4 pm. "Is Sunday better?" asks for the day. A weekday that is today means the next one: "what about Thursday morning instead?" on a Thursday is a week ahead.
+- **Only a new person**: the same question, time and purpose ("and Linh?", "and for Priya?"). `text` goes when it names the person before.
+- **A new hour after a time**: `good-time` ("why not 3pm though?", "doi qua 4h chieu dc ko").
+- **A name alone** after "Which one do you mean?" completes the question before.
+- **`why`** ("Why?", "how come") and **`other`** ("not that one", "any other slot that day?", "giờ khác đi", "Who else?") carry the ability of the answer before in `of`. "Any other slot that day?" keeps the day. A doubt ("có chắc không") is `why` with `doubt`.
+- **`save`**: "yes save it" (the open draft), "Add the first one to my calendar" (`of: 'best-time'`, `nth: 1`), "thêm cái lịch đó vào giùm tôi luôn đi".
+- **`change`**: "make it 1pm" (the draft's own day at 13:00), "actually Friday the 15th", "make it 45 mins instead", "push it an hour later" (the new hour, worked out), "draft it softer", "shorter pls".
+- **`drop`**: "cancel that last one", "thôi bỏ đi".
+- "What if she says no" is `person` with `disagree`. "She", "him" and a question that names nobody mean the person whose page led here (only in the first question), then the people of `last`.
+
+From `last` go into the new one: `people`, `purpose`, `text`, `topic` and `when`, as far as the line says nothing new, and `offered` and `shown` for `other`, `why` and `save`. An answer never needs `last` itself.
+
+**An answer writes into its topic** the fields of the question and what it named: the recommended times in `offered`, the one it named first and then the others in the order of the card (a day without an hour is `{ at: '2027-02-07', minutes: 1440 }`); people or wordings in `shown`; `when` when it named one single day (after Tết it is 6 February); `people` when it named one person (after "Who should I write to?" it is Linh). "How is that day?" is the single day of `last.when`, else the day of `offered[0]`. After `other` the intent is the ability again (`best-time` after `good-time`, without the asked hour), and both lists have grown, the new ones in front. So "add it" always means the first time in `offered`, and a time at which a meeting is planned already is passed over. After `why` the topic before stays. After `change` the intent is the kind of the draft, with the changed fields.
+
+## 6. What an answer says
+
+**Sentences.**
+- The first one answers the question. At most three in all; danger and health may have six.
+- No sentence begins with a digit. "One" to "Ten" are words there, elsewhere digits stand ("6 people").
+- Days are "today", "tomorrow", "yesterday", the weekday for 2 to 6 days ahead, else "Sunday, 17 January". Times come from `formatOf`, spans from `spanWords` and the short hour of a meeting ("You meet Dana today at 3") from `hourWord` in `phrase.ts`, lists from `listOf` (`src/screens/me/say.ts`).
+- The user's own words stand only as the title of a card or in quotation marks. A meeting that is in the way is "a meeting".
+- Days are strong, steady or slow. Hours are best, good, ordinary or slow. Purposes read "to ask", "for a hard talk", "for a first meeting", "to sign", "to launch", "to travel", "with Linh" or "for time together", "to start", "to finish it"; with a person "to ask Linh", "for a hard talk with Priya".
+- A good time is named with what it is for and its day. On one day: "Your best time to sign tomorrow is from 10:20 to 10:50 am." In a longer time: "Your best time to sign is on Sunday, 17 January, from 1:30 to 3:30 pm." The first one from now on: "Your next good time for a hard talk is today from 3:30 to 4:20 pm." A time that runs: "now, until 4:20 pm". `together` without exactly one person leaves the purpose out.
+- Beside a draft stands only what is true before and after "Save".
+- Every answer has exactly one wording, except those that can come twice in a row: `lost`, `upset`, `hello`, `feeling` and `thanks` have two or three and rotate (`pick` with `skip`).
+
+**`day`**
+- One day: its kind, and its best time with what that is for. A time that runs is "now, until 4:20 pm". When none is left: "Today is a strong day, but its good hours are over. Your next good time is tomorrow from 10:20 to 10:50 am." (with a steady or slow day "and its good hours are over").
+- A part of a day: morning before 12, midday 11 to 14, afternoon 12 to 18, evening from 18; a window belongs to the part in which it begins. Without a window: "An ordinary evening. No hour stands out.", no card.
+- A weekend: both days, on Sunday only that day. A week: `weekReading().line`, `day` cards of its strong days that are still ahead (at most three), or of the best day the line names, and the row "See the whole week".
+- A month: how many strong days are ahead and the strongest of them by `planDay` score; cards of the three strongest in the order of time; the row "See the whole month". One only: "January has one strong day left, Saturday, 30 January." None: "No strong day is left in January. The best is …".
+- `do`: the first `do` line of the day and its best time. `skip`: "Skip " with the first `skip` line (small first letter) and the slow hours that are still ahead, or "No slow hour is left today."
+- A day that is over: its kind, and how it was rated ("You said that it matched.", "You said that it matched in part.", "You said that it did not match."). Not rated: the row that opens the sheet `rate`.
+- Without a birthday: what the leaf of the day says (`say`), "Add your birthday, and I can tell you which days and hours are yours.", the row to it, no `day` card.
+
+**`best-time`** is where GURU earns its place. In this order:
+1. With one person, and a planned meeting with that person **alone** in the time that was asked about (without one: in the next 14 days), that meeting comes first. Its hour best: "You meet Dana today at 3, and that is your best hour. Ask then. If today is not right, Tuesday is next." Good: "… and that is a good hour for you. Ask then." Ordinary: "You meet Dana today at 3. Your better time is …" Slow: "You meet Dana today at 3, but that hour is slow for you. … is better." After "hard talk" the middle sentence is "Say it then.", after "sign" "Sign then.", else "Use that hour." The card holds the meeting and the next shared time. When a longer time was asked about, the search goes over all of it; the meeting stands there for its own day, the picks of the other days stay.
+2. With one person, otherwise: the shared times of the next 8 days, as on the person's page, or of the time that was asked about. `shared` in `src/reading/people.ts` opens up with a first day and a number of days. A time is `good`, with "Good for both of you", when `mine` and `theirs` are both at least 50. Only such times stand in the card, at most three of different days. Named is the first one among those within 5 points of the strongest. It stands first in the card, the others follow in the order of time: "Your next good time with Mom is tomorrow from 7:10 to 8:10 pm. It is good for both of you." When there is none, the strongest time stands there alone as `even`: "No hour stands out for both of you, but this one is the best of that day." With `unit: 'day'` the days are ranked as in rules 6 and 7, with the chart of the person.
+3. Several people: the user's own hours, and "I can only match one person at a time, so these are your own good hours." Somebody without a birth year: "I used only your hours, because Minh's birth year is missing.", with the row that adds it.
+4. Nobody: `sign`, `launch`, `travel`, `start` and `first-meeting` without a day go through `datePicks` over 14 days. All else is the next good hours from now on, one for each of the first three days that have a good free time.
+5. A named day: its good times, best first, at most three. "When is my best hour today?" names the time as it is, without a card.
+6. A time of up to a week: every day of it is ranked by its own `fit` (`findDates` for one day at a time), and neighbours may both stand there, because the search over several days keeps its picks two days apart and can leave out the best one. Longer times: `datePicks`. A slow day never stands beside better ones.
+7. `unit: 'day'`: the day first. "Monday is your best day to sign next week. Your best time is from 2:50 to 3:40 pm."
+8. `pick: 'worst'`: the slow hours that are still ahead as `careful` picks, the slowest first. None: "No slow hour is left today.", without a card.
+9. Nothing good: "No day next week stands out for signing. Wednesday is the best of it."
+
+Two rules go through all of them. **For something to do** (a purpose, an activity or a person) **an hour counts only as far as it is free**: a good time is cut at the meetings in it. What counts is its longest free part, the earlier one when two are equal, and at least 30 minutes have to be left. A time that runs begins now. The good times of one day stand best first, by kind, then by level. **Office matters stay in the day**: for `ask`, `hard-talk`, `first-meeting`, `sign` and `launch` no time outside 8 am to 8 pm is offered, except with a friend or somebody from the family. `datePicks` keeps both rules for "Find a good day" too. Shared times have the hours of the person's page: the hours of work with people from work, else 6 to 9 pm on workdays and 9 am to 9 pm on free days.
+
+The chart of the other person is always made as the person's page makes it, `certainChart(personChart(p), p.birth!)`, in the shared times and in `datePicks`.
+
+A `dates` card has a `title` when there is something to call it: the activity as typed, with a capital first letter, else what "Find a good day" calls it ("Talk with Dana" for somebody from work, "Time with Linh", without a person "Sign something"). Only then does a pick offer "Add to calendar", and never on a slow hour, a planned meeting or a time that is over.
+
+**`good-time`**
+- The best hour: "Yes, that is your best hour tomorrow." Good: "Yes, that is a good hour for you." Ordinary: "It is an ordinary hour. If you can wait, your best time today is from 3:30 to 4:20 pm.", on another day "It is an ordinary hour. Your best time on Monday is …". Slow: "That hour is slow for you, so expect delays. Your best time tomorrow is …". Taken: "That is a good hour for you, but you have a meeting then. From 3 to 4 pm you are free, and it is just as good." (taken is an hour with fewer than 30 free minutes from its start). Over: "That time is over." and the next good one.
+- A day: "Yes. Wednesday is a strong day, and your best time is from 3:30 to 4 pm." / "It is a steady day. Your best time is …" / "It is a slow day. Sunday, 17 January is better to sign."
+- With one person the hour has to be good for both: "Yes, that is a good hour for both of you." Good for the user alone: "It is a good hour for you. Monday from 9 to 10 am is good for both of you." The better time is then always the next shared one.
+- Its `dates` card holds what GURU recommends, so that "add it" means the right one. After a yes it is the asked hour alone (60 minutes, unless a length was said). After "an ordinary hour" the better time stands first and the asked hour second, as long as it has not begun. An hour that GURU advises against is left out. For a day it is the good times of that day, or of the better one.
+
+**`agenda`, `free`**: in the order of the days; inside a day birthdays and dates, then meetings by hour, then reminders. Late reminders belong to today. Without a `when` it is the next 7 days. "I only know the meetings that stand here." stands there whenever GURU says that nothing is planned or that somebody is free.
+
+**`year`, `life`**: `yearReading().line` and its periods as rows. A topic chooses periods by the middle part of a row's id (`id.split(':')[1]`): work `Midheaven`, `Sun`, `Mars`; home `Moon`; love `Venus`, and `Moon` only when there is none; money the periods of work after the sentence "I can't see money in a birthday."; health none, only the honest sentence and the line of the year.
+
+**`when-is`**: the day, and how far it is.
+
+**People**: only what stands in the readings or what the user wrote. No score. An age only with a birth year and only for people who are not from work.
+
+**Writing down**: a draft card, and nothing is saved before "Save". A good or a slow hour and a clash are named. Without an hour the draft takes the one the sentence reader suggests, and the answer says so.
+
+**`why`** is answered by the ability in `of`:
+- of `day`: "It is stronger than 51 of the 60 days around it." (from `compared`), the first reason that helps (on a slow day the first that holds back), and the row "Why this day".
+- of `best-time`, `good-time`: what the hour is, and that hour's own reason; " now" at its end becomes " then".
+- of `person`, `match`: "I read it from Linh's birthday. What you wrote about Linh counts more." Of `reach`: how long ago.
+- of anything else: the help answer `about`.
+- with `doubt`: "No, I only see a tendency. What you know about your day counts more.", and the line of the record when there is one.
+
+**`other`**: of `best-time` and `good-time` the next time that is not in `offered`. In a day that was named it is the next good one of that day, and when that day has no other: "That was the only good one on Tuesday. Then Wednesday, from …". Else it looks on from the last day in `offered`: "Then Wednesday, from 3:10 to 4:10 pm. It is good for both of you." Of `reach` the next person without contact. Of `say` the next wording. An ability without another one answers again.
+
+## 7. Fixed texts
+
+They stand in `src/content/talk.ts` and `src/content/say.ts`.
+- The texts for `danger`, `health` and `not-mine` are never changed, also not by an AI service. Danger and health have no chips, no card with a reading, and are decided before anything else. Which numbers they name follows the time zone of the device (`zone`): the United States, Canada, Vietnam, elsewhere.
+- Words for a message invent nothing: no reason, no number of minutes, nothing the user wrote down about that person. Work and personal have their own words. A message without a person drops the name.
+
+## 8. Next questions
+
+At most three. The first follows from the answer, none repeats the question that was just asked, and `understand` must understand each of them right after the answer. They come from this list; names, days and hours vary:
+
+- **Days**: "How is tomorrow?", "How is Monday?", "How is this weekend?", "How is next week?", "How is February?", "How is that day?", "What should I avoid today?", "When is my best hour today?" (also tomorrow, on Monday), "Which day this week is best for that?", "Which day this week is best to sign?", "Is Sunday better?", "Why?", "Why is that my best hour?", "Another time", "Another day", "Add it to my calendar", "What do I have on Monday?", "What is planned today?" (also tomorrow), "What is coming up?", "Am I free on Monday afternoon?", "When is the next full moon?", "When is Tết?", "When is Mid-Autumn?", "What is today's lunar date?", "How is this year for work?" (also love, money, health, my home), "What is this year about?", "What is this time of my life about?"
+- **People**: "What do I say to Dana first?" (only when a meeting with Dana is planned, else "How does Dana like to be asked?"), "Get me ready for my 3 pm", "Get me ready for my meeting with Dana", "Get me ready for my next meeting", "How does Linh like to be asked?", "How do I give Dana bad news?", "What does Dana care about?", "What if Dana says no?", "How do I thank Dana?", "What if Dana goes quiet?", "When should I call Mom?", "When should I talk to Dana?", "When should I write to Linh?", "What is open with Dana?", "What did I write about Linh?", "When is Linh's birthday?", "Who should I write to?", "Who else?", "Whose birthday is next?", "How do Linh and I get on?", "How often did I meet Priya last month?", "Write a birthday message for Dana", "Tell Dana I will be late"; after "Which one do you mean?" the names alone
+- **Writing**: "Make it 3:30 pm", "Make it 45 minutes", "Make it softer", "Make it shorter", "Save it"
+- **GURU and you**: "What do you know about me?", "Which hours work best for me?", "Has my timing worked?", "What are my goals this week?", "How are my goals this month?", "Who can see what I write?", "How do I change a meeting?", "How do I save a backup?", "How do I add a person?", "What else can you do?", "Is astrology real?", "Can you remind me?", "What is my rising sign?", "Show my chart", "Show my Tử Vi", "Show my BaZi"
+
+The four starters and the lines of the sheet "What else GURU can do" stand in the drawing (`docs/leaf/prototype/screens/ask.js`). They must work for everybody: without a birthday, without people, and with the person whose page led here (then all four are about that person).
+
+## 9. What Ask never does
+
+- It never says what somebody else feels, thinks or will do.
+- No romance wording about people from work.
+- No private note, no reason and no fact that GURU does not know in words that go to somebody.
+- It saves nothing without "Save", and it does not claim to ring or to sync.
+- Once an AI key is used it does not claim that nothing leaves the phone.
+- No words from astrology outside `charts`. No Rising sign without an hour of birth.
+- It does not show the same menu twice.
+
+## 10. With an AI key
+
+The user can add their own key. Without one everything above is the whole of Ask, and nothing in the app suggests that something is missing.
+
+- `understand` and `answer` run first, always. The service is then asked for every intent except the writing ones (other than `say`), `danger`, `health`, `help`, and replies with an `act`. Its words take the place of `text`; cards, chips and topic stay GURU's own.
+- For `say` the service writes only the message. It becomes the text of the `words` card, and the sentence above stays GURU's.
+- What comes back goes through `guardText`. When the service is slow, offline or refuses, GURU's own answer stands there and one line says so.
+
+## 11. The talk files
+
+`tests/unit/ask/talks/*.txt` are read by `talks.test.ts`. They are the contract for the builders, the test of each answer, and once `understand` is there the test of the whole way from the typed line to the answer. A conversation is skipped as long as one of its abilities is still the stand-in.
+
+```
+# a comment
+@ sam                          the world: who the user is. It holds until the next such line
+? How is today?                a question that opens a new conversation
+?? Why?                        a question right after the answer above
+= day when=2027-01-07          what is understood
+> Today is a strong day. …     the answer, on one line
++ day 2027-01-07 level 3       a card; lines below it with two spaces in front belong to it
+! save-draft                   the `act` of the reply
+- Why? | How is tomorrow?      the next questions
+```
+
+- **Worlds**: `sam` (the user of the drawings), and with other words in front of or behind it: `no-birthday`, `no-time` (no hour of birth), `no-people` (and no meetings), `new` (a user on the first day: no name, no birthday, nothing written down), `kim` (a coworker Kim Ngo without a birthday), `two-minhs` (also a friend Minh Pham), `ai` (with a key), `now=2027-01-07T17:00`, `zone=Asia/Ho_Chi_Minh`.
+- **Understood**: the intent, then `key=value`. `people=dana,minh`, `unknown=Tom`, `unsure=Minh`. `when` is `2027-01-08`, `2027-01-08T15:00`, `2027-01-08T15:00+30`, `2027-01-08/morning`, or with its kind in front `week:2027-01-10..2027-01-16`. `next`, `lunar`, `doubt` and `done` stand without a value. `text="…"` comes last. What `offered` and `shown` hold is left out: the runner takes both from the answer before.
+- **Cards**: the function `lines` in `talks.ts` writes a card in this form, so a failing test shows two texts to compare. `+ words dana *` takes any wording that `say.ts` or `prep.ts` holds for this message and this person.
+- No chips line means no chips. Spaces are plain: the runner turns no-break spaces into plain ones before it compares.

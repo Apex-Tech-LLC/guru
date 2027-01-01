@@ -10,6 +10,8 @@ import { GLOSSARY, DAY_NAME } from '../../src/content/terms'
 import { WHY_DAY, WHY_HOUR } from '../../src/content/why'
 import { TURNING, YEAR } from '../../src/content/turning'
 import { PLANET_LINES, SLOW_LINES } from '../../src/content/charts'
+import { SAY, SHORT_MESSAGES } from '../../src/content/say'
+import { CHAT, FEELING, HELP, LOST, NOT_MINE, THANKS, UPSET, WORD } from '../../src/content/talk'
 import { hasRomanceWording, withPronouns } from '../../src/engine/framing'
 import { pick } from '../../src/content/pick'
 
@@ -33,6 +35,7 @@ const plain = [
   ...copy(MEETING_TOPICS.flatMap(topic => topic.lines), 'prep.topics'),
   ...copy(TIMING, 'timing'), ...copy({ WHY_DAY, WHY_HOUR }, 'why'),
   ...copy({ TURNING, YEAR }, 'turning'), ...copy({ PLANET_LINES, SLOW_LINES }, 'charts'),
+  ...copy({ SAY, SHORT_MESSAGES }, 'say'), ...copy({ NOT_MINE, UPSET, LOST, THANKS, CHAT, FEELING, WORD, HELP }, 'talk'),
 ]
 const all = [...plain, ...copy({ GLOSSARY, DAY_NAME }, 'terms')]
 const kinds = ['strong', 'steady', 'slow'] as const
@@ -268,6 +271,7 @@ describe('copy used by the daily leaf, people and prep', () => {
       ...[OPENERS_BY_ELEMENT, PREP_DO, PREP_SKIP, MESSAGES, TIMING].flatMap((pools) => Object.values(pools).flatMap((x) => x.work)).map((x) => ({ ...x, path: x.id })),
       ...Object.values(MOVES).flatMap((x) => [...x.lean, ...x.ease]).filter((x) => x.when !== 'home').map((x) => ({ ...x, path: x.id })),
       ...copy(Object.values(GOOD_FOR).flatMap((x) => x.work), 'hours'),
+      ...copy(Object.values(SAY).map((x) => x.work), 'say'), ...copy(SHORT_MESSAGES, 'say.short'),
     ]
     for (const line of work) expect(hasRomanceWording(line.text), line.path).toBe(false)
   })

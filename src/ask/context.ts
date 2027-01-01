@@ -27,7 +27,7 @@ export function readLine(line: string, data: AppData, now: Date): Sentence {
 }
 
 const WHATS = ['meetings', 'goals', 'days', 'people', 'birthday', 'mine'] as const
-const MESSAGES = ['no', 'later', 'sorry', 'thanks', 'bad-news', 'ask', 'check-in', 'birthday'] as const
+const MESSAGES = ['no', 'later', 'late', 'sorry', 'thanks', 'bad-news', 'ask', 'congrats', 'comfort', 'check-in', 'birthday'] as const
 const HORIZONS = ['week', 'month', 'year', 'life'] as const
 const PARTS = ['morning', 'midday', 'afternoon', 'evening'] as const
 const SPANS = ['day', 'days', 'weekend', 'week', 'month', 'year'] as const

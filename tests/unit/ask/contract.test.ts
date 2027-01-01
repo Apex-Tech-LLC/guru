@@ -2,10 +2,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ANSWERS, answer } from '../../../src/ask/answer'
 import { contextOf, openDraft, readLine, sentenceInput, topicOf } from '../../../src/ask/context'
-import { momentOf, spanWords } from '../../../src/ask/phrase'
+import { hourWord, momentOf, spanWords } from '../../../src/ask/phrase'
 import { ABILITIES, type Reply, type Span, type Understood } from '../../../src/ask/types'
+import { DANGER, HEALTH, countryOf } from '../../../src/content/talk'
 import { formatOf } from '../../../src/lib/format'
+import { dayReading } from '../../../src/reading/day'
 import type { AppData, ChatMessage } from '../../../src/types'
+import { checkText } from '../reading/check'
 import { NOW, checkReply, inLosAngeles, sam, talked } from './check'
 
 beforeEach(() => inLosAngeles())
@@ -163,6 +166,11 @@ describe('the words for a time', () => {
     expect(momentOf({ kind: 'day', from: '2027-01-08', to: '2027-01-08', at: '15:30' })).toEqual(new Date(2027, 0, 8, 15, 30))
     expect(momentOf({ kind: 'day', from: '2027-01-08', to: '2027-01-08', part: 'morning' })).toBeNull()
   })
+
+  it('says an hour the short way', () => {
+    const at = (hour: number, minute: number, clock: '12' | '24' = '12') => hourWord(new Date(2027, 0, 8, hour, minute), { clock })
+    expect([at(15, 0), at(15, 30), at(0, 5), at(15, 0, '24')]).toEqual(['3', '3:30', '12:05', '15:00'])
+  })
 })
 
 describe('the check that every answer goes through', () => {
@@ -176,7 +184,7 @@ describe('the check that every answer goes through', () => {
     checkReply(reply({
       text: 'You meet Dana today at 3\u00a0pm, and that is your best hour. Ask then.',
       cards: [
-        { type: 'day', date: '2027-01-07', level: 3, text: 'Strong day' }, { type: 'dates', purpose: 'ask', personId: 'dana', title: 'Talk with Dana', picks: [pick, { date: '2027-01-07', meetingId: 'm1' }] },
+        { type: 'day', date: '2027-01-07', level: 3, text: dayReading(data(), NOW, NOW).say }, { type: 'dates', purpose: 'ask', personId: 'dana', title: 'Talk with Dana', picks: [pick, { date: '2027-01-07', meetingId: 'm1' }] },
         { type: 'someone', personId: 'linh', text: '35 days since you talked' }, { type: 'prep', meetingId: 'm1' }, { type: 'goal-list', horizon: 'week', goalId: 'walk' }, { type: 'moon-date', date: '2027-02-06' },
         { type: 'agenda', items: [{ kind: 'meeting', id: 'm1', date: '2027-01-07' }, { kind: 'birthday', id: 'dana', date: '2027-01-08' }, { kind: 'date', id: 'grandfather', date: '2027-01-17' }, { kind: 'follow-up', id: 'r1', date: '2027-01-08' }] },
         { type: 'notes', items: [{ id: 'n1' }] }, { type: 'words', text: 'Hi Linh, how have you been?', personId: 'linh' },
@@ -184,8 +192,12 @@ describe('the check that every answer goes through', () => {
         { type: 'calls', items: [{ label: 'Call 988', href: 'tel:988' }, { label: 'Find a helpline', href: 'https://findahelpline.com/' }] },
         { type: 'draft', state: 'open', draft: { kind: 'note', personId: 'linh', text: 'Keys on the 28th', again: { date: '2027-01-28', on: true } } },
       ],
-      replies: ['How is Monday?'], topic: meant({ intent: 'best-time', people: ['dana'], offered: [{ at: pick.start, minutes: 60 }] }),
+      replies: ['How is Monday?', 'What is my rising sign?'], topic: meant({ intent: 'best-time', people: ['dana'], offered: [{ at: pick.start, minutes: 60 }] }),
     }), data())
+  })
+
+  it('lets everyday words pass that only look like chart words', () => {
+    checkReply(reply({ text: 'Your best time to sign is on Sunday, 17 January. Sign then. The next full moon is on 22 January.' }), data())
   })
 
   it('leaves the user’s own words alone', () => {
@@ -198,7 +210,7 @@ describe('the check that every answer goes through', () => {
       ['a banned word', { text: 'Trust the universe today.' }], ['chart words', { text: 'Your Moon is in the tenth house.' }], ['no text', { text: ' ' }], ['four sentences', { text: 'One. Two. Three. Four.' }],
       ['a hole in the text', { text: 'Today is undefined.' }], ['four next questions', { replies: ['How is today?', 'How is Monday?', 'How is Tuesday?', 'How is Friday?'] }], ['a question twice', { replies: ['How is Monday?', 'How is Monday?'] }],
       ['a person who is gone', { cards: [{ type: 'someone', personId: 'nobody' }] }], ['a meeting that is gone', { cards: [{ type: 'prep', meetingId: 'nothing' }] }], ['a day that does not exist', { cards: [{ type: 'moon-date', date: '2027-02-30' }] }],
-      ['a time that ends before it starts', { cards: [{ type: 'dates', picks: [{ ...pick, end: pick.start }] }] }], ['no times at all', { cards: [{ type: 'dates', picks: [] }] }],
+      ['a time that ends before it starts', { cards: [{ type: 'dates', picks: [{ ...pick, end: pick.start }] }] }], ['no times at all', { cards: [{ type: 'dates', picks: [] }] }], ['a day that says something else than its leaf', { cards: [{ type: 'day', date: '2027-01-07', level: 3, text: 'Strong day' }] }],
       ['nine rows', { cards: [{ type: 'agenda', items: Array.from({ length: 9 }, () => ({ kind: 'meeting' as const, id: 'm1', date: '2027-01-07' })) }] }],
       ['a follow-up of somebody else', { cards: [{ type: 'agenda', items: [{ kind: 'follow-up', id: 'r1', date: '2027-01-08', personId: 'dana' }] }] }],
       ['a private note in a message', { cards: [{ type: 'words', text: 'Hi, The blue suitcase is at my sister’s' }] }], ['an icon that does not exist', { cards: [{ type: 'rows', items: [{ icon: 'constructor', title: 'Today' }] }] }],
@@ -211,5 +223,17 @@ describe('the check that every answer goes through', () => {
     ]
     for (const [what, over] of bad) expect(() => checkReply(reply(over), data()), what).toThrow()
     checkReply(reply(), data())
+  })
+})
+
+describe('the fixed texts', () => {
+  it('names the numbers of the country that the device is in', () => {
+    expect(['America/Los_Angeles', 'America/Indiana/Knox', 'Pacific/Honolulu', 'America/Toronto', 'Asia/Saigon', 'Europe/Berlin', 'America/Mexico_City', 'UTC'].map(countryOf))
+      .toEqual(['us', 'us', 'us', 'ca', 'vn', 'elsewhere', 'elsewhere', 'elsewhere'])
+    for (const advice of [...Object.values(DANGER).flatMap(x => Object.values(x)), ...Object.values(HEALTH)]) {
+      checkText(advice.text)
+      for (const call of advice.calls) { checkText(call.label); expect(call.href).toMatch(/^(?:tel:\+?\d+|sms:\d+(?:\?&body=\w+)?|https:\/\/findahelpline\.com\/[\w/-]*)$/) }
+      if (advice.text.includes('988')) expect(advice.calls.map(c => c.href)).toContain('tel:988')
+    }
   })
 })

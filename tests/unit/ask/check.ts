@@ -4,9 +4,11 @@ import { expect, vi } from 'vitest'
 import { contextOf, openDraft, topicOf } from '../../../src/ask/context'
 import type { AskContext, Reply, Understood } from '../../../src/ask/types'
 import { understand } from '../../../src/ask/understand'
+import { parseIsoDate } from '../../../src/engine/dates'
 import { framingFor, hasRomanceWording } from '../../../src/engine/framing'
 import { firstName } from '../../../src/engine/names'
 import { isIcon } from '../../../src/parts/icons'
+import { dayReading } from '../../../src/reading/day'
 import { hrefOf, parseHash } from '../../../src/router'
 import { SHEET_NAMES, type SheetName } from '../../../src/shell/sheets'
 import { normalise, validDay, validHour } from '../../../src/state/store'
@@ -62,7 +64,7 @@ export const understands = (): boolean => understand('How is tomorrow?', tableCo
 // ---------- the words ----------
 
 /** What the user typed or imported. It is shown as it is, so the rules for GURU's own words do not apply to it. */
-function ownWords(data: AppData, topic: Understood): string[] {
+export function ownWords(data: AppData, topic: Understood): string[] {
   const lines = (owner: Pick<Person, 'notes' | 'followUps'>) => [...owner.notes, ...owner.followUps].map(x => x.text)
   const all = [
     data.profile.name, topic.text, topic.place, ...topic.unknown, ...lines({ notes: data.notes, followUps: data.reminders }),
@@ -73,9 +75,11 @@ function ownWords(data: AppData, topic: Understood): string[] {
   return [...new Set(all.filter((x): x is string => !!x?.trim()))].sort((a, b) => b.length - a.length)
 }
 /** GURU's own sentence: the user's words stand there as X. */
-function guruOnly(text: string, own: string[]): string {
+export function guruOnly(text: string, own: string[]): string {
   return own.reduce((rest, words) => rest.replace(new RegExp(`(?<![\\p{L}\\p{N}])${words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'giu'), 'X'), text)
 }
+/** Everyday words that only look like words from astrology. */
+const EVERYDAY = /\b(?:to sign|sign then|sign something|full moon|mov(?:e|ing) house)\b/gi
 function wordsOf(card: ChatCard): string[] {
   switch (card.type) {
     case 'day': case 'words': return [card.text]
@@ -136,13 +140,18 @@ function checkDraft(draft: Draft, data: AppData): void {
       expect(validDay(`${draft.year ?? 2000}-${String(draft.month).padStart(2, '0')}-${String(draft.day).padStart(2, '0')}`)).toBe(true)
   }
 }
-function checkCard(card: ChatCard, data: AppData): void {
+function checkCard(card: ChatCard, data: AppData, now: Date): void {
   const people = data.people.map(p => p.id), meetings = data.meetings.map(m => m.id)
   const followUps = (personId?: string) => personId === undefined ? data.reminders : data.people.find(p => p.id === personId)?.followUps ?? []
   const notes = (personId?: string) => personId === undefined ? data.notes : data.people.find(p => p.id === personId)?.notes ?? []
   if ('personId' in card && card.personId !== undefined) expect(people).toContain(card.personId)
   switch (card.type) {
-    case 'day': expect(validDay(card.date) && card.level >= 0 && card.level <= 4).toBe(true); break
+    case 'day': {
+      expect(validDay(card.date)).toBe(true)
+      const day = dayReading(data, parseIsoDate(card.date), now)
+      expect([card.level, card.text], 'a day says in Ask what its leaf says').toEqual([day.level, day.say])
+      break
+    }
     case 'dates':
       expect(card.picks.length).toBeGreaterThan(0)
       for (const pick of card.picks) {
@@ -197,14 +206,16 @@ function checkCard(card: ChatCard, data: AppData): void {
  * `data` is what the answer was made from, with the conversation before it.
  */
 export function checkReply(reply: Reply, data: AppData, now: Date = NOW, { astro = false, sentences = 3 }: { astro?: boolean; sentences?: number } = {}): void {
-  const own = ownWords(data, reply.topic), said = [reply.text, ...reply.cards.flatMap(wordsOf), ...reply.replies]
-  for (const text of said) checkText(guruOnly(text, own), astro)
+  const own = ownWords(data, reply.topic), said = [reply.text, ...reply.cards.flatMap(wordsOf)]
+  for (const text of said) checkText(guruOnly(text, own).replace(EVERYDAY, 'X'), astro)
+  // The next questions are the user's words: "What is my rising sign?" may stand there.
+  for (const text of reply.replies) checkText(guruOnly(text, own), true)
   expect(guruOnly(reply.text, own).match(/[.?](?=\s|$)/g)?.length ?? 0, `at most ${sentences} sentences: ${reply.text}`).toBeLessThanOrEqual(sentences)
-  for (const card of reply.cards) checkCard(card, data)
+  for (const card of reply.cards) checkCard(card, data, now)
 
   // Work stays work.
   const about = new Set([...reply.topic.people, ...reply.cards.flatMap(card => 'personId' in card && card.personId ? [card.personId] : [])])
-  if (data.people.some(p => about.has(p.id) && framingFor(p.role) === 'workplace')) for (const text of said) expect(hasRomanceWording(guruOnly(text, own)), text).toBe(false)
+  if (data.people.some(p => about.has(p.id) && framingFor(p.role) === 'workplace')) for (const text of [...said, ...reply.replies]) expect(hasRomanceWording(guruOnly(text, own)), text).toBe(false)
 
   // The topic is stored with the answer: what it holds must still be there after that.
   const after = talked(data, 'A question', reply)

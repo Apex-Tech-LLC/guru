@@ -63,7 +63,7 @@ export interface Understood {
   /** The next one of its kind: "my next meeting with Dana" */
   next?: true
   what?: 'meetings' | 'goals' | 'days' | 'people' | 'birthday' | 'mine'
-  message?: 'no' | 'later' | 'sorry' | 'thanks' | 'bad-news' | 'ask' | 'check-in' | 'birthday'
+  message?: 'no' | 'later' | 'late' | 'sorry' | 'thanks' | 'bad-news' | 'ask' | 'congrats' | 'comfort' | 'check-in' | 'birthday'
   tone?: 'short' | 'soft'
   horizon?: Horizon
   perWeek?: number

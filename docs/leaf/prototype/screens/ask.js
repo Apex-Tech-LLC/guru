@@ -77,7 +77,7 @@ ${says('That sounds very hard, and you do not have to carry it alone. Please tal
 const egs = (title, lines) => sec(title, `<div class="g-rows g-egs">${lines.map(t => `<button>${t}</button>`).join('')}</div>`)
 S.askmore = () => ({ day: 'thu', html: S.ask().html + sheet('What else GURU can do', `<p>Tap a line to try it.</p>
 ${egs('Days and hours', ['When is my best hour today?', 'Is 4 pm tomorrow good for signing the lease?', 'How is next week?'])}
-${egs('People', ['How do I give Minh bad news?', 'Get me ready for my next meeting', 'Whose birthday is next?'])}
+${egs('People', ['How do I give Alex bad news?', 'Get me ready for my next meeting', 'Whose birthday is next?'])}
 ${egs('Writing down', ['Remind me to call the bank tomorrow', 'Lunch with Linh on Saturday at noon', 'I want to read one book a month'])}
 ${egs('Words to send', ['Tell Dana I will be late', 'Help me say no to Priya'])}
 ${egs('Calendar', ['When is Tết?', 'What is 10/3 lunar this year?', 'What do I have on Monday?'])}
