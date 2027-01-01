@@ -257,6 +257,8 @@ a.g-row:hover,button.g-row:hover{background:linear-gradient(var(--wash),var(--wa
 .g-banner+*{--top:0px}
 .g-progress{height:.375rem;border-radius:.1875rem;background:var(--wash);overflow:hidden}
 .g-progress i{display:block;height:100%;border-radius:inherit;background:var(--fill)}
+.g-notes{padding:.8125rem 0}
+.g-foot2{margin-top:1.5rem}
 .g-empty{display:grid;justify-items:start;gap:.75rem;padding:1.25rem 0 .5rem}
 .g-more>summary{display:flex;align-items:center;gap:.25rem;min-height:2.75rem;cursor:pointer;color:var(--accent);font-weight:600;font-size:.9375rem;list-style:none}
 .g-more>summary::-webkit-details-marker{display:none}
