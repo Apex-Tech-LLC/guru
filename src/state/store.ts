@@ -1,3 +1,4 @@
+import { inVietnam } from '../engine/places';
 // All user data goes through a synchronous, verified commit.
 import { useSyncExternalStore } from 'react';
 import type { AppData, Settings } from '../types';
@@ -112,7 +113,7 @@ function span(v: unknown, fallback: [
     number,
     number
 ] {
-    return Array.isArray(v) && v.length === 2 && v.every(x => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= 24 && x * 4 % 1 === 0) && v[0] < v[1] ? [v[0], v[1]] : fallback;
+    return Array.isArray(v) && v.length === 2 && v.every(x => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= 24 && Math.abs(x * 60 - Math.round(x * 60)) < 1e-7) && v[0] < 24 && v[0] !== v[1] ? [v[0], v[1]] : fallback;
 }
 function place(v: unknown) {
     const p = object(v);
@@ -168,7 +169,7 @@ export function normalise(value: unknown): AppData {
         ...e.settings, ...s, readingStyle: choice(s.readingStyle, ['plain', 'astro'], 'plain'), tradition: choice(s.tradition, ['western', 'tuvi', 'bazi', 'combined'], 'western'),
         clock: choice(s.clock, ['auto', '12', '24'], 'auto'), waking: span(s.waking, [7, 22]), workHours: span(s.workHours, [9, 17]),
         workdays: Array.isArray(s.workdays) ? [...new Set<number>(s.workdays.filter((x: unknown) => Number.isInteger(x) && Number(x) >= 0 && Number(x) <= 6))] : e.settings.workdays,
-        lunar: typeof s.lunar === 'boolean' ? s.lunar : /Ho_Chi_Minh|Saigon/.test(profile.birth?.place?.tz ?? '') || /vietnam|Hanoi/i.test(profile.birth?.place?.name ?? ''),
+        lunar: typeof s.lunar === 'boolean' ? s.lunar : inVietnam(profile.birth?.place),
         calendarApp: choice(s.calendarApp, ['ask', 'google', 'file'], 'ask'), remindBefore: Number.isFinite(s.remindBefore) && s.remindBefore >= 0 ? s.remindBefore : 30,
         morning: {
             ...morning, on: morning.on === true, kinds: Array.isArray(morning.kinds) ? morning.kinds.filter((k: any) => e.settings.morning.kinds.includes(k)) : e.settings.morning.kinds

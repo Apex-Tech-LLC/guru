@@ -64,3 +64,19 @@ describe('planning time with another person', () => {
   }))
 
 })
+
+it.each([[7, 1], [22, 6], [9, 17]] as [number, number][])('shares hours %s to %s using the weekday on which the span begins', (a, b) => withDeviceZone('UTC', () => {
+  const place = { lat: 0, lon: 0, tz: 'UTC' }, hours: [number, number] = [a, b]
+  const me = { chart: sampleChart(), place }, them = { chart: natalChart({ date: '1991-02-17' }), place, hours, weekdays: [1] }
+  const from = new Date(2027, 0, 5, 0) // Tuesday, after Monday's night shift begins.
+  expect(sharedTimes(me, them, from, 0, { hours, weekdays: [1] })).toEqual([])
+  const windows = sharedTimes(me, them, from, 7, { hours, weekdays: [1] })
+  expect(windows.length).toBeGreaterThan(0)
+  if (b < a) expect(windows.some(w => +w.start < +new Date(2027, 0, 5, b))).toBe(true)
+  for (const w of windows) for (let t = +w.start; t <= +w.end; t += 600000) {
+    const d = new Date(t), hour = d.getHours() + d.getMinutes()/60, after = b < a && hour < a
+    expect(after ? hour <= b : hour >= a && (b < a || hour <= b)).toBe(true)
+    if (after) d.setDate(d.getDate()-1)
+    expect(d.getDay()).toBe(1)
+  }
+}))

@@ -164,3 +164,28 @@ describe('a day leaf and its hour sheets', () => {
     expect(maximum, worst).toBeLessThanOrEqual(15)
   }, 30000)
 })
+
+it.each([[7, 1], [22, 6], [9, 17]] as [number, number][])('reads a meeting in the waking span %s to %s', (from, to) => {
+  const data = sampleData(); data.settings.waking = [from, to]
+  data.profile.birth!.date = '1986-04-22'
+  const day = new Date(2027, 1, 8), overnight = to < from
+  // A real window on either side of midnight gives the meeting its actual reading.
+  const windows = hoursOf(data, day, day).windows
+  expect(windows.length).toBeGreaterThan(0)
+  for (const w of windows) {
+    expect(hourRead(data, w.start, w.end, 'work')?.kind).toBe(w.kind)
+  }
+  if (overnight) {
+    const start = new Date(2027, 1, 9, 0, 30), end = new Date(2027, 1, 9, 0, 50)
+    const window = { start, end, peak: start, level: 90, kind: 'good' as const, slot: 'work' as const, ruler: 'Venus' as const, parts: [] }
+    const engine = vi.spyOn(tideEngine, 'dayTide').mockImplementation((_chart, d) => ({ date: isoDate(d), from, to: to+24, points: [], mean: 50, good: d.getDate() === 8 ? [window] : [], careful: [], sun: null, sharp: false }))
+    // Use a distinct birthday to bypass the already-warm tide cache.
+    data.profile.birth!.date = from === 7 ? '1991-05-19' : '1992-05-19'
+    try {
+      expect(hourRead(data, start, end, 'work')?.kind).toBe('best')
+      expect(hourNow(data, start)?.kind).toBe('best')
+      data.meetings = [{ id: 'night', title: 'Night shift', start: start.toISOString(), minutes: 20, attendeeIds: [] }]
+      expect(dayReading(data, start, start).meetings[0].hour?.kind).toBe('best')
+    } finally { engine.mockRestore() }
+  }
+})
