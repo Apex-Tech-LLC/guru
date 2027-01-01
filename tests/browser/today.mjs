@@ -72,11 +72,15 @@ export const checks = {
       await p.locator('.g-tear:not(.is-fast)').waitFor({ state: 'attached' })
       assert.equal(await p.evaluate(() => localStorage.getItem('guru.leaf')), '2027-01-07')
       await p.locator('.g-tear').waitFor({ state: 'detached' })
+      // A phone that nobody has touched since it opened the page: a buzz would be refused and leave an error behind
+      await p.addInitScript(() => { Object.defineProperty(navigator, 'userActivation', { get: () => ({ hasBeenActive: false, isActive: false }) }); navigator.vibrate = () => { window.__buzzed = true; return false } })
       await p.addInitScript(() => { window.__slowTears = 0; document.addEventListener('animationstart', e => { if (e.animationName === 'g-tear' && e.target.classList.contains('g-tear') && !e.target.classList.contains('is-fast')) window.__slowTears++ }) })
       await p.reload(); await dateIs(p, '2027-01-07'); await p.evaluate(() => new Promise(requestAnimationFrame))
       assert.equal(await p.evaluate(() => window.__slowTears), 0)
       await t.move('2027-01-08T07:00:00-08:00', { sleep: true }); await dateIs(p, '2027-01-08')
       await p.locator('.g-tear:not(.is-fast)').waitFor({ state: 'attached' })
+      await p.locator('.g-tear').waitFor({ state: 'detached' })
+      assert.equal(await p.evaluate(() => window.__buzzed), undefined)
     } finally { await close(t) }
   },
   async midnight() {

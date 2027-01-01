@@ -1,7 +1,8 @@
 /* Plan */
-.g-lede{margin:1.25rem 0 .25rem;max-width:26em}
-.g-range{display:flex;align-items:center;gap:.25rem;margin:1rem -.5rem .5rem 0;min-height:2.75rem}
-.g-range .g-h{flex:1}
+/* The title with its arrows comes first and holds to its top edge, so nothing above or beside them moves the arrows while you step */
+.g-range{display:flex;align-items:flex-start;gap:.25rem;margin:1rem -.5rem .5rem 0;min-height:2.75rem}
+.g-range .g-h{flex:1;display:grid;align-content:center;min-height:2.75rem}
+.g-lede{margin:0 0 .75rem;max-width:26em}
 /* Seven days */
 .g-wd{display:flex;gap:1rem;padding:1rem 0 1.0625rem}
 .g-wd:hover{background:linear-gradient(var(--wash),var(--wash)) no-repeat center/calc(100% + 1rem) 100%}
@@ -27,7 +28,7 @@
 .g-year text.is-on{font-weight:700;fill:var(--text)}
 .g-year svg,.g-cyc svg{width:100%;overflow:hidden}
 .g-legend-y{margin-top:.75rem}
-.g-range+.g-sub{margin:-.5rem 0 .75rem}
+.g-lede+.g-sub{margin:-.25rem 0 .75rem}
 .g-cyc{padding:.75rem 0 1rem}
 .g-cycs>*+*{border-top:1px solid var(--line)}
 .g-cyc summary{display:flex;align-items:center;gap:.75rem;min-height:2.75rem;cursor:pointer;list-style:none}

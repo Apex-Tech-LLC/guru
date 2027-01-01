@@ -21,7 +21,6 @@ export function Sheet({
     typeof document === 'undefined' ? null : document.activeElement,
   )
   const drag = useRef<{ y: number; t: number; distance: number } | null>(null)
-  const outside = useRef(false)
   const removePullListeners = useRef<() => void>(() => {})
   close.current = onClose
 
@@ -113,19 +112,8 @@ export function Sheet({
 
   return (
     <>
-      <div
-        className="g-veil"
-        onPointerDown={(e) => {
-          outside.current = e.target === e.currentTarget
-        }}
-        onPointerCancel={() => {
-          outside.current = false
-        }}
-        onPointerUp={(e) => {
-          if (outside.current && e.target === e.currentTarget) close.current()
-          outside.current = false
-        }}
-      />
+      {/* A click starts and ends here, so a selection that is dragged out of the sheet closes nothing */}
+      <div className="g-veil" onClick={() => close.current()} />
       <div
         ref={node}
         className="g-sheet"
