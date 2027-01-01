@@ -154,3 +154,35 @@ it('3 and 7: an unchanged calendar import does not pin unrelated existing birth 
   disk.values.set(first.s.DATA_KEY,JSON.stringify(data));const {s,a}=await tab(),raw=disk.getItem(s.DATA_KEY),writes=disk.writes;
   expect(a.applyCalendar([{entry}])).toMatchObject({ok:true,value:{added:0,changed:0}});expect(disk.getItem(s.DATA_KEY)).toBe(raw);expect(disk.writes).toBe(writes);expect(s.getData().rev).toBe(0)
 })
+
+it('round 3: recording an old meeting uses its end, preserves newer contacts and restores earlier values on undo', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  try {
+    vi.setSystemTime(new Date('2027-01-08T12:00:00Z'))
+    const { s, a } = await tab(), earlier = '2027-01-01T10:00:00Z', newer = '2027-01-07T10:00:00Z'
+    expect(s.commit(d => {
+      d.people = [{ ...fakePerson('a'), lastContact: earlier }, { ...fakePerson('b'), lastContact: newer }, fakePerson('c')]
+      d.meetings = [{ ...meeting, start: '2027-01-04T12:00:00Z', minutes: 45, attendeeIds: ['a', 'b', 'c'] }]
+    }).ok).toBe(true)
+    const saved = a.saveDebrief({ meetingId: 'm', outcome: 'well', personIds: ['a', 'b', 'c'], note: 'Agreed the next step' })
+    expect(saved.ok).toBe(true)
+    expect(s.getData().people.map(p => p.lastContact)).toEqual(['2027-01-04T12:45:00.000Z', newer, '2027-01-04T12:45:00.000Z'])
+    expect(s.getData().meetings[0].debriefAt).toBe('2027-01-08T12:00:00.000Z')
+    expect(s.getData().people[0].notes[0].at).toBe('2027-01-08T12:00:00.000Z')
+    expect(saved.ok && saved.undo?.().ok).toBe(true)
+    expect(s.getData().people.map(p => p.lastContact)).toEqual([earlier, newer, undefined])
+    const contacted = a.markContacted('a', '2027-01-06T10:00:00Z')
+    expect(contacted.ok).toBe(true)
+    expect(a.markContacted('a', '2027-01-05T10:00:00Z').ok).toBe(true)
+    expect(a.markContacted('a', '2027-02-30T10:00:00Z')).toMatchObject({ ok: false, why: 'invalid' })
+    expect(s.getData().people[0].lastContact).toBe('2027-01-06T10:00:00Z')
+    expect(contacted.ok && contacted.undo?.().ok).toBe(true)
+    expect(s.getData().people[0].lastContact).toBe(earlier)
+    expect(a.updateMeeting('m', { start: '2027-01-08T13:00:00Z' }).ok).toBe(true)
+    const future = a.saveDebrief({ meetingId: 'm', outcome: 'mixed', personIds: ['c'] })
+    expect(future.ok).toBe(true)
+    expect(s.getData().people[2].lastContact).toBe('2027-01-08T12:00:00.000Z')
+    expect(future.ok && future.undo?.().ok).toBe(true)
+    expect(s.getData().people[2].lastContact).toBeUndefined()
+  } finally { vi.useRealTimers() }
+})

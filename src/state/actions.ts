@@ -6,7 +6,7 @@ import { coachReply, makeMessage } from '../engine/guruCoach';
 import { refreshInbox } from '../engine/inbox';
 import { SAMPLE_BIRTH, sampleMeetings, samplePeople, sampleExtras } from '../engine/sample';
 import { askAi } from '../services/aiProvider';
-import { commit, failure, rejectChange, getData, setData, normalise, validDay, eraseData, type Saved } from './store';
+import { commit, failure, rejectChange, getData, setData, normalise, validDay, validMoment, eraseData, type Saved } from './store';
 import { writeDraft, dropDraft } from './drafts';
 export { restoreBackup } from './store';
 const nowIso = () => new Date().toISOString();
@@ -187,7 +187,9 @@ export function deletePerson(id: string): Saved {
 }
 export function markContacted(id: string, at = nowIso()): Saved {
     return commit(d => {
-        targetPerson(d, id).lastContact = at;
+        const p = targetPerson(d, id);
+        if (!validMoment(at)) rejectChange('invalid');
+        if (!p.lastContact || Date.parse(at) > Date.parse(p.lastContact)) p.lastContact = at;
     });
 }
 export function hideUntil(id: string, date: string): Saved {
@@ -308,6 +310,7 @@ export function saveDebrief(input: {
         if (!['well', 'mixed', 'hard'].includes(input.outcome))
             rejectChange('invalid');
         const people = [...new Set(input.personIds)].map(id => targetPerson(d, id)), at = nowIso();
+        const contactAt = new Date(Math.min(Date.parse(m.start) + m.minutes * 60000, Date.parse(at))).toISOString();
         const f = typeof input.followUp === 'string' ? {
             text: input.followUp
         } : input.followUp;
@@ -316,7 +319,7 @@ export function saveDebrief(input: {
             outcome: input.outcome, said: input.said ?? m.said, debriefAt: at
         });
         for (const p of people) {
-            p.lastContact = at;
+            if (!p.lastContact || Date.parse(contactAt) > Date.parse(p.lastContact)) p.lastContact = contactAt;
             if (input.note?.trim()) {
                 const previous = p.notes.find(n => n.meetingId === m.id && n.kind === 'debrief');
                 if (previous) {
