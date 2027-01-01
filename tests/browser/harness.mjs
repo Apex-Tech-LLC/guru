@@ -31,7 +31,7 @@ export async function open(o = {}) {
     locale: o.locale ?? 'en-US', timezoneId: o.zone ?? 'America/Los_Angeles',
     reducedMotion: o.motion ? 'no-preference' : 'reduce', ...(o.userAgent ? { userAgent: o.userAgent } : {}),
   })
-  await ctx.addInitScript(({ data, beta, choice, ios, platform, storage, session }) => {
+  await ctx.addInitScript(({ data, beta, choice, ios, platform, storage, session, standalone }) => {
     // A reload must keep changes made by the app.
     if (!localStorage.getItem('__guru_check_seed')) {
       if (data !== null) localStorage.setItem('guru.data.v2', typeof data === 'string' ? data : JSON.stringify(data))
@@ -58,11 +58,15 @@ export async function open(o = {}) {
     }
     // A Mac has no touch screen, whatever the computer that runs the check has
     if (platform) { Object.defineProperty(navigator, 'platform', { get: () => platform }); Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 0 }) }
+    // GURU opened from the home screen
+    if (standalone) Object.defineProperty(navigator, 'standalone', { get: () => true })
     if (ios) {
       Object.defineProperty(navigator, 'platform', { get: () => ios === 'ipad' ? 'MacIntel' : 'iPhone' })
       Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 })
     }
-  }, { data, beta: o.beta, choice: o.choice, ios: o.ios, platform: o.platform, storage:o.storage, session:o.session })
+  }, { data, beta: o.beta, choice: o.choice, ios: o.ios, platform: o.platform, storage:o.storage, session:o.session, standalone: o.standalone })
+  // Cookies the browser left before, as name/value pairs of the page's own address
+  if (o.cookies) await ctx.addCookies(o.cookies.map(cookie => ({ url, secure: true, sameSite: 'Lax', ...cookie })))
   let blocked, blockedRequests = 0
   const failure = new Promise(resolve => { blocked = resolve })
   if (o.block) await ctx.route(o.block, async route => { if (!route.request().serviceWorker()) blockedRequests++; await route.abort('failed'); blocked() })

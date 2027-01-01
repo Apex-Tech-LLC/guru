@@ -24,10 +24,14 @@ describe('an iPhone or iPad: take the data along', () => {
     expect(p.steps).toEqual([
       { icon: 'save', title: 'Save a backup', text: 'One file, on this phone.' }, { icon: 'share', title: 'Tap Share', text: hint },
       { icon: 'home', title: 'Choose “Add to Home Screen”', text: 'Leave “Open as Web App” on, then tap Add.' },
-      { icon: 'open', title: 'Open GURU there and tap “Restore a backup”', text: 'It asks for your invite code first. Then choose the file you saved.' },
+      { icon: 'star', title: 'Open GURU there and tap “Restore a backup”', text: 'It may ask for your invite code first. Then choose the file you saved.' },
     ])
   })
-  it('an iPad that calls itself a Mac gets the same steps', () => { expect(plan(mac, 'MacIntel', 'tablet')).toMatchObject({ title: 'Take GURU to your home screen', backup: true }) })
+  it('an iPad that calls itself a Mac gets the same steps, with its own word for the file', () => {
+    const p = plan(mac, 'MacIntel', 'tablet')
+    expect(p).toMatchObject({ title: 'Take GURU to your home screen', backup: true, home: true })
+    expect(p.steps[0]).toEqual({ icon: 'save', title: 'Save a backup', text: 'One file, on this tablet.' })
+  })
   it('says where the code stands when GURU does not know it', () => {
     expect(plan(iphone + 'Version/18.6 Mobile/15E148 Safari/604.1', 'iPhone', 'phone').code).toEqual({ text: 'You need your invite code once. It stands in your invitation.' })
     expect(plan(iphone + 'Version/18.6 Mobile/15E148 Safari/604.1', 'iPhone', 'phone', { code: '' }).code).toHaveProperty('text')
@@ -42,7 +46,7 @@ describe('Safari on a Mac puts GURU in the Dock', () => {
     expect(p.steps).toEqual([
       { icon: 'save', title: 'Save a backup', text: 'One file, in your downloads.' },
       { icon: 'home', title: 'Choose “File”, then “Add to Dock”', text: 'In the menu at the top of the screen. It needs macOS Sonoma or newer.' },
-      { icon: 'open', title: 'Open GURU from the Dock and tap “Restore a backup”', text: 'It asks for your invite code first. Then choose the file you saved.' },
+      { icon: 'star', title: 'Open GURU from the Dock and tap “Restore a backup”', text: 'It may ask for your invite code first. Then choose the file you saved.' },
     ])
   })
 })
@@ -89,7 +93,35 @@ describe('the browser\'s own question and an installed GURU go before the name o
     const firefoxMac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:144.0) Gecko/20100101 Firefox/144.0'
     expect(plan(iphone + 'Version/18.6 Mobile/15E148 Safari/604.1', 'iPhone', 'phone', { install: 'installed' })).toMatchObject({ title: 'GURU is on your home screen', text: 'It opens like an app and works without internet.', steps: [], foot: 'close' })
     expect(plan(firefoxMac, 'MacIntel', 'computer', { install: 'installed' })).toMatchObject({ title: 'GURU is installed', text: 'It opens like an app and works without internet.', foot: 'close' })
-    expect(plan(android, 'Linux armv81', 'phone', { install: 'installed', fresh: true }).text).toBe('GURU is on your home screen now. Open it from there.')
-    expect(plan(firefoxMac, 'MacIntel', 'computer', { install: 'installed', fresh: true }).text).toBe('GURU is installed now. Open it like any other app.')
+    const now = plan(android, 'Linux armv81', 'phone', { install: 'installed', fresh: true })
+    expect(now).toMatchObject({ title: 'GURU is on your home screen', text: 'Open it from there. Everything you entered is there too.' })
+    expect(plan(firefoxMac, 'MacIntel', 'computer', { install: 'installed', fresh: true })).toMatchObject({ title: 'GURU is installed', text: 'Open it like any other app. Everything you entered is there too.' })
+  })
+})
+
+describe('GURU inside another app', () => {
+  const why = 'GURU is open inside another app, which may not keep what you write here.'
+  it('on an iPhone or iPad the way out to Safari comes between the backup and the restore', () => {
+    for (const [device, file] of [['phone', 'phone'], ['tablet', 'tablet']] as const) {
+      const p = plan(iphone + 'Mobile/15E148 Instagram 444.0.0.31.65 Safari/604.1', 'iPhone', device, { inside: 'closed', code: 'LOTUS-7' })
+      expect(p).toMatchObject({ title: 'Open GURU in Safari', text: `${why} What you entered does not move by itself, so take it along.`, backup: true, home: false, foot: 'backup', code: { open: 'Safari' } })
+      expect(p.steps).toEqual([
+        { icon: 'save', title: 'Save a backup', text: `One file, on this ${file}.` },
+        { icon: 'web', title: 'Open GURU in Safari', text: 'Tap the three dots, then “Open in browser”. Or copy the link below.' },
+        { icon: 'star', title: 'Tap “Restore a backup” there', text: 'It may ask for your invite code first. Then choose the file you saved.' },
+      ])
+    }
+  })
+  it('on Android what was entered stays in that app, so the sooner the better', () => {
+    const p = plan(android + ' [FB_IAB/FB4A;FBAV/575.1.0.55.73;IABMV/1;]', 'Linux armv81', 'phone', { inside: 'open' })
+    expect(p).toMatchObject({ title: 'Open GURU in your browser', text: `${why} What you entered stays in this app. The sooner you change, the less you write twice.`, backup: false, home: false, foot: 'close', code: { open: 'your browser' } })
+    expect(p.steps).toEqual([
+      { icon: 'web', title: 'Open GURU in your browser', text: 'Tap the three dots, then “Open in browser”. Or copy the link below.' },
+      { icon: 'star', title: 'Go on there', text: 'GURU starts empty there.' },
+    ])
+  })
+  it('only the steps that end in a place of its own leave the code behind', () => {
+    for (const [userAgent, platform, device, home] of [[iphone + 'Version/18.6 Mobile/15E148 Safari/604.1', 'iPhone', 'phone', true], [mac, 'MacIntel', 'computer', true], [android, 'Linux armv81', 'phone', false]] as const)
+      expect(plan(userAgent, platform, device).home).toBe(home)
   })
 })

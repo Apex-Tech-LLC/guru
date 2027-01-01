@@ -1,5 +1,6 @@
 // Where each drawing stands in the app, and what has to be so before the app looks like it. Used by pair.mjs.
 //   at       the address                          now      the moment, when it is not Thursday 7 January 2027, 2:08 pm
+//   userAgent  what the browser calls itself, when it is not the drawings' Android phone or, with ios, iPhone
 //   user     changes Sam's saved data, null: nothing is saved yet            beta, ios, invite, installPrompt   as in tests/browser/harness.mjs
 //   act      what somebody does on the way, in order: type (label, text), pick (label, option), tap (words or label), file (name, content)
 //   broken   an address pattern: the part of the app behind it throws, so the crash page can be looked at
@@ -20,6 +21,10 @@ const calendar = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Example//EN\r\n' +
   + event('m3', 'Investor update', '20270111T190000Z', '20270111T193000Z') + event('m2', 'Pricing call', '20270109T010000Z', '20270109T014500Z')
   + [11, 18, 25, 28].map(n => event('day-' + n, 'Office closed', `202701${n}`, `202701${n + 1}`)).join('') + 'END:VCALENDAR\r\n'
 const linked = d => { for (const [id, start] of [['m3', '2027-01-11T18:30:00.000Z'], ['m2', '2027-01-08T23:00:00.000Z']]) { const m = d.meetings.find(x => x.id === id); m.source = { calendar: '', uid: id, seen: { title: m.title, start, minutes: m.minutes } } } }
+
+const INSTAGRAM = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/23F84 Instagram 444.0.0.31.65 (iPhone18,3; iOS 26_5_2; en_US; en; scale=3.00; 1206x2622; IABMV/1; 1047335181) NW/7 Safari/604.1'
+const ZALO = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Zalo iOS/625 ZaloTheme/light ZaloLanguage/vn'
+const FACEBOOK = 'Mozilla/5.0 (Linux; Android 16; Pixel 10 Build/BP2A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/143.0.0.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/575.1.0.55.73;IABMV/1;]'
 
 export const STATES = {
   /* Today */
@@ -44,6 +49,8 @@ export const STATES = {
   addmeeting: { at: today + '?sheet=meeting', now: '2027-01-07T14:08:00-08:00', act: [['type', 'Say it the way you would write it to a friend', 'Budget review with Minh tomorrow 2:30pm for 30 min']] },
   importcal: { at: today + '?sheet=calendar-in', user: linked, act: [['file', 'work-calendar.ics', Buffer.from(calendar)], ['tap', 'Dentist']] },
   /* Welcome. What is saved already stands in the steps, so they can be opened one by one */
+  /* Opened from a message in the small browser of another app: Instagram (no link leads out), Zalo on an iPhone, Facebook on Android */
+  gateapp: { at: '', user: null, ios: 'iphone', userAgent: INSTAGRAM, invite: 'LOTUS-7' }, 'gateapp:open': { at: '', user: null, ios: 'iphone', userAgent: ZALO, invite: 'LOTUS-7' }, 'gateapp:android': { at: '', user: null, userAgent: FACEBOOK, invite: 'LOTUS-7' },
   gate: { at: '', user: null }, gatehome: { at: '', user: null, ios: 'iphone' }, 'gatehome:code': { at: '', user: null, ios: 'iphone', invite: 'LOTUS-7' },
   'w1:blank': { at: '#/welcome/1', ...start }, w1: { at: '#/welcome/1', ...start, act: sam },
   w2: { at: '#/welcome/2', beta: start.beta, act: [['tap', 'Roughly'], ['tap', 'Morning']] }, payoff: { at: '#/welcome/3', beta: start.beta }, w4: { at: '#/welcome/4', beta: start.beta, user: d => { delete d.profile.currentPlace } }, w5: { at: '#/welcome/5', beta: start.beta }, w6: { at: '#/welcome/6', beta: start.beta }, 'w6:done': { at: '#/welcome/6', beta: start.beta, act: [['tap', 'Put them in my calendar']] },

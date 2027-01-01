@@ -1,10 +1,10 @@
 import { Suspense, useEffect, useState } from 'react'
 import { ToastHost } from './parts'
-import { checkInvite, normaliseCode } from './engine/betaGate'
+import { checkInvite, normaliseCode, stripInvite } from './engine/betaGate'
 import { dayKey } from './engine/sky'
 import { useNow } from './lib/now'
 import { useInk } from './lib/theme'
-import { isIos, isStandalone } from './lib/device'
+import { isIos, isStandalone, onlyInsideApp } from './lib/device'
 import { useSheet } from './lib/sheet'
 import { goTo, hrefOf, useRoute } from './router'
 import { commit, getBeta, setBeta, useApp, useBeta, useStorage } from './state/store'
@@ -17,18 +17,20 @@ import UpdateNote from './shell/UpdateNote'
 import { screens } from './shell/screens'
 
 function BaseInk({ top }: { top: 'ink' | 'paper' }) { useInk(dayKey(useNow()), { top }); return null }
-export function App({ invite = null }: { invite?: string | null }) {
+/** `invite` stands in the address, `handed` came in the cookie that a browser left for GURU on the home screen. */
+export function App({ invite = null, handed = null }: { invite?: string | null; handed?: string | null }) {
   if (import.meta.env.MODE === 'browser' && sessionStorage.getItem('__guru_break_app')) throw new Error('A test page failed')
+  const code = invite ?? handed
   const beta = useBeta(), route = useRoute(), data = useApp(), health = useStorage(), sheet = useSheet(), now = useNow()
-  const [safari, setSafari] = useState(false), [inviteState, setInviteState] = useState<'checking' | 'right' | 'wrong'>(invite ? 'checking' : 'wrong')
-  const gateHome = !beta.unlocked && isIos() && !isStandalone() && !safari
+  const [safari, setSafari] = useState(false), [inviteState, setInviteState] = useState<'checking' | 'right' | 'wrong'>(code ? 'checking' : 'wrong')
+  const gateHome = !beta.unlocked && !safari && (onlyInsideApp() || isIos() && !isStandalone())
   useEffect(() => {
     let live = true
-    if (invite && !beta.unlocked) void checkInvite(invite).then(right => { if (live) setInviteState(right ? 'right' : 'wrong') }, () => { if (live) setInviteState('wrong') })
+    if (code && !beta.unlocked) void checkInvite(code).then(right => { if (live) setInviteState(right ? 'right' : 'wrong') }, () => { if (live) setInviteState('wrong') })
     return () => { live = false }
-  }, [invite, beta.unlocked])
+  }, [code, beta.unlocked])
   useEffect(() => {
-    if (!gateHome && inviteState === 'right' && !getBeta().unlocked) setBeta({ ...getBeta(), unlocked: true, at: new Date().toISOString(), code: normaliseCode(invite ?? '') })
+    if (!gateHome && inviteState === 'right' && !getBeta().unlocked) setBeta({ ...getBeta(), unlocked: true, at: new Date().toISOString(), code: normaliseCode(code ?? '') })
   }, [gateHome, inviteState])
   const recovery = health.read !== 'ok', inside = !recovery && beta.unlocked && beta.onboarded
   useEffect(() => {
@@ -45,7 +47,7 @@ export function App({ invite = null }: { invite?: string | null }) {
   }, [route.name, beta.unlocked, recovery])
   let content
   if (recovery) content = <Recovery kind={health.read === 'newer' ? 'newer' : 'unread'} />
-  else if (gateHome) { const GateHome = screens.gatehome.component; content = <GateHome invite={invite} onGoOn={() => setSafari(true)} /> }
+  else if (gateHome) { const GateHome = screens.gatehome.component; content = <GateHome invite={invite} onGoOn={() => { history.replaceState(history.state, '', stripInvite(location.href)); setSafari(true) }} /> }
   else if (!beta.unlocked) {
     const Gate = screens.gate.component
     content = inviteState === 'checking' ? <Loading /> : <Gate invite={inviteState === 'wrong' ? invite : null} />

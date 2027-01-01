@@ -52,7 +52,7 @@ describe('one way to hand out a file', () => {
     expect(link.remove).toHaveBeenCalled(); expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:file')
   })
   it('never downloads in GURU on an iPhone\'s home screen, where a download has no way back', async () => {
-    const phone = { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X)', platform: 'iPhone', standalone: true }
+    const phone = { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1', platform: 'iPhone', standalone: true }
     const share = vi.fn().mockResolvedValue(undefined)
     vi.stubGlobal('navigator', { ...phone, canShare: () => true, share })
     expect(await saveFile('day.png', 'A picture', 'image/png', { share: false })).toBe('shared')
@@ -65,5 +65,15 @@ describe('one way to hand out a file', () => {
     vi.stubGlobal('navigator', { ...phone, standalone: false, canShare: () => true, share }); vi.stubGlobal('window', {})
     expect(await saveFile('day.png', 'A picture', 'image/png', { share: false })).toBe('downloaded')
     expect(share).toHaveBeenCalledTimes(1)
+  })
+  it('never downloads inside another app, where a file goes nowhere, and does not call that saved', async () => {
+    const userAgent = 'Mozilla/5.0 (Linux; Android 16; Pixel 10 Build/BP2A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/143.0.0.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/575.1.0.55.73;IABMV/1;]'
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) })
+    vi.stubGlobal('navigator', { userAgent, platform: 'Linux armv81' })
+    expect(await saveFile('backup.json', '{}', 'application/json')).toBe('failed')
+    expect(link.click).not.toHaveBeenCalled()
+    const share = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { userAgent, platform: 'Linux armv81', canShare: () => true, share })
+    expect(await saveFile('backup.json', '{}', 'application/json')).toBe('shared')
   })
 })

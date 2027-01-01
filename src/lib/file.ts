@@ -1,11 +1,11 @@
-import { isIos, isStandalone } from './device'
+import { insideApp, isIos, isStandalone } from './device'
 
 export type FileResult = 'shared' | 'downloaded' | 'cancelled' | 'failed'
 
 export async function saveFile(name: string, content: string | Blob, type: string, options: { share?: boolean } = {}): Promise<FileResult> {
   let url: string | undefined, link: HTMLAnchorElement | undefined, handed = false
-  // In GURU on an iPhone's home screen a download opens a page without a way back (WebKit bug 290847), so there a file is only ever shared.
-  const onlyShare = typeof navigator !== 'undefined' && isIos() && isStandalone()
+  // In GURU on an iPhone's home screen a download opens a page without a way back (WebKit bug 290847), and inside another app a download goes nowhere, so there a file is only ever shared.
+  const onlyShare = typeof navigator !== 'undefined' && (isIos() && isStandalone() || insideApp() !== null)
   try {
     const file = new File([content], name, { type })
     try {

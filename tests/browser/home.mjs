@@ -6,7 +6,12 @@ const sample = JSON.parse(readFileSync(new URL('../../docs/leaf/prototype/user.j
 const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1'
 const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Safari/605.1.15'
 const android = 'Mozilla/5.0 (Linux; Android 16; Pixel 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'
+const instagram = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/23F84 Instagram 444.0.0.31.65 (iPhone18,3; iOS 26_5_2; en_US; en; scale=3.00; 1206x2622; IABMV/1; 1047335181) NW/7 Safari/604.1'
+const zalo = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Zalo iOS/625 ZaloTheme/light ZaloLanguage/vn'
+const facebook = 'Mozilla/5.0 (Linux; Android 16; Pixel 10 Build/BP2A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/143.0.0.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/575.1.0.55.73;IABMV/1;]'
 const windows = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36'
+/** What an install says on a home screen that was just made */
+const fresh = 'Open it from there. Everything you entered is there too.'
 const signed = { unlocked: true, onboarded: true, code: 'LOTUS-7' }
 /** Sam's data with one thing changed */
 const changed = change => { const data = structuredClone(sample); change(data); return data }
@@ -92,7 +97,7 @@ export const checks = {
       assert.equal(!!(await seenOf(t, 'home-note')), outcome === 'dismissed', 'a no is for good, a yes needs no memory')
       if (outcome === 'accepted') {
         await t.call('openSheet', 'install')
-        await words(t, 'GURU is on your home screen now. Open it from there.').waitFor()
+        await words(t, fresh).waitFor()
       }
     })
     await withApp({ data, beta: signed, userAgent: android, installPrompt: 'dismissed' }, async t => {
@@ -111,17 +116,19 @@ export const checks = {
   async sheets() {
     const rows = [
       ['an iPhone', { ios: 'iphone', userAgent: iphone }, 'Take GURU to your home screen', ['Save a backup', 'Tap Share', 'Choose “Add to Home Screen”', 'Open GURU there and tap “Restore a backup”'], 'Save a backup'],
-      ['an iPad', { ios: 'ipad', userAgent: mac, width: 820 }, 'Take GURU to your home screen', ['Save a backup', 'Tap Share', 'Choose “Add to Home Screen”', 'Open GURU there and tap “Restore a backup”'], 'Save a backup'],
+      ['an iPad', { ios: 'ipad', userAgent: mac, width: 820 }, 'Take GURU to your home screen', ['Save a backup', 'Tap Share', 'Choose “Add to Home Screen”', 'Open GURU there and tap “Restore a backup”'], 'Save a backup', 'One file, on this tablet.'],
       ['a Mac', { platform: 'MacIntel', userAgent: mac, width: 1280 }, 'Put GURU in your Dock', ['Save a backup', 'Choose “File”, then “Add to Dock”', 'Open GURU from the Dock and tap “Restore a backup”'], 'Save a backup'],
       ['Android', { userAgent: android }, 'Put GURU on your home screen', ['Open the menu', 'Tap “Install and create shortcut”', 'Open GURU from there'], 'Close'],
       ['a computer', { userAgent: windows, width: 1280 }, 'Open GURU like an app', ['Open the menu', 'Choose “Cast, save, and share”', 'Open GURU from there'], 'Close'],
     ]
-    for (const [name, options, title, steps, foot] of rows) {
+    for (const [name, options, title, steps, foot, first] of rows) {
       await withApp({ beta: signed, at: '#/today?sheet=install', ...options }, async t => {
         const dialog = t.page.getByRole('dialog', { name: title })
         await dialog.waitFor()
         const listed = await dialog.locator('.g-steps li b').allInnerTexts()
         assert.deepEqual(listed, steps, name)
+        if (first) await dialog.getByText(first, { exact: true }).waitFor()
+        if (foot === 'Save a backup') await dialog.getByText('It may ask for your invite code first. Then choose the file you saved.').waitFor()
         assert.ok(await dialog.locator('.g-sheet-f').getByRole('button', { name: foot, exact: true }).isVisible(), name + ': ' + foot)
         if (foot === 'Save a backup') {
           await t.context.grantPermissions(['clipboard-read', 'clipboard-write'])
@@ -135,6 +142,10 @@ export const checks = {
     }
     await withApp({ beta: { unlocked: true, onboarded: true }, at: '#/today?sheet=install', ios: 'iphone', userAgent: iphone }, async t => {
       await words(t, 'You need your invite code once. It stands in your invitation.').waitFor()
+      // right under the steps, with the room the code card has
+      const room = await t.page.evaluate(() => { const list = document.querySelector('[role="dialog"] .g-steps'), next = list?.nextElementSibling; return { sentence: next?.tagName === 'P' && next.textContent, gap: next && Math.round(next.getBoundingClientRect().top - list.getBoundingClientRect().bottom) } })
+      assert.equal(room.sentence, 'You need your invite code once. It stands in your invitation.')
+      assert.ok(room.gap >= 16 && room.gap <= 28, 'room above: ' + room.gap)
       assert.equal(await t.page.getByRole('button', { name: 'Copy' }).count(), 0)
     })
     for (const [width, theme] of looks) for (const [options, at] of [[{ ios: 'iphone', userAgent: iphone }, 'iphone'], [{ platform: 'MacIntel', userAgent: mac }, 'mac'], [{ userAgent: android }, 'android'], [{ userAgent: windows }, 'windows']])
@@ -152,7 +163,7 @@ export const checks = {
       await dialog.getByText('Everything you entered stays.').waitFor()
       assert.equal(await dialog.locator('.g-steps').count(), 0)
       await press(dialog, 'Install')
-      if (outcome === 'accepted') await dialog.getByText('GURU is on your home screen now. Open it from there.').waitFor()
+      if (outcome === 'accepted') await dialog.getByText(fresh).waitFor()
       else await dialog.getByText('Tap “Install and create shortcut”').waitFor()
       assert.equal(await t.page.getByRole('dialog').count(), 1)
       assert.ok(await seenOf(t, 'home-note') !== undefined || outcome === 'accepted')
@@ -161,8 +172,175 @@ export const checks = {
     await withApp({ beta: signed, at: '#/today?sheet=install', userAgent: android }, async t => {
       await t.page.emulateMedia({ media: 'screen' })
       await t.page.evaluate(() => window.dispatchEvent(new Event('appinstalled')))
-      await words(t, 'GURU is on your home screen now. Open it from there.').waitFor()
+      await words(t, fresh).waitFor()
     })
+  },
+  async handover() {
+    const cookiesOf = async t => (await t.context.cookies()).filter(cookie => cookie.name === 'guru-invite')
+    const welcome = t => t.page.waitForFunction(() => window.__guruShell.readRoute().name === 'welcome')
+    const direct = { data: null, beta: undefined }
+    // A browser that is not the home screen leaves the code, and only the code, when it is a right one
+    await withApp({ ...direct, ios: 'iphone', userAgent: iphone, invite: 'LOTUS-7', at: '' }, async t => {
+      await t.page.getByRole('heading', { name: 'Put GURU on your home screen first.' }).waitFor()
+      await t.page.waitForFunction(() => document.cookie.includes('guru-invite'))
+      const all = await t.context.cookies()
+      assert.deepEqual(all.map(cookie => cookie.name), ['guru-invite'], 'nothing else goes into a cookie')
+      const [cookie] = all, days = (cookie.expires - Date.now() / 1000) / 86400
+      assert.equal(cookie.value, 'LOTUS-7'); assert.ok(cookie.secure); assert.equal(cookie.sameSite, 'Lax')
+      assert.equal(cookie.path, new URL(t.page.url()).pathname.replace(/[^/]*$/, ''))
+      assert.ok(days > 6.9 && days < 7.1, 'seven days: ' + days)
+      assert.ok((await t.page.locator('.g-app').innerText()).includes('It may ask for your invite code once.'))
+    })
+    for (const [name, options] of [['a wrong code', { ios: 'iphone', userAgent: iphone, invite: 'wrong' }], ['no code', { ios: 'iphone', userAgent: iphone }], ['Android', { userAgent: android, invite: 'LOTUS-7' }]]) await withApp({ ...direct, at: '', ...options }, async t => {
+      await t.page.locator('.g-app h1').waitFor(); await t.page.waitForTimeout(400)
+      assert.deepEqual(await cookiesOf(t), [], name)
+    })
+    // The install sheet leaves it where the way ends in a place of its own
+    for (const [name, options, left] of [['iPhone', { ios: 'iphone', userAgent: iphone }, true], ['iPad', { ios: 'ipad', userAgent: mac, width: 820 }, true], ['Mac', { platform: 'MacIntel', userAgent: mac, width: 1280 }, true], ['Android', { userAgent: android }, false], ['a computer', { userAgent: windows, width: 1280 }, false]]) {
+      await withApp({ beta: signed, at: '#/today?sheet=install', ...options }, async t => {
+        await t.page.getByRole('dialog').waitFor(); await t.page.waitForTimeout(300)
+        assert.deepEqual((await cookiesOf(t)).map(cookie => cookie.value), left ? ['LOTUS-7'] : [], name)
+      })
+    }
+    await withApp({ beta: { unlocked: true, onboarded: true }, at: '#/today?sheet=install', ios: 'iphone', userAgent: iphone }, async t => {
+      await t.page.getByRole('dialog').waitFor(); await t.page.waitForTimeout(300)
+      assert.deepEqual(await cookiesOf(t), [], 'nobody knows the code')
+    })
+    // GURU from the home screen: empty, with the cookie, straight to Welcome; the cookie is gone
+    const start = { ...direct, ios: 'iphone', userAgent: iphone, standalone: true, at: '' }
+    await withApp({ ...start, cookies: [{ name: 'guru-invite', value: 'LOTUS-7' }] }, async t => {
+      await welcome(t)
+      assert.equal(await t.page.getByLabel('Invite code', { exact: true }).count(), 0)
+      assert.deepEqual(await cookiesOf(t), [], 'read once')
+      await t.page.reload(); await welcome(t)
+    })
+    // a code that is no longer right is a plain gate, without an error
+    await withApp({ ...start, cookies: [{ name: 'guru-invite', value: 'STALE-1' }] }, async t => {
+      const field = t.page.getByLabel('Invite code', { exact: true })
+      await field.waitFor()
+      assert.equal(await field.inputValue(), ''); assert.equal(await t.page.locator('.g-error').count(), 0)
+      assert.deepEqual(await cookiesOf(t), [])
+    })
+    // nobody but the home screen reads it
+    await withApp({ ...direct, ios: 'iphone', userAgent: iphone, at: '', cookies: [{ name: 'guru-invite', value: 'LOTUS-7' }] }, async t => {
+      await t.page.getByRole('heading', { name: 'Put GURU on your home screen first.' }).waitFor()
+      assert.equal((await cookiesOf(t)).length, 1)
+    })
+    // and the sheet's cookie opens the same door
+    await withApp({ beta: signed, at: '#/today?sheet=install', ios: 'iphone', userAgent: iphone }, async t => {
+      await t.page.getByRole('dialog').waitFor(); await t.page.waitForTimeout(300)
+      const [cookie] = await cookiesOf(t)
+      const home = await open({ ...start, cookies: [{ name: cookie.name, value: cookie.value }] })
+      try { await welcome(home); assert.deepEqual(await cookiesOf(home), []) } finally { await home.close() }
+    })
+  },
+  async gateApp() {
+    const where = (t, invite = 'LOTUS-7') => { const url = new URL(t.page.url()); return { shown: (url.host + url.pathname).replace(/\/$/, ''), full: `https://${url.host}${url.pathname}` + (invite ? `?invite=${invite}` : ''), plain: url.host + url.pathname, url } }
+    const versions = [
+      ['Instagram on an iPhone', { ios: 'iphone', userAgent: instagram }, 'Open GURU in Safari first.', 'closed'],
+      ['Zalo on an iPhone', { ios: 'iphone', userAgent: zalo }, 'Open GURU in Safari first.', 'open'],
+      ['Facebook on Android', { userAgent: facebook }, 'Open GURU in your browser first.', 'open'],
+    ]
+    for (const [name, options, say, way] of versions) {
+      for (const [width, theme] of [[320, 'light'], [320, 'dark'], [390, 'light'], [390, 'dark']]) await withApp({ data: null, invite: 'LOTUS-7', at: '', width, theme, ...options }, async t => {
+        await t.page.getByRole('heading', { name: say }).waitFor()
+        assert.equal(await t.page.getByRole('link', { name: /^Open in (Safari|my browser)$/ }).count(), way === 'open' ? 1 : 0, name)
+        await t.audit(`gateapp ${name} ${width} ${theme}`)
+        if (way === 'open') { await t.page.getByText('The button does nothing?').click(); await t.page.getByText('Tap the three dots').waitFor(); await t.audit(`gateapp open fold ${name} ${width} ${theme}`) }
+      })
+    }
+    // the button is a real link
+    for (const [name, options, button, make] of [
+      ['Zalo', { ios: 'iphone', userAgent: zalo }, 'Open in Safari', (w, q) => `x-safari-https://${w}${q}`],
+      ['Facebook', { userAgent: facebook }, 'Open in my browser', (w, q) => `intent://${w}${q}#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`],
+    ]) for (const invite of ['LOTUS-7', undefined]) await withApp({ data: null, invite, at: '', ...options }, async t => {
+      const link = t.page.getByRole('link', { name: button, exact: true }), { plain } = where(t, invite)
+      assert.equal(await link.getAttribute('href'), make(plain, invite ? '?invite=LOTUS-7' : ''), `${name} ${invite}`)
+      assert.equal(await link.evaluate(el => el.tagName + ' ' + el.classList.contains('g-btn')), 'A true')
+    })
+    // "Copy": the whole link, with the code; where the clipboard refuses, the older way; where that refuses too, the shown address is selected
+    const copyCard = t => t.page.locator('.g-note', { hasText: 'Or open this link in' })
+    await withApp({ data: null, invite: 'LOTUS-7', at: '', ios: 'iphone', userAgent: instagram }, async t => {
+      const card = copyCard(t), { shown, full } = where(t)
+      assert.equal(await card.locator('b').innerText(), shown); assert.ok(!shown.includes('https://') && !shown.endsWith('/'))
+      await t.context.grantPermissions(['clipboard-read', 'clipboard-write'])
+      await card.getByRole('button', { name: 'Copy' }).click()
+      assert.equal(await t.page.evaluate(() => navigator.clipboard.readText()), full)
+      await card.getByRole('button', { name: 'Copied.' }).waitFor()
+    })
+    await withApp({ data: null, invite: 'LOTUS-7', at: '', ios: 'iphone', userAgent: instagram }, async t => {
+      await t.context.grantPermissions(['clipboard-read', 'clipboard-write'])
+      await t.page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new DOMException('refused', 'NotAllowedError')) })
+      const card = copyCard(t)
+      await card.getByRole('button', { name: 'Copy' }).click()
+      assert.equal(await t.page.evaluate(() => navigator.clipboard.readText()), where(t).full, 'through the hidden field')
+      await card.getByRole('button', { name: 'Copied.' }).waitFor()
+      assert.equal(await t.page.locator('textarea').count(), 0, 'the hidden field is gone')
+    })
+    for (const failing of ['returns false', 'throws']) await withApp({ data: null, invite: 'LOTUS-7', at: '', ios: 'iphone', userAgent: instagram }, async t => {
+      await t.page.evaluate(failing => {
+        navigator.clipboard.writeText = () => Promise.reject(new DOMException('refused', 'NotAllowedError'))
+        document.execCommand = () => { if (failing === 'throws') throw new Error('refused'); return false }
+      }, failing)
+      const card = copyCard(t)
+      await card.getByRole('button', { name: 'Copy' }).click()
+      assert.equal(await t.page.evaluate(() => getSelection().toString()), where(t).shown, failing + ': the address stands selected')
+      assert.equal(await card.getByRole('button', { name: 'Copied.' }).count(), 0, failing + ': no false "Copied."')
+      await card.getByRole('button', { name: 'Copy' }).waitFor()
+    })
+    // no code in the address: the link is the plain address
+    await withApp({ data: null, at: '', ios: 'iphone', userAgent: instagram }, async t => {
+      await t.context.grantPermissions(['clipboard-read', 'clipboard-write'])
+      await copyCard(t).getByRole('button', { name: 'Copy' }).click()
+      assert.equal(await t.page.evaluate(() => navigator.clipboard.readText()), where(t, null).full)
+    })
+    // "Go on here": the normal gate, never the home screen page; the code leaves the address
+    for (const [invite, after] of [['LOTUS-7', 'welcome'], ['wrong', 'gate'], [undefined, 'gate']]) await withApp({ data: null, invite, at: '', ios: 'iphone', userAgent: instagram }, async t => {
+      if (invite) assert.ok(t.page.url().includes('invite=' + invite), 'the code stays in the address inside the other app')
+      await t.page.getByRole('button', { name: 'Go on here' }).click()
+      if (after === 'welcome') await t.page.waitForFunction(() => window.__guruShell.readRoute().name === 'welcome')
+      else {
+        const field = t.page.getByLabel('Invite code', { exact: true })
+        await field.waitFor()
+        assert.equal(await field.inputValue(), invite ?? '')
+        assert.equal(await t.page.getByRole('heading', { name: 'Put GURU on your home screen first.' }).count(), 0)
+      }
+      assert.ok(!t.page.url().includes('invite='), 'the address afterwards')
+    })
+    await withApp({ data: null, invite: 'LOTUS-7', at: '', userAgent: facebook }, async t => {
+      await t.page.getByRole('button', { name: 'Go on here' }).click()
+      await t.page.waitForFunction(() => window.__guruShell.readRoute().name === 'welcome')
+      assert.ok(!t.page.url().includes('invite='))
+    })
+    // A GURU that is no part of another app does not say a word about it
+    await withApp({ data: null, invite: 'LOTUS-7', at: '', ios: 'iphone', userAgent: iphone }, async t => {
+      await t.page.getByRole('heading', { name: 'Put GURU on your home screen first.' }).waitFor()
+      assert.equal(await t.page.getByText('Go on here', { exact: true }).count(), 0)
+    })
+  },
+  async insideAppNotes() {
+    // Somebody who went on inside another app: the note and the sheet say where to go
+    for (const [name, options, title, steps, foot] of [
+      ['iPhone', { ios: 'iphone', userAgent: instagram }, 'Open GURU in Safari', ['Save a backup', 'Open GURU in Safari', 'Tap “Restore a backup” there'], 'Save a backup'],
+      ['Android', { userAgent: facebook }, 'Open GURU in your browser', ['Open GURU in your browser', 'Go on there'], 'Close'],
+    ]) {
+      await withApp({ ...options, data: due.keep.data, beta: signed }, async t => {
+        await words(t, title).waitFor()
+        assert.ok(await t.page.locator('.g-view .g-note.is-do').getByText('It is open inside another app, which may not keep what you write.').isVisible(), name)
+        await t.audit(`note inside ${name}`)
+        await taps(t, 'Show me how')
+        const dialog = t.page.getByRole('dialog', { name: title })
+        await dialog.waitFor()
+        assert.deepEqual(await dialog.locator('.g-steps li b').allInnerTexts(), steps, name)
+        assert.ok(await dialog.locator('.g-sheet-f').getByRole('button', { name: foot, exact: true }).isVisible(), name + ': ' + foot)
+        assert.ok(await dialog.getByText('Or open this link in').count() > 0, name + ': the address')
+        await t.audit(`install sheet inside ${name}`)
+      })
+      for (const [width, theme] of looks) await withApp({ ...options, beta: signed, at: '#/today?sheet=install', width, theme }, async t => {
+        await t.page.getByRole('dialog').waitFor()
+        await t.audit(`install sheet inside ${name} ${width} ${theme}`)
+      })
+    }
   },
   async manifest() {
     await withApp({ beta: signed }, async t => {
