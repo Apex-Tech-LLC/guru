@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
 import { execSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
@@ -16,6 +17,9 @@ function buildId(): string {
   }
 }
 
+// What people read in About and in a report: 2.0 for 2.0.0
+const version = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version.replace(/\.0$/, '')
+
 export default defineConfig(({ command, isPreview }) => ({
   // Vite 6 does not resolve chrono's nested wildcard export on Windows.
   resolve: { alias: { 'chrono-node/en': fileURLToPath(new URL('./node_modules/chrono-node/dist/esm/locales/en/index.js', import.meta.url)) } },
@@ -23,6 +27,7 @@ export default defineConfig(({ command, isPreview }) => ({
   // use it so preview behaves exactly like the live site; dev stays at /.
   base: command === 'build' || isPreview ? '/guru/' : '/',
   define: {
+    __APP_VERSION__: JSON.stringify(version),
     __BUILD_ID__: JSON.stringify(buildId()),
     __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
   },

@@ -698,6 +698,8 @@ The user's own words (notes, follow-ups, "You wrote", meeting titles, goals, a j
 `gatehome` first. Welcome is not finished and not left with "Look around first": Welcome. Then the screens. An error boundary stands around each screen, each sheet and the whole app (`broke`): "Reload", "Go to Today", "Save a backup", and a
 short report to copy. A screen that breaks leaves the tabs standing, because the other screens still work. When a file cannot be loaded after an update, only the part that needs it says "Reload to continue", never a white page. A file that failed in the background is tried again when it is needed.
 
+**The grey pages** (`src/shell/Halt.tsx`: grey paper, the word GURU, one sentence on what happened, one on what is safe, then what to do). `unread`: the file first, then a backup or a fresh start; "Start fresh" asks nothing because the old text stays under its own key. `newer`: mostly an old tab beside an updated one, so "Reload" first fetches the newest version, then reloads; when there is none it says so. `broke` has two forms: a whole page when the gate, Welcome or the app itself broke, and inside the frame, with the tabs, when one screen broke.
+
 **The report** (`src/lib/report.ts`, `reportText(where, error?)`, `copyReport(where, error?)`). Version, screen or sheet, browser, storage, and where in the code it happened. No names, dates, notes or ids: the words of an error are left out unless they have a known, harmless form. The crash page shows it before it is copied; Me offers it under "About GURU".
 
 **Addresses** (`src/router.ts`), all in the hash:
@@ -743,7 +745,7 @@ it, and the tabs step aside on a phone. No `interactive-widget` in the viewport 
 
 **Toasts.** One at a time: 8 seconds with Undo, 4 without, and not while the pointer or the focus is on it. Deleting never asks first and always offers Undo; only "Delete everything" asks.
 
-**Updates.** A new version waits behind a toast (`update`) that stays until it is closed and comes back at the next start. Only the tab where "Reload" was pressed reloads; the others save their drafts and keep their toast. GURU looks for a new version when it starts, and when it becomes visible again and the last look is more than an hour ago.
+**Updates.** A new version waits behind a toast (`update`) that stays until it is closed and comes back at the next start. Only the tab where "Reload" was pressed reloads; the others save their drafts and keep their toast. That another tab has switched over is known from `controllerchange`; from then on "Reload" in every other tab is a plain reload. GURU looks for a new version when it starts, and on the shared clock while it is visible when the last look is more than an hour ago, never with a timer of its own.
 
 **The device word** (`src/lib/device.ts`). `deviceWord()` gives phone, tablet or computer for every sentence that says "this phone". `isIos()`, `isStandalone()`.
 
@@ -817,7 +819,7 @@ Only three things count as contact: a meeting that took place, "I sent it", and 
 
 ### 6.5 Meetings (`prep, prep2, debrief, addmeeting, importcal`)
 
-- **Add and edit** (`addmeeting`): one typed line, "Budget review with Minh tomorrow 2:30pm for 30 min", read with `chrono-node` (lazy); names match people. What was understood stands below as rows that can be changed, then the curve of that day with the slot outlined and what kind of hour it is. While the time is still open it may suggest a better one ("Move to 3 pm").
+- **Add and edit** (`addmeeting`): one typed line, "Budget review with Minh tomorrow 2:30pm for 30 min", read by our own small grammar (`src/engine/sentence/`, English and Vietnamese, lazy); names match people. Every typed word ends up in the title, a person, the place or the time, none disappears. Words without an hour get a fitting one ("dinner" is an evening hour). What was understood stands below as rows that can be changed, then the curve of that day with the slot outlined and what kind of hour it is. While the time is still open it may suggest a better one ("Move to 3 pm").
 - **Prep** (`prepFor`): the time, the hour and how to use it (the time is fixed, so it never says to move the meeting), people as chips when there are several, "What do you want from this?" (saved with the meeting), "Say this first" with "Try another", Do and Skip, last time with them (follow-ups, then the last note), and "Put it in my calendar".
   A meeting that came from a calendar has no such row. Only with a connected server is it a switch, "Remind me 30 minutes before". While the meeting runs, a quick note on top. After its end, "How did it go?" on top, never before the start, never with an answer already chosen.
 - **Debrief** (`debrief`): the answer, a note, one next step with a date from chips. Saved for everyone who was there, in one step.
@@ -828,6 +830,7 @@ Only three things count as contact: a meeting that took place, "I sent it", and 
 GURU answers in the voice face straight on the canvas, the user's words stand in ink bubbles. It is a guide with clear abilities, never a pretend chatbot. The line on top is honest: "Works offline. Ask about days, hours and people, or tell me what to write down." With an AI key: "Answers come from Gemini. Your notes go with the question."
 
 - **What it understands offline**: today, tomorrow or a named day; the best time; is this time good; find a date; prep; a person; reach out; a birthday; a note, follow-up, meeting, goal or date from one sentence ("Note on Linh: moving in January"); this week, month or year; a running period; goals and looking back; what GURU knows; what has worked; lunar conversion; Tử Vi and BaZi; help.
+- Days and hours in a question are read by the same grammar as a typed meeting: `readWhen(text, …)` in `src/engine/sentence/` says which span is meant (a day, a weekend, a week, a month, a year), from when to when, the hour or the part of the day, and what is left of the sentence.
 - Every answer ends in something to tap that works. Cards store ids and dates (7.1) and still work after a reload. They use the same readings as the screens, so the two never disagree.
 - The first visit has four starters from the user's own day. After an answer the likely next questions are chips.
 - "When should I ask Dana?" with a meeting already planned in a best or good hour names that meeting first. "Prep me for my next meeting with X" finds X's meeting. "Add the first one to my calendar" adds it.
@@ -1185,7 +1188,8 @@ Done and merged: the engine, the words, the data layer, files in and out, Find m
 | **F Today** | `src/screens/today/**`, `src/styles/screens/today.css`, the share picture |
 | **G Plan** | `src/screens/plan/**`, `src/styles/screens/plan.css` |
 | **H1 People** | `src/screens/people/**`, `src/styles/screens/people.css` |
-| **H2 Meetings** | `src/screens/meetings/**`, `src/styles/screens/meetings.css`, `src/engine/sentence.ts` (one typed line) |
+| **H2 Meetings** | `src/screens/meetings/**`, `src/styles/screens/meetings.css` |
+| **S Sentences** | `src/engine/sentence/**` (one typed line, and the days and hours in a question), `tests/unit/meetings/{sentence,made,when}.test.ts`; takes `chrono-node` out again |
 | **I1 Welcome** | `src/screens/welcome/**`, `src/styles/screens/welcome.css` |
 | **I2 Me** | `src/screens/me/**` without `AiSheet.tsx`, `src/styles/screens/me.css` |
 | **I3 Charts and mornings** | `src/screens/charts/**`, `src/styles/screens/charts.css`, `src/screens/mornings/**`, `src/pwa/mornings.ts`, `src/services/thirtyDays.ts`, `public/push-sw.js` |
@@ -1194,8 +1198,8 @@ Done and merged: the engine, the words, the data layer, files in and out, Find m
 
 Every package from F on also owns `tests/browser/<its name>.mjs` (`today`, `plan`, `people`, `meetings`, `welcome`, `me`, `charts`, `ask`; A3 `safety`, A4 `home`), its own unit tests, and the entries of its own screens in `docs/leaf/prototype/states.mjs`.
 
-A1 and A2 came first. Then F, G, H1, H2 and I1 side by side, then A3, A4, I2, I3 and J, and K last. Small duplicates between packages that run at the same time are fine; K puts them together.
+A1 and A2 came first. Then F, G, H1, H2 and I1 side by side, then S, A3, A4, I2 and I3, then J on top of S, and K last. Small duplicates between packages that run at the same time are fine; K puts them together.
 
 `src/shell/screens.ts` and `src/shell/sheets.ts` point to the real files. Each of them holds a stand-in until the package that owns the file replaces it, so nobody edits the maps.
 
-New styles are plain CSS on the tokens. Each screen imports its own style file, so it loads with the screen. H2 adds `chrono-node` and A2 `axe-core` (for the checks) to `package.json`; nobody adds anything else. The computer is shared: run vitest with at most 2 workers and leave no server or browser running when you finish.
+New styles are plain CSS on the tokens. Each screen imports its own style file, so it loads with the screen. A2 added `axe-core` (for the checks) to `package.json`; nobody adds anything else. The app's version stands there too (`__APP_VERSION__`, "2.0"). The computer is shared: run vitest with at most 2 workers and leave no server or browser running when you finish.

@@ -88,7 +88,7 @@ async function built(state, { t, w, h, scale }, said) {
   let data = state.user === null ? null : typeof state.user === 'string' ? state.user : structuredClone(sam)
   if (typeof state.user === 'function') state.user(data)
   // The drawings write 7 January, count twelve hours and begin the week on Sunday. India is the region that does all three.
-  const { page: p, errors } = await openApp({ width: w, height: h, scale, theme: t, choice: t, data, beta: state.beta, ios: state.ios, invite: state.invite, now: state.now, at: state.at, locale: 'en-IN', userAgent: state.ios ? IPHONE : PHONE })
+  const { page: p, errors } = await openApp({ width: w, height: h, scale, theme: t, choice: t, data, beta: state.beta, ios: state.ios, invite: state.invite, broken: state.broken, now: state.now, at: state.at, locale: 'en-IN', userAgent: state.ios ? IPHONE : PHONE })
   if (state.at.includes('sheet=')) await p.waitForSelector('.g-sheet')
   for (const [what, name, value] of state.act ?? []) {
     const root = p.locator(await p.locator('.g-sheet').count() ? '.g-sheet' : '.g-app'), words = new RegExp(`^\\s*${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`), field = root.getByLabel(name, { exact: true }).and(root.locator('input,textarea,select')).first()

@@ -2,6 +2,7 @@
 //   at       the address                          now      the moment, when it is not Thursday 7 January 2027, 2:08 pm
 //   user     changes Sam's saved data, null: nothing is saved yet            beta, ios, invite   as in tests/browser/harness.mjs
 //   act      what somebody does on the way, in order: type (label, text), pick (label, option), tap (words or label), file (name, content)
+//   broken   an address pattern: the part of the app behind it throws, so the crash page can be looked at
 //   extra    headings the app shows although the drawing leaves them out
 import { Buffer } from 'node:buffer'
 
