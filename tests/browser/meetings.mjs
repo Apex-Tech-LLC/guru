@@ -69,6 +69,11 @@ export const checks={
     data.people.push({...structuredClone(data.people[0]),id:'may',name:'May Lee',notes:[],followUps:[]})
     await use({data,width:390,clock:true,at:'#/today?sheet=meeting'},async t=>{
     const entries=[
+      ['call the bank this morning','call the bank','2027-01-07','07:00',30,'',[]],
+      ['hop voi Dana thu 2 3h chieu','hop','2027-01-11','15:00',30,'',['dana']],
+      ['doi lich hop voi Minh sang 4h chieu mai','doi lich hop','2027-01-08','16:00',30,'',['minh']],
+      ['drinks tonight after 9','drinks','2027-01-07','21:00',30,'',[]],
+      ['push the 1:1 with Priya to 2pm tomorrow','push the 1:1','2027-01-08','14:00',30,'',['priya']],
       ['Budget review with Minh tomorrow 2:30pm for 30 min','Budget review','2027-01-08','14:30',30,''],
       ['lunch w dana fri noon','lunch','2027-01-08','12:00',30,''],
       ['Tomorrow 3pm kickoff with Dana','Kickoff','2027-01-08','15:00',30,'',['dana']],

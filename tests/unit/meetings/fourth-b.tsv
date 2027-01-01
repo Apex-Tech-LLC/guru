@@ -1,0 +1,80 @@
+line	title	who	day	time	min	place	unknown	flags
+họp nhóm 3h chều nay	họp nhóm	-	2027-01-07	15:00	30	-	-	day
+gap khach chều thu 6 4h	gap khach	-	2027-01-08	16:00	30	-	-	day
+đón Grace Kim ở sân bay Nội Bài chuyến VN 310 lúc 5h chiều	đón Grace Kim chuyến VN 310	grace	2027-01-07	17:00	30	sân bay Nội Bài	-	-
+di chua mung 1	di chua mung 1	-	2027-01-08	-	30	-	-	day
+mùng 1 tháng giêng đi chùa với mẹ	mùng 1 tháng giêng đi chùa	me	2027-02-06	-	30	-	-	day
+họp 2h-4h chiều thứ 3 với sếp Dana	họp	dana	2027-01-12	14:00	120	-	-	day
+training 9h-11h30 sáng mai	training	-	2027-01-08	09:00	150	-	-	day
+hop tu 2h toi 4h chieu mai	hop	-	2027-01-08	14:00	120	-	-	day
+làm việc nhóm từ 8h sáng tới 5h chiều thứ 7	làm việc nhóm	-	2027-01-09	08:00	540	-	-	day
+gói bánh tét từ 7h sáng đến 3h chiều chủ nhật	gói bánh tét	-	2027-01-10	07:00	480	-	-	day
+cà phê với Long ở 45 Lê Lợi 9h sáng mai	cà phê	long	2027-01-08	09:00	30	45 Lê Lợi	-	day
+hen gap Thu o 12 Hai Ba Trung 3h chieu thu 4	hen gap Thu	thu	2027-01-13	15:00	30	12 Hai Ba Trung	-	day
+họp ở phòng 302 bàn ngân sách 10h sáng mai	họp bàn ngân sách	-	2027-01-08	10:00	30	phòng 302	-	day
+hop o phong 3 ky hop dong voi chi Grace 2h chieu thu 5	hop ky hop dong	grace	2027-01-14	14:00	30	phong 3	-	day
+nộp hồ sơ trc 5h chiều mai	nộp hồ sơ	-	2027-01-08	17:00	30	-	-	day
+nop bao cao truoc 10h sang thu 2	nop bao cao	-	2027-01-11	10:00	30	-	-	day
+gọi mẹ trước 9h tối nay	gọi mẹ	me	2027-01-07	21:00	30	-	-	day
+đi cafe vs Mai chiều mai 4h	đi cafe	mai	2027-01-08	16:00	30	-	-	day
+rủ Sang đi nhậu tối nay 7h	rủ Sang đi nhậu	sang	2027-01-07	19:00	30	-	-	day
+ru mai di cafe chieu mai	ru mai di cafe	mai	2027-01-08	-	30	-	-	day
+mời chị Vân Anh ăn trưa thứ 4	mời chị Vân Anh ăn trưa	van	2027-01-13	-	30	-	-	day
+hnay 8h toi hoc tieng anh	hoc tieng anh	-	2027-01-07	20:00	30	-	-	day
+khám răng mùng 6 tháng 2 lúc 9h	khám răng	-	2027-02-06	09:00	30	-	-	day
+cúng rằm tháng chạp	cúng rằm tháng chạp	-	2027-01-22	-	30	-	-	day
+ăn giỗ ông nội 15 tháng chạp 11h trưa	ăn giỗ ông nội 15 tháng chạp	-	2027-01-22	11:00	30	-	-	day
+họp online qua zoom với team design sáng thứ 3 10h	họp online với team design	-	2027-01-12	10:00	30	zoom	-	day
+1on1 voi Tuan Tran 30p chieu thu 6	1on1	tuan	2027-01-08	-	30	-	-	day
+giao hàng cho anh Thắng 17h30 hôm nay	giao hàng cho anh Thắng	thang	2027-01-07	17:30	30	-	-	day
+sinh nhật bé My chủ nhật này 5h chiều	sinh nhật bé My	my	2027-01-10	17:00	30	-	-	day
+cắt tóc 10g sáng t7	cắt tóc	-	2027-01-09	10:00	30	-	-	day
+đá banh 8-10h tối thứ 5	đá banh	-	2027-01-07	20:00	120	-	-	day
+họp 14h-16h t4	họp	-	2027-01-13	14:00	120	-	-	day
+đi siêu thị với mẹ 30 phút nữa	đi siêu thị	me	2027-01-07	14:38	30	-	-	day
+tập gym 6h sáng mỗi ngày	tập gym	-	2027-01-08	06:00	30	-	-	repeats
+hẹn nha sĩ 9 rưỡi sáng mai	hẹn nha sĩ	-	2027-01-08	09:30	30	-	-	day
+ăn tối với Bill và Mark 7h tối t7 ở nhà hàng Ngon	ăn tối	bill,mark	2027-01-09	19:00	30	nhà hàng Ngon	-	day
+nhắc mẹ uống thuốc 8h tối	nhắc mẹ uống thuốc	me	2027-01-07	20:00	30	-	-	-
+9h toi nay xem da banh voi Long	xem da banh	long	2027-01-07	21:00	30	-	-	day
+deadline báo cáo thuế 20/1	deadline báo cáo thuế	-	2027-01-20	-	30	-	-	day
+chở bé An đi học võ 5h30 chiều t3 t5	chở bé An đi học võ	an	2027-01-07	17:30	30	-	-	day,repeats
+Ăn trưa với sếp Dana trưa mai	Ăn trưa	dana	2027-01-08	-	30	-	-	day
+họp khẩn ngay bây giờ	họp khẩn ngay	-	2027-01-07	14:08	30	-	-	day
+đi khám bệnh sáng thứ hai 8h ở bệnh viện Từ Dũ	đi khám bệnh	-	2027-01-11	08:00	30	bệnh viện Từ Dũ	-	day
+sinh nhật Mẹ 23/1 ăn tối 7h	sinh nhật Mẹ ăn tối	me	2027-01-23	19:00	30	-	-	day
+bay về Sài Gòn 2/2 lúc 23h50	bay về Sài Gòn	-	2027-02-02	23:50	30	-	-	day
+họp phụ huynh thứ năm 17h30 trường Lê Quý Đôn	họp phụ huynh trường Lê Quý Đôn	-	2027-01-07	17:30	30	-	-	day
+dời họp với Tuấn sang thứ 5 3h chiều	dời họp	tuan	2027-01-07	15:00	30	-	-	day
+chuyển lịch khám qua 10h sáng thứ 4	chuyển lịch khám	-	2027-01-13	10:00	30	-	-	day
+doi lich hop voi Grace sang 4h chieu mai	doi lich hop	grace	2027-01-08	16:00	30	-	-	day
+tất niên công ty 30/1 6h tối	tất niên công ty	-	2027-01-30	18:00	30	-	-	day
+cúng ông Táo 23 tháng chạp	cúng ông Táo 23 tháng chạp	-	2027-01-30	-	30	-	-	day
+đám cưới Thu Hà 16/1 11h ở nhà hàng Đông Phương	đám cưới Thu Hà	thu	2027-01-16	11:00	30	nhà hàng Đông Phương	-	day
+gọi điện cho mẹ 9h tối nay	gọi điện cho mẹ	me	2027-01-07	21:00	30	-	-	day
+3h chiều mai họp với An và Sơn về ngân sách	họp về ngân sách	an,son	2027-01-08	15:00	30	-	-	day
+cafe sáng t7 với Long 8h30 ở Highlands	cafe	long	2027-01-09	08:30	30	Highlands	-	day
+mai 9h họp	họp	-	2027-01-08	09:00	30	-	-	day
+mai họp 9h với Dana	họp	dana	2027-01-08	09:00	30	-	-	day
+mai đi chợ	đi chợ	-	2027-01-08	-	30	-	-	day
+đi chợ	đi chợ	-	2027-01-07	-	30	-	-	-
+tập yoga thứ 3 thứ 5 hàng tuần 6h chiều	tập yoga	-	2027-01-07	18:00	30	-	-	day,repeats
+họp team 30 phút lúc 10h thứ 2	họp team	-	2027-01-11	10:00	30	-	-	day
+ăn sáng với Mai ngày mai 7h	ăn sáng	mai	2027-01-08	07:00	30	-	-	day
+Họp với Dana lúc 3 giờ chiều thứ Hai tuần sau	Họp	dana	2027-01-11	15:00	30	-	-	day
+Khám răng ngày 15/1 lúc 9 giờ sáng	Khám răng	-	2027-01-15	09:00	30	-	-	day
+Gặp Thu Hà chiều thứ sáu	Gặp Thu Hà	thu	2027-01-08	-	30	-	-	day
+Đón con lúc 4 rưỡi chiều	Đón con	-	2027-01-07	16:30	30	-	-	-
+Ăn tối với gia đình tối chủ nhật	Ăn tối với gia đình	-	2027-01-10	-	30	-	-	day
+goi cho Me toi nay	goi cho Me	me	2027-01-07	-	30	-	-	day
+an trua voi Son thu 6	an trua	son	2027-01-08	-	30	-	-	day
+hop voi khach hang 10h sang thu 3	hop voi khach hang	-	2027-01-12	10:00	30	-	-	day
+di kham mat 9h sang mai	di kham mat	-	2027-01-08	09:00	30	-	-	day
+cafe voi Long chieu chu nhat 4h	cafe	long	2027-01-10	16:00	30	-	-	day
+sinh nhat Mai 20/1	sinh nhat Mai	mai	2027-01-20	-	30	-	-	day
+mua qua cho Thu truoc thu 7	mua qua cho Thu	thu	2027-01-09	-	30	-	-	day
+nho gui tien cho me ngay 15	nho gui tien cho me	me	2027-01-15	-	30	-	-	day
+hop truc tuyen voi team 2h chieu thu 4 1 tieng	hop truc tuyen voi team	-	2027-01-13	14:00	60	-	-	day
+tuần sau gặp Bill	gặp Bill	bill	2027-01-11	-	30	-	-	-
+thứ 7 này đi biển với An và My	đi biển	an,my	2027-01-09	-	30	-	-	day
+phỏng vấn 2 giờ chiều ngày 12 tháng 1	phỏng vấn	-	2027-01-12	14:00	30	-	-	day

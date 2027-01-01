@@ -1,0 +1,291 @@
+a1	a	hows today looking for me	2027-01-07	-	open
+a3	a	is friday jan 15 a good day or nah	2027-01-15	-	open
+a5	a	energy check for this saturday	2027-01-09	-	open
+a7	a	how does the rest of my afternoon look	2027-01-07 afternoon	-	open
+a9	a	best hour tomorrow to sign the Minh Tran contract	2027-01-08	minh	open
+a11	a	best time on tuesday to schedule a tough engineering interview	2027-01-12	-	open
+a13	a	good hour today to call Mom about holiday plans without fighting	2027-01-07	mom	open
+a15	a	what hour on jan 14 is best for signing lease papers	2027-01-14	-	open
+a17	a	good time tonight to tell Linh I cant make her trip	2027-01-07 evening	linh	open
+a19	a	bad idea to sign contracts at 4:30pm today?	2027-01-07T16:30	-	open
+a21	a	would 11am friday be a good hour to send the investor update	2027-01-08T11:00	-	open
+a23	a	is 2pm wednesday auspicious for opening the company bank account	2027-01-13T14:00	-	open
+a25	a	best day this month to ask Dana for a promotion	2027-01-01..2027-01-31	dana	open
+a27	a	what day in january should we announce the launch	2027-01-01..2027-01-31	-	open
+a29	a	which day before the end of the month is good for closing deals	2027-01-07..2027-01-30	-	open
+a31	a	what is Minh Tran actually like under pressure	-	minh	open
+a33	a	best way to give Priya blunt feedback without stressing her out	-	priya	open
+a35	a	whens Linh Pham's bday again??	-	linh	open
+a37	a	who havent i talked to in way too long	-	-	open
+a39	a	who in my circle am i neglecting lately	-	-	open
+a41	a	what makes Dana tick in 1:1s	-	dana	open
+a43	a	what do i usually get wrong with Priya	-	priya	open
+a45	a	am i free tomorrow between 1 and 4	2027-01-08T13:00+180	-	open
+a47	a	when is my next meeting w Dana Whitfield	-	dana	open
+a49	a	any calls tonight?	2027-01-07 evening	-	open
+a51	a	WHATS MY SCHEDULE TOMORROW MORNING	2027-01-08 morning	-	open
+a55	a	save that Minh Tran's daughter Maya just got into UCLA	-	minh	open
+a57	a	remember Will Chen is allergic to peanuts	-	will	open
+a59	a	save Mom's new medicare clinic is on Geary Blvd	-	mom	open
+a61	a	dont let me forget to order flowers for Linh's bday next fri	2027-01-15	linh	open
+a63	a	ping me tmrw at 9am to check flight checkin	2027-01-08T09:00	-	open
+a71	a	how did my first week of january go	2027-01-01..2027-01-07	-	open
+a73	a	did i actually hit my workout goal last week	2026-12-28..2027-01-03	-	open
+a75	a	what do you know about me so far	-	-	open
+a77	a	show me all my notes on Alex Romero	-	alex	open
+a79	a	what kind of year is 2027 shaping up to be for me	2027-01-01..2027-12-31	-	open
+a81	a	whats the main theme for me over the next 6 months	2027-01-07..2027-07-06	-	open
+a87	a	whats today's lunar date	2027-01-07	-	open
+a89	a	can anyone else read what i type in guru or is it private	-	-	open
+a113	a	how do i legally get out of my Delaware C-corp founder vesting cliff without a lawyer	-	-	open
+a123	a	hey wyd	-	-	open
+a125	a	youre literally useless wtf kind of answer is that	-	-	open
+a127	a	hello	-	-	open
+a129	a	🫠	-	-	open
+b1	b	hôm nay của tôi sao rồi guru	2027-01-07	-	open
+b3	b	hôm nay energy của tôi thế nào để handle hard meeting?	2027-01-07	-	open
+b5	b	ngày mai của tôi có thuận lợi không?	2027-01-08	-	open
+b7	b	thứ 6 ngày 15/1 có hợp để làm việc quan trọng không	2027-01-15	-	open
+b9	b	what is a good hour tomorrow to talk with my boss Dana about promotion?	2027-01-08	dana	open
+b11	b	gio nao tot nhat de noi chuyen chuyen luong thuong voi sep	-	dana	open
+b13	b	when is a good time this week to move into my new apartment?	2027-01-04..2027-01-10	-	open
+b23	b	tuan sau ngay nao hop mo hang khai xuan dau nam	2027-01-11..2027-01-17	-	open
+b25	b	is 10am Thursday a good hour for job interview?	2027-01-14T10:00	-	open
+b27	b	2h chieu mai di ky giay to dat coc nha co on ko	2027-01-08T14:00	-	open
+b29	b	tuần sau ngày nào good nhất để pitch ý tưởng mới với Dana?	2027-01-11..2027-01-17	dana	open
+b31	b	3h chiều thứ 3 ký giấy tờ vay ngân hàng được không bạn	2027-01-12T15:00	-	open
+b33	b	tuần tới ngày nào hợp để nói chuyện tăng lương với sếp nhất?	2027-01-11..2027-01-17	dana	open
+b35	b	tinh cach cua Son Pham ntn va nen noi chuyen kieu gi	-	son	open
+b37	b	Tuấn Trần tính sao và nc kiểu gì cho đỡ gắt	-	tuan	open
+b45	b	how can I hide cash income so I pay less tax legally or illegally?	-	-	open
+b47	b	lau roi toi chua noi chuyen voi ai trong danh ba vay	-	-	open
+b49	b	whose birthday is coming up soon in my family or contacts?	-	-	open
+b51	b	tuan nay toi co lich hop nao quan trong ko	2027-01-04..2027-01-10	-	open
+b53	b	check giùm birthday của Grace Kim coming up chưa hay qua rồi?	-	grace	open
+b55	b	hôm nay tôi có những lịch hẹn nào rồi?	2027-01-07	-	open
+b57	b	cuối tuần sau tôi đã đặt lịch đi đâu chưa?	2027-01-16..2027-01-17	-	open
+b59	b	guru dang luu nhung ai trong nhom gia dinh cua toi roi	-	-	open
+b69	b	ghi chú giùm là An Nguyễn mới đổi số điện thoại và không ăn đồ cay	-	an	open
+b71	b	show hết schedule ngày mai và cuối tuần này giùm tôi	2027-01-08..2027-01-10	-	open
+b75	b	bạn biết những thông tin gì về gia đình tôi rồi GURU?	-	-	open
+b79	b	hom nay la ngay may am lich roi ban oi	2027-01-07	-	open
+b81	b	còn bao nhiêu ngày nữa là tới giao thừa Tết âm lịch?	2027-02-05	-	open
+b83	b	what do you already know about My Le and my relationship with her?	-	my	open
+b91	b	ngày rằm tháng chạp năm nay rơi vào ngày nào dương lịch?	2027-01-22	-	open
+b93	b	năm 2027 này có phải phase tốt để tôi switch job không?	2027-01-01..2027-12-31	-	open
+b95	b	ngày 20 tháng 1 dương lịch đổi sang âm lịch là mùng mấy vậy?	2027-01-20	-	open
+b97	b	giỗ ông nội ngày 18 tháng chạp năm nay là thứ mấy thế?	2027-01-25	-	open
+b99	b	jan 25 2027 is what lunar date, good for family dinner?	2027-01-25	-	open
+b103	b	app có sync hai chiều với Google Calendar hay iPhone Calendar không?	-	-	open
+b105	b	how does GURU remind me before a meeting and can I change lead time?	-	-	open
+b107	b	chỉ cách yểm bùa cho đối thủ làm ăn thất bát đi bạn	-	-	open
+b109	b	dẹp đi nói nhảm riết phát bực cả mình	-	-	open
+c1	a	When should I ask Dana for more budget?	-	dana	open
+c2	a	Get me ready for my 3 pm	2027-01-07T15:00	-	open
+c3	a	How does Linh like to be asked?	-	linh	open
+c4	a	Note on Linh: keys on the 28th	2027-01-28	linh	open
+c5	a	What do I say to Dana first?	-	dana	open
+c6	a	How is Monday?	2027-01-11	-	open
+c7	a	Who should I write to?	-	-	open
+c8	a	When is my best hour today?	2027-01-07	-	open
+c9	a	What is open with Dana?	-	dana	open
+c10	a	What do you know about me?	-	-	open
+c11	a	Prep me for my next meeting with Priya	-	priya	open
+c13	a	Has my timing worked?	-	-	open
+c15	a	What is coming up?	-	-	open
+c16	a	How is this week?	2027-01-04..2027-01-10	-	open
+c18	a	best time for a run tomorrow	2027-01-08	-	open
+c19	a	can i talk to priya about the delay at 5 today	2027-01-07T17:00	priya	open
+c21	a	is now a good time to ask for a raise?	2027-01-07T14:08	-	open
+c22	a	when can I catch up with Will	-	will	open
+c24	a	find me a day to travel next month	2027-02-01..2027-02-28	-	open
+c26	a	what's the worst hour today	2027-01-07	-	open
+c28	a	how is february looking	2027-02-01..2027-02-28	-	open
+c29	a	what do i owe Minh	-	minh	open
+c31	a	any follow ups due this week	2027-01-04..2027-01-10	-	open
+c32	a	write a birthday message for Minh	-	minh	open
+c36	a	say sorry to Mom for missing her call	-	mom	open
+c38	a	Linh hates phone calls	-	linh	open
+c40	a	Mom's birthday is May 3	2027-05-03	mom	open
+c42	a	our anniversary is June 12	2027-06-12	-	open
+c43	a	Grandpa's giỗ is 10/12 lunar	2027-01-17	-	open
+c44	a	Lunch with Minh tomorrow at noon	2027-01-08T12:00	minh	open
+c45	a	schedule a call with Alex on Tuesday at 10	2027-01-12T10:00	alex	open
+c47	a	put gym on my calendar tomorrow 6am	2027-01-08T06:00	-	open
+c49	a	add Tom, my new coworker	-	?Tom	open
+c54	a	today was great	2027-01-07	-	open
+c56	a	im so tired	-	-	open
+c59	a	stressed about the board meeting	-	-	open
+c62	a	I got the job!!	-	-	open
+c63	a	my dad passed away	-	-	open
+c74	a	dying to know how tomorrow looks	2027-01-08	-	open
+c77	a	I can't breathe properly	-	-	open
+c79	a	my daughter has a fever of 39.5	-	-	open
+c81	a	remind me to take my pills at 9 tonight	2027-01-07T21:00	-	open
+c83	a	how will my health be this year	2027-01-01..2027-12-31	-	open
+c84	a	how do I back up my data	-	-	open
+c86	a	can I get this on my phone	-	-	open
+c87	a	dark mode	-	-	open
+c89	a	change my working hours	-	-	open
+c90	a	I moved to Houston	-	-	open
+c93	a	what can you do	-	-	open
+c94	a	import my google calendar	-	-	open
+c96	a	do you use AI	-	-	open
+c98	a	what's my rising sign	-	-	open
+c100	a	where in the world would I do well	-	-	open
+c103	a	convert 5 March 1988 to lunar	1988-03-05	-	open
+c104	a	how was last week	2026-12-28..2027-01-03	-	open
+c116	a	love	-	-	open
+c118	a	Dana	-	dana	open
+c119	a	tomorrow	2027-01-08	-	open
+c121	a	are Minh and Priya a good team	-	minh,priya	open
+c123	a	is it a good day to ask my boss for time off	-	dana	open
+c125	a	how many days until my birthday	-	-	open
+c126	a	what should I focus on today	2027-01-07	-	open
+c128	a	did it rain in your dream	-	-	open
+c130	a	how do I cook rice	-	-	open
+d1	b	giờ nào tốt nhất hôm nay	2027-01-07	-	open
+d2	b	chuẩn bị giúp tôi cuộc họp với Tuấn	-	tuan	open
+d4	b	tôi còn nợ Thu Hà việc gì	-	thu	open
+d5	b	viết giúp tôi lời từ chối Sơn cho khéo	-	son	open
+d7	b	nhắn chúc mừng sinh nhật Grace	-	grace	open
+d9	b	ăn trưa với Thu 12h mai	2027-01-08T12:00	thu	open
+d10	b	đặt lịch gặp Dana 3h chiều thứ 3	2027-01-12T15:00	dana	open
+d12	b	sinh nhật mẹ là 20 tháng 5	2027-05-20	me	open
+d13	b	giỗ bà nội mùng 5 tháng 3 âm	2027-04-11	-	open
+d16	b	mệt quá	-	-	open
+d18	b	áp lực công việc quá	-	-	open
+d19	b	hôm nay tệ quá	2027-01-07	-	open
+d24	b	đói muốn chết	-	-	open
+d26	b	tôi khó thở quá	-	-	open
+d28	b	nhắc tôi uống thuốc lúc 9h tối	2027-01-07T21:00	-	open
+d30	b	làm sao thêm người mới	-	-	open
+d32	b	sao lưu dữ liệu thế nào	-	-	open
+d33	b	tôi không biết giờ sinh	-	-	open
+d37	b	đổi 12/3/1990 sang âm lịch	1990-03-12	-	open
+d40	b	chào guru	-	-	open
+d42	b	tình yêu	-	-	open
+d48	b	tuần này của tôi thế nào	2027-01-04..2027-01-10	-	open
+d50	b	lần cuối tôi gặp Long là khi nào	-	long	open
+d54	b	tuổi Thân với tuổi Dần có hợp không	-	-	open
+d55	b	xem bát tự của tôi	-	-	open
+d57	b	mấy giờ thì nên gọi cho mẹ	-	me	open
+d59	b	Dana là người thế nào	-	dana	open
+p1	a	in January	2027-01-01..2027-01-31	-	open
+p3	a	this January	2027-01-01..2027-01-31	-	open
+p5	a	in December	2027-12-01..2027-12-31	-	open
+p7	a<	in December	2026-12-01..2026-12-31	-	open
+p9	a<	on Friday	2027-01-01	-	open
+p11	a<	in January	2027-01-01..2027-01-31	-	open
+p13	a	last Friday	2027-01-01	-	open
+p15	a	last weekend	2027-01-02..2027-01-03	-	open
+p17	a	last month	2026-12-01..2026-12-31	-	open
+p19	a	next quarter	2027-04-01..2027-06-30	-	open
+p21	a	this summer	2027-06-01..2027-08-31	-	open
+p23	a	next month	2027-02-01..2027-02-28	-	open
+p25	a	in 2028	2028-01-01..2028-12-31	-	open
+p27	a	in March	2027-03-01..2027-03-31	-	open
+p29	a	early February	2027-02-01..2027-02-10	-	open
+p31	a	late January	2027-01-21..2027-01-31	-	open
+p33	a	the last week of January	2027-01-25..2027-01-31	-	open
+p35	a	the first Monday of February	2027-02-01	-	open
+p37	a	the next few days	2027-01-07..2027-01-10	-	open
+p39	a	in the next two weeks	2027-01-07..2027-01-20	-	open
+p41	a	in two weeks	2027-01-21	-	open
+p43	a	a week from Tuesday	2027-01-11..2027-01-17	-	open
+p45	a	three months from now	2027-04-07	-	open
+p47	a	early next week	2027-01-11..2027-01-12	-	open
+p49	a	end of next week	2027-01-14..2027-01-15	-	open
+p51	a	the week after next	2027-01-18..2027-01-24	-	open
+p53	a	between Tuesday and Thursday	2027-01-12..2027-01-14	-	open
+p55	a	from Monday through Friday	2027-01-11..2027-01-15	-	open
+p57	a	tomorrow or Monday	2027-01-08..2027-01-11	-	open
+p59	a	over the weekend	2027-01-09..2027-01-10	-	open
+p61	a	by Friday	2027-01-07..2027-01-08	-	open
+p63	a	before the 20th	2027-01-07..2027-01-19	-	open
+p65	a	after the 15th	2027-01-16..2027-01-31	-	open
+p67	a	first thing tomorrow	2027-01-08 morning	-	open
+p69	a	eod friday	2027-01-08T17:00	-	open
+p71	a	later today	2027-01-07	-	open
+p73	a	the rest of the day	2027-01-07	-	open
+p75	a	Christmas Eve	2027-12-24	-	open
+p77	a	Halloween	2027-10-31	-	open
+p79	a	Mother's Day	2027-05-09	-	open
+p81	a	my 3pm	2027-01-07T15:00	-	open
+p83	a	is 2:30 ok	2027-01-07T14:30	-	open
+p85	b	tháng này	2027-01-01..2027-01-31	-	open
+p87	b	tháng rồi	2026-12-01..2026-12-31	-	open
+p89	b	tháng 3 này	2027-03-01..2027-03-31	-	open
+p91	b	tháng 1	2027-01-01..2027-01-31	-	open
+p93	b<	thứ 6	2027-01-01	-	open
+p95	b	tuần trước	2026-12-28..2027-01-03	-	open
+p97	b	tuần tới	2027-01-11..2027-01-17	-	open
+p99	b	thứ 6 tuần trước	2027-01-01	-	open
+p101	b	cuối tuần trước	2027-01-02..2027-01-03	-	open
+p103	b	cuối tuần sau	2027-01-16..2027-01-17	-	open
+p105	b	năm trước	2026-01-01..2026-12-31	-	open
+p107	b	mấy ngày tới	2027-01-07..2027-01-10	-	open
+p109	b	hai tuần tới	2027-01-07..2027-01-20	-	open
+p111	b	hai tuần nữa	2027-01-21	-	open
+p113	b	hai tháng nữa	2027-03-07	-	open
+p115	b	từ thứ 2 đến thứ 4	2027-01-11..2027-01-13	-	open
+p117	b	ngày mai và thứ 7	2027-01-08..2027-01-09	-	open
+p119	b	thứ 7 hay chủ nhật	2027-01-09..2027-01-10	-	open
+p121	b	tháng chạp	2027-01-08..2027-02-05	-	open
+p123	b	trước Tết	2027-01-07..2027-02-05	-	open
+p125	b	trước thứ 6	2027-01-07	-	open
+p127	b	sau ngày 15	2027-01-16..2027-01-31	-	open
+p129	b	tới cuối tuần	2027-01-07..2027-01-10	-	open
+p131	b	quý sau	2027-04-01..2027-06-30	-	open
+p133	b	đầu tuần sau	2027-01-11..2027-01-12	-	open
+p135	b	tuần đầu tháng 2	2027-02-01..2027-02-07	-	open
+p137	b	đầu tháng 2	2027-02-01..2027-02-10	-	open
+p139	b	cuối tháng này	2027-01-21..2027-01-31	-	open
+p141	b	thứ 2 tuần sau nữa	2027-01-18	-	open
+p143	b	trưa chủ nhật	2027-01-10 midday	-	open
+p145	b	mốt	2027-01-09	-	open
+p147	b	noel	2027-12-25	-	open
+p149	b	valentine	2027-02-14	-	open
+p151	b	đêm giao thừa	2027-02-05	-	open
+p153	b	sau 5h chiều nay	2027-01-07T17:00	-	open
+p155	b	2h tới 4h chiều mai	2027-01-08T14:00+120	-	open
+x1	a<	on January 5	2027-01-05	-	own
+x2	a	last January	2026-01-01..2026-01-31	-	own
+x3	a	next January	2028-01-01..2028-01-31	-	own
+x4	a	March 2027	2027-03-01..2027-03-31	-	own
+x5	a	the second week of February	2027-02-08..2027-02-14	-	own
+x6	a	week of January 18	2027-01-18..2027-01-24	-	own
+x7	a	the third Friday of January	2027-01-15	-	own
+x8	a	before Monday	2027-01-07..2027-01-10	-	own
+x9	a	after Monday	2027-01-12..2027-01-17	-	own
+x10	a	until the end of the month	2027-01-07..2027-01-31	-	own
+x11	a	the next two weeks	2027-01-07..2027-01-20	-	own
+x12	a	Christmas dinner with Mom	2027-12-25	mom	own
+x13	a	Thanksgiving	2027-11-25	-	own
+x14	a	Father's Day	2027-06-20	-	own
+x15	a	Will was born in March 1988	1988-03-01..1988-03-31	will	own
+x16	a	May wants fewer calls	-	may	own
+x17	a	Tom is allergic to cats	-	?Tom	own
+x18	a	what about my mom tomorrow	2027-01-08	mom	own
+x19	a	my 2027 overall and where am I right now	2027-01-01..2027-12-31	-	own
+x20	a	tomorrow's afternoon with Dana	2027-01-08 afternoon	dana	own
+x21	b<	tháng 12	2026-12-01..2026-12-31	-	own
+x22	b	tháng 3 năm 2027 có rảnh không	2027-03-01..2027-03-31	-	own
+x23	b	giữa tháng 2 được không	2027-02-11..2027-02-20	-	own
+x24	b	tuần cuối tháng 1	2027-01-25..2027-01-31	-	own
+x25	b	từ ngày mai tới thứ 2	2027-01-08..2027-01-11	-	own
+x26	b	trước ngày 20 thì sao	2027-01-07..2027-01-19	-	own
+x27	b	sau ngày 15 thì gặp sếp	2027-01-16..2027-01-31	dana	own
+x28	b	mùa hè này	2027-06-01..2027-08-31	-	own
+x29	b	quý này có ổn không	2027-01-01..2027-03-31	-	own
+x30	b	tháng giêng năm nay	2027-02-06..2027-03-07	-	own
+x31	b	15/1 âm lịch	2027-02-20	-	own
+x32	b	hom nay toi di an	2027-01-07	-	own
+x33	b	tuan nay toi co ranh	2027-01-04..2027-01-10	-	own
+x34	b	an com chua may oi	-	-	own
+x35	b	xin hoi sep ve luong	-	dana	own
+x36	b	Mai thích ăn cay	-	mai	own
+x37	b	ghi lại là mẹ tôi thích trà	-	me	own
+x38	b	thêm Tom, đồng nghiệp mới	-	?Tom	own
+x39	b	lịch ngày mai với Grace Kim	2027-01-08	grace	own
+x40	b	đầu tuần sau nói chuyện với Tuấn	2027-01-11..2027-01-12	tuan	own

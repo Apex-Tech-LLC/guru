@@ -91,7 +91,9 @@ function nativeMatch(w: Word[], start: number, keys: string[]): boolean {
 export function match(w: Word[], i: number, phrase: string): number {
   const keys = phraseKeys(phrase)
   if (i < 0 || !keys.length || i + keys.length > w.length) return 0
+  if (keys.length===1 && grammar.english.months[phrase] !== undefined && w[i].locale>0 && is(w[i].raw,'nativeMonthWords')) return 0
   const native = nativeTerms.has(phrase)
+  if (native && grammar.vietnamese.parts[keys[0]] && literalPart(w,i)) return 0
   const end = i + keys.length
   if (contextualForms.has(phrase) && ([':', '.'].includes(key(w, end)) || is(key(w, end), grammar.am) || is(key(w, end), grammar.pm) || is(key(w, end), grammar.clockUnits) || grammar.shortUnit(units[key(w, end)]))) return 0
   if (!native && keys.length === 1 && w[i]?.locale > 0 && w[i]?.key !== w[i]?.raw && grammar.english.weekdays[phrase] !== undefined) return 0
@@ -170,8 +172,9 @@ export function select(pieces: Piece[], guards: Piece[] = []): Piece[] {
 export function prefix(
   w: Word[],
   a: number,
-  choices = [...terms(grammar.dateMarkers), ...terms(grammar.clockMarkers)],
+  choices = [...terms(grammar.dateMarkers), ...terms(grammar.clockMarkers).filter(term => !is(term,'queryAfter') && !is(term,grammar.queryCurrent))],
 ): number {
+  if (a > 0 && grammar.terms('moveTo').some(term => fold(term) === w[a-1].folded) && w.slice(0,a-1).some((_,n) => phrase(w,n,'moveVerb'))) return a-1
   if (a > 1 && is(key(w, a - 2), 'queryHeads')) return a
   if (a > 1 && phrase(w, a - 2, 'titleLinks') === a) return a
   if (
@@ -200,3 +203,13 @@ export const piece = <T>(
   keep: keep,
 })
 export { rest } from './title'
+
+function literalPart(w: Word[], i: number): boolean {
+  const word = w[i]
+  if (is(word.raw, 'firstPerson')) return true
+  if (word.raw === word.folded && is(word.raw, 'literalPart') && w.some(word => word.raw !== word.folded)) return true
+  if (is(word.raw, 'moveTo') && w.slice(0,i).some((_,n) => phrase(w,n,'moveVerb'))) return true
+  if (word.raw === word.folded && w[i-1] && grammar.terms('arrivalContext').some(term=>fold(term)===w[i-1].folded)) return true
+  const evening = grammar.vietnamese.parts[word.key] === 'evening'
+  return evening && word.raw === word.folded && is(key(w,i-1),'dayPronoun') && !/^\d/.test(key(w,i+1))
+}

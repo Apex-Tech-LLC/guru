@@ -39,7 +39,7 @@ Should I call May	-	-	-	-	-	Should I call May
 Will Friday be good	day	2027-01-08	2027-01-08	-	-	Will be good
 How will tomorrow be for Will	day	2027-01-08	2027-01-08	-	-	How will be for Will
 Good hours for writing today	day	2027-01-07	2027-01-07	-	-	Good hours for writing
-later today	day	2027-01-07	2027-01-07	-	-	later
+later today	day	2027-01-07	2027-01-07	-	-	-
 Is 15 minutes enough	-	-	-	-	-	Is enough
 What is 12 January in the lunar calendar	day	2027-01-12	2027-01-12	-	-	What is in the lunar calendar
 What year was I born in	-	-	-	-	-	What year was I born in
@@ -61,7 +61,7 @@ Chủ nhật đi chơi được không	day	2027-01-10	2027-01-10	-	-	đi chơi �
 mot co nen gap khach khong	day	2027-01-09	2027-01-09	-	-	co nen gap khach khong
 tuan sau nua the nao	week	2027-01-18	2027-01-24	-	-	the nao
 cuoi tuan nay di dau	weekend	2027-01-09	2027-01-10	-	-	di dau
-giua thang sau the nao	day	2027-02-15	2027-02-15	-	-	the nao
+giua thang sau the nao	days	2027-02-11	2027-02-20	-	-	the nao
 thu tu tuan sau nua ranh khong	day	2027-01-20	2027-01-20	-	-	ranh khong
 chieu mot 3h co duoc khong	day	2027-01-09	2027-01-09	15:00	afternoon	co duoc khong
 ngay 15.1 co hop duoc khong	day	2027-01-15	2027-01-15	-	-	co hop duoc khong

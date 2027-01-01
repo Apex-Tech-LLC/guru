@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { readSentence, readWhen, readPeople } from '../../../src/engine/sentence'
+import { hhmm, isoDate } from '../../../src/engine/dates'
 import type { SentenceInput } from '../../../src/engine/sentence'
 process.env.TZ = 'America/Los_Angeles'
 
@@ -454,3 +457,22 @@ b	check mic với Bill Carter 19h thứ 2, 4, 6	check mic	bill	2027-01-08	19:00	
 b	cafe voice với June Park mai 1pm qua Messenger	cafe voice	june	2027-01-08	13:00	30	Messenger	-	day
 b	sửa dây đàn 10h sáng mùng 8 tháng 3	sửa dây đàn	-	2027-03-08	10:00	30	-	-	day
 b	đem hạt giống đi chùa rằm tháng giêng 8h sáng	đem hạt giống đi chùa rằm tháng giêng	-	2027-02-20	08:00	30	-	-	day`.trim().split('\n').map(row => row.split('\t'))
+
+export const bare = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd')
+export const rows = (name: string) => readFileSync(new URL(`./${name}.tsv`, import.meta.url), 'utf8').trim().split(/\r?\n/).map(row => row.split('\t'))
+export function sentenceCells(line: string, input: SentenceInput) {
+  const r = readSentence(line, input)
+  return [r.title || '-', r.attendeeIds.join(',') || '-', isoDate(r.start), r.said.time ? hhmm(r.start) : '-', String(r.minutes), r.place || '-', r.unknown.join(',') || '-', [r.said.day && 'day', r.repeats && 'repeats', r.ambiguous.length && 'ambiguous'].filter(Boolean).join(',') || '-']
+}
+export function doorInput(world: string): SentenceInput {
+  const input = world[0] === 'b' ? nameInput : truthInput
+  return { ...input, back: world.includes('<'), people: input.people.map(p=>({...p,role:p.id==='dana'?'boss':undefined})) }
+}
+export function doorCells(text: string, input: SentenceInput) {
+  const w = readWhen(text,input), people = readPeople(text,input)
+  let cell = w.from ? w.from === w.to ? w.from : `${w.from}..${w.to}` : w.start ? isoDate(w.start) : '-'
+  if (w.start) cell += `T${hhmm(w.start)}`
+  if (w.minutes) cell += `+${w.minutes}`
+  if (w.part && !w.start && w.from) cell += ' ' + w.part
+  return [cell,[...people.ids,...people.unknown.map(n=>'?'+n)].join(',') || '-']
+}

@@ -56,7 +56,7 @@ export function lengths(w: Word[], day: Piece<Day> | undefined, guards: Piece[])
       !factor ||
       factor >= 1440 ||
       is(key(w, i - 1), grammar.delayBefore) ||
-      is(key(w, i - 1), grammar.rangeEnd) ||
+      (is(key(w, i - 1), grammar.rangeEnd) && day?.b !== i) ||
       !!phrase(w, end + 1, grammar.delayAfter)
     )
       continue
@@ -321,12 +321,23 @@ function readWordClock(state: ClockRead, i: number): void {
 }
 function readClockRange(state: ClockRead, i: number, c: NonNullable<ReturnType<typeof clock>>): boolean {
   const { w, out, blocked, day } = state
-  const connector = key(w, c.end)
-  if (is(connector, grammar.rangeJoin)) {
-    const end = clock(w, c.end + 1)
+  const firstPart = phrase(w,c.end,grammar.rangeJoin) && /^\d/.test(key(w,c.end+1)) ? null : lookup(w, c.end, parts)
+  const join = firstPart?.end ?? c.end
+  const connector = key(w, join)
+  if (is(connector, grammar.rangeJoin) || phrase(w,join,grammar.rangeJoin)) {
+    const end = clock(w, join + 1)
+    if (end) {
+      const lastPart = lookup(w, end.end, parts)
+      const half = (part: string) => part === 'morning' ? 0 : 12
+      if (firstPart && c.value.meridiem === undefined && !c.value.exact) c.value.meridiem = half(firstPart.value)
+      if (lastPart && !blocked(end.end,lastPart.end) && !(c.value.exact && !firstPart && end.value.hour < c.value.hour)) {
+        if (end.value.meridiem === undefined && !end.value.exact) end.value.meridiem = half(lastPart.value)
+        end.end = lastPart.end
+      }
+    }
     if (
       end &&
-      !blocked(c.end + 1, end.end) &&
+      !blocked(join + 1, end.end) &&
       (c.value.hour !== end.value.hour ||
         c.value.minute !== end.value.minute ||
         c.value.meridiem !== end.value.meridiem) &&
@@ -373,7 +384,7 @@ function readNumericClock(state: ClockRead, i: number): void {
   )
     return
   if (
-    (key(w, i - 1) === '-' && w[i - 1].b === w[i].a) ||
+    (key(w, i - 1) === '-' && w[i - 1].b === w[i].a && /^\d/.test(key(w,i-2))) ||
     (key(w, c.end) === '-' && /^\d{3,}$/.test(key(w, c.end + 1)) && !day && !is(key(w, i - 1), grammar.clockMarkers))
   )
     return
@@ -519,6 +530,7 @@ export function chooseHour(
   fixed: boolean,
   part: [number, number] | null,
   past: boolean,
+  stay = false,
 ): Date {
   const { now, workHours, waking } = input
   const slotsFor = (d: Date) => {
@@ -540,7 +552,8 @@ export function chooseHour(
     return [...windows, ...work, { ...bounds, rank: 3 }]
   }
   const pick = (days: Date[]) => {
-    const slots = days.flatMap(slotsFor).sort((a, b) => a.rank - b.rank || +a.start - +b.start)
+    const firstFree = fixed && stay && isoDate(day) === isoDate(now)
+    const slots = days.flatMap(slotsFor).sort((a, b) => firstFree ? +a.start - +b.start || a.rank - b.rank : a.rank - b.rank || +a.start - +b.start)
     for (const slot of slots) {
       const at = new Date(past ? +slot.start : Math.max(+slot.start, +now))
       at.setSeconds(0, 0)
@@ -553,6 +566,7 @@ export function chooseHour(
   }
   const result = pick(fixed ? [day] : [addDays(now, -1), now, addDays(now, 1)])
   if (result) return result
+  if (fixed && stay) return atHour(day, (part ?? workHours)[0])
   for (let offset = 1; offset <= 366; offset++) {
     const next = pick([addDays(day, offset)])
     if (next) return next
