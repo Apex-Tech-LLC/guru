@@ -126,7 +126,8 @@ export function Leaf({
       end()
       return
     }
-    navigator.vibrate?.(8)
+    // The first leaf of a day tears before anyone has touched the page, and a phone refuses to buzz then
+    if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(8)
     document.addEventListener('pointerdown', end, { once: true })
     return () => document.removeEventListener('pointerdown', end)
   }, [turning, end])

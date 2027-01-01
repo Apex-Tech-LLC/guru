@@ -737,6 +737,8 @@ shell's comes back.
 Esc, the cross, dragging down, a tap outside and Android's back button all end there, and calling it twice is harmless. If the app opened the sheet it goes back one step; if the page was opened with the sheet in the address it replaces the address, so closing
 never leaves the app. Behind an open sheet the shell is `inert`, and the focus comes back to where it was. A form keeps what was typed as a draft (7.3); opened again it says "You started this earlier." with "Start over".
 
+**A second tap** (`src/lib/secondTap.ts`). Many people tap twice. When the first tap takes away what was tapped or puts something over it (a sheet closes or opens, a step changes), a second tap in the same place within 0.4 seconds does nothing. Without this rule a double tap on "Save" would open the tab behind the sheet. A control that is still there, like the arrows that step through days and weeks, takes every tap.
+
 **The keyboard** (`src/lib/keyboard.ts`, from `visualViewport`). While it is open `<html>` carries `data-kb`, `--kb` (how much of the bottom it covers) and `--see` (the height that is left). Sheets, the message field and the button of a step page stand on
 it, and the tabs step aside on a phone. No `interactive-widget` in the viewport tag. `&kb=310` shows it in the prototype.
 
@@ -805,7 +807,9 @@ forecast of events. Your check-ins change how much each part counts."
 
 ### 6.3 Plan (`week, week:open, month, year, life`)
 
-- **Week** (`weekReading`): the line, the range with arrows, seven rows; a row opens that day's leaf. In the running week the days that are over shrink into one row of pale cells (`g-was`, a group called "Earlier this week", each cell a link with day, date and kind of day), so today stands first; the line then speaks only of the days that are left, and "See next week" stands under the last row. Every other week, before or after, shows all seven rows. Goals. Then looking back (`reviewState`): while `open`, "Look back on the week" with "Answer now"; on other days a section "You wrote" with the user's own line and when it was (`last`); nothing when there is none.
+The title with its arrows comes first in week, month and year, GURU's line below it, so the arrows keep their place while you step.
+
+- **Week** (`weekReading`): the title with its arrows, the line, seven rows; a row opens that day's leaf. In the running week the days that are over shrink into one row of pale cells (`g-was`, a group called "Earlier this week", each cell a link with day, date and kind of day), so today stands first; the line then speaks only of the days that are left, and "See next week" stands under the last row. Every other week, before or after, shows all seven rows. Goals. Then looking back (`reviewState`): while `open`, "Look back on the week" with "Answer now"; on other days a section "You wrote" with the user's own line and when it was (`last`); nothing when there is none.
 - **Month** (`monthReading`): the grid, usable with the arrow keys, its legend, and the card of the chosen day (`planDay`; the first chosen one is today) with "Open the day". A mark opens what it stands for: a meeting its prep sheet, the others the person in `personId`. Turning points, "Add a date", goals.
 - **Year** (`yearReading`): "Every week of your year. Higher is easier." Solid is Opening, hatched is Testing. Periods that run now are open, coming ones are closed but show their swell. Eclipses when there are any. Goals this year.
 - **Life** (`lifeReading`): the ink block with the age and thirteen chapters, the question with "Write an answer" (sheet `chapter`, kept in `profile.chapters` under the chapter's first age), goals for this chapter, the milestones as a road with "You are here".

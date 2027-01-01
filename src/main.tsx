@@ -12,6 +12,7 @@ import { growLeaf } from './lib/transition'
 import { toast } from './parts'
 import { sheets, warmSheets } from './shell/sheets'
 import { startKeyboard } from './lib/keyboard'
+import { startSecondTap } from './lib/secondTap'
 import Boundary from './shell/Boundary'
 import { startReports } from './lib/report'
 import { App } from './App'
@@ -37,6 +38,7 @@ void screens[parseHash(location.hash).name].preload().catch(() => {})
 if (import.meta.env.MODE === 'browser') Object.assign(window, { __guruShell: { goTo, readRoute, hrefOf, parseHash, openSheet, closeSheet, readSheet, setTheme, readNow, addTo, toast, growLeaf, readMovement, preloadSheet: (name: keyof typeof sheets) => sheets[name].preload() } })
 startReports()
 startKeyboard()
+startSecondTap()
 startInstall()
 createRoot(document.getElementById('root')!).render(<StrictMode><Boundary name="app" at="app" whole><App invite={invite} handed={handed} /></Boundary></StrictMode>)
 warmScreens()
