@@ -24,6 +24,7 @@ screen may be left out. `all:light:390:844` takes all of them in about 20 second
 - `page.js`: what moves: the curve and its reading line, the page that turns, the keyboard.
 - `data.js`: what the screens say, made with the app's own code from one made-up user, Sam, on Thursday 7 January 2027 at 2:08 pm in Los Angeles.
   `node docs/leaf/prototype/run.mjs make-data.mjs` makes it again. Never edit it by hand.
+- `user.json`: what GURU has saved for Sam on that day, made by `run.mjs make-user.mjs`. The checks in a real browser start from it.
 - `tokens.mjs`: makes `src/styles/tokens.css` and checks the contrast of every pair. Change a colour here.
 - `icon/icon.mjs`: makes the app icons.
 

@@ -90,7 +90,8 @@ export function reviewState(data: AppData, now: Date): { open: boolean; from: st
   if (goals[0]?.times) facts.push(`${goals[0].title}, ${goals[0].times.text}`)
   const pulses = cases(data, now, from).filter(p => p.date < to)
   if (pulses.length) facts.push(`GURU matched ${matches(pulses)} of ${pulses.length} ${pulses.length === 1 ? 'day' : 'days'}`)
-  const text = last ? [last.went_well, last.got_in_way, last.next_focus].map(s => s.trim()).filter(Boolean).join(' / ') : null
+  // One line: what they set for this week, else whatever they did write.
+  const text = last ? [last.next_focus, last.went_well, last.got_in_way].map(s => s.trim()).find(Boolean) : null
   return { open: (offset === 6 || offset === 0) && !(last && new Date(last.at) >= lastDay), from,
     last: last && text ? { text, when: cap(r.f.relative(new Date(last.at), now)) } : null,
     facts: facts.slice(0, 3) }

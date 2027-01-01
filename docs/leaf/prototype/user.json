@@ -1,0 +1,633 @@
+{
+ "version": 2,
+ "rev": 412,
+ "profile": {
+  "name": "Sam",
+  "birth": {
+   "date": "1990-03-14",
+   "dateTier": "verified",
+   "time": "08:30",
+   "timeTier": "estimated",
+   "timeWindow": {
+    "from": "08:00",
+    "to": "09:00"
+   },
+   "place": {
+    "name": "Hồ Chí Minh City",
+    "lat": 10.7769,
+    "lon": 106.7009,
+    "tz": "Asia/Ho_Chi_Minh"
+   },
+   "placeTier": "verified"
+  },
+  "currentPlace": {
+   "name": "Los Angeles",
+   "lat": 34.0522,
+   "lon": -118.2437,
+   "tz": "America/Los_Angeles"
+  }
+ },
+ "settings": {
+  "readingStyle": "plain",
+  "tradition": "western",
+  "clock": "auto",
+  "waking": [
+   7,
+   22
+  ],
+  "workdays": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "workHours": [
+   9,
+   17
+  ],
+  "lunar": true,
+  "calendarApp": "google",
+  "remindBefore": 30,
+  "morning": {
+   "on": false,
+   "kinds": [
+    "brief",
+    "window",
+    "prep",
+    "birthday",
+    "follow-up",
+    "date"
+   ]
+  },
+  "seen": {
+   "opened": "2026-11-21T04:00:00.000Z",
+   "curve": "2026-11-21T04:00:00.000Z",
+   "home-note": "2026-11-21T15:30:00.000Z"
+  },
+  "backup": {
+   "at": "2027-01-04T05:12:00.000Z",
+   "rev": 401
+  }
+ },
+ "people": [
+  {
+   "id": "dana",
+   "name": "Dana Whitfield",
+   "role": "boss",
+   "org": "Northwind",
+   "title": "Head of Product",
+   "circle": "inner",
+   "birth": {
+    "date": "1979-01-08",
+    "dateTier": "verified",
+    "placeTier": "not_public",
+    "timeTier": "not_public"
+   },
+   "birthSource": "Told you in person",
+   "notes": [
+    {
+     "id": "note-1",
+     "at": "2027-01-01T08:00:00.000Z",
+     "text": "Wants the launch dates locked before the quarter review."
+    },
+    {
+     "id": "note-2",
+     "at": "2026-12-18T08:00:00.000Z",
+     "text": "Liked the one-page summary format."
+    }
+   ],
+   "followUps": [
+    {
+     "id": "follow-1",
+     "text": "Send the revised dates",
+     "due": "2027-01-05",
+     "createdAt": "2027-01-01T08:00:00.000Z"
+    }
+   ],
+   "manual": [
+    "Decides fast once a date is named."
+   ],
+   "lastContact": "2027-01-01T08:00:00.000Z",
+   "createdAt": "2026-11-21T04:00:00.000Z",
+   "phone": "(213) 555-0142",
+   "email": "dana@example.com"
+  },
+  {
+   "id": "minh",
+   "name": "Minh Tran",
+   "role": "client",
+   "org": "Lotus Foods",
+   "circle": "active",
+   "birth": {
+    "monthDay": "01-13",
+    "dateTier": "estimated",
+    "placeTier": "not_public",
+    "timeTier": "not_public"
+   },
+   "birthSource": "From a team calendar",
+   "notes": [
+    {
+     "id": "note-3",
+     "at": "2026-12-26T08:00:00.000Z",
+     "text": "Asked for a cheaper option on the second phase."
+    }
+   ],
+   "followUps": [],
+   "manual": [],
+   "lastContact": "2026-12-26T08:00:00.000Z",
+   "createdAt": "2026-11-21T04:00:00.000Z",
+   "phone": "(213) 555-0187",
+   "email": "minh@example.com"
+  },
+  {
+   "id": "priya",
+   "name": "Priya Natarajan",
+   "role": "coworker",
+   "org": "Northwind",
+   "circle": "active",
+   "pronoun": "she",
+   "birth": {
+    "date": "1993-09-27",
+    "dateTier": "verified",
+    "time": "14:10",
+    "timeTier": "verified",
+    "place": {
+     "name": "Chicago",
+     "lat": 41.8781,
+     "lon": -87.6298,
+     "tz": "America/Chicago"
+    },
+    "placeTier": "verified"
+   },
+   "birthSource": "She shared it",
+   "notes": [
+    {
+     "id": "note-4",
+     "at": "2027-01-04T08:00:00.000Z",
+     "text": "Takes over the data work from next week."
+    }
+   ],
+   "followUps": [],
+   "manual": [],
+   "lastContact": "2027-01-04T08:00:00.000Z",
+   "createdAt": "2026-11-21T04:00:00.000Z",
+   "email": "priya@example.com"
+  },
+  {
+   "id": "alex",
+   "name": "Alex Romero",
+   "role": "investor",
+   "org": "Harbor Ventures",
+   "circle": "everyone",
+   "birth": {
+    "date": "1972-11-02",
+    "dateTier": "estimated",
+    "placeTier": "not_public",
+    "timeTier": "not_public"
+   },
+   "birthSource": "Public profile",
+   "notes": [
+    {
+     "id": "note-5",
+     "at": "2026-11-27T08:00:00.000Z",
+     "text": "Wants a monthly update with the three key numbers."
+    }
+   ],
+   "followUps": [],
+   "manual": [],
+   "lastContact": "2026-11-27T08:00:00.000Z",
+   "createdAt": "2026-11-21T04:00:00.000Z",
+   "email": "alex@example.com"
+  },
+  {
+   "id": "linh",
+   "name": "Linh Pham",
+   "role": "friend",
+   "circle": "inner",
+   "birth": {
+    "date": "1990-07-19",
+    "dateTier": "verified",
+    "placeTier": "not_public",
+    "timeTier": "not_public"
+   },
+   "birthSource": "You know it",
+   "notes": [
+    {
+     "id": "note-6",
+     "at": "2026-12-03T08:00:00.000Z",
+     "text": "Moving flats next month. Offered to help."
+    }
+   ],
+   "followUps": [],
+   "manual": [],
+   "lastContact": "2026-12-03T08:00:00.000Z",
+   "createdAt": "2026-11-21T04:00:00.000Z",
+   "phone": "(213) 555-0119"
+  },
+  {
+   "id": "mom",
+   "name": "Mom",
+   "role": "family",
+   "circle": "inner",
+   "pronoun": "she",
+   "birth": {
+    "date": "1962-05-02",
+    "dateTier": "verified",
+    "placeTier": "verified",
+    "timeTier": "not_public",
+    "place": {
+     "name": "Hồ Chí Minh City",
+     "lat": 10.7769,
+     "lon": 106.7009,
+     "tz": "Asia/Ho_Chi_Minh"
+    }
+   },
+   "birthSource": "Family record",
+   "notes": [],
+   "followUps": [
+    {
+     "id": "follow-2",
+     "text": "Choose a day for lunch",
+     "due": "2027-01-10",
+     "createdAt": "2027-01-05T08:00:00.000Z"
+    }
+   ],
+   "manual": [
+    "Likes a call on Sunday mornings."
+   ],
+   "lastContact": "2027-01-05T08:00:00.000Z",
+   "createdAt": "2026-11-21T04:00:00.000Z",
+   "phone": "(714) 555-0163"
+  }
+ ],
+ "meetings": [
+  {
+   "id": "m1",
+   "title": "One to one with Dana",
+   "start": "2027-01-07T23:00:00.000Z",
+   "minutes": 30,
+   "attendeeIds": [
+    "dana"
+   ],
+   "goal": "A yes to the new launch date."
+  },
+  {
+   "id": "m2",
+   "title": "Pricing call",
+   "start": "2027-01-09T00:00:00.000Z",
+   "minutes": 45,
+   "attendeeIds": [
+    "minh",
+    "priya"
+   ]
+  },
+  {
+   "id": "m3",
+   "title": "Investor update",
+   "start": "2027-01-11T18:30:00.000Z",
+   "minutes": 30,
+   "attendeeIds": [
+    "alex"
+   ]
+  },
+  {
+   "id": "yesterday",
+   "title": "Data review",
+   "start": "2027-01-06T23:00:00.000Z",
+   "minutes": 30,
+   "attendeeIds": [
+    "priya"
+   ]
+  },
+  {
+   "id": "past-0",
+   "title": "One to one with Dana",
+   "start": "2026-12-31T23:00:00.000Z",
+   "minutes": 30,
+   "attendeeIds": [
+    "dana"
+   ],
+   "outcome": "well",
+   "said": "good",
+   "debriefAt": "2027-01-01T02:00:00.000Z"
+  },
+  {
+   "id": "past-1",
+   "title": "One to one with Dana",
+   "start": "2026-12-24T23:00:00.000Z",
+   "minutes": 30,
+   "attendeeIds": [
+    "dana"
+   ],
+   "outcome": "well",
+   "said": "good",
+   "debriefAt": "2026-12-25T02:00:00.000Z"
+  },
+  {
+   "id": "past-2",
+   "title": "Data review",
+   "start": "2026-12-22T20:00:00.000Z",
+   "minutes": 30,
+   "attendeeIds": [
+    "priya"
+   ],
+   "outcome": "well",
+   "said": "good",
+   "debriefAt": "2026-12-23T02:00:00.000Z"
+  },
+  {
+   "id": "past-3",
+   "title": "One to one with Dana",
+   "start": "2026-12-17T23:00:00.000Z",
+   "minutes": 30,
+   "attendeeIds": [
+    "dana"
+   ],
+   "outcome": "mixed",
+   "said": "careful",
+   "debriefAt": "2026-12-18T02:00:00.000Z"
+  },
+  {
+   "id": "past-4",
+   "title": "Budget call",
+   "start": "2026-12-15T19:00:00.000Z",
+   "minutes": 30,
+   "attendeeIds": [
+    "minh"
+   ],
+   "outcome": "well",
+   "said": "best",
+   "debriefAt": "2026-12-16T02:00:00.000Z"
+  },
+  {
+   "id": "past-5",
+   "title": "One to one with Dana",
+   "start": "2026-12-10T23:00:00.000Z",
+   "minutes": 30,
+   "attendeeIds": [
+    "dana"
+   ],
+   "outcome": "well",
+   "said": "good",
+   "debriefAt": "2026-12-11T02:00:00.000Z"
+  },
+  {
+   "id": "past-6",
+   "title": "Data review",
+   "start": "2026-12-08T18:00:00.000Z",
+   "minutes": 30,
+   "attendeeIds": [
+    "priya"
+   ],
+   "outcome": "well",
+   "said": "even",
+   "debriefAt": "2026-12-09T02:00:00.000Z"
+  },
+  {
+   "id": "past-7",
+   "title": "One to one with Dana",
+   "start": "2026-12-03T23:00:00.000Z",
+   "minutes": 30,
+   "attendeeIds": [
+    "dana"
+   ],
+   "outcome": "hard",
+   "said": "careful",
+   "debriefAt": "2026-12-04T02:00:00.000Z"
+  },
+  {
+   "id": "past-8",
+   "title": "Dinner with Linh",
+   "start": "2026-12-06T03:00:00.000Z",
+   "minutes": 90,
+   "attendeeIds": [
+    "linh"
+   ],
+   "outcome": "well",
+   "said": "good",
+   "debriefAt": "2026-12-06T05:00:00.000Z"
+  },
+  {
+   "id": "past-9",
+   "title": "One to one with Dana",
+   "start": "2026-11-26T23:00:00.000Z",
+   "minutes": 30,
+   "attendeeIds": [
+    "dana"
+   ],
+   "outcome": "mixed",
+   "said": "good",
+   "debriefAt": "2026-11-27T02:00:00.000Z"
+  },
+  {
+   "id": "past-10",
+   "title": "Investor update",
+   "start": "2026-11-24T19:00:00.000Z",
+   "minutes": 30,
+   "attendeeIds": [
+    "alex"
+   ],
+   "outcome": "mixed",
+   "said": "even",
+   "debriefAt": "2026-11-25T02:00:00.000Z"
+  }
+ ],
+ "goals": [
+  {
+   "id": "walk",
+   "title": "Walk after lunch",
+   "horizon": "week",
+   "status": "active",
+   "createdAt": "2026-12-24T08:00:00.000Z",
+   "perWeek": 3,
+   "ticks": [
+    "2027-01-05",
+    "2027-01-06"
+   ]
+  },
+  {
+   "id": "outline",
+   "title": "Finish the project outline",
+   "horizon": "week",
+   "status": "active",
+   "createdAt": "2027-01-04T05:00:00.000Z",
+   "ticks": []
+  },
+  {
+   "id": "dentist",
+   "title": "Book the dentist",
+   "horizon": "month",
+   "status": "done",
+   "createdAt": "2027-01-04T05:00:00.000Z",
+   "ticks": [],
+   "doneAt": "2027-01-05T20:00:00.000Z"
+  },
+  {
+   "id": "trip",
+   "title": "Plan the trip in March",
+   "horizon": "month",
+   "status": "active",
+   "createdAt": "2027-01-04T05:00:00.000Z",
+   "ticks": []
+  },
+  {
+   "id": "grandmother",
+   "title": "Visit Grandmother in June",
+   "horizon": "year",
+   "status": "active",
+   "createdAt": "2027-01-04T05:00:00.000Z",
+   "ticks": []
+  },
+  {
+   "id": "car",
+   "title": "Pay off the car",
+   "horizon": "year",
+   "status": "active",
+   "createdAt": "2027-01-04T05:00:00.000Z",
+   "ticks": []
+  },
+  {
+   "id": "flat",
+   "title": "Buy a flat near the park",
+   "horizon": "life",
+   "status": "active",
+   "createdAt": "2027-01-04T05:00:00.000Z",
+   "ticks": []
+  },
+  {
+   "id": "swim",
+   "title": "Learn to swim properly",
+   "horizon": "life",
+   "status": "active",
+   "createdAt": "2027-01-04T05:00:00.000Z",
+   "ticks": []
+  }
+ ],
+ "reviews": [
+  {
+   "id": "week-1",
+   "kind": "weekly",
+   "at": "2027-01-04T04:40:00.000Z",
+   "went_well": "The demo.",
+   "got_in_way": "Too many small meetings.",
+   "next_focus": "Say no to one thing."
+  }
+ ],
+ "pulses": [
+  {
+   "id": "pulse-0",
+   "at": "2027-01-07T04:00:00.000Z",
+   "date": "2027-01-06",
+   "rating": "spot_on",
+   "said": "steady"
+  },
+  {
+   "id": "pulse-1",
+   "at": "2027-01-06T04:00:00.000Z",
+   "date": "2027-01-05",
+   "rating": "spot_on",
+   "said": "slow"
+  },
+  {
+   "id": "pulse-2",
+   "at": "2027-01-05T04:00:00.000Z",
+   "date": "2027-01-04",
+   "rating": "mixed",
+   "said": "steady"
+  },
+  {
+   "id": "pulse-3",
+   "at": "2027-01-04T04:00:00.000Z",
+   "date": "2027-01-03",
+   "rating": "spot_on",
+   "said": "strong"
+  },
+  {
+   "id": "pulse-5",
+   "at": "2027-01-02T04:00:00.000Z",
+   "date": "2027-01-01",
+   "rating": "spot_on",
+   "said": "strong"
+  },
+  {
+   "id": "pulse-6",
+   "at": "2027-01-01T04:00:00.000Z",
+   "date": "2026-12-31",
+   "rating": "off",
+   "said": "steady"
+  },
+  {
+   "id": "pulse-7",
+   "at": "2026-12-31T04:00:00.000Z",
+   "date": "2026-12-30",
+   "rating": "spot_on",
+   "said": "steady"
+  },
+  {
+   "id": "pulse-8",
+   "at": "2026-12-30T04:00:00.000Z",
+   "date": "2026-12-29",
+   "rating": "mixed",
+   "said": "slow"
+  },
+  {
+   "id": "pulse-9",
+   "at": "2026-12-29T04:00:00.000Z",
+   "date": "2026-12-28",
+   "rating": "spot_on",
+   "said": "strong"
+  },
+  {
+   "id": "pulse-10",
+   "at": "2026-12-28T04:00:00.000Z",
+   "date": "2026-12-27",
+   "rating": "spot_on",
+   "said": "steady"
+  },
+  {
+   "id": "pulse-12",
+   "at": "2026-12-26T04:00:00.000Z",
+   "date": "2026-12-25",
+   "rating": "mixed",
+   "said": "steady"
+  },
+  {
+   "id": "pulse-13",
+   "at": "2026-12-25T04:00:00.000Z",
+   "date": "2026-12-24",
+   "rating": "spot_on",
+   "said": "strong"
+  }
+ ],
+ "inbox": [],
+ "chat": [],
+ "dates": [
+  {
+   "id": "grandfather",
+   "title": "Memorial day for Grandfather",
+   "calendar": "lunar",
+   "month": 12,
+   "day": 10,
+   "personId": "mom",
+   "createdAt": "2026-11-21T04:00:00.000Z"
+  },
+  {
+   "id": "anniversary",
+   "title": "Mom and Dad, their anniversary",
+   "calendar": "solar",
+   "month": 6,
+   "day": 12,
+   "personId": "mom",
+   "createdAt": "2026-11-21T04:00:00.000Z"
+  },
+  {
+   "id": "moved",
+   "title": "The day I moved here",
+   "calendar": "solar",
+   "month": 9,
+   "day": 1,
+   "createdAt": "2026-11-21T04:00:00.000Z"
+  }
+ ]
+}

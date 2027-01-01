@@ -1,4 +1,4 @@
-import type { AppData } from '../types'
+import type { AppData, Meeting } from '../types'
 import type { NatalChart } from '../engine/astro'
 import type { DayIndex, Part } from '../engine/day'
 import { addDays, startOfDay } from '../engine/dates'
@@ -7,6 +7,7 @@ import type { DayKey, LatLon } from '../engine/sky'
 import { tuning, type Tuning } from '../engine/track'
 import { formatOf, type Format } from '../lib/format'
 import type { ReasonCopy } from '../content/why'
+import { PEOPLE_WORDS } from '../content/prep'
 
 export type Basis = 'full' | 'date' | 'none'
 export type Quality = DayIndex['quality']
@@ -19,6 +20,9 @@ export interface Reader {
   data: AppData; now: Date; basis: Basis; chart: NatalChart | null; place: LatLon | null
   f: Format; astro: boolean; seed: string; tuneFor(day: Date): Tuning
 }
+
+/** The title exactly as typed. A meeting saved without one still needs a name on the screen. */
+export const titleOf = (m: Pick<Meeting, 'title'>) => m.title.trim() ? m.title : PEOPLE_WORDS.title
 
 export function readerOf(data: AppData, now: Date): Reader {
   const chart = myChart(data.profile)

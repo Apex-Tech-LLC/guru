@@ -4,7 +4,7 @@ import type { Place } from '../types'
 // can be entered by hand (latitude, longitude and clock offset).
 export const PLACES: Place[] = [
   { name: 'Hà Nội, Vietnam', lat: 21.0285, lon: 105.8542, tz: 'Asia/Bangkok' },
-  { name: 'Hồ Chí Minh City (Sài Gòn), Vietnam', lat: 10.7769, lon: 106.7009, tz: 'Asia/Ho_Chi_Minh' },
+  { name: 'Hồ Chí Minh City, Sài Gòn, Vietnam', lat: 10.7769, lon: 106.7009, tz: 'Asia/Ho_Chi_Minh' },
   { name: 'Đà Nẵng, Vietnam', lat: 16.0544, lon: 108.2022, tz: 'Asia/Ho_Chi_Minh' },
   { name: 'Huế, Vietnam', lat: 16.4637, lon: 107.5909, tz: 'Asia/Ho_Chi_Minh' },
   { name: 'Hải Phòng, Vietnam', lat: 20.8449, lon: 106.6881, tz: 'Asia/Bangkok' },
@@ -80,7 +80,7 @@ function fold(s: string): string {
 export interface PlaceHit { place: Place; sub: string }
 interface Indexed { hit: PlaceHit; names: string[]; population: number }
 const aliases: Record<string, string[]> = {
-  'Hồ Chí Minh City (Sài Gòn)': ['sai gon', 'saigon', 'ho chi minh', 'tphcm', 'hcm city'],
+  'Hồ Chí Minh City': ['sai gon', 'saigon', 'ho chi minh', 'tphcm', 'hcm city'],
   Mumbai: ['bombay'], 'New York': ['nyc'], 'Hà Nội': ['hanoi'],
 }
 const normalize = (s: string) => fold(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\s+/g, ' ')

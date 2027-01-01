@@ -11,7 +11,7 @@ import { addDays, dayName, isoDate, monthName } from '../engine/dates'
 import { framingFor, guardText } from '../engine/framing'
 import { DAY_RULER, dayKey, moonPhase, type DayKey } from '../engine/sky'
 import { dayTide, type Tide } from '../engine/tide'
-import { readerOf, dayNumber, atHour, cap, kindOf, levelOf, sumsOf, whyRows, type Basis, type Quality, type Level, type HourKind, type State, type WhyRow, type Reader } from './shared'
+import { readerOf, dayNumber, atHour, cap, kindOf, levelOf, sumsOf, titleOf, whyRows, type Basis, type Quality, type Level, type HourKind, type State, type WhyRow, type Reader } from './shared'
 
 export interface HourRead { kind: HourKind; label: string; text: string }
 export interface WindowRow {
@@ -136,7 +136,7 @@ export function dayReading(data: AppData, day: Date, now: Date): DayReading {
       const start = new Date(m.start), end = new Date(start.getTime() + m.minutes * 60000)
       const people = data.people.filter(p => m.attendeeIds.includes(p.id)), work = people.some(p => framingFor(p.role) === 'workplace')
       const lens = work || !people.length ? 'work' : 'personal'
-      return { id: m.id, title: m.title, start, end, hour: end <= atHour(day, 24)
+      return { id: m.id, title: titleOf(m), start, end, hour: end <= atHour(day, 24)
         ? readHour(r, start, end, lens, m.id, windows) : hourRead(data, start, end, lens, m.id) }
     })
   return { date: isoDate(day), key: dayKey(day), numeral: day.getDate(), weekday: dayName(day), month: `${monthName(day.getMonth())} ${day.getFullYear()}`,

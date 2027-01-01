@@ -145,11 +145,12 @@ Segmented({ label, value, onChange, options })                          // tabli
 DayToggles({ label, value, onChange, items: { value, short, full }[], single? })                          // seven round toggles: weekdays, times a week
 Answers({ label, value, onChange, options: { value, label, shape: HourKind | 0|1|2|3 }[] })               // three answers with a shape: a kind of hour, or a fuller and emptier circle
 Form  Field({ label, hint?, error?, children })  Group({ label, hint?, children })  TextInput  TextArea({ voice?, rows? })  Select  SearchInput
-DateField({ label, value, onChange, yearOptional?, error?, hint? })     // day, month and year boxes in the reader's order, real validation, value YYYY-MM-DD or --MM-DD
-TimeField({ label, value, onChange, hint? })                            PlaceField({ label, value, onChange, suggestions? })     // 7.10; loadCities() on focus, a list with arrow keys
-PickPeople({ label, people: Face[], value, onChange, multi? })          // the first three as chips, "Someone else" opens a search
+DateField({ label, value, onChange, yearOptional?, error?, hint?, birthday? })     // day, month and year boxes in the reader's order, real validation, value YYYY-MM-DD or --MM-DD. Only the wrong box is marked. birthday: the browser may fill in the owner's own
+  // "There is no 31 April. That month has 30 days." / "2023 has no 29 February." / "That day is still ahead." (birthday) / "Type the year with four numbers."
+TimeField({ label, value, onChange, hint? })                            PlaceField({ label, value, onChange, zone? })     // 7.10; loadCities() on focus. zone: three cities of that time zone as chips
+PickPeople({ label, people: Face[], value, onChange, multi?, onAdd?(name) })          // the first three as chips, "Someone else" opens a search. onAdd: "Add Kim" for a name nobody has
 Check  Switch  Ring({ value })  Dots({ done, of })  Progress({ step, of })  Steps  Counts  Wave  Legend({ items })  Tag  KindTag({ kind })
-Section({ title?, end?, order?, first?, children })  Rows  Row({ lead?, title, sub?, end?, href?, onClick?, top? })  CheckRow  SwitchRow  OpenRow
+Section({ title?, end?, order?, first?, children })  Rows  Row({ lead?, title, sub?, end?, action?, href?, onClick?, top? })  CheckRow  SwitchRow  OpenRow
 Card  Note({ lead?, title, action?, href?, children })  Trait({ title, source?, children })  Fact  Empty({ title, text, children })  Fold({ title, open?, children })
 IdHeader({ leaf, title, lines, end? })       // the small leaf with a name: a person, a meeting, me
 Bar({ title, back?: { label, onClick }, end? })  Tabs({ current, number, hrefs })  StepPage({ day, top, foot, children })  StepBar({ step, of?, onBack?, skip? })
@@ -166,6 +167,10 @@ Leaf({ page: LeafPage, title: string, onPrev?, onNext?, onShare?, tear?: { page:
 Tide({ tide: Tide, windows: WindowRow[], meetings?, now?: Date | null, slot?: { start: Date; end: Date } | null, height?: number | 'fill', labels?: boolean, paper?: boolean, draws?: boolean,
        onRead?(at: { time: Date; window: WindowRow | null } | null): void })
 ```
+
+**Rows.** `end` is a picture or a word. `action` is a control of its own; then the text is the link or the button and the control stands beside it, never a control inside another one.
+
+**Fields that search** (that part of `?s=kit`) are a combobox with a listbox under it: arrow keys, Enter, Esc, `aria-activedescendant`. The results stand in the page and push the rest down, nothing floats over the keyboard. The first one is chosen already, so Enter takes it. A city that is not in the list can be typed in with its position; its time zone is filled in from the nearest city GURU knows and can be changed.
 
 **The curve.** The best window is solid, good ones are lighter with a thick line on top, careful ones are hatched. Hours every three hours. The words Best, Careful and Good are placed in this order, and a word that would
 touch another one or the now-dot is left out. What is behind you is paler, never the words. A dot and "Now" mark the moment; meetings are short bars under the line; `slot` outlines a chosen time. It is drawn for its
@@ -598,7 +603,7 @@ export function reviewState(data: AppData, now: Date): { open: boolean; from: st
   When the hour made no difference it says so: "Careful hours went as well as the others for you. You don't need to plan around them." (`holds: false`). Under five cases `need`: "After 5 meetings with an answer, GURU can show what works for you. 3 to go."
 - `askCheckIn`: today after 5 pm when it is not rated, yesterday before noon when it is not; null without a birthday. `said` is what the leaf said and is saved with the answer.
 - `reviewState`: `open` on the last day of the week and the first one of the next, until a weekly review is saved. On the first day of a week it still talks about the week before. `from` is the first day of the week it talks about, and
-  `facts`, at most three, come from that week only: "3 meetings, 2 went well" (only "3 meetings" when none has a good answer), "Walk after lunch, 2 of 3 times", "GURU matched 5 of 7 days".
+  `last` is what they wrote for this week, or the first thing they did write when that is empty. `facts`, at most three, come from that week only: "3 meetings, 2 went well" (only "3 meetings" when none has a good answer), "Walk after lunch, 2 of 3 times", "GURU matched 5 of 7 days".
 
 **`src/reading/people.ts`**
 
@@ -875,6 +880,8 @@ Made from the parts, in the style of the drawn ones, with one job each: where yo
 | `calendar-app` | `src/shell/` | A2 |
 | `install` | `src/shell/` | A3 |
 
+The file is the name in capitals with `Sheet` behind it, with a default export: `find-day` is `src/screens/plan/FindDaySheet.tsx`, `delete-all` is `src/screens/me/DeleteAllSheet.tsx`. Every sheet gets `{ id, values, close }`. The screens are `src/screens/{today/Today,plan/Plan,people/People,ask/Ask,me/Me,welcome/Welcome,welcome/Gate,welcome/GateHome}.tsx`.
+
 Values that a sheet can be opened with: `meeting`: `at` (a moment), `minutes`, `with` (person ids), `title`. `goal`: `for` (week, month, year, life). `debrief`: `said` (well, mixed, hard). `person`: `name`. `chart`: `tab`. `date`, `note`, `follow-up`: `with`. `rate`: the date as id.
 
 ## 7. Data
@@ -890,7 +897,8 @@ AppData += version: 2; rev: number            // rev goes up by one with every s
            dates: KeepDate[]
 Settings += clock: 'auto'|'12'|'24'; waking: [number, number]; workdays: number[]; workHours: [number, number]; lunar: boolean
             calendarApp: 'ask'|'google'|'file'; remindBefore: number; morning: { on: boolean; kinds: MorningKind[] }
-            backup?: { at: string; rev: number }; seen: Record<string, string>        // one-time hints and prompts -> when
+            backup?: { at: string; rev: number }; seen: Record<string, string>        // one-time hints and prompts -> when.
+            // 'opened': the first time GURU was opened, 'curve': the hint on the first leaf, 'home-note': the home-screen note on Today, 'thirty-days': the last 30-day calendar file
 type MorningKind = 'brief'|'window'|'prep'|'birthday'|'follow-up'|'date'
 // defaults: clock 'auto', waking [7, 22], workdays [1,2,3,4,5] (0 = Sunday), workHours [9, 17], calendarApp 'ask', remindBefore 30, morning off with all kinds
 Profile += paperBirthDate?: string; discovery?: { at: string; confidence: string }
@@ -1109,6 +1117,8 @@ t.page   t.go('#/plan/week')   t.stored()          // the page, a change of addr
 await t.audit('week')                              // the audits below for what is on the screen
 await t.shot('week')                               // a picture, when SHOTS names a folder
 ```
+
+`user.json` is what GURU has saved for the made-up user of the drawings, made by `make-user.mjs`. A check that needs another state changes a copy of it.
 
 **What is checked by whom.** Shell: nothing personal behind the gate, addresses, scroll per tab, sheets and Android back, focus, midnight, theme, offline reload. Safety net: unreadable, newer, full and blocked storage lose nothing and say so; an update between two builds with two tabs open; two tabs editing at once.
 Today: day by day, the tear, a check-in that changes the record, reach. Plan: every span, goal limit, find a day, a lunar date. People: add, edit, delete and undo, `.vcf` import, the boss page has no romance words. Meetings: one typed line, prep, a debrief that lands on the person,

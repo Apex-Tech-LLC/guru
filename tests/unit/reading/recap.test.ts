@@ -75,6 +75,9 @@ describe('checking what GURU actually said', () => {
     expect(reviewState(data, now).facts[0]).toBe('3 meetings')
     data.reviews.push({ id: 'saved', kind: 'weekly', at: now.toISOString(), went_well: 'The talk', got_in_way: 'The rain', next_focus: 'The plan' })
     expect(reviewState(data, now).open).toBe(false)
+    expect(reviewState(data, now).last?.text).toBe('The plan')
+    data.reviews[0].next_focus = ' '
+    expect(reviewState(data, now).last?.text).toBe('The talk')
     expect(reviewState(data, now).from).toBe(isoDate(first))
     data.reviews[0].at = addDays(first, 5).toISOString()
     const lastDay = addDays(first, 6)

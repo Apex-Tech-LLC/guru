@@ -13,7 +13,7 @@ import { FOLLOW_UP_MESSAGES, MEETING_TOPICS, MESSAGES, OPENERS_BY_ELEMENT, PAIR_
 import { pick } from '../content/pick'
 import type { Line } from '../content/day'
 import { dayReading, hourNow, hourRead, type HourRead } from './day'
-import { cap, dayNumber, readerOf, type Face, type HourKind, type Reader, type State } from './shared'
+import { cap, dayNumber, readerOf, titleOf, type Face, type HourKind, type Reader, type State } from './shared'
 
 export interface PersonRow extends Face { sub: string; live: string; need: 'meeting' | 'follow-up' | 'birthday' | 'cold' | null; rank: number; lens: 'work' | 'personal' }
 export interface FollowRow { id: string; text: string; due: string | null; late: boolean }
@@ -104,7 +104,7 @@ function notes(p: Person, r: Reader, used?: Set<string>) {
 function rowFor(m: Meeting, r: Reader): MeetingRow {
   const start = new Date(m.start), end = endOf(m)
   const people = r.data.people.filter(p => m.attendeeIds.includes(p.id)).sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role) || a.name.localeCompare(b.name))
-  return { id: m.id, title: m.title.trim() ? m.title : PEOPLE_WORDS.title, when: when(r, start, end),
+  return { id: m.id, title: titleOf(m), when: when(r, start, end),
     with: joined(namesOf(people)), faces: people.map(face), start, end, state: finished(m) ? 'past' : stateOf(start, end, r.now) }
 }
 
@@ -114,10 +114,10 @@ export function peopleRows(data: AppData, now: Date): PersonRow[] {
     const m = active.find(m => m.attendeeIds.includes(p.id)), f = follows(p, r)[0], rawFollow = f && p.followUps.find(x => x.id === f.id)
     const b = daysToBirthday(p, now), contact = daysSinceContact(p, now)
     let rank = 6, need: PersonRow['need'] = null, live = contacted(p, now), at = ''
-    if (m && overlapsDay(m, now)) { rank = 0; need = 'meeting'; live = `${m.title}, ${r.f.time(new Date(m.start))} ${r.f.relative(new Date(m.start), now)}`; at = m.start }
+    if (m && overlapsDay(m, now)) { rank = 0; need = 'meeting'; live = `${titleOf(m)}, ${r.f.time(new Date(m.start))} ${r.f.relative(new Date(m.start), now)}`; at = m.start }
     else if (f && rawFollow?.due && rawFollow.due <= isoDate(now)) { rank = 1; need = 'follow-up'; live = `${f.text}, ${f.due!.charAt(0).toLowerCase()}${f.due!.slice(1)}`; at = rawFollow.due }
     else if (b !== null && b <= 14) { rank = 2; need = 'birthday'; live = birthday(p, now)!; at = isoDate(nextBirthdayDate(p, now)!) }
-    else if (m) { rank = 3; need = 'meeting'; live = `${m.title} ${r.f.relative(new Date(m.start), now)}`; at = m.start }
+    else if (m) { rank = 3; need = 'meeting'; live = `${titleOf(m)} ${r.f.relative(new Date(m.start), now)}`; at = m.start }
     else if (f) { rank = 4; need = 'follow-up'; live = f.due ? `${f.text}, ${f.due.charAt(0).toLowerCase()}${f.due.slice(1)}` : f.text; at = rawFollow?.due ?? '9999' }
     else if (isGoingCold(p, now)) { rank = 5; need = 'cold'; live = `${contact} ${contact === 1 ? 'day' : 'days'} since you talked`; at = p.lastContact ?? '' }
     else if (!p.birth?.date && !p.birth?.monthDay && contact === null) live = PEOPLE_WORDS.addBirthday

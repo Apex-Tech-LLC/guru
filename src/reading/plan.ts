@@ -21,7 +21,7 @@ import { daysToBirthday } from '../engine/people'
 import { myChart } from '../engine/profile'
 import { dayKey, moonPhase, type DayKey } from '../engine/sky'
 import { dayReading, hoursOf, type WindowRow } from './day'
-import { atHour, cap, dayNumber, kindOf, levelOf, readerOf, sumsOf, type Level, type Quality, type Reader, type State } from './shared'
+import { atHour, cap, dayNumber, kindOf, levelOf, readerOf, sumsOf, titleOf, type Level, type Quality, type Reader, type State } from './shared'
 
 export interface Mark { id: string; kind: 'meeting' | 'birthday' | 'follow-up' | 'date'; text: string; personId: string | null }
 export interface PlanDay {
@@ -44,7 +44,7 @@ function marksOf(data: AppData, day: Date, r: Reader): Mark[] {
   const date = isoDate(day)
   return [
     ...data.meetings.filter(m => !m.cancelled && isoDate(new Date(m.start)) === date).sort((a, b) => Date.parse(a.start) - Date.parse(b.start)).map((m): Mark => {
-      return { id: m.id, kind: 'meeting', text: `${m.title}, ${r.f.time(new Date(m.start))}`, personId: null }
+      return { id: m.id, kind: 'meeting', text: `${titleOf(m)}, ${r.f.time(new Date(m.start))}`, personId: null }
     }),
     ...data.people.filter(p => daysToBirthday(p, day) === 0).map((p): Mark => ({ id: `birthday-${p.id}`, kind: 'birthday', text: `${possessive(firstName(p.name))} birthday`, personId: p.id })),
     ...data.people.flatMap(p => p.followUps.filter(f => !f.doneAt && f.due === date).map((f): Mark => ({ id: f.id, kind: 'follow-up', text: `${f.text}, ${firstName(p.name)}`, personId: p.id }))),
