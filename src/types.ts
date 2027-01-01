@@ -249,7 +249,7 @@ export type Draft =
   | { kind: 'birthday'; personId: string; month: number; day: number; year?: number }
 
 /** Where a row or a button of a card leads: a place in the app, or a sheet on top of the conversation. */
-export type ChatLink = { href: string } | { sheet: string; id?: string; values?: Record<string, string> }
+export type ChatLink = { href: string } | { sheet: string; id?: string; values?: Record<string, string> } | { act: 'backup' }
 /** One day or hour that GURU names. `text` and `kind` are what it said about it then. */
 export interface ChatPick { date: string; start?: string; end?: string; kind?: 'best' | 'good' | 'even' | 'careful'; text?: string; meetingId?: string }
 

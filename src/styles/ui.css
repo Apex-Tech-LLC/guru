@@ -237,6 +237,7 @@ p+.g-bell{margin-top:1.25rem}
 .g-sheet-b{overflow-y:auto;overscroll-behavior:contain;padding:0 var(--side) 1.5rem;container-type:inline-size}
 .g-sheet-f{padding:.75rem var(--side) calc(.875rem + var(--foot));border-top:1px solid var(--line);background:var(--canvas)}
 .g-sheet .g-sec{margin-top:1.75rem}
+.g-sheet-b>.is-first{margin-top:.625rem}
 [data-kb] .g-sheet-f{padding-bottom:.75rem}
 @keyframes g-up{from{transform:translateY(2.5rem);opacity:0}}
 @keyframes g-fade{from{opacity:0}}

@@ -54,7 +54,7 @@ const FACT = { meetings: 'talk', goal: 'goal', days: 'sun' }
 S.review = () => ({ day: 'sun', html: S.week().html + sheet('How was your week?', `<ul class="g-facts3">${G.lookback.facts.map(f => `<li class="g-fact">${ic(FACT[f.id], 'is-s')}${f.text}</li>`).join('')}</ul>${form(field('What went well?', area('', '', 'is-two', 2)), field('What got in the way?', area('', '', 'is-two', 2)), field('One thing for next week', input('', 'It becomes a goal')))}<p class="g-sub g-foot">${wrote(G.lookback.last)}</p>`, btn('Save', 'is-wide')) })
 
 /* ---- Ask, while an answer is being written. Only with an AI key; without one the answer is there at once ---- */
-S.writing = () => ({ day: 'thu', html: askPage(`<div class="g-talk">${mine('Help me plan the move with Linh')}<div class="g-says g-wait" role="status">${wave}<p class="g-sub">GURU is writing</p>${btn('Stop', 'is-quiet is-small', 'stop')}</div></div>`, ib('more', 'More')) })
+S.writing = () => ({ day: 'thu', html: askPage(`<div class="g-talk">${mine('Help me plan the move with Linh')}<div class="g-says g-wait" role="status">${wave}<p class="g-sub">GURU is writing</p>${btn('Stop', 'is-quiet is-small', 'stop')}</div></div>`, ONLINE) })
 
 /* ---- The lunar day, for people who keep the almanac ---- */
 S.lunarday = () => { const t = S.today(), L = G.lunarday

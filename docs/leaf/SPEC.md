@@ -643,6 +643,9 @@ export function prepFor(data: AppData, meetingId: string, now: Date): Prep | nul
 export function toDebrief(data: AppData, now: Date): MeetingRow | null                                           // the latest one that ended in the last 24 hours without an answer
 export function someoneToReach(data: AppData, now: Date): Reach | null
 export function reachFor(data: AppData, personId: string, now: Date): Reach | null                               // the same sheet, opened from a person's page
+// src/reading/todo.ts: a thing to do in the same words in every list
+export interface ToDoRow { id: string; personId: string | null; text: string; sub: string | null; done: boolean; late: boolean }      // "Dana, since 5 January", "Tomorrow at 10 am", "No day", "Done today"
+export function toDoRow(item: FollowUp, person: Person | null, now: Date, f: Format, o?: { onToday?: boolean }): ToDoRow              // onToday: no word "today", and a ticked row keeps its words
 ```
 
 - Work people (`boss`, `coworker`, `report`, `co-founder`, `client`, `investor`) never get romance wording, a closeness score or a couple view.
@@ -787,12 +790,13 @@ that is added opens as an app ([Safari 26](https://webkit.org/blog/17333/)). `na
 
 1. **Next up** (`nextUp`): the countdown, title, people, the kind of hour, one voice line, "Open prep". Further meetings of today as rows. Under a heading that names the day, here and in "Tomorrow" and "That day", a meeting shows only its `time`. Nothing planned: one quiet row "Add a meeting".
 2. **How did it go?** (`toDebrief`): three answers. A tap opens the debrief with that answer chosen.
-3. **Do and Skip.**
-4. **Hours left today**: windows that run or are still ahead, in time order, then the row "Tomorrow". "Why these" opens the why sheet.
-5. **Someone to reach** (`someoneToReach`): one person. "Write to Linh" opens the message sheet, "Not now" puts them aside for a week (`hideUntil`).
-6. **Goals this week**, 7. **Dates** (`datesAhead`), 8. **Lunar day** (`lunarDay`, only with the setting on).
+3. **To do today** (`toDo`): open follow-ups and your own reminders that are due today or late, and what was ticked today (it stays, checked, until tomorrow). A row is the check, the text as it was typed, and under it the words of `toDoRow` (`onToday`): the person, the hour, or since when ("Dana, since 5 January"). Today's come first by their hour, then the late ones, the newest first. At most five, then "3 more", which opens `mine`. A tap on the text opens it for editing, "Add a reminder" stands beside the heading.
+4. **Do and Skip.**
+5. **Hours left today**: windows that run or are still ahead, in time order, then the row "Tomorrow". "Why these" opens the why sheet.
+6. **Someone to reach** (`someoneToReach`): one person. "Write to Linh" opens the message sheet, "Not now" puts them aside for a week (`hideUntil`). On Today it never names a person only because a follow-up is late: that stands in To do today.
+7. **Goals this week**, 8. **Dates** (`datesAhead`), 9. **Lunar day** (`lunarDay`, only with the setting on).
 
-**In the evening** (no good hour left, and not before 5 pm): "Did today match?" (`askCheckIn`; one tap saves, with `said`; then `record().line` and "Add a note"), How did it go?, Tomorrow (`tomorrowOf` and the first meeting), Goals, Someone to reach, Do and Skip.
+**In the evening** (no good hour left, and not before 5 pm): "Did today match?" (`askCheckIn`; one tap saves, with `said`; then `record().line` and "Add a note"), How did it go?, To do today, Tomorrow (`tomorrowOf` and the first meeting), Goals, Someone to reach, Do and Skip.
 
 A meeting within the hour is always first. "Did yesterday match?" stands after Next up until noon. Another day says "That day" and "Hours" and has no now. Sections with nothing to say are not there at all. There is no list of past notes: the old inbox became these sections.
 
@@ -840,18 +844,33 @@ Only three things count as contact: a meeting that took place, "I sent it", and 
 
 ### 6.6 Ask (`asknew, ask, asklost, writing`)
 
-GURU answers in the voice face straight on the canvas, the user's words stand in ink bubbles. It is a guide with clear abilities, never a pretend chatbot. The line on top is honest: "Works offline. Ask about days, hours and people, or tell me what to write down." With an AI key: "Answers come from Gemini. Your notes go with the question."
+The fastest way to what GURU knows, and to writing something down in your own words. GURU answers in the voice face straight on the canvas, the user's words stand in ink bubbles. It is a guide with clear abilities, never a pretend chatbot. The line on top is honest: "Works offline. Ask about days, hours and people, or tell me what to write down." With an AI key: "Answers come from Gemini. Your notes go with the question."
 
-- **What it understands offline**: today, tomorrow or a named day; the best time; is this time good; find a date; prep; a person; reach out; a birthday; a note, follow-up, meeting, goal or date from one sentence ("Note on Linh: moving in January"); this week, month or year; a running period; goals and looking back; what GURU knows; what has worked; lunar conversion; Tử Vi and BaZi; help.
-- Days and hours in a question are read by the same grammar as a typed meeting: `readWhen(text, …)` in `src/engine/sentence/` says which span is meant (a day, a weekend, a week, a month, a year), from when to when, the hour or the part of the day, and what is left of the sentence.
-- Every answer ends in something to tap that works. Cards store ids and dates (7.1) and still work after a reload. They use the same readings as the screens, so the two never disagree.
-- The first visit has four starters from the user's own day. After an answer the likely next questions are chips.
+An answer is there at once: one to three sentences that answer exactly what was asked, a card where it helps, and up to three next questions as chips. "More" beside the title opens `ask-more`, also before the first question.
+
+**How a question becomes an answer** (`src/ask/`, plain functions without the screen):
+
+1. `understand(text, context)` turns the line into an `Understood`: one of the intents in `src/ask/types.ts`, the people, the time, the purpose, the user's own words. Days, hours and people are read by the same grammar as a typed meeting (`readWhen` and `readPeople` in `src/engine/sentence/`). It works with tables of words and shapes, nothing is written for a single question. Danger is looked for before everything else, also inside a note.
+2. `answer(understood, data, now)` gives a `Reply`. Every intent has exactly one place, in `src/ask/answers/{days,people,write,memory,talk}.ts`. Answers use the same readings as the screens, so the two never disagree.
+3. `src/ask/chat.ts` keeps the conversation and does what a reply asks for (`act`): save the open draft, drop it, or put a new one in its place.
+
+An answer keeps what was understood as its `topic`. So "and Monday?", "why?", "another one", "the second one" and "add it" work after a reload and the next morning too. `topicOf` checks every field, because a restored backup can hold anything.
+
+**Cards** keep what GURU said (a kind of hour, a level, a sentence) as it was said, so a card never contradicts the text beside it. The user's own records are looked up by their id when the card is drawn; a card whose record is gone is left out. Links lead to places of the app, or to `tel:`, `sms:`, `mailto:` and `https:`, nothing else is opened. A sheet that opens from a card gets the card's place in the conversation (`card`, 6.11), never the words.
+
+- **What it answers offline**: a day, a week, a month, the year, this chapter of life; the best time for something, alone or with somebody; whether a time is good; what is planned and when you are free; when Tết, the full moon or a giỗ is, and a date in the other calendar; how a person takes things, how the two of you fit, getting ready for a meeting, what is open with somebody, birthdays, whom to write to; how often you met somebody, what GURU knows, what has worked, goals, the charts; how GURU works.
+- **What it writes down**: a note, a reminder, a meeting, a goal, a date or a birthday from one sentence ("Note on Linh: moving in January", "Remind me to call the bank on Friday at 9"). It becomes a card that is saved only with "Save". "Change" opens the sheet with the same words. Once saved, the card is a quiet row that leads to where it stands, and Undo opens the card again. A date inside a note offers the switch "Show it again on 28 January", which saves a reminder for that day together with the note. A note or a reminder that names nobody is the user's own (6.9).
+- **Words for a message** ("How do I tell Dana I need more time?"): no, later, sorry, thanks, bad news, asking, a check-in, a birthday; one version for work and one for friends, short or soft. Never a private note inside, and nothing GURU does not know.
 - "When should I ask Dana?" with a meeting already planned in a best or good hour names that meeting first. "Prep me for my next meeting with X" finds X's meeting. "Add the first one to my calendar" adds it.
-- Something to write down becomes a card that is saved only with "Save". A date inside a note offers the switch "Show it again on 28 January", which saves a follow-up for that day.
+- **From a person's page** (`#/ask?about=<id>`) the four starters are about that person, and "she" or "them" mean that person in the first question. After it the address is `#/ask` again, so Back still leads to the person.
+- The first visit has four starters from the user's own day that also work without a birthday and without people. Every starter, chip and example is a question GURU understands; a test proves it.
 - A question it does not know: one honest sentence and three chips that work. Never the same menu twice in a row.
-- With an AI key the text comes from the provider, the cards still come from the coach, and `guardText` stays. "GURU is writing" with "Stop" (`writing`) exists only then.
+- The chips stand only under the newest answer and are gone once the next question is asked. Cards that are rows stand together in one box, a draft and a wording have one each.
+- Somebody to write to: one person gets the button "Write to Linh" under the row, several get a small button each. A wording has "Change or send" (the `reach` sheet with these words; without a person the phone's own share sheet) and "Copy".
+- It says plainly what it does not do: the law, taxes, what to buy, luck, the weather, the news, what somebody else thinks or will do, and how to hurt somebody.
+- **Danger.** Somebody in danger, or thinking of hurting themselves, gets one calm fixed answer that leads to a person, with buttons that call or write to one nearby: 988 and 911 in the United States and Canada, elsewhere Find A Helpline and the local emergency number. No chips, no reading, never an AI text. A question about a symptom, an illness or a medicine leads to a doctor or a pharmacist the same way. Both are decided before an AI service is asked.
+- With an AI key the text comes from the provider, the cards still come from GURU, and `guardText` stays. "GURU is writing" with "Stop" (`writing`) exists only then. Writing something down, questions about how GURU works, danger and health never go to the provider.
 - The names of the AI models stand in one list in `src/services/aiProvider.ts`, best first. When a key is saved in the `ai` sheet, GURU asks them one after the other and keeps the first that answers with this key; when that one is switched off some day, it does so again by itself. With a free Google key the sheet says that Google may use what is sent to improve its products.
-- Somebody in danger, or thinking of hurting themselves, gets one calm fixed answer that leads to a person, never a reading and never an AI text.
 
 ### 6.7 Welcome (`gateapp, gateapp:open, gateapp:android, gatehome, gatehome:code, gate, w1, w1:blank, w2, find, found, payoff, w4, w5, w6, w6:browser, w6:push, w6:done, lunarborn, papers`)
 
@@ -892,15 +911,23 @@ Content: 12 signs × 3 Rising questions (first impression, how you enter a room,
 2. **Is GURU right about you?** (`record`): the line, the last 14 days as circles under short weekday names with a legend, and what changed because of your answers. A tap on a day opens `rate`. Under it **What has worked** (`recap`), or one sentence that says what is still missing.
 3. **Your chart** (`selfReading`): three rows in plain words, each with its source in small text, and "Show the chart". The sheet (`chart`, `tuvi`, `tuvi0`, `bazi`, `places`) has four tabs: Western, Tử Vi, BaZi, Places (the chart as it would look in another city). The three slow planets are folded under "Three you share with people your age". In `astro` mode the wheel stands in the section itself. The wheel is drawn at its real width, from 280 to 448 px, so its letters keep their size: names 13 px, 12 below 320. A tap on a Tử Vi square leads to its text. Where the sheet is narrower than 17rem (large text) the twelve squares become a list and the pillars stand two by two.
 4. **Mornings and calendar**: only what this device can do (7.9), the 30-day calendar file (`calout`, 7.8), which calendar "Add to calendar" uses, and importing a calendar.
-5. **Settings**: first, while GURU is not installed and nothing warns below, "Put GURU on your home screen" "It opens like an app" (on a computer "Install GURU on this computer"), which opens the `install` sheet; then where you are now, hours you are up, work, dates to remember, light or dark, clock, the Vietnamese lunar calendar, astrology terms.
-6. **Your data**: "Save a backup", restore (`restore`), the last backup and the changes since, sample people, "Delete everything" (`delall`). Where the browser deletes (`keepNote()`) the home-screen note comes first. Older data that GURU kept (6.1, Space) has a row each, to save or delete it.
-7. Folded: **Advanced** (AI answers, your own server with email sign-in, its morning note and its calendar link) and **About GURU** (version, what GURU is and is not, privacy in three sentences, credits: the fonts, GeoNames, celestine, and a report to copy when something is wrong).
+5. **What you wrote down**: "Your notes and reminders" ("2 to do, 3 notes", "2 to do", "3 notes" or "Nothing here yet"), which opens `mine`, and "Dates to remember".
+6. **Settings**: first, while GURU is not installed and nothing warns below, "Put GURU on your home screen" "It opens like an app" (on a computer "Install GURU on this computer"), which opens the `install` sheet; then where you are now, hours you are up, work, light or dark, clock, the Vietnamese lunar calendar, astrology terms.
+7. **Your data**: "Save a backup", restore (`restore`), the last backup and the changes since, sample people, "Delete everything" (`delall`). Where the browser deletes (`keepNote()`) the home-screen note comes first. Older data that GURU kept (6.1, Space) has a row each, to save or delete it.
+8. Folded: **Advanced** (AI answers, your own server with email sign-in, its morning note and its calendar link) and **About GURU** (version, what GURU is and is not, privacy in three sentences, credits: the fonts, GeoNames, celestine, and a report to copy when something is wrong).
 
 A row that opens something has a chevron, a yes-or-no row has a switch.
 
 ### 6.10 Small sheets that are not drawn
 
-Made from the parts, in the style of the drawn ones, with one job each: where you are now, hours you are up, work days and hours, look, clock, which calendar app, AI answers, your own server, all dates to remember, a note, a follow-up, rating a day, a chapter's answer, what else Ask can do.
+Made from the parts, in the style of the drawn ones, with one job each: where you are now, hours you are up, work days and hours, look, clock, which calendar app, AI answers, your own server, all dates to remember, rating a day, a chapter's answer, what else Ask can do.
+
+**Everything that is still to do is called a "reminder" on the screen**, also when it is about a person. `follow-up` is only its name in the code (`FollowUp`, the sheet `follow-up`, the kind of a calendar entry).
+
+**Notes and reminders** (`mine`, drawn): "To do" has every open reminder, your own and people's with the name, by day, then those without a day. What is ticked stays where it is, checked, until the sheet closes. "Notes" has your own, the newest first; notes about people stand on their page, and a line says so. "Done" is folded and holds the last 20, which can be opened again. At the foot "Add a note" and "Add a reminder".
+**A reminder** (the sheet `follow-up`, drawn as `reminder`): what needs doing; when (Today, Tomorrow, Monday, In a week, Pick a date, No date); once it has a day, at what time; then who it is for, last, because most need nobody: "Just me" stands first and is chosen unless the sheet was opened for a person.
+GURU cannot ring at that hour. The sheet says so, and beside an hour stands the switch "Put it in my calendar too", off: "Save" then saves and opens the calendar in the same tap (`addTo`), which can ring.
+**A note** (the sheet `note`, drawn as `ownnote`): the text, then "Keep it with", with "My notes" first in the same way.
 
 ### 6.11 Every sheet, its file and its owner
 
@@ -912,16 +939,19 @@ Made from the parts, in the style of the drawn ones, with one job each: where yo
 | `meeting` (add and edit), `prep`, `debrief`, `calendar-in` | `src/screens/meetings/` | H2 |
 | `lunar-birthday`, `two-birthdays` | `src/screens/welcome/` | I1 |
 | `where`, `hours`, `work`, `look`, `clock`, `restore`, `delete-all`, `server` | `src/screens/me/` | I2 |
-| `ai` | `src/screens/me/` | J |
+| `ai` | `src/screens/me/` | J3 |
+| `mine` | `src/screens/me/` | J5 |
 | `chart` | `src/screens/charts/` | I3 |
 | `calendar-out` | `src/screens/mornings/` | I4 |
-| `ask-more` | `src/screens/ask/` | J |
+| `ask-more` | `src/screens/ask/` | J3 |
 | `calendar-app` | `src/shell/` | A2 |
 | `install` | `src/shell/` | A4 |
 
 The file is the name in capitals with `Sheet` behind it, with a default export: `find-day` is `src/screens/plan/FindDaySheet.tsx`, `delete-all` is `src/screens/me/DeleteAllSheet.tsx`. Every sheet gets `{ id, values, close }`. The screens are `src/screens/{today/Today,plan/Plan,people/People,ask/Ask,me/Me,welcome/Welcome,welcome/Gate,welcome/GateHome}.tsx`.
 
-Values that a sheet can be opened with: `meeting`: `at` (a moment), `minutes`, `with` (person ids), `title`. `goal`: `for` (week, month, year, life). `debrief`: `said` (well, mixed, hard). `person`: `name`. `chart`: `tab`. `date`, `note`, `follow-up`: `with`. `rate`: the date as id.
+Values that a sheet can be opened with: `meeting`: `at` (a moment), `minutes`, `with` (person ids), `title`. `goal`: `for` (week, month, year, life). `debrief`: `said` (well, mixed, hard). `person`: `name`, `field`. `chart`: `tab`. `date`, `note`, `follow-up`, `find-day`: `with`. `rate`: the date as id.
+
+`meeting`, `goal`, `date`, `person`, `note`, `follow-up` and `reach` also know `card`: the place of an Ask card in the conversation (`src/ask/cards.ts`). The form starts with the words of that card, and saving settles the card. The words themselves never stand in an address, because a browser keeps its history and may share it between devices.
 
 ## 7. Data
 
@@ -933,7 +963,7 @@ Clock spans are hours after midnight, quarters allowed (`7.5` is 7:30), at most 
 
 ```ts
 AppData += version: 2; rev: number            // rev goes up by one with every saved change
-           dates: KeepDate[]
+           dates: KeepDate[]; notes: Note[]; reminders: FollowUp[]        // notes and reminders about nobody: the user's own
 Settings += clock: 'auto'|'12'|'24'; waking: [number, number]; workdays: number[]; workHours: [number, number]; lunar: boolean
             calendarApp: 'ask'|'google'|'file'; remindBefore: number; morning: { on: boolean; kinds: MorningKind[] }
             backup?: { at: string; rev: number }; seen: Record<string, string>        // one-time hints and prompts -> when.
@@ -945,7 +975,8 @@ Profile += paperBirthDate?: string; discovery?: { at: string; confidence: string
 BirthData += zone?: string                    // time zone used when the birth place is not known. Saved once, never read from the device again
 Person += phone?: string; email?: string; followUps: FollowUp[]; quietUntil?: string; lives?: Place      // "Not now" in someone to reach; where they live, for shared times
 Role += 'report'                              // "My team"
-FollowUp { id; text; due?: string; createdAt: string; doneAt?: string; meetingId?: string }
+FollowUp { id; text; due?: string; at?: string; createdAt: string; doneAt?: string; meetingId?: string }      // at: '09:00', only together with due
+ChatMessage += topic?: Understood             // what GURU understood when it gave this answer (src/ask/types.ts); read it with topicOf
 Note += meetingId?: string; kind?: 'note'|'debrief'
 Meeting += goal?: string; place?: string; outcome?: 'well'|'mixed'|'hard'; debriefAt?: string; said?: 'best'|'good'|'even'|'careful'; cancelled?: boolean
            source?: { calendar: string; uid: string; occurrence?: string; stamp?: string; seen: { title: string; start: string; minutes: number; place?: string } }   // 7.6; seen = what the calendar said last time
@@ -956,21 +987,30 @@ KeepDate { id; title: string; personId?: string; calendar: 'solar'|'lunar'; mont
 Goal, Pulse, KeepDate += sample?: boolean     // sample goals, check-ins and dates exist only while the birthday is the sample one, and go when a real one is entered
 ```
 
-Chat cards hold ids, dates and plain values, never functions or finished rows, so a card still works after a reload:
+Chat cards hold ids, dates and plain values, never functions. What GURU said is kept as it was said, the user's own records are looked up by id. The exact shapes stand in `src/types.ts`:
 
 ```ts
+type ChatLink = { href: string } | { sheet: string; id?: string; values?: Record<string, string> } | { act: 'backup' }      // act: does it at once
+interface ChatPick { date: string; start?: string; end?: string; kind?: 'best'|'good'|'even'|'careful'; text?: string; meetingId?: string }
 type ChatCard =
-  | { type: 'day'; date: string }                         | { type: 'window'; date: string; start: string; end: string }
-  | { type: 'dates'; purpose: Purpose; personId?: string; picks: { date: string; start?: string; end?: string }[] }
-  | { type: 'someone'; personId: string }                 | { type: 'prep'; meetingId: string }
-  | { type: 'cycle'; cycleId: string; year: number }      | { type: 'goal-list'; horizon: Horizon }
-  | { type: 'moon-date'; date: string }                   | { type: 'known'; personId?: string }
-  | { type: 'draft'; draft: Draft; state: 'open'|'saved'|'dropped'; savedId?: string }
-  | { type: 'verify'|'pick-date'|'brief'|'lunar'|'person'|'facts'; data: unknown }      // version 1 cards, read by the old chat screen only
-type Draft =
-  | { kind: 'note'; personId: string; text: string }      | { kind: 'follow-up'; personId: string; text: string; due?: string }
-  | { kind: 'meeting'; title: string; start: string; minutes: number; personIds: string[]; names: string[] }
-  | { kind: 'goal'; horizon: Horizon; title: string }     | { kind: 'date'; title: string; calendar: 'solar'|'lunar'; month: number; day: number; personId?: string }
+  | { type: 'day'; date: string; level: 0|1|2|3|4; text: string }
+  | { type: 'dates'; purpose?: Purpose; personId?: string; title?: string; picks: ChatPick[] }             // title: the name of the calendar entry
+  | { type: 'someone'; personId: string; text?: string }  | { type: 'prep'; meetingId: string }
+  | { type: 'goal-list'; horizon: Horizon; goalId?: string }  | { type: 'moon-date'; date: string }
+  | { type: 'agenda'; items: { kind: 'meeting'|'birthday'|'date'|'follow-up'; id: string; date: string; personId?: string }[] }      // at most eight, then a link
+  | { type: 'notes'; items: { id: string; personId?: string }[] }
+  | { type: 'words'; text: string; personId?: string }     // to copy or to send
+  | { type: 'rows'; items: { icon?: string; title: string; sub?: string; to?: ChatLink }[] }
+  | { type: 'calls'; items: { label: string; href: string }[] }
+  | { type: 'draft'; draft: Draft; state: 'open'|'saved'|'dropped'|'changed'; savedId?: string }
+  | { type: 'verify'|'pick-date'|'brief'|'lunar'|'person'|'facts'; data: unknown }      // version 1 cards, read in old conversations, never made
+type Draft =       // a note or a reminder without a person is the user's own
+  | { kind: 'note'; personId?: string; text: string; again?: { date: string; on: boolean } }
+  | { kind: 'follow-up'; personId?: string; text: string; due?: string; at?: string }
+  | { kind: 'meeting'; title: string; start: string; minutes: number; personIds: string[]; names: string[]; place?: string }
+  | { kind: 'goal'; horizon: Horizon; title: string; perWeek?: number }
+  | { kind: 'date'; title: string; calendar: 'solar'|'lunar'; month: number; day: number; leap?: boolean; personId?: string }
+  | { kind: 'birthday'; personId: string; month: number; day: number; year?: number }      // always the Western day
 ```
 
 `lunar` defaults on when the birth place is in Vietnam. A time zone nobody knows is dropped when the data is read. What only the old screens read stays until package K takes it out.
@@ -1004,7 +1044,7 @@ When a write fails, memory stays at the last saved state, the form stays open wi
 
 ### 7.4 Actions (`src/state/actions.ts`)
 
-Small, tested, each returns `Saved`. An edit takes the id and only the fields that changed (`formPatch(opened, edited)`), so two tabs never undo each other; a record that is gone answers `gone`. People: add, update, delete, markContacted, hideUntil. Notes and follow-ups: add, edit, delete, tick. Meetings: add, update, delete, `saveDebrief({ meetingId, outcome, said?, note?, personIds, followUp? })` in one step for the meeting and every chosen person, marking them contacted. `saveCheckIn({ date, rating, said?, note? })`, one per date, editable. Goals: add (3 active per span), update, `tickGoal(id, date, on)`, done, archive, restore. Reviews, dates, settings, profile. `applyPeople(plan)` and `applyCalendar(plan)` for the previews of 7.6 and 7.7. `restoreBackup(preview)` keeps the current data under its own key first and can be undone. `deleteEverything()` removes every `guru.*` key, the saved mornings and the push subscription, and keeps only the fact that the invite was accepted. Every delete and archive has `undo`. Adding a note does not mark contact.
+Small, tested, each returns `Saved`. An edit takes the id and only the fields that changed (`formPatch(opened, edited)`), so two tabs never undo each other; a record that is gone answers `gone`. People: add, update, delete, markContacted, hideUntil. Notes and follow-ups: add, edit, delete, tick; each takes the person's id, or `null` for the user's own. `addNote(who, text, again?)` with a day also saves the reminder that brings the note back, in one step with one Undo. Meetings: add, update, delete, `saveDebrief({ meetingId, outcome, said?, note?, personIds, followUp? })` in one step for the meeting and every chosen person, marking them contacted. `saveCheckIn({ date, rating, said?, note? })`, one per date, editable. Goals: add (3 active per span), update, `tickGoal(id, date, on)`, done, archive, restore. Reviews, dates, settings, profile. `applyPeople(plan)` and `applyCalendar(plan)` for the previews of 7.6 and 7.7. `restoreBackup(preview)` keeps the current data under its own key first and can be undone. `deleteEverything()` removes every `guru.*` key, the saved mornings and the push subscription, and keeps only the fact that the invite was accepted. Every delete and archive has `undo`. Adding a note does not mark contact.
 
 ### 7.5 Where and when
 
@@ -1080,7 +1120,7 @@ export async function calendarFile(items: CalendarItem[], name: string): Promise
 export interface PlanInput {
   days: { date: string; kind: string; say: string; best?: { start: Date; end: Date; what: string } }[]; wake: number
   meetings: { id: string; title: string; start: Date; minutes: number; place?: string; line?: string }[]
-  dates: { id: string; title: string; date: string; kind: 'birthday'|'follow-up'|'date' }[]
+  dates: { id: string; title: string; date: string; at?: string; kind: 'birthday'|'follow-up'|'date' }[]      // with an hour: an entry of 15 minutes that reminds at its start
   kinds: MorningKind[]; remindBefore: number; link: string
 }
 export function calendarItems(input: PlanInput): CalendarItem[]
@@ -1089,7 +1129,7 @@ export function calendarItems(input: PlanInput): CalendarItem[]
 The first "Add to calendar" asks once: "Google Calendar" or "Apple, Outlook or another" (`src/lib/addTo.ts`, 6.1). A file or a link is not proof, so never say "Added". Say "Google Calendar is open. Save the event there." or "Calendar file ready. Open it to add the event."; on an iPhone "Saved to Files? Open it there to add the event."
 Google's link cannot carry a reminder, so with Google it also says "Google reminds you the way you set it there."
 The 30-day file (`calout`) is a picture of today's plan, not a live link: say so, with the steps for this device, and offer it again when 25 days have passed. It holds 30 mornings: from today while the hour the person wakes is still ahead, else from tomorrow, and while an older file still runs from the day after its last one. A calendar keeps what an older file brought, so GURU never says that a new file replaces the old one.
-What is over, cancelled, overdue or made up (sample people) stays out. The title of a morning names the best hour, because a reminder shows only its title; so the best time as an event of its own starts switched off. Every event is private (`CLASS:PRIVATE`) and takes no time (`TRANSP:TRANSPARENT`): a calendar is often shared at work.
+The user's own reminders stand in it with their text, those of people as "Dana: text". What is over, cancelled, overdue or made up (sample people) stays out. The title of a morning names the best hour, because a reminder shows only its title; so the best time as an event of its own starts switched off. Every event is private (`CLASS:PRIVATE`) and takes no time (`TRANSP:TRANSPARENT`): a calendar is often shared at work.
 
 **On an iPhone** the share sheet offers no calendar for a file. What works is "Save to Files", then the file in the Files app, "Add All" and a calendar ([iOS 26 and 18](https://www.text-2-ics.com/blog/add-ics-file-to-iphone-calendar)). The words say this before the share sheet opens, because GURU cannot speak while it is there.
 
@@ -1124,7 +1164,7 @@ Each time GURU opens it saves the next 14 mornings (kind of day, headline, best 
 The browser picks the moment, so the text also fits at noon. It is asked for every 12 hours, not every 24: with 24, one event at night would make it miss every morning after it. The note for a date comes once, between midnight and 6 pm of that day. Before the hour the person wakes it is silent and lies there when they get up. On a day when GURU was already opened there is none.
 The server sends its own note at its own hour and knows nothing of the meetings on this phone, so GURU promises neither an hour nor a note before a meeting there.
 When the way changes while mornings are on and the browser already allows notes (a server was connected, or left), GURU moves to the new way by itself and ends the old one.
-The app badge shows follow-ups due today where the browser supports it.
+The app badge shows how many follow-ups and reminders are due today where the browser supports it.
 
 ### 7.10 Cities (`scripts/make-cities.mjs`, `public/data/cities.json`, `src/engine/places.ts`)
 
@@ -1218,12 +1258,17 @@ Done and merged: the engine, the words, the data layer, files in and out, Find m
 | **I2 Me** | `src/screens/me/**` without `AiSheet.tsx`, `src/styles/screens/me.css` |
 | **I3 Charts** | `src/screens/charts/**`, `src/styles/screens/charts.css` |
 | **I4 Mornings** | `src/screens/mornings/**`, `src/pwa/mornings.ts`, `src/services/{thirtyDays,calendarOut}.ts`, `public/push-sw.js`, step 6 of Welcome (`src/screens/welcome/StepMorning.tsx`) |
-| **J Ask** | `src/screens/ask/**`, `src/styles/screens/ask.css`, `src/ask/**` (the coach and the chat state, taken out of `guruCoach.ts` and `actions.ts`), `src/services/aiProvider.ts`, `src/screens/me/AiSheet.tsx` |
-| **K Finish** | what nothing uses any more (`timing.ts` once `apiAdapter.ts` and `inbox.ts` are off it, `guruCoach.ts`, unused exports), parts that two screens built twice, the finish check, `docs/leaf/PHONE-CHECK.md`, `README.md`, `docs/architecture/**` |
+| **Ask's contract** (merged) | `src/ask/{types,answer,context,phrase,cards}.ts`, `src/reading/todo.ts`, `src/types.ts`, notes and reminders of one's own in `src/state/{store,actions}.ts`, `tests/unit/ask/{check,contract.test,cards.test}.ts` |
+| **J1 Ask: understanding** | `src/ask/understand.ts` and its tables, `tests/unit/ask/understand.test.ts` |
+| **J2 Ask: days, hours and people** | `src/ask/answers/{days,people}.ts` |
+| **J3 Ask: the screen and the AI** | `src/screens/ask/**`, `src/styles/screens/ask.css`, `src/ask/chat.ts` (the chat state, taken out of `actions.ts`), `src/services/aiProvider.ts`, `src/screens/me/AiSheet.tsx`; removes `guruCoach.ts` |
+| **J4 Ask: writing down, memory and talk** | `src/ask/answers/{write,memory,talk}.ts`, `src/ask/starters.ts`, `src/content/say.ts` |
+| **J5 Your notes and reminders** | To do today, `src/screens/me/MineSheet.tsx`, the sheets `note` and `follow-up`, reminders in the calendar file and the badge |
+| **K Finish** | what nothing uses any more (`timing.ts` once `apiAdapter.ts` and `inbox.ts` are off it, unused exports), parts that two screens built twice, the finish check, `docs/leaf/PHONE-CHECK.md`, `README.md`, `docs/architecture/**` |
 
 Every package from F on also owns `tests/browser/<its name>.mjs` (`today`, `plan`, `people`, `meetings`, `welcome`, `me`, `charts`, `mornings`, `ask`; A3 `safety`, A4 `home`), its own unit tests, and the entries of its own screens in `docs/leaf/prototype/states.mjs`.
 
-A1 and A2 came first. Then F, G, H1, H2 and I1 side by side, then S, A3, A4, I2, I3 and I4, then J on top of S, and K last. Small duplicates between packages that run at the same time are fine; K puts them together.
+A1 and A2 came first. Then F, G, H1, H2 and I1 side by side, then S, A3, A4, I2, I3 and I4, then Ask's contract and J1 to J5 side by side on top of it, and K last. Small duplicates between packages that run at the same time are fine; K puts them together.
 
 `src/shell/screens.ts` and `src/shell/sheets.ts` point to the real files. Each of them holds a stand-in until the package that owns the file replaces it, so nobody edits the maps.
 
