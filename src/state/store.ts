@@ -1,3 +1,5 @@
+import { expendableCopies, keptCopies } from './copies';
+import { deviceWord } from '../lib/device';
 import { inVietnam } from '../engine/places';
 // All user data goes through a synchronous, verified commit.
 import { useSyncExternalStore } from 'react';
@@ -314,7 +316,7 @@ function browserStorage(): Storage | undefined {
 }
 let copyNumber = 0;
 export function createStore(storage: Storage | undefined = browserStorage()) {
-    let state = emptyData(), lastText: string | null = null, pendingRaw: string | null = null;
+    let state = emptyData(), lastText: string | null = null, pendingRaw: string | null = null, savedOriginal: string | null = null;
     let health: StorageHealth = {
         write: storage ? 'ok' : 'blocked', read: 'ok', kept: 'unknown', bytes: 0, olderCopy: false
     };
@@ -347,7 +349,26 @@ export function createStore(storage: Storage | undefined = browserStorage()) {
         try {
             if (!storage) throw new Error('Storage unavailable');
             const previous = storage.getItem(key);
-            storage.setItem(key, text);
+            try { storage.setItem(key, text); }
+            catch (error) {
+                if (writeWhy(error) !== 'full') throw error;
+                const readable = (raw: string) => {
+                    try {
+                        const value = JSON.parse(raw);
+                        const candidate = value && typeof value === 'object' && !('version' in value) ? value.data ?? value : value;
+                        const result = classify(JSON.stringify(candidate));
+                        return result.kind === 'fine';
+                    } catch { return false; }
+                };
+                let written = false;
+                for (const copy of expendableCopies(storage, readable)) {
+                    if (copy.key === key) continue;
+                    storage.removeItem(copy.key);
+                    try { storage.setItem(key, text); written = true; break; }
+                    catch (next) { if (writeWhy(next) !== 'full') throw next; }
+                }
+                if (!written) throw error;
+            }
             try {
                 const saved = storage.getItem(key);
                 if (saved !== text) throw new Error('Storage did not keep this write');
@@ -365,6 +386,8 @@ export function createStore(storage: Storage | undefined = browserStorage()) {
         }
     };
     const preserve = (raw: string, kind = 'recovery') => {
+        const existing = keptCopies(storage).find(copy => read(copy.key) === raw);
+        if (existing) return existing.key;
         const key = `guru.${kind}.${Date.now()}.${++copyNumber}`;
         verifiedWrite(key, raw);
         return key;
@@ -398,7 +421,7 @@ export function createStore(storage: Storage | undefined = browserStorage()) {
                     if (legacy.kind === 'unreadable' || legacy.kind === 'newer') {
                         pendingRaw = raw;
                         healthSet({
-                            read: legacy.kind
+                            read: legacy.kind, bytes:raw.length*2
                         });
                         return;
                     }
@@ -440,7 +463,7 @@ export function createStore(storage: Storage | undefined = browserStorage()) {
                 const latest = classify(raw);
                 if (latest.kind === 'unreadable' || latest.kind === 'newer') {
                     healthSet({
-                        read: latest.kind
+                        read: latest.kind, bytes:(raw?.length ?? 0)*2
                     });
                     return failure('invalid', 'Another tab saved a file this version cannot read; save the original file first.');
                 }
@@ -523,7 +546,7 @@ export function createStore(storage: Storage | undefined = browserStorage()) {
                 const latest = classify(raw);
                 if (latest.kind === 'unreadable' || latest.kind === 'newer') {
                     healthSet({
-                        read: latest.kind
+                        read: latest.kind, bytes:(raw?.length ?? 0)*2
                     });
                     return;
                 }
@@ -546,34 +569,58 @@ export function createStore(storage: Storage | undefined = browserStorage()) {
         }
     }
     function recover(data: AppData): Saved {
+        const before = clone(state), previousHealth = health, previousPending = pendingRaw;
+        let made: string | undefined;
         try {
             validateData(data);
             const raw = read(DATA_KEY) ?? read(LEGACY_KEY);
-            if (raw !== null)
-                preserve(raw);
-            const previous = health.read;
-            healthSet({
-                read: 'ok'
-            });
-            lastText = read(DATA_KEY);
-            pendingRaw = null;
-            const result = commit(d => {
-                Object.assign(d, clone(data));
-            });
-            if (!result.ok)
-                healthSet({
-                    read: previous
-                });
-            return result;
-        }
-        catch (e) {
-            if(object(e).ok===false)return e as Saved;
-            const why = writeWhy(e);
-            healthSet({
-                write: why
-            });
+            if (raw !== null && raw !== '') {
+                const existing = keptCopies(storage).find(copy => read(copy.key) === raw);
+                try { const key = preserve(raw); if (!existing) made = key; }
+                catch (error) {
+                    if (writeWhy(error) !== 'full' || raw !== savedOriginal) {
+                        if (writeWhy(error) === 'full' && health.read !== 'ok')
+                            return failure('full', `This ${typeof navigator === 'undefined' ? 'phone' : deviceWord()} is out of space. Save the original file first, then start fresh.`);
+                        throw error;
+                    }
+                }
+            }
+            const prepared = clone(data);
+            prepared.rev = Math.max(state.rev, prepared.rev) + 1;
+            const text = JSON.stringify(prepared);
+            verifiedWrite(DATA_KEY, text);
+            state = prepared; lastText = text; pendingRaw = null; savedOriginal = null;
+            healthSet({read:'ok', write:'ok', bytes:text.length * 2, olderCopy:older()}); emit();
+            let undone = false;
+            return {ok:true,value:undefined,undo:()=>{
+                if (undone) return failure('invalid', 'This change has already been undone.');
+                const result = commit(next => {
+                    const restored = inverse(next, before, prepared);
+                    for (const key of Object.keys(next)) if (!(key in restored)) delete (next as Obj)[key];
+                    Object.assign(next, restored);
+                }, {undo:false});
+                if (result.ok) undone = true;
+                return result;
+            }};
+        } catch (error) {
+            if (made) { try { storage?.removeItem(made); } catch { /* Retain the original if removal is blocked. */ } }
+            pendingRaw = previousPending;
+            if (object(error).ok === false) return error as Saved;
+            const why = writeWhy(error);
+            healthSet({...previousHealth,write:why}); emit();
             return failure(why);
         }
+    }
+    /** A visible page with a failed save checks once on return, without rewriting personal data. */
+    function probe(): void {
+        if (health.write === 'ok') return;
+        const key = 'guru.write-probe';
+        try {
+            verifiedWrite(key, '1');
+            storage!.removeItem(key);
+            if (read(key) !== null) throw new Error('Storage did not remove the probe');
+            healthSet({write:'ok'});
+        } catch (error) { healthSet({write:writeWhy(error)}); }
     }
     /** Erasing bypasses repair writes and recovery gates; it verifies the actual remaining key list. */
     function erase(accepted: boolean): Saved {
@@ -647,7 +694,8 @@ export function createStore(storage: Storage | undefined = browserStorage()) {
     }
     load();
     return {
-        getData: () => state, getHealth: () => health, commit, refresh, recover, preserve, erase,
+        getData: () => state, getHealth: () => health, commit, refresh, recover, preserve, erase, probe,
+        originalSaved: (raw: string) => { savedOriginal = raw; },
         raw: () => {
             try {
                 return read(DATA_KEY) ?? read(LEGACY_KEY);
@@ -683,6 +731,7 @@ export function createStore(storage: Storage | undefined = browserStorage()) {
 const importedRaw = new WeakMap<AppData, string>();
 const store = createStore();
 export const getData = store.getData, commit = store.commit, getStorage = store.getHealth, rawData = store.raw, olderPreview = store.legacyPreview, preserveData = store.preserve, recoverData = store.recover;
+export const retryStorage = store.probe, rememberOriginalSaved = store.originalSaved;
 export const startFresh = () => store.recover(emptyData());
 export function setData(update: (d: AppData) => AppData): Saved {
     return commit(d => {
@@ -836,7 +885,7 @@ export function restoreBackup(preview: BackupPreview | AppData): Saved {
     if (!staged.ok) return report(staged);
     const rollBackDrafts=()=>{const rolled=staged.undo?.();if(rolled&&!rolled.ok){forgetDrafts();for(const draft of beforeDrafts)writeDraft(draft.key,draft.value);}};
     try {
-        preserveData(JSON.stringify({data:getData(),drafts:beforeDrafts}), 'backup');
+        if (getStorage().read === 'ok') preserveData(JSON.stringify({data:getData(),drafts:beforeDrafts}), 'backup');
         const result = getStorage().read === 'ok' ? replaceData(data) : recoverData(data);
         if (!result.ok) {rollBackDrafts();return result;}
         const undo = result.undo;

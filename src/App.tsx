@@ -18,6 +18,7 @@ import { screens } from './shell/screens'
 
 function BaseInk({ top }: { top: 'ink' | 'paper' }) { useInk(dayKey(useNow()), { top }); return null }
 export function App({ invite = null }: { invite?: string | null }) {
+  if (import.meta.env.MODE === 'browser' && sessionStorage.getItem('__guru_break_app')) throw new Error('A test page failed')
   const beta = useBeta(), route = useRoute(), data = useApp(), health = useStorage(), sheet = useSheet(), now = useNow()
   const [safari, setSafari] = useState(false), [inviteState, setInviteState] = useState<'checking' | 'right' | 'wrong'>(invite ? 'checking' : 'wrong')
   const gateHome = !beta.unlocked && isIos() && !isStandalone() && !safari
@@ -54,7 +55,7 @@ export function App({ invite = null }: { invite?: string | null }) {
   return <div className="g-app">
     <BaseInk top={step || route.name === 'today' ? 'ink' : 'paper'} />
     <div className="g-save-slot" inert={covered}><SaveBanner /></div>
-    {step ? <div className="g-step-slot" inert={covered}><Boundary name="welcome" at={hrefOf(route)}><Suspense fallback={<Loading />}>{content}</Suspense></Boundary></div> : <Frame route={route as Exclude<typeof route, { name: 'welcome' }>} number={now.getDate()} covered={covered} />}
+    {step ? <div className="g-step-slot" inert={covered}><Boundary name={recovery ? "recovery" : !beta.unlocked ? gateHome ? "gatehome" : "gate" : "welcome"} at={hrefOf(route)} whole={recovery}><Suspense fallback={<Loading />}>{content}</Suspense></Boundary></div> : <Frame route={route as Exclude<typeof route, { name: 'welcome' }>} number={now.getDate()} covered={covered} />}
     {(beta.unlocked || recovery) && <SheetHost />}
     <UpdateNote /><ToastHost />
   </div>

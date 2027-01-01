@@ -1,13 +1,29 @@
 import type { AppData } from '../types'
 import { toast } from '../parts'
-import { commit, exportJson, getStorage, rawData } from '../state/store'
+import { commit, exportJson, getStorage, rawData, rememberOriginalSaved } from '../state/store'
 import { saveFile, type FileResult } from './file'
 import { readNow } from './now'
+
+/** Keep unknown fields in a newer file; remove credentials only at the locations we know. */
+export function safeOriginal(raw: string): string {
+  try {
+    const value = JSON.parse(raw)
+    let changed = false
+    for (const settings of [value?.settings, value?.data?.settings]) {
+      if (!settings || typeof settings !== 'object' || Array.isArray(settings)) continue
+      if ('ai' in settings || 'serverToken' in settings) changed = true
+      delete settings.ai; delete settings.serverToken
+    }
+    return changed ? JSON.stringify(value, null, 2) : raw
+  } catch { return raw }
+}
 
 export async function saveBackup(): Promise<FileResult> {
   const now = readNow(), day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
   const { read } = getStorage(), readable = read === 'ok'
-  const result = await saveFile(`guru-${read === 'unreadable' ? 'original' : 'backup'}-${day}.json`, readable ? exportJson() : rawData() ?? '', 'application/json')
+  const original = rawData() ?? ''
+  const result = await saveFile(`guru-${read === 'unreadable' ? 'original' : 'backup'}-${day}.json`, readable ? exportJson() : safeOriginal(original), 'application/json')
+  if (!readable && (result === 'shared' || result === 'downloaded')) rememberOriginalSaved(original)
   if (readable && (result === 'shared' || result === 'downloaded')) {
     commit(data => { data.settings.backup = { at: now.toISOString(), rev: data.rev + 1 } }, { undo: false })
   }

@@ -1,32 +1,67 @@
-import { Component, type ReactNode } from 'react'
-import { Button, Sheet } from '../parts'
+import { Component, useRef, useState, type ReactNode } from 'react'
+import { Button, Fold, Sheet } from '../parts'
 import { goTo } from '../router'
-import { saveBackup } from '../lib/backup'
+import { saveBackupAndSay } from '../lib/backup'
+import { deviceWord } from '../lib/device'
 import { closeSheet } from '../lib/sheet'
+import { rememberError, reportText } from '../lib/report'
+import { getBeta, getStorage, setBeta } from '../state/store'
 import { SHEET_NAMES, type SheetName } from './sheets'
 import { PartLoadError } from './lazy'
+import Halt from './Halt'
 
-const loadMessage = 'A part of GURU did not load. What you saved is still here.'
-type Props = { name: string; at: string; children: ReactNode }
-type State = { error: unknown; failed: boolean; at: string }
+function Report({ text }: { text: string }) {
+  const node = useRef<HTMLPreElement>(null), [select, setSelect] = useState(false)
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(text) }
+    catch {
+      setSelect(true)
+      const range = document.createRange(); range.selectNodeContents(node.current!)
+      const selection = window.getSelection(); selection?.removeAllRanges(); selection?.addRange(range)
+    }
+  }
+  return <Fold title="Tell us what happened"><p className="g-sub">Copy this and send it to the person who invited you. It contains no names and no birthdays.</p><pre ref={node} className="g-sub g-code g-report" tabIndex={0}>{text}</pre><Button kind="quiet" size="s" icon="copy" onClick={() => { void copy() }}>Copy</Button>{select && <p className="g-sub">Copy it from here.</p>}</Fold>
+}
+function Crash({name, at, error, again, whole}: {name:string; at:string; error:unknown; again:boolean; whole:boolean}) {
+  const loading = error instanceof PartLoadError, sheet = !whole && SHEET_NAMES.includes(name as SheetName)
+  let accepted = false, saving = false
+  try { accepted = !!getBeta().unlocked; saving = getStorage().write === 'ok' } catch { /* The outer boundary cannot rely on app state. */ }
+  const title = loading ? 'Reload to continue' : sheet ? 'Something broke here.' : 'Something broke on this screen.'
+  const message = loading ? 'A part of GURU did not load. What you saved is still here.'
+    : again ? 'It broke again. Save a backup, then try the other pages.'
+    : saving ? `Your data is safe on this ${deviceWord()}. Reloading usually helps.` : 'Reloading usually helps. Save a backup first.'
+  const reload = <Button size={sheet ? 'm' : 'l'} icon="redo" wide={!sheet} onClick={() => location.reload()}>Reload</Button>
+  const backup = <Button kind={saving ? 'quiet' : 'ink'} wide={!saving && !sheet} onClick={() => { void saveBackupAndSay() }}>Save a backup</Button>
+  const go = () => {
+    if (name === 'welcome' || whole) setBeta({...getBeta(),onboarded:true})
+    goTo(name === 'today' ? {name:'me'} : {name:'today',date:null})
+    if (whole) location.reload()
+  }
+  const foot = sheet ? <div className="g-btns is-fill">{reload}<Button kind="quiet" onClick={closeSheet}>Close</Button></div>
+    : loading || !accepted ? reload : <>
+      {!saving && backup}{reload}<div className="g-btns is-fill g-halt-b"><Button kind="quiet" onClick={go}>{name === 'today' ? 'Go to Me' : 'Go to Today'}</Button>{saving && backup}</div>
+    </>
+  const report = <Report text={reportText(['app','gate','gatehome'].includes(name) ? name : at || name,error)} />
+  if (sheet) return <Sheet title={title} onClose={closeSheet} foot={foot}><p className="g-voice is-s">{message}</p>{report}</Sheet>
+  const body = <><p className="g-voice is-s">{message}</p>{report}</>
+  const page = <Halt title={title} inside={!whole && name !== 'welcome' && name !== 'gate' && name !== 'gatehome'} foot={foot}>{body}</Halt>
+  return whole ? <div className="g-app">{page}</div> : page
+}
+type Props = { name: string; at: string; children: ReactNode; whole?: boolean }
+type State = { error: unknown; failed: boolean; at: string; again: boolean }
 export default class Boundary extends Component<Props, State> {
-  state: State = { error: null, failed: false, at: this.props.at }
-  static getDerivedStateFromError(error: unknown) { return { error, failed: true } }
-  static getDerivedStateFromProps(props: Props, state: State) {
-    return props.at !== state.at ? { error: null, failed: false, at: props.at } : null
+  state: State = { error: null, failed: false, at: this.props.at, again:false }
+  static getDerivedStateFromError(error: unknown) { return { error, failed:true } }
+  static getDerivedStateFromProps(props: Props, state: State) { return props.at !== state.at ? {error:null,failed:false,at:props.at,again:false} : null }
+  componentDidCatch(error: unknown) {
+    rememberError(error)
+    try {
+      const key = 'guru.broke.' + this.props.name, again = sessionStorage.getItem(key) === '1'
+      sessionStorage.setItem(key, '1'); this.setState({again})
+    } catch { /* A blocked session cannot prevent the recovery page. */ }
   }
   render() {
     if (!this.state.failed) return this.props.children
-    const loading = this.state.error instanceof PartLoadError
-    const title = loading ? 'Reload to continue' : 'This page could not open.'
-    const message = loading ? loadMessage : 'Your saved data is still here.'
-    const actions = loading ? <Button onClick={() => location.reload()}>Reload</Button> : <div className="g-btns">
-      <Button onClick={() => location.reload()}>Reload</Button>
-      <Button kind="quiet" onClick={() => goTo({ name: 'today', date: null })}>Go to Today</Button>
-      <Button kind="quiet" onClick={() => { void saveBackup() }}>Save a backup</Button>
-      <Button kind="quiet" onClick={() => { void navigator.clipboard?.writeText(`GURU ${__BUILD_ID__}; page: ${this.props.name}; render failed`) }}>Copy report</Button>
-    </div>
-    if (SHEET_NAMES.includes(this.props.name as SheetName)) return <Sheet title={title} onClose={closeSheet} foot={actions}><p>{message}</p></Sheet>
-    return <section className="g-view g-recovery"><h1 className="g-title">{title}</h1><p>{message}</p>{actions}</section>
+    return <Crash name={this.props.name} at={this.props.at} error={this.state.error} again={this.state.again} whole={!!this.props.whole} />
   }
 }
