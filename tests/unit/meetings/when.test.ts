@@ -114,5 +114,7 @@ it.each(readFileSync(new URL('./fresh-when.tsv', import.meta.url), 'utf8').trim(
     const r = readWhen(text, truthInput)
     return { ...r, rest: foldQuery(r.rest) }
   }
-  expect(signature(foldQuery(line))).toEqual(signature(line))
+  const unmarked = line.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd')
+  expect(signature(unmarked)).toEqual(signature(line))
+  expect(signature(unmarked.toLowerCase())).toEqual(signature(line))
 })
