@@ -73,7 +73,7 @@ interface ViewProps { plan: PeoplePlan; pick: Choices; set(next: Choices): void;
 function NewPeople({ plan, pick, set, shown, tried }: ViewProps) {
   const update = (at: number, value: Choices['added'][number]) => set({ ...pick, added: pick.added.map((a, i) => i === at ? value : a) })
   const roles = (company: boolean) => company ? ROLES : [...ROLES.filter(r => !WORK.includes(r.value)), ...ROLES.filter(r => WORK.includes(r.value))]
-  return <Section title="New people"><div className="g-rows">{plan.added.map((d, i) => shown(d.name) && <div className="g-pick" key={i}>
+  return <Section title="New people"><div className="g-rows">{plan.added.map((d, i) => shown(d.name) && <div className="g-contact" key={i}>
     <div className="g-row"><Check label={`Add ${d.name}`} on={pick.added[i].chosen} onChange={chosen => update(i, { ...pick.added[i], chosen })} />
       <span className="g-row-t"><b>{d.name}</b>{(d.org || d.title) && <span>{[d.title, d.org].filter(Boolean).join(', ')}</span>}</span></div>
     <Select aria-label={`Who is ${d.name} to you?`} value={pick.added[i].role} aria-invalid={tried && pick.added[i].chosen && !pick.added[i].role ? true : undefined}
@@ -90,7 +90,7 @@ function Known({ plan, pick, set, shown, data }: ViewProps) {
     {plan.changed.length > 0 && <Section title="Gets something new"><Rows>{plan.changed.map((c, i) => shown(nameOf(c.id, c.draft.name)) &&
       <Row key={c.id} lead={<Check label={`Update ${nameOf(c.id, c.draft.name)}`} on={pick.changed[i]} onChange={on => set({ ...pick, changed: pick.changed.map((v, j) => j === i ? on : v) })} />}
         title={nameOf(c.id, c.draft.name)} sub={`Adds ${listOf(c.adds.map(a => WORDS[a] ?? a))}`} />)}</Rows></Section>}
-    {plan.questions.length > 0 && <Section title="Two different birthdays">{plan.questions.map((q, i) => shown(nameOf(q.id, q.draft.name)) && <div className="g-pick" key={q.id}>
+    {plan.questions.length > 0 && <Section title="Two different birthdays">{plan.questions.map((q, i) => shown(nameOf(q.id, q.draft.name)) && <div className="g-contact" key={q.id}>
       <p className="g-strong">{nameOf(q.id, q.draft.name)}</p>
       <div className="g-chips"><Chip on={!pick.replace[i]} onClick={() => answer(i, false)}>Keep {day(q.mine)}</Chip><Chip on={pick.replace[i]} onClick={() => answer(i, true)}>Use {day(q.theirs)}</Chip></div>
     </div>)}</Section>}

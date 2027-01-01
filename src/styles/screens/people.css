@@ -8,12 +8,10 @@
 .g-page-p .g-bar+.g-sec{margin-top:1rem}
 .g-hournow{margin-top:.75rem}
 .g-hournow .g-sw{width:2.25rem;height:1.875rem}
-.g-card+.g-rows{margin-top:.5rem}
 .g-addline{margin-bottom:.25rem}
 .g-keep{display:flex;gap:.5rem;margin-top:1.75rem;font-size:.9375rem;line-height:1.4;color:var(--text-2)}
 .g-keep .g-ic{color:var(--accent)}
 .g-last{display:grid;gap:.625rem;justify-items:center;margin:1.25rem 0 1rem}
-.g-del{color:var(--text-2);flex-direction:row}
 /* List and person side by side */
 .g-split-b{display:none}
 .g-split.is-open .g-split-a{display:none}
@@ -36,18 +34,13 @@
 .g-send:hover{background:var(--lvl)}
 /* What the app adds to the drawings: words people wrote keep their line breaks and never push the page wide */
 .g-note-text{white-space:pre-wrap;overflow-wrap:anywhere}
-button.g-notes{display:block;width:100%;text-align:left}
-.g-notes>span{display:block}
-.g-person .g-row-t,.g-up>*,.g-row-t,.g-keep{min-width:0;overflow-wrap:anywhere}
+.g-keep{min-width:0;overflow-wrap:anywhere}
 .g-sample{display:flex;flex-wrap:wrap;align-items:center;gap:0 .75rem;margin-top:.5rem}
 .g-same{margin-top:1.25rem}
 .g-issue{display:block;margin-top:.25rem}
-.g-pick{padding:.5rem 0 .875rem}
-.g-pick .g-row{min-height:3.5rem;padding-bottom:.25rem}
-.g-pick .g-select,.g-pick .g-error{margin-left:2.125rem;width:calc(100% - 2.125rem)}
-.g-pick .g-chips{margin-top:.5rem}
-.g-sheet-f .g-del{margin:.25rem auto 0;display:flex}
-/* A row whose text is a button keeps the height of the drawn row and a target of 44 */
-.g-row>.g-row-link{margin:-.0625rem 0}
+.g-contact{padding:.5rem 0 .875rem}
+.g-contact .g-row{min-height:3.5rem;padding-bottom:.25rem}
+.g-contact .g-select,.g-contact .g-error{margin-left:2.125rem;width:calc(100% - 2.125rem)}
+.g-contact .g-chips{margin-top:.5rem}
 /* A name with no spaces must wrap inside a button and never push the page sideways. */
-.g-btns .g-btn,.g-last .g-btn,.g-last .g-del{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:center}
+.g-last .g-btn,.g-last .g-del{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:center}

@@ -23,7 +23,6 @@
 .g-chart-in{margin-top:1.25rem;max-width:30rem}
 .g-chart-in+.g-form{padding-top:1.25rem}
 .g-chart-no{padding-top:2rem}
-.g-key.is-line{background:none;box-shadow:inset 0 0 0 2px var(--accent)}
 /* Twelve squares around the year */
 .g-palaces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(5.375rem,auto);gap:.25rem;margin:1.25rem auto .75rem;max-width:30rem}
 .g-pal{display:flex;flex-direction:column;gap:.0625rem;padding:.5rem .4375rem;border-radius:.5rem;background:var(--paper);font-size:.75rem;line-height:1.3;color:var(--text-2)}

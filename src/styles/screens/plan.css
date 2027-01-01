@@ -10,9 +10,6 @@
 .g-wd-h>b{font-weight:600;font-size:1.0625rem}
 .g-wd-h>span{font-size:.9375rem;color:var(--text-2)}
 .g-wd .g-voice{margin-bottom:.125rem}
-.g-cell.is-day{flex:none;width:3.25rem;height:3.875rem;border-radius:.6875rem}
-.g-cell.is-day b{left:.5rem;top:.5rem;font:700 1.625rem/.8 var(--f-num);letter-spacing:-.01em}
-.g-cell.is-day small{right:.5rem;bottom:.5rem}
 .g-wd[aria-current] .g-cell{outline:2.5px solid var(--accent);outline-offset:2.5px}
 /* The days of this week that are over, as wide as the cells of the days below */
 .g-was{display:flex;gap:.3125rem;margin:.25rem 0 .5rem}
@@ -20,14 +17,6 @@
 /* A month of cells. What is behind you is pale, what is ahead is full ink */
 .g-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.25rem;margin:0 -.25rem}
 .g-month-w{display:grid;place-items:center;height:1.75rem;font-size:.8125rem;font-weight:600;color:var(--text-2)}
-.g-cell.is-date{height:3.5rem;padding:0;text-align:left;cursor:pointer}
-.g-cell.is-date[data-when="past"]{color:var(--text-2)}
-.g-cell.is-date[data-when="past"]::before{background:var(--lvl);opacity:.55;border-top:0}
-.g-cell.is-date[data-when="today"] b{left:.25rem;top:.25rem;min-width:1.5rem;padding:.0625rem .25rem;border-radius:.3125rem;text-align:center;background:var(--paper);color:var(--accent);font-weight:700}
-[data-theme="dark"] .g-cell.is-date[data-when="today"] b{background:#fff;color:var(--ink-deep)}
-.g-cell.is-date[aria-selected="true"]{outline:2.5px solid var(--accent);outline-offset:1.5px}
-.g-dot.is-key{color:var(--accent);margin:0 .1875rem}
-.g-cell.is-key{width:1rem;height:1.125rem;border-radius:.25rem;box-shadow:inset 0 0 0 1px var(--lvl)}
 .g-legend-m{margin-top:.875rem}
 .g-pick{display:grid;gap:.625rem;margin-top:1.5rem}
 .g-pick-h{display:flex;align-items:center;gap:.875rem}
@@ -39,7 +28,6 @@
 .g-year svg,.g-cyc svg{width:100%;overflow:hidden}
 .g-legend-y{margin-top:.75rem}
 .g-range+.g-sub{margin:-.5rem 0 .75rem}
-.g-key.is-now{width:2px;height:1rem;border-radius:0;background:var(--text);margin:0 .25rem}
 .g-cyc{padding:.75rem 0 1rem}
 .g-cycs>*+*{border-top:1px solid var(--line)}
 .g-cyc summary{display:flex;align-items:center;gap:.75rem;min-height:2.75rem;cursor:pointer;list-style:none}
