@@ -55,3 +55,8 @@ it('keeps explicit repeat, length, and hour information separate',()=>{
  const r=readWhen('every Monday at 9 for 45 minutes',truthInput)
  expect(r.repeats).toBe(true);expect(r.minutes).toBe(45);expect(r.rest).toBe('')
 })
+
+it('keeps the part of the day named by a repeat',()=>{
+ const r=readWhen('every morning',truthInput)
+ expect(r.repeats).toBe(true);expect(r.part).toBe('morning');expect(r.rest).toBe('')
+})

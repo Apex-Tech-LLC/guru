@@ -93,7 +93,9 @@ export function readPlaces(w: Word[]): Piece<string>[] {
     } else if(/^\d+$/.test(first)) {
       end=j+1
       while(end<w.length && (capital(w[end].text) || street.has(key(w,end)))) end++
-      if(!w.slice(j,end).some(t=>street.has(t.key))) continue
+      if(end===j+1) continue
+      const otherHour=w.some((t,n)=>(n<j||n>=end) && /^\d+$/.test(t.key) && (['am','pm',':','h'].includes(key(w,n+1)) || ['at','@'].includes(key(w,n-1)) && !capital(w[n+1]?.text??'')))
+      if(!w.slice(j,end).some(t=>street.has(t.key)) && !otherHour) continue
     } else if(w[j] && capital(w[j].text) && !w[j].opaque && months[first]===undefined && weekdays[first]===undefined) {
       end=j+1
       while(end<w.length && ((capital(w[end].text) && months[key(w,end)]===undefined && weekdays[key(w,end)]===undefined) || ['place','office'].includes(key(w,end)) || /^\d+$/.test(key(w,end)) && !w.slice(j,end).some(t=>/^\d+$/.test(t.key)) && ![':', 'h','am','pm','-'].includes(key(w,end+1)) && ![1,60].includes(units[key(w,end+1)]) && !lookup(w,end+1,months))) end++

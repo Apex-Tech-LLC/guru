@@ -320,3 +320,19 @@ it('keeps full names clear before a verb and handles an empty workday preference
  const r=readSentence('Standup every weekday at 9am',{...truthInput,workdays:[]})
  expect(isoDate(r.start)).toBe('2027-01-08')
 })
+
+it.each([
+ ['Version 2.1 tomorrow at 3','Version 2.1','2027-01-08','15:00'],
+ ['Review tomorrow 4m at 3','Review 4m','2027-01-08','15:00'],
+ ['Call Dana 4pm ET','Call Dana','2027-01-08','13:00'],
+ ['Call Dana Thursday 4pm ET','Call Dana','2027-01-14','13:00'],
+ ['Call every Tuesday and Thursday 4pm ET','Call','2027-01-12','13:00'],
+])('keeps clock boundaries after units and zone conversion: %s',(line,title,date,time)=>{
+ const r=readSentence(line,truthInput)
+ expect({title:r.title,date:isoDate(r.start),time:hhmm(r.start)}).toEqual({title,date,time})
+})
+
+it('uses the other clear hour to identify a numbered place without a street suffix',()=>{
+ const r=readSentence('Meeting at 5 Hanover at 3pm',truthInput)
+ expect(r.title).toBe('Meeting');expect(r.place).toBe('5 Hanover');expect(hhmm(r.start)).toBe('15:00')
+})

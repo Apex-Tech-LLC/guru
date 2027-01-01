@@ -77,9 +77,11 @@ export const checks={
       ['Ăn trưa với Linh ngày mai 12h','Ăn trưa','2027-01-08','12:00',30,''],
       ['hop voi Minh thu hai luc 14h','hop','2027-01-11','14:00',30,''],
     ]
+    const input=dialog(t).getByLabel('Say it the way you would write it to a friend')
+    await input.waitFor()
+    await dialog(t).evaluate(el=>el.offsetHeight)
     await t.page.evaluate(()=>document.fonts.ready)
     await t.page.clock.pauseAt(await t.page.evaluate(()=>new Date(Date.now()+1000)))
-    const input=dialog(t).getByLabel('Say it the way you would write it to a friend')
     for(const [text,title,date,time,minutes,place] of entries) {
       await input.fill('')
       await t.page.clock.runFor(600)

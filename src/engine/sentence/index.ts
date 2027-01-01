@@ -106,16 +106,22 @@ function parse(text:string,input:SentenceInput,ask=false) {
   const chosen=dayValue?meetingDay(dayValue,input):input.now
   const frame=frameOf(w,input)
   if(part) frame.hint=part.value==='morning'?0:part.value==='midday'?null:12
-  let start=time?resolveClock(time.value,chosen,input,fixed,frame.hint):null
+  const timeZone=zone(w,time)
+  const wall=time?resolveClock(time.value,chosen,input,fixed,frame.hint):null
+  const minutes=duration?.value??(time&&wall?rangeMinutes(time.value,wall):null)
+  let start=wall && timeZone?inZone(wall,timeZone.value):wall
   if(time && dayValue?.weekdays) {
-    const upcoming=dayValue.weekdays.map(wd=>{const d=weekdayDate(input.now,wd);let s=resolveClock(time.value,d,input,true,frame.hint);if(s<input.now) s=addDays(s,7);return s}).sort((a,b)=>+a-+b)
+    const upcoming=dayValue.weekdays.map(wd=>{
+      let s=resolveClock(time.value,weekdayDate(input.now,wd),input,true,frame.hint)
+      if(timeZone) s=inZone(s,timeZone.value)
+      if(s<input.now) s=addDays(s,7)
+      return s
+    }).sort((a,b)=>+a-+b)
     start=upcoming[0]
     dayValue={...dayValue,from:start,to:start}
   }
   if(start && dayValue?.weekday!==undefined && !dayValue.past && start<input.now) start=addDays(start,7)
-  const timeZone=zone(w,time)
-  const minutes=duration?.value??(time&&start?rangeMinutes(time.value,start):null)
-  if(start&&timeZone) start=inZone(start,timeZone.value)
+  if(start && !fixed && timeZone && start<input.now) start=addDays(start,1)
   const selected:Piece[]=[]
   for(const p of [day,duration,time,part,timeZone,...repeatsPieces]) if(p && !selected.some(q=>overlaps(p,q))) selected.push(p)
   // People remain visible unless introduced by 'with'; a place owns all of its own words.
@@ -123,7 +129,8 @@ function parse(text:string,input:SentenceInput,ask=false) {
   const peopleIds=peoplePieces.flatMap(p=>p.value as string[])
   if(!ask) selected.push(...peoplePieces,...(place?[place]:[]))
   const title=rest(text,w,selected,!ask,!ask)
-  return {w,selected,title,dayValue,start,minutes,part:part?.value??null,repeats,chosen,frame:part?partFrame(part.value!,input):frame.frame,
+  const repeatingPart=repeatsPieces.find(p=>['morning','midday','afternoon','evening'].includes(p.value as string))?.value as When['part']|undefined
+  return {w,selected,title,dayValue,start,minutes,part:part?.value??repeatingPart??null,repeats,chosen,frame:part?partFrame(part.value!,input):frame.frame,
     attendeeIds:names.attendeeIds.filter(id=>peopleIds.includes(id)),ambiguous:names.ambiguous,unknown:names.unknown,place:place?.value??'',time:!!time}
 }
 export function readSentence(text:string,input:SentenceInput):Sentence {

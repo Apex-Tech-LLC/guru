@@ -47,7 +47,7 @@ function clock(w:Word[],i:number): {end:number;value:Clock;explicit:boolean}|nul
     minute=num(w,end+1)!;end+=2;explicit=true;exact=k.startsWith('0')||n>12
   } else if(is(key(w,end),'clockUnits')) {end++;explicit=true;exact=n>12}
   else if(k.length>=3) {hour=Math.floor(n/100);minute=n%100;exact=hour>12||k.startsWith('0')}
-  if(hour>23||minute>59 || key(w,i+1)===':' && key(w,i+2).length!==2) return null
+  if(hour>23||minute>59 || [':','.'].includes(key(w,i+1)) && key(w,i+2).length!==2) return null
   if(is(key(w,end),'halfSuffix')) {minute=30;end++}
   let meridiem:number|undefined
   if(['am','pm'].includes(key(w,end))) {meridiem=key(w,end)==='pm'?12:0;end++;explicit=true}
@@ -77,9 +77,8 @@ export function clocks(w:Word[], input:HourInput, day:Piece<Day>|undefined, guar
       out.push(piece('time',prefix(w,i,[...terms('clockMarkers'),'in']),i+3,{hour:(hour+12)%12||12,minute:to?60-delta:delta},100))
     }
     const c=clock(w,i)
-    if(!c || blocked(i,c.end) || counts.includes(key(w,c.end)) || ['%','$'].includes(key(w,i-1)) || key(w,c.end)==='%' || is(key(w,i-1),'rangeEnd')) continue
+    if(!c || blocked(i,c.end) || counts.includes(key(w,c.end)) || [1,60].includes(units[key(w,c.end)]) || ['%','$'].includes(key(w,i-1)) || key(w,c.end)==='%' || is(key(w,i-1),'rangeEnd')) continue
     if(key(w,i-1)==='-' || key(w,c.end)==='-' && /^\d{3,}$/.test(key(w,c.end+1))) continue
-    if(key(w,i+1)==='.' && key(w,i+2)==='0') continue
     const connector=key(w,c.end)
     if(is(connector,'rangeJoin')) {
       const end=clock(w,c.end+1)
