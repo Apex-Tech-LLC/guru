@@ -44,7 +44,10 @@ export const checks = {
           await t.page.reload()
           await t.page.getByText('A new version is ready.',{exact:true}).waitFor()
           await keyboard(t,'Reload')
-          await t.page.locator('meta[name="guru-check-version"][content="2"]').waitFor({state:'attached',timeout:15000})
+          await t.page.locator('meta[name="guru-check-version"][content="2"]').waitFor({state:'attached',timeout:15000}).catch(async error=>{
+            const state=await t.page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();return {version:document.querySelector('meta[name="guru-check-version"]')?.content,controller:navigator.serviceWorker.controller?.state,active:r?.active?.state,waiting:r?.waiting?.state,installing:r?.installing?.state,words:document.querySelector('.g-toast')?.textContent}})
+            throw new Error(error.message+' Worker state: '+JSON.stringify(state)+' Errors: '+t.errors.join(' | '))
+          })
           await t.call('preloadSheet','why')
           assert.ok(requested.some(url=>url.includes('WhySheet-check-v2.js')),'the updated tab loads the renamed lazy part')
           assert.equal(await other.page.evaluate(()=>window.__pageIdentity),token,'the other tab never reloaded')

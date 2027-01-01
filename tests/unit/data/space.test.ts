@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { createStore, DATA_KEY, emptyData } from '../../../src/state/store'
+import { describe, expect, it, vi } from 'vitest'
+import { createStore, DATA_KEY, LEGACY_KEY, emptyData } from '../../../src/state/store'
 import { keptCopies } from '../../../src/state/copies'
 import { MemoryStorage } from './helpers'
 
@@ -56,6 +56,30 @@ describe('a phone full of GURU copies', () => {
     store.originalSaved(broken)
     expect(store.recover(emptyData()).ok).toBe(true)
     expect(store.getHealth().read).toBe('ok');expect(keptCopies(s)).toHaveLength(0)
+  })
+  it('restores a file and its drafts on a full phone, or keeps the unreadable page when the drafts cannot fit', async () => {
+    const s=new SizedStorage(), broken='{"version":2,"words":"'+'x'.repeat(1800)
+    s.values.set(DATA_KEY,broken);s.capacity=s.used
+    vi.resetModules();vi.stubGlobal('localStorage',s)
+    try {
+      const api=await import('../../../src/state/store'), restored=emptyData();restored.profile.name='Restored'
+      api.rememberOriginalSaved(broken)
+      expect(api.restoreBackup({data:restored,drafts:[{key:'restored',value:'z'.repeat(4000)}]})).toMatchObject({ok:false,why:'full'})
+      expect(s.getItem(DATA_KEY)).toBe(broken);expect(api.getStorage().read).toBe('unreadable')
+      expect(s.getItem('guru.draft.restored')).toBeNull();expect(keptCopies(s)).toHaveLength(0)
+      expect(api.restoreBackup({data:restored,drafts:[{key:'restored',value:'Words from the backup'}]}).ok).toBe(true)
+      expect(api.getData().profile.name).toBe('Restored')
+      expect(JSON.parse(s.getItem('guru.draft.restored')!)).toBe('Words from the backup')
+    } finally { vi.unstubAllGlobals();vi.resetModules() }
+  })
+  it('backs up the unreadable legacy file when the new key is empty', () => {
+    const s=new MemoryStorage(), original='{"version":1,"precious":"Keep these bytes'
+    s.values.set(DATA_KEY,'');s.values.set(LEGACY_KEY,original)
+    const store=createStore(s)
+    expect(store.getHealth().read).toBe('unreadable');expect(store.raw()).toBe(original)
+    expect(store.recover(emptyData()).ok).toBe(true)
+    expect(keptCopies(s).map(copy=>s.getItem(copy.key))).toContain(original)
+    expect(s.getItem(LEGACY_KEY)).toBe(original)
   })
   it('undoes a restore from memory even after its copy has been given back', () => {
     const s=new SizedStorage(), before=emptyData();before.profile.name='Before'

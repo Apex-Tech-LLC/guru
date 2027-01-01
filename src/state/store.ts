@@ -568,12 +568,13 @@ export function createStore(storage: Storage | undefined = browserStorage()) {
             });
         }
     }
-    function recover(data: AppData): Saved {
+    function recover(data: AppData, afterWrite?: () => Saved): Saved {
         const before = clone(state), previousHealth = health, previousPending = pendingRaw;
-        let made: string | undefined;
+        let made: string | undefined, wrote = false, previousRaw: string | null = null;
         try {
             validateData(data);
-            const raw = read(DATA_KEY) ?? read(LEGACY_KEY);
+            previousRaw = read(DATA_KEY);
+            const raw = previousRaw || read(LEGACY_KEY);
             if (raw !== null && raw !== '') {
                 const existing = keptCopies(storage).find(copy => read(copy.key) === raw);
                 try { const key = preserve(raw); if (!existing) made = key; }
@@ -588,7 +589,9 @@ export function createStore(storage: Storage | undefined = browserStorage()) {
             const prepared = clone(data);
             prepared.rev = Math.max(state.rev, prepared.rev) + 1;
             const text = JSON.stringify(prepared);
-            verifiedWrite(DATA_KEY, text);
+            verifiedWrite(DATA_KEY, text); wrote = true;
+            const staged = afterWrite?.();
+            if (staged && !staged.ok) throw staged;
             state = prepared; lastText = text; pendingRaw = null; savedOriginal = null;
             healthSet({read:'ok', write:'ok', bytes:text.length * 2, olderCopy:older()}); emit();
             let undone = false;
@@ -603,9 +606,19 @@ export function createStore(storage: Storage | undefined = browserStorage()) {
                 return result;
             }};
         } catch (error) {
+            if (wrote) {
+                try {
+                    if (previousRaw === null) storage!.removeItem(DATA_KEY);
+                    else verifiedWrite(DATA_KEY, previousRaw);
+                } catch { /* The original is still in its copy or in the file that was saved first. */ }
+            }
             if (made) { try { storage?.removeItem(made); } catch { /* Retain the original if removal is blocked. */ } }
             pendingRaw = previousPending;
-            if (object(error).ok === false) return error as Saved;
+            if (object(error).ok === false) {
+                const result = error as Extract<Saved, {ok:false}>;
+                if (result.why === 'full' || result.why === 'blocked') healthSet({...previousHealth,write:result.why});
+                return result;
+            }
             const why = writeWhy(error);
             healthSet({...previousHealth,write:why}); emit();
             return failure(why);
@@ -698,7 +711,7 @@ export function createStore(storage: Storage | undefined = browserStorage()) {
         originalSaved: (raw: string) => { savedOriginal = raw; },
         raw: () => {
             try {
-                return read(DATA_KEY) ?? read(LEGACY_KEY);
+                return read(DATA_KEY) || read(LEGACY_KEY);
             }
             catch {
                 return null;
@@ -882,17 +895,18 @@ export function restoreBackup(preview: BackupPreview | AppData): Saved {
     const data = 'data' in preview ? preview.data : preview;
     try{validateData(data);}catch(error){return object(error).ok===false?error as Saved:failure('invalid');}
     const beforeDrafts = openDrafts();
-    const staged = restoreDrafts('data' in preview ? preview.drafts ?? [] : []);
+    const recovering = getStorage().read !== 'ok', incoming = 'data' in preview ? preview.drafts ?? [] : [];
+    let staged: Saved = recovering ? {ok:true,value:undefined} : restoreDrafts(incoming);
     const report = (saved: Saved): Saved => {if(!saved.ok && (saved.why==='full'||saved.why==='blocked'))store.setWrite(saved.why);return saved;};
     if (!staged.ok) return report(staged);
-    const rollBackDrafts=()=>{const rolled=staged.undo?.();if(rolled&&!rolled.ok){forgetDrafts();for(const draft of beforeDrafts)writeDraft(draft.key,draft.value);}};
+    const rollBackDrafts=()=>{const rolled=staged.ok ? staged.undo?.() : undefined;if(rolled&&!rolled.ok){forgetDrafts();for(const draft of beforeDrafts)writeDraft(draft.key,draft.value);}};
     try {
         if (getStorage().read === 'ok') preserveData(JSON.stringify({data:getData(),drafts:beforeDrafts}), 'backup');
-        const result = getStorage().read === 'ok' ? replaceData(data) : recoverData(data);
+        const result = recovering ? recoverData(data, () => {staged=restoreDrafts(incoming);return staged;}) : replaceData(data);
         if (!result.ok) {rollBackDrafts();return result;}
         const undo = result.undo;
         return {...result,undo:()=>{
-            const previous = openDrafts(), restoredDrafts = staged.undo?.() ?? {ok:true,value:undefined} as Saved;
+            const previous = openDrafts(), restoredDrafts = (staged.ok ? staged.undo?.() : undefined) ?? {ok:true,value:undefined} as Saved;
             if(!restoredDrafts.ok)return report(restoredDrafts);
             const restored = undo?.() ?? {ok:true,value:undefined} as Saved;
             if(!restored.ok)restoreDrafts(previous);
