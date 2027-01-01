@@ -428,118 +428,232 @@ Me says in words what changed ("Moon days count for more with you now.").
 
 ### 5.10 `src/reading/*` (engine + words = everything a screen shows)
 
-One layer turns numbers and content into finished sentences and rows. Screens lay them out and never write, pick or join text themselves.
+One layer turns numbers and content into finished sentences and rows. Screens lay them out; they never pick, count or join text that depends on data.
 Ask uses the same functions, so the coach and the screens can never disagree. Pure functions: data, a date and `now` in, plain objects out.
 
-Rules for the whole layer:
+`docs/leaf/prototype/read.mjs` is a working reference for one made-up user (its first lines say how to run it). It shows what the result should feel like; the drawings were
+made with it. Where it and this text differ, this text wins.
 
-- Plain mode never contains an astrology word. In `astro` mode the same row also carries `term` ("Moon trine your natal Venus").
-- One `used` set per call, so no line or title appears twice on a screen. The seed is the profile's birth date plus the pool name, so a line stays
-  the same all day, in every tab and after a reload.
+**Rules for the whole layer**
+
+- **Who writes what.** Section titles, buttons, labels and help sentences that never change belong to the screens. Everything that depends on data (a day, a person, a count, a date,
+  a time) comes from here as finished text, in the user's own clock and date order.
+- Plain mode never contains an astrology word. The only exceptions are the small source lines of "your chart" and "their chart" (`source`, `signs`, everything in `charts.ts`).
+  In `astro` mode the same row also carries `term` ("Moon trine your natal Venus"); in plain mode `term` is missing.
+- The seed is the profile's birth date plus the pool's name, so a line stays the same all day, in every tab and after a reload. One `used` set per call: no line or title twice in one result.
 - All text about a person goes through `guardText` with that person's framing.
-- `basis` says what the reading stands on: `full` (birth time known), `date` (birthday only), `none` (no birthday yet: a general reading from the Moon phase and the weekday).
+- `basis` says what a reading stands on. `date`: no Rising, no houses, softer hours, and nothing said about it here (the screen offers the birth time once). `none`: see `day.ts`.
 - Nothing returns `undefined`, `NaN`, an empty string or a raw id in a text field. What is not known is `null`, and the screen has a designed state for it.
-- Cache by everything the result depends on: chart, date, place, device zone, hours, workdays, tuning, reading style.
+- Dates count by calendar day, never by 24 hours, so a clock change moves nothing. Never "in 1 days", never "1 days since".
+- Cache by everything the result depends on (chart, date, place, device zone, hours, workdays, tuning, reading style, formats), never by the whole data object. Keep caches small.
+- Cold, on a laptop: a day 30 ms, a week 150, a month 120, a year 250, life 450, a person 60, prep 40, a list of 200 people 40.
+
+**`src/lib/format.ts`** (English words always; order and clock by region and setting)
+
+```ts
+export interface Format {
+  hour12: boolean; dayFirst: boolean; weekStart: 0 | 1 | 6
+  time(d: Date): string                                                  // "3:50 pm", "3 pm", "15:50"
+  range(a: Date, b: Date): string                                        // "3 to 3:50 pm", "11:20 am to 12:40 pm", "14:20 to 15:30"
+  day(d: Date, o?: { weekday?: boolean; year?: boolean }): string        // "17 January" ("January 17" in US English), "Thursday, 14 January"
+  relative(d: Date, now: Date): string                                   // "today", "tomorrow", "yesterday", "on Monday" (the next six days), "on 17 January"
+  countdown(d: Date, now: Date): string | null                           // "in 52 min", "in 1 h 20 min"; null from a day on, and once it has started
+}
+export function formatOf(settings: Pick<Settings, 'clock'>, locale?: string): Format        // cached; the week starts where `Intl.Locale` says, else on Monday
+```
+
+**`src/reading/shared.ts`**
+
+```ts
+export type Basis = 'full' | 'date' | 'none'            // birth time known / birthday only / no birthday yet
+export type Quality = DayIndex['quality']               // strong, steady, slow
+export type Level = 0 | 1 | 2 | 3 | 4                   // the water in a day cell
+export type HourKind = 'best' | 'good' | 'even' | 'careful'
+export type State = 'past' | 'now' | 'ahead'
+export interface WhyRow { id: string; text: string; value: number; term?: string }                            // value -100..100, for the signed bar
+export interface Face { id: string; name: string; first: string; initials: string; key: DayKey | 'blank' }    // what a person mark needs
+export interface Reader { data: AppData; now: Date; basis: Basis; chart: NatalChart | null; place: LatLon | null; f: Format; astro: boolean; seed: string; tuneFor(day: Date): Tuning }
+export function readerOf(data: AppData, now: Date): Reader               // cheap, made by every function below; R2 uses it too
+```
 
 **`src/reading/day.ts`**
 
 ```ts
-export type Basis = 'full' | 'date' | 'none'
-export type HourKind = 'best' | 'good' | 'even' | 'careful'
-export interface HourRead { kind: HourKind; label: string; text: string }        // "Good hour", "A good hour for this. Make the request early."
+export interface HourRead { kind: HourKind; label: string; text: string }          // "Good hour" (Best, Good, Ordinary, Careful), "A good hour for this. Make the request early."
 export interface WindowRow {
-  id: string; start: Date; end: Date; kind: 'best' | 'good' | 'careful'
-  state: 'past' | 'now' | 'ahead'
-  title: string        // "requests and first meetings" for good ones, the instruction for careful ones ("Draft it now, send it later.")
-  why: WhyRow[]        // the two biggest hour reasons
+  id: string; start: Date; end: Date; peak: Date; level: number
+  kind: 'best' | 'good' | 'careful'; slot: Slot; state: State
+  when: string                                          // "3 to 3:50 pm"
+  title: string                                         // best and good: what it is good for, "requests and first meetings". Careful: what to do instead, "Draft it now, send it later."
+  why: WhyRow[]                                         // the two biggest reasons for this hour
 }
-export interface WhyRow { id: string; text: string; value: number; term?: string }   // value -100..100 for the signed bar
 export interface DayReading {
-  date: string; key: DayKey; basis: Basis; quality: Quality | null; score: number | null
-  kind: string | null                                 // "Strong day"; null without a birthday
-  dayName: string | null                              // "Jupiter's day", only in astro mode
-  lunar: string | null                                // "29 tháng 11", only with the lunar setting on
-  say: string; do: string[]; skip: string[]
-  tide: Tide | null; windows: WindowRow[]             // windows in time order
-  next: WindowRow | null                              // the good window that is running or still ahead today. Always one of `windows`
-  meetings: { id: string; start: Date; end: Date; label: string; hour: HourRead | null }[]    // that day's meetings, for the curve and the rows
+  date: string; key: DayKey; numeral: number; weekday: string; month: string        // "Thursday", "January 2027"
+  basis: Basis; quality: Quality | null; score: number | null; level: Level | null
+  kind: string | null                                   // "Strong day"; null without a birthday
+  dayName: string | null                                // "Jupiter's day", only in astro mode
+  lunar: string | null                                  // "29 tháng 11", only with the lunar setting on
+  moon: { lit: number; waxing: boolean }                // at 9 pm that day
+  say: string                                           // the headline: opener and move
+  line: string                                          // the move alone
+  do: [string, string]; skip: [string, string]
+  tide: Tide | null; windows: WindowRow[]               // in time order
+  next: WindowRow | null                                // the best or good window that runs now or is still ahead today. Always one of `windows`
+  foot: { title: string; text: string; window: WindowRow } | null                   // the bottom line of the leaf
+  meetings: { id: string; title: string; start: Date; end: Date; hour: HourRead | null }[]
 }
 export function dayReading(data: AppData, day: Date, now: Date): DayReading
-export function hourRead(data: AppData, start: Date, end: Date, lens: 'work' | 'personal'): HourRead | null       // prep, add a meeting, Ask
-export function tomorrowOf(data: AppData, day: Date, now: Date): { date: string; key: DayKey; quality: Quality; text: string; window: WindowRow | null }
-export function whyDay(data: AppData, day: Date, now: Date): { compared: string; day: WhyRow[]; hours: WhyRow[] }   // "Stronger than 48 of the 60 days around it"
+export function hoursOf(data: AppData, day: Date, now: Date): { tide: Tide | null; windows: WindowRow[] }     // the curve alone, for sheets that choose a time
+export function hourRead(data: AppData, start: Date, end: Date, lens: 'work' | 'personal', seed?: string): HourRead | null
+export function hourNow(data: AppData, now: Date): { kind: HourKind; text: string } | null
+export function tomorrowOf(data: AppData, day: Date, now: Date): { date: string; key: DayKey; numeral: number; quality: Quality | null; sub: string | null; line: string; window: WindowRow | null }
+export function whyDay(data: AppData, day: Date, now: Date): { compared: string; place: number; around: { date: string; level: number }[]; day: WhyRow[]; hours: { id: string; when: string; kind: WindowRow['kind']; text: string }[] } | null
+export function lunarDay(data: AppData, day: Date, now: Date): { title: string; hours: { when: string; name: string; state: State }[] } | null
 ```
 
-`say` = an opener + a move. The move comes from the biggest helpful part (`lean`), or on slow days from the biggest unhelpful part (`ease`).
-The opener only names the day: even day numbers take `OPENERS[kind]`, odd ones `OPENERS_FOR[target][kind]` with the move's target, each picked by
-`floor(dayNumber / 2)`. When the opener and the move share a word (three letters or more, endings cut, without day, today, the, and, for, you, your,
-not, one, with), take the next opener.
-`do` = 2 moves from the next helpful parts, on slow days 2 `ease` lines from the next unhelpful ones, so the page never asks for more on a day that has less;
-`skip` = 2 from the most unhelpful parts. A careful window takes lines marked `work` only when its slot is `work`. When a careful window lies ahead, one `skip` line may name its time.
-`hourRead`: `best` or `good` when at least half of the time lies in that window, `careful` the same way, else `even`. Text from `TIMING`.
-
-**`src/reading/recap.ts`** (what really happened; this is where GURU proves itself or admits it does not)
-
-```ts
-export function record(data: AppData, now: Date): { days: { date: string; weekday: string; rating: PulseRating | null; said: Quality | null }[]; line: string; changes: string[] }
-export interface RecapLine { id: string; text: string; holds: boolean }
-export function recap(data: AppData, now: Date): { since: string; lines: RecapLine[]; need: string | null }
-```
-
-`record().line`: "GURU matched 9 of your last 12 days." with Spot on = 1, Partly = 0.5, rounded down; under 5 rated days "Rate 3 more days and GURU starts to adjust to you."
-`recap` counts only what GURU said at the time (`Pulse.said`, `Meeting.said`), never a value worked out afterwards. Lines: meetings that went well by hour kind, days that matched by
-day kind, the person your meetings go best with (work and private apart), habits kept. A line needs at least 5 cases, gives the counts ("4 of your 5 good meetings were in a good hour"),
-never a percentage under 20 cases, never a claim of cause, and it says so when the timing made no difference ("Careful hours went just as well for you. GURU now counts them less.").
+- **A day says the same thing everywhere.** `planDay(d).line` is `dayReading(d).line`, the move inside the headline. Tapping "Make the request you keep putting off." in the week opens a leaf that says
+  "A good day to ask. Make the request you keep putting off."
+- **A day's words never change while it runs**: not on a reload, in another tab, after adding a person or after rating a day. Only window states, `next`, `foot` and countdowns move. So the
+  tuning for a date counts only check-ins for dates at least two days earlier (give `tuning` the day before).
+- **Themes.** First add up the parts per natal point; only then are there helpful and unhelpful points. Leave out `to: 'retrograde'`. When too few are left, the weekday's own point fills in, then the Sun.
+- **`say`** = opener + move. The move comes from the most helpful point (`lean`), on a slow day from the most unhelpful one (`ease`). Work lines only on the user's workdays, home lines only on days off.
+  Even day numbers take the opener from `OPENERS[quality]`, odd ones from `OPENERS_FOR[point][quality]`, both by `floor(dayNumber / 2)`; when opener and move share a word stem (three letters or more, without
+  day, today, the, and, for, you, your, not, one, with), the next opener. No headline comes back within a week.
+- **`do`** = two moves from the next helpful points, on a slow day two `ease` lines from the next unhelpful ones, so a page never asks for more on a day that has less.
+  **`skip`** = two from the most unhelpful points (it may share the headline's point). Always exactly two and two.
+- **`level`**: slow 0 under a score of 23, else 1; steady 2; strong 3 under 78.5, else 4.
+- **Windows**: the best of the good ones is `best`. The title fits the slot: a careful window takes `work` lines only when its slot is `work`. `GOOD_FOR` holds plain strings, give them ids for `pick`.
+- **`foot`**: today, the window in `next`: "3 to 3:50 pm" / "Best for requests and first meetings" (or "Good for …"). After the last one: "Tomorrow" / "Best 10:20 to 10:50 am for writing today's list". Another day
+  that is still to come: its best window. A day that is over, or nothing to offer: null.
+- **`hourRead`**: the kind of the window that covers at least half of the time, else `even`. Text from `TIMING`. **`hourNow`**: "One of your best hours until 3:50 pm", "A good hour until …", "A careful hour until …",
+  "An ordinary hour until 3 pm", "An ordinary evening from here"; null outside the waking hours.
+- **`tomorrowOf`**: `sub` "Steady day. Best 10:20 to 10:50 am"; `line` is one of the `TOMORROW` lines.
+- **`whyDay`**: `compared` "Stronger than 48 of the 60 days around it" or "Quieter than 41 of the 60 days around it"; `place` 0 to 100 on that strip; `around` the 61 days it was compared with, level 0 to 100;
+  `day` up to three helpful and two unhelpful points, each with one sentence, biggest first; `hours` one reason per window.
+- **`lunarDay`** (setting on, else null): "29 tháng 11, ngày Giáp Tý" and the almanac's good hours, today only those still to come ("3 to 5 pm", "giờ Thân").
+- **No birthday** (`basis: 'none'`): `OPENERS.steady` plus a `lean` move of the weekday's ruler; `do` and `skip` from the Moon's phase and the weekday; no score, kind, curve or windows, and no pretence.
 
 **`src/reading/plan.ts`**
 
 ```ts
-export interface Mark { kind: 'meeting' | 'birthday' | 'follow-up' | 'goal' | 'moon' | 'date'; text: string; link?: string }
-export interface PlanDay { date: string; key: DayKey; numeral: number; quality: Quality; kind: string; level: 0|1|2|3|4; line: string; best: WindowRow | null; marks: Mark[]; when: 'past'|'today'|'ahead' }
-export interface MonthDay { date: string; numeral: number; lunar: string | null; level: 0|1|2|3|4 | null; quality: Quality | null; marks: Mark[]; when: 'past'|'today'|'ahead' }
-export interface Turning { id: string; at: Date; kind: 'moon'|'season'|'check'|'eclipse'|'peak'|'lunar'|'date'; title: string; text: string; term?: string }
-export interface CycleRow { id: string; title: string; text: string; tone: 'open'|'test'; state: 'past'|'now'|'ahead'; start: Date; end: Date; peaks: Date[]; curve: { t: number; v: number }[]; when: string; term?: string }
-export interface MilestoneRow { id: string; title: string; text: string; state: 'past'|'now'|'ahead'; when: string; age: number; peak: Date; term?: string }
+export interface Mark { id: string; kind: 'meeting' | 'birthday' | 'follow-up' | 'date'; text: string; link: string | null }          // "One to one with Dana, 3 pm", "Dana's birthday"
+export interface PlanDay { date: string; key: DayKey; numeral: number; weekday: string; title: string; lunar: string | null; quality: Quality | null; kind: string | null; score: number | null; level: Level | null; line: string; best: WindowRow | null; marks: Mark[]; when: 'past' | 'today' | 'ahead' }
+export interface MonthDay { date: string; numeral: number; lunar: string | null; level: Level | null; quality: Quality | null; marks: Mark[]; when: 'past' | 'today' | 'ahead'; label: string }       // label is what a screen reader says
+export interface Turning { id: string; kind: 'moon' | 'check' | 'eclipse' | 'peak' | 'season' | 'lunar' | 'date'; at: Date; date: string; key: DayKey; numeral: number; title: string; text: string; sky: string | null; term?: string }
+export interface CycleRow { id: string; title: string; text: string; tone: 'open' | 'test'; state: State; start: Date; end: Date; peaks: Date[]; curve: { t: number; v: number }[]; when: string; term?: string }
+export interface MilestoneRow { id: string; title: string; text: string; state: State; when: string; age: number; peak: Date; term?: string }
+export interface DateRow { id: string; kind: 'birthday' | 'date'; date: string; key: DayKey; numeral: number; title: string; sub: string; personId: string | null }
+export interface GoalRow { id: string; title: string; done: boolean; times: { done: number; of: number; text: string } | null }       // "2 of 3 times"
+export interface PickRow { date: string; key: DayKey; numeral: number; title: string; sub: string; text: string; window: { start: Date; end: Date; when: string } | null; fit: number }
 export function planDay(data: AppData, day: Date, now: Date): PlanDay
-export function weekReading(data: AppData, from: Date, now: Date): { days: PlanDay[]; line: string }     // 7 days, no line twice. "2 strong days this week, Friday first." always counted from `days`
-export function monthReading(data: AppData, year: number, month0: number, now: Date): { days: MonthDay[]; turning: Turning[] }
-export function yearReading(data: AppData, year: number, now: Date): { line: string; weeks: { from: string; level: number }[]; running: CycleRow[]; coming: CycleRow[]; eclipses: Turning[] }
+export function weekReading(data: AppData, from: Date, now: Date): { title: string; days: PlanDay[]; line: string }
+export function monthReading(data: AppData, year: number, month0: number, now: Date): { title: string; blanks: number; weekdays: string[]; days: MonthDay[]; turning: Turning[] }
+export function yearReading(data: AppData, year: number, now: Date): { line: string; weeks: { from: string; level: number }[]; running: CycleRow[]; coming: CycleRow[]; eclipses: Turning[] } | null
 export function lifeReading(data: AppData, now: Date): { age: number; chapter: { from: number; to: number; title: string; text: string; question: string }; milestones: MilestoneRow[] } | null
-export function datePicks(data: AppData, ask: { purpose: Purpose; personId?: string; days: 14 | 30 | 90 }, now: Date): DatePickRow[]   // DatePick with words
+export function datesAhead(data: AppData, now: Date, days?: number): DateRow[]                                  // default 14
+export function goalRows(data: AppData, horizon: Horizon, now: Date): GoalRow[]
+export function datePicks(data: AppData, ask: { purpose: Purpose; personId?: string; days: 14 | 30 | 90 }, now: Date): PickRow[]
 ```
 
-`level` is the water in a day cell: slow days 0 or 1, steady 2, strong 3 or 4, split at the middle of each band.
-`when` is a finished phrase: "Now until 14 March, strongest around 2 February", "Starts in May", "2031, when you are 43".
+- **Week**: seven days from any day, seven different lines. Title "7 to 13 January" ("29 January to 4 February"). Line, always counted from `days`: "Two strong days this week: today and Monday." For another week without "this week";
+  none: "No strong day this week. Friday is the best of it." Without a birthday it says "Add your birthday to see which days are strong."
+- **Month**: levels only, no hour curves (too slow for 31 days); `planDay` fills the card when a day is tapped. `blanks` and `weekdays` follow `f.weekStart`. `lunar` is the day, "1/12" on the first of a lunar month.
+  `label`: "Thursday, 7 January. Strong day. One to one with Dana, 3 pm".
+- **Turning points**: at most six, the most useful first, then put in date order: the user's own dates, the weeks to double-check (Mercury's stations, `until` the next one), eclipses, a cycle of the user's own at its peak, new and full moon,
+  lunar holidays with the lunar setting on (`HOLIDAYS`, never the plain 1st and 15th), a change of season only in `astro` mode. An eclipse replaces the new or full moon of that day. `sky` is the small everyday name ("Full moon").
+- **Year**: `line` from `YEAR`, with the month names of the strongest opening cycle that ends this year and the strongest testing one that starts after it. At most seven cycles by weight, no title twice, running ones by end, coming ones by start; a
+  cycle that is over is left out. `when`: "Until 14 March, strongest around 2 February", "From May, strongest around 9 June" (with the year when it is another one). `weeks`: the mean of seven days, smoothed over five weeks.
+- **Life**: seven-year chapters by age from `CHAPTERS`; the last two milestones behind, any that is running, the next four. `when`: "2020, when you were 29", "Until March 2028", "2031, when you are 41".
+- **`datePicks`**: always three different days when the range has room, strongest first. Title "Thursday, 14 January", sub "Strong day, best 3 to 4 pm", text at most two reasons from `WHY_DAY` and `WHY_DATE` joined with a full stop, or with
+  ", though" when the second one speaks against it. No two picks with the same text. With a person whose birthday is not known, or a personId that no longer exists, the picks stand on the user alone and never mention them.
+- **`datesAhead`**: birthdays and dates to remember, nearest first. `sub`: "Tomorrow", "On Monday", "17 January, 10 tháng 12" for lunar dates.
+
+**`src/reading/recap.ts`** (what really happened: here GURU proves itself or admits that it does not)
+
+```ts
+export function record(data: AppData, now: Date): { days: { date: string; numeral: number; weekday: string; rating: PulseRating | null; label: string }[]; rated: number; line: string; learned: string | null }
+export interface RecapLine { id: string; text: string; kind: HourKind | null; personId: string | null; holds: boolean }
+export function recap(data: AppData, now: Date): { lines: RecapLine[]; need: string | null }
+export function askCheckIn(data: AppData, now: Date): { date: string; when: 'today' | 'yesterday'; said: Quality } | null
+export function reviewState(data: AppData, now: Date): { open: boolean; from: string; last: { text: string; when: string } | null; facts: string[] }
+```
+
+- `record`: the last 14 days before today. `line`: "GURU matched 9 of your last 12 days." with Spot on 1 and Partly half, rounded down; under five rated days "Rate 3 more days and GURU starts to adjust to you." (one: "Rate 1 more day …").
+  `learned`: "Your answers taught GURU that friendly days count more for you, and serious ones less." from `learned()` and the `LEARNED` words; null until the weights have moved.
+- `recap` counts only what GURU said at the time (`Pulse.said`, `Meeting.said`), never a value worked out afterwards, over the last 60 days. Lines: meetings that went well by kind of hour, days that matched by kind of day, the person your
+  meetings go best with (work and private apart). Each needs at least five cases, gives the counts ("4 of your 5 good meetings were in a best or good hour."), never a percentage under 20 cases, never a claim of cause.
+  When the hour made no difference it says so: "Careful hours went as well as the others for you. You don't need to plan around them." (`holds: false`). Under five cases `need`: "After 5 meetings with an answer, GURU can show what works for you. 3 to go."
+- `askCheckIn`: today after 5 pm when it is not rated, yesterday before noon when it is not; null without a birthday. `said` is what the leaf said and is saved with the answer.
+- `reviewState`: `open` on the last day of the week and the first one of the next. `facts`, at most three, from the days since the last review: "3 meetings, 2 went well", "Walk after lunch, 2 of 3 times", "GURU matched 5 of 7 days".
 
 **`src/reading/people.ts`**
 
 ```ts
-export interface PersonRow { id: string; name: string; first: string; sub: string; key: DayKey | 'blank'; live: string; need: 'meeting'|'follow-up'|'birthday'|'cold' | null }
-export interface TraitRow { id: string; title: string; text: string; term?: string }
-export interface PersonReading {
-  lens: 'work' | 'personal'
-  head: { key: DayKey | 'blank'; numeral: number | null; sub: string; born: string | null; countdown: string | null }   // "Your boss, Northwind" / "Born 12 March 1985" / "Birthday in 64 days"
-  next: { meetingId: string; title: string; when: string } | null    // "Budget review" / "Today, 2:30 pm"
-  open: FollowUp[]                   // not done, overdue first
-  now: HourRead | null               // this hour, with this person
-  today: string                      // one voice line for today with them
-  shared: SharedWindow[]             // up to 3 good times in the next 7 days
-  rows: TraitRow[]; more: TraitRow[] // three first, the rest behind "Go deeper"
-  pair: TraitRow[]                   // needs both full birthdays, else []
-  signs: { sun: string | null; moon: string | null; rising: string | null; missing: string | null }     // for "Their chart"; missing: one sentence on what is not known and what adding it gives
-  keep: string | null                // "Minh is your boss, so GURU keeps this to work."
+export interface PersonRow extends Face { sub: string; live: string; need: 'meeting' | 'follow-up' | 'birthday' | 'cold' | null; rank: number; lens: 'work' | 'personal' }
+export interface FollowRow { id: string; text: string; due: string | null; late: boolean }                       // "Was due on Tuesday", "Due on Sunday"
+export interface MeetingRow { id: string; title: string; when: string; with: string | null; faces: Face[]; start: Date; end: Date; state: State }      // "Today, 3 to 3:30 pm", "Minh and Priya"
+export interface TraitRow { id: string; title: string; text: string; term?: string }                            // "Asking for something", "Give Dana the number first and the reason second."
+export interface FactRow { id: string; title: string; sub: string; tier: Tier; tag: 'Confirmed' | 'Best guess' | 'Not known' }
+export interface PersonReading extends Face {
+  lens: 'work' | 'personal'; numeral: number | null; sub: string; born: string | null        // "Your boss, Head of Product", "Born 8 January 1979"
+  countdown: string                                     // a birthday within 30 days ("Birthday tomorrow"), else the last contact ("You talked 6 days ago"), else "No contact noted yet"
+  next: (MeetingRow & { until: string | null; hour: HourRead | null }) | null
+  open: FollowRow[]; today: string                      // one voice line for today with them
+  now: { kind: HourKind; text: string } | null          // `hourNow`
+  shared: { start: Date; end: Date; key: DayKey; numeral: number; when: string; level: number }[]                // up to three in the next eight days, in time order
+  rows: TraitRow[]; more: TraitRow[]                    // the first three, the rest behind "Go deeper"
+  pair: { easy: TraitRow[]; hard: TraitRow[] }          // "What comes easily", "What needs care": at most two each, empty without both birthdays
+  signs: { sun: string | null; moon: string | null; rising: string | null; missing: string | null }
+  facts: FactRow[]; notes: { id: string; text: string; when: string }[]
+  keep: string | null                                   // "Dana is your boss, so GURU keeps this to work."
 }
-export function peopleRows(data: AppData, now: Date): PersonRow[]                                  // who needs you first
-export function personReading(data: AppData, p: Person, now: Date): PersonReading
-export interface PrepPerson { personId: string | null; first: string | null; openers: string[]; do: string[]; skip: string[]; note: Note | null; open: FollowUp[] }
-export interface Prep { hour: HourRead | null; people: PrepPerson[] }                               // most senior first; one block without a name when nobody is known
-export function prepFor(data: AppData, m: Meeting, now: Date): Prep
-export interface Reach { personId: string; first: string; reason: 'birthday'|'follow-up'|'cold'; line: string; messages: string[] }
+export interface PrepBlock { face: Face | null; openers: string[]; do: [string, string]; skip: [string, string]; note: { text: string; when: string } | null; open: FollowRow[] }
+export interface Prep { id: string; title: string; day: string; when: string; until: string | null; state: State; hour: HourRead | null; goal: string | null; blocks: PrepBlock[] }      // most senior first, never empty
+export interface Reach extends Face { sub: string; reason: 'birthday' | 'follow-up' | 'cold' | null; line: string; note: string | null; messages: [string, string, string] }
+export function peopleRows(data: AppData, now: Date): PersonRow[]
+export function searchPeople(data: AppData, q: string): Set<string>                                              // ids; names, notes, org and title, accent-insensitive
+export function personReading(data: AppData, personId: string, now: Date): PersonReading | null
+export function meetingRows(data: AppData, date: string, now: Date): MeetingRow[]
+export function nextUp(data: AppData, now: Date): Prep | null                                                    // the first meeting of today or tomorrow that is not over
+export function prepFor(data: AppData, meetingId: string, now: Date): Prep | null
+export function toDebrief(data: AppData, now: Date): MeetingRow | null                                           // the latest one that ended in the last 24 hours without an answer
 export function someoneToReach(data: AppData, now: Date): Reach | null
+export function reachFor(data: AppData, personId: string, now: Date): Reach | null                               // the same sheet, opened from a person's page
 ```
 
-**A person with only a day and month** keeps birthday reminders, notes, follow-ups and contact, and has a neutral blank leaf. No year, weekday, Moon, Rising, pair reading or shared times
-are shown for them, and `signs.missing` says what the year would add. Their Sun lines show only when the sign is the same in every year for that date.
+- Work people (`boss`, `coworker`, `co-founder`, `client`, `investor`) never get romance wording, a closeness score or a couple view.
+- `peopleRows`: a meeting today, an overdue or due follow-up, a birthday within 14 days, a meeting later, a follow-up later, going cold, then the rest; inside a group by date, then by name. `live` is one short fact: "One to one with Dana, 3 pm today",
+  "Send the revised dates, was due on Tuesday", "Birthday in 9 days", "35 days since you talked", "You talked yesterday", and for someone with nothing but a name "Add a birthday to see how to work with them".
+- What the user wrote beats what a chart says: a `manual` line comes first in `rows` ("You wrote"), follow-ups and the last note come before any trait in prep.
+- `rows` by role. Work: asking, giving bad news, when they go quiet; then what they care about, disagreeing, thanking. Personal: asking, disagreeing, what they care about; then when they go quiet, thanking, bad news.
+- `signs` and `facts` say only what is certain. No birthday: no sign lines at all. Day and month only: the Sun sign only when it is the same in every year for that date. No birth time: no Rising, and the Moon only when it kept its sign all day.
+  `missing` is one sentence: what is not known and what adding it gives.
+- **A person with only a day and month** keeps birthday reminders, notes, follow-ups and contact, and a blank leaf with the day number. No year, weekday, Moon, Rising, pair reading or shared times.
+- `shared`: work people in work hours on workdays; others on workday evenings (18 to 21) and days off (9 to 21), asked separately and put together. Never in the past, never at night where they live.
+- `prepFor`: three to five openers that can be said out loud, the first one fits the title (a review, a budget, an interview, a coffee, a contract), the element of their Sun picks the rest, a neutral mix when it is not known. With several people one block each, the most
+  senior first; with nobody known one block with `face: null` from the user's own day. The time of the meeting is fixed, so no text says to move it. `goal` is what the user wrote.
+- `someoneToReach`: one person. A birthday today, then an overdue follow-up, then someone going cold (21, 30 or 90 days by circle). Never someone with a meeting today, someone already written to today, or someone put aside (`quietUntil`).
+  `line`: "35 days since you talked." Three messages in the right register, the `birthday` ones only on the day itself.
+
+**`src/reading/self.ts`** and **`src/reading/charts.ts`** (the second one is loaded only when a chart is opened; it brings `eastern.ts`)
+
+```ts
+export interface SelfReading { key: DayKey; numeral: number; born: string; rows: { id: 'sun' | 'moon' | 'rising'; title: string; text: string; source: string }[]; missing: string | null }
+export function selfReading(data: AppData): SelfReading | null                                                   // "What drives you" / … / "Sun in Pisces"; null without a birthday
+
+export interface WesternView { points: { id: string; lon: number; sign: SignName; mine: boolean }[]; rising: number | null; top: number | null; houses: number[] | null; links: { a: string; b: string; side: 'easy' | 'hard' }[]; rows: { id: string; title: string; sub: string; text: string; house: string | null }[] }
+export interface TuviView { palaces: { branch: number; title: string; name: string; stars: string[]; own: boolean; later: boolean }[]; animal: string; year: string; when: string; rows: { id: string; title: string; sub: string; text: string }[] }
+export interface BaziView { pillars: { id: 'year' | 'month' | 'day' | 'hour'; title: string; stem: string; element: string; branch: string; animal: string; mine: boolean }[]; units: { element: string; count: number }[]; text: string; missing: string | null }
+export interface PlaceView { id: string; place: string; text: string; source: string }
+export function westernView(data: AppData): WesternView | null
+export function tuviView(data: AppData): TuviView | null                                                         // null without a birth time
+export function baziView(data: AppData): BaziView | null                                                         // three pillars without one
+export function placeViews(data: AppData, extra?: Place): PlaceView[]                                            // the birth city, where they are now, one they try
+```
+
+- `selfReading`: the lines of `SIGN`. Without a birth time no Rising row, the Moon row only when it is certain, and `missing` says "Add your birth time to see how people meet you."
+- Western rows: title "Sun in Pisces", sub "What drives you", house "11th house", text the sign in plain words and then the house: "… You show it most with friends and groups." Tử Vi: `title` is the short plain name of the square (You, Parents, Inner peace, Home, Career, Friends, Travel,
+  Health, Money, Children, Partner, Siblings), `name` the Vietnamese one, `stars` the main ones by name, and a row's text says what they mean there.
 
 ## 6. Screens
 
@@ -892,7 +1006,7 @@ export function placesInZone(zone: string, limit?: number): PlaceHit[]     // su
 
 ### 7.11 Formats (`src/lib/format.ts`)
 
-`fmtTime`, `fmtRange` ("2:20 to 3:30 pm", "11:20 am to 12:40 pm", "14:20 to 15:30"), `fmtDay` ("January 7" in US English, "7 January" elsewhere), `fmtRelative`, `fmtCountdown`, `weekStartsOn`. English words always; order and clock by region and setting.
+`formatOf(settings)` gives one object with `time`, `range`, `day`, `relative`, `countdown` and `weekStart` (5.10). No screen formats a date or a time in any other way.
 
 ## 8. Quality bar
 
@@ -931,14 +1045,14 @@ Branch from `origin/leaf`, open a PR **into `leaf`**, never into `main`. Touch o
 | Package | Owns |
 |---|---|
 | **A1 Parts** | `src/styles/{tokens,base,ui,leaf}.css`, `public/fonts`, `src/components/ui/**`, `src/components/leaf/**`, `src/components/Icons.tsx`, `kit.html`, `src/kit/**`, `scripts/{kit-check,shot}.mjs` |
-| **A2 Shell** | `index.html`, `vite.config.ts`, `src/main.tsx`, `src/App.tsx`, `src/router.ts`, `src/components/shell/**`, `src/lib/{format,now,theme,sheet,transition}.ts`, `src/pwa/**`, manifest, app icons, `scripts/make-icons.mjs`, the shell and theme checks inside `scripts/e2e-check.mjs`, the theme block of `src/state/store.ts` |
+| **A2 Shell** | `index.html`, `vite.config.ts`, `src/main.tsx`, `src/App.tsx`, `src/router.ts`, `src/components/shell/**`, `src/lib/{now,theme,sheet,transition}.ts`, `src/pwa/**`, manifest, app icons, `scripts/make-icons.mjs`, the shell and theme checks inside `scripts/e2e-check.mjs`, the theme block of `src/state/store.ts` |
 | **B Engine** | `src/engine/{sky,day,tide,cycles,milestones,together,finddate,almanac,track}.ts` and their tests |
 | **C Words** | `src/content/**` except discovery, `src/content/pick.ts`, content tests |
 | **D1 Data** | `src/types.ts`, `src/state/**` (without the theme block), `src/engine/{goals,people,profile,sample,keep}.ts`, the zone lines of `astro.ts` |
 | **D2 In and out** | `src/engine/{ics,calendarPlan,places}.ts`, `src/services/{importIcs,importVcf,contacts,calendarOut}.ts`, `scripts/make-cities.mjs`, `public/data`, `package.json` and its lockfile |
 | **E Find my chart** | `src/engine/discovery.ts`, `src/content/discovery.ts`, tests |
-| **R1 Readings: days** | `src/reading/{shared,day,plan,recap}.ts` |
-| **R2 Readings: people** | `src/reading/people.ts`, `src/engine/{synastry,verify}.ts` |
+| **R1 Readings: days** | `src/lib/format.ts`, `src/reading/{shared,day,plan,recap}.ts` |
+| **R2 Readings: people** | `src/reading/{people,self,charts}.ts`, `src/engine/{synastry,verify}.ts` |
 | **F Today** | `src/screens/Today*`, `src/screens/today/**`, `src/styles/screens/today.css` |
 | **G Plan** | `src/screens/Plan*`, `src/screens/plan/**`, its style file |
 | **H People + meetings** | `src/screens/{People,Person}*`, `src/screens/people/**`, `src/screens/meetings/**`, their style files |
@@ -947,7 +1061,7 @@ Branch from `origin/leaf`, open a PR **into `leaf`**, never into `main`. Touch o
 | **J Ask** | `src/screens/Ask*`, `src/screens/ask/**`, `src/ask/**` (the coach and the chat state, taken out of `guruCoach.ts` and `actions.ts`), `src/services/aiProvider.ts` |
 | **K Finish** | the old screens, `folio.css`, Newsreader, Tailwind; what still imports `timing.ts` (`apiAdapter.ts`, `inbox.ts`), then `timing.ts` itself, once nothing uses it; `scripts/e2e-check.mjs`; `README.md`; `docs/architecture/**` |
 
-A1, A2, B, C, D1, D2 and E run at the same time. R1 and R2 start when B, C and D1 are in. F to I2 start when A1, A2 and R1 are in (H also needs R2, I1 also needs E). J needs all readings. K is last. E does not hold up any other package: if it is late, Welcome ships with "Use my birthday only" and gets the link afterwards.
+A1, A2, B, C, D1, D2 and E run at the same time. R1 and R2 start when B, C and D1 are in. F to I2 start when A1, A2 and R1 are in (H and I2 also need R2, I1 also needs E). J needs all readings. K is last. E does not hold up any other package: if it is late, Welcome ships with "Use my birthday only" and gets the link afterwards.
 
 `src/App.tsx` loads each screen from one line in one map, so a later package switches its screen over by changing its own line. Until K, old screens keep working on `folio.css`; new styles use new class names and must not change old ones.
 
