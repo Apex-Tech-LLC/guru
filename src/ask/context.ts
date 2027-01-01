@@ -1,0 +1,99 @@
+// What a question is read against: the user's people and hours, and the conversation so far.
+import type { AppData, ChatMessage, Draft, Purpose } from '../types'
+import type { Situation } from '../content/people'
+import { addDays } from '../engine/dates'
+import { readSentence, type Sentence, type SentenceInput } from '../engine/sentence'
+import { formatOf } from '../lib/format'
+import { hoursOf } from '../reading/day'
+import { validDay, validHour } from '../state/store'
+import { draftState } from './cards'
+import { ABILITIES, type Ability, type AskContext, type Intent, type Span, type Understood } from './types'
+
+/** What the sentence reader has to know about the user. Weeks start on the day on which they start in Plan. */
+export function sentenceInput(data: AppData, now: Date): SentenceInput {
+  const format = formatOf(data.settings), { waking, workHours, workdays } = data.settings
+  return {
+    now, people: data.people, dayFirst: format.dayFirst, weekStart: format.weekStart, waking, workHours, workdays,
+    busy: data.meetings.filter(m => !m.cancelled).map(m => ({ start: new Date(m.start), end: new Date(Date.parse(m.start) + m.minutes * 60000) })),
+  }
+}
+
+/** One typed line as a meeting. Without an hour in it, the good hours of its day decide: that day is read first, then the line once more. */
+export function readLine(line: string, data: AppData, now: Date): Sentence {
+  const input = sentenceInput(data, now), read = readSentence(line, input)
+  if (read.said.time) return read
+  const days = [read.start, ...(read.said.day ? [] : [addDays(now, 1)])]
+  return readSentence(line, { ...input, windows: days.flatMap(day => hoursOf(data, day, now).windows) })
+}
+
+const WHATS = ['meetings', 'goals', 'days', 'people', 'birthday', 'mine'] as const
+const MESSAGES = ['no', 'later', 'sorry', 'thanks', 'bad-news', 'ask', 'check-in', 'birthday'] as const
+const HORIZONS = ['week', 'month', 'year', 'life'] as const
+const PARTS = ['morning', 'midday', 'afternoon', 'evening'] as const
+const SPANS = ['day', 'days', 'weekend', 'week', 'month', 'year'] as const
+const PURPOSES: readonly Purpose[] = ['ask', 'hard-talk', 'first-meeting', 'sign', 'launch', 'travel', 'together', 'start', 'finish']
+const SITUATIONS: readonly Situation[] = ['ask', 'bad-news', 'quiet', 'disagree', 'thanks', 'cares']
+
+type Loose = Record<string, unknown>
+const loose = (value: unknown): Loose => value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Loose : {}
+const oneOf = <T extends string>(value: unknown, list: readonly T[]): T | undefined => list.find(item => item === value)
+const words = (value: unknown): string | undefined => typeof value === 'string' && value.trim() ? value : undefined
+const strings = (value: unknown): string[] => Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && !!item) : []
+const list = (value: unknown): Loose[] => Array.isArray(value) ? value.map(loose) : []
+const count = (value: unknown, from: number, to: number): number | undefined => Number.isInteger(value) && Number(value) >= from && Number(value) <= to ? Number(value) : undefined
+const length = (value: unknown): number | undefined => typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined
+
+function spanOf(value: unknown): Span | undefined {
+  const s = loose(value), kind = oneOf(s.kind, SPANS)
+  if (!kind || !validDay(s.from) || !validDay(s.to) || s.from > s.to) return undefined
+  return { kind, from: s.from, to: s.to, ...known({ at: s.from === s.to && validHour(s.at) ? s.at : undefined, minutes: length(s.minutes), part: oneOf(s.part, PARTS) }) }
+}
+/** Only the fields that hold something. */
+function known<T extends object>(fields: T): Partial<T> {
+  return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)) as Partial<T>
+}
+
+/** The topic of a stored message. A file from elsewhere can hold anything, so every field is checked; a topic without a known intent is none. */
+export function topicOf(message: ChatMessage | undefined): Understood | null {
+  const t = loose(message?.topic), intent = oneOf(t.intent, [...ABILITIES, 'why', 'other'] as readonly Intent[])
+  if (!intent) return null
+  const offered = list(t.offered).flatMap(o => {
+    const at = words(o.at), minutes = length(o.minutes)
+    return at && minutes && Number.isFinite(Date.parse(at)) ? [{ at, minutes, ...known({ meetingId: words(o.meetingId) }) }] : []
+  })
+  const shown = strings(t.shown), nth = count(t.nth, -1, 50)
+  return {
+    intent, people: strings(t.people), unknown: strings(t.unknown),
+    unsure: list(t.unsure).flatMap(x => words(x.name) ? [{ name: String(x.name), ids: strings(x.ids) }] : []),
+    ...known({
+      of: oneOf(t.of, ABILITIES) as Ability | undefined, when: spanOf(t.when), purpose: oneOf(t.purpose, PURPOSES), situation: oneOf(t.situation, SITUATIONS),
+      text: words(t.text), topic: words(t.topic), pick: oneOf(t.pick, ['best', 'worst'] as const), unit: oneOf(t.unit, ['hour', 'day'] as const), nth: nth || undefined,
+      next: t.next === true || undefined, what: oneOf(t.what, WHATS), message: oneOf(t.message, MESSAGES), tone: oneOf(t.tone, ['short', 'soft'] as const),
+      horizon: oneOf(t.horizon, HORIZONS), perWeek: count(t.perWeek, 1, 7), minutes: length(t.minutes), place: words(t.place),
+      lunar: t.lunar === true || undefined, doubt: t.doubt === true || undefined, done: t.done === true || undefined,
+      offered: offered.length ? offered : undefined, shown: shown.length ? shown : undefined,
+    }),
+  }
+}
+
+/** The newest message from GURU, or none. */
+export function lastAnswer(data: AppData): ChatMessage | undefined {
+  return [...data.chat].reverse().find(message => message.from === 'guru')
+}
+
+/** Everything `understand` may use. `about` is the person whose page led here; it goes when that person is gone. */
+export function contextOf(data: AppData, now: Date, about: string | null = null): AskContext {
+  return { ...sentenceInput(data, now), last: topicOf(lastAnswer(data)), about: about !== null && data.people.some(p => p.id === about) ? about : null }
+}
+
+/** The draft that "save it", "cancel that" and "make it 45 minutes" are about: the newest open one among the last ten messages. */
+export function openDraft(data: AppData): { messageId: string; card: number; draft: Draft } | null {
+  for (const message of data.chat.slice(-10).reverse()) {
+    const cards = message.cards ?? []
+    for (let card = cards.length - 1; card >= 0; card--) {
+      const found = cards[card]
+      if (found.type === 'draft' && draftState(data, found) === 'open') return { messageId: message.id, card, draft: found.draft }
+    }
+  }
+  return null
+}

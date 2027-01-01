@@ -37,7 +37,6 @@ import {
 export { asTitle } from './title'
 export interface SentenceInput {
   now: Date
-  back?: boolean
   people: Person[]
   dayFirst: boolean
   waking: [number, number]
@@ -46,6 +45,8 @@ export interface SentenceInput {
   weekStart?: number
   busy?: Busy[]
   windows?: Busy[]
+  /** the question looks back: a weekday, a date or a month without a year is the last one */
+  back?: boolean
 }
 export interface Sentence {
   title: string
@@ -405,6 +406,7 @@ export function readSentence(text: string, input: SentenceInput): Sentence {
     },
   }
 }
+/** Who a question is about: everybody it names, wherever they stand. */
 export function readPeople(text: string, input: SentenceInput): { ids: string[]; unknown: string[]; ambiguous: Sentence['ambiguous'] } {
   const { names } = prepare(text, input, true)
   return { ids: names.attendeeIds, unknown: names.unknown, ambiguous: names.ambiguous }

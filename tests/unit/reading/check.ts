@@ -16,5 +16,5 @@ export function checkText(text: string, astro = false): void {
 export function sampleData(birth?: BirthData): AppData {
   return { version: 2, rev: 0, dates: [], profile: { name: 'Sam', birth: birth ?? { date: '1988-07-20', dateTier: 'verified', time: '07:15', timeTier: 'verified', placeTier: 'verified', place: { name: 'Hồ Chí Minh City', lat: 10.82, lon: 106.63, tz: 'Asia/Ho_Chi_Minh' } } },
     settings: { clock: '12', waking: [7, 22], workdays: [1, 2, 3, 4, 5], workHours: [9, 17], lunar: true, calendarApp: 'ask', remindBefore: 30, morning: { on: false, kinds: [] }, seen: {}, readingStyle: 'plain', tradition: 'western' },
-    people: [], meetings: [], goals: [], reviews: [], pulses: [], inbox: [], chat: [] }
+    people: [], meetings: [], goals: [], reviews: [], pulses: [], inbox: [], chat: [], notes: [], reminders: [] }
 }

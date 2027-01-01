@@ -45,6 +45,8 @@ const ICONS = {
   star: '<path d="M12 3.500c.6 4.700 3.100 7.400 8 8.500-4.900 1.100-7.400 3.800-8 8.500-.6-4.700-3.100-7.400-8-8.500 4.900-1.100 7.400-3.800 8-8.500Z"/>',
 } as const
 export type IconName = keyof typeof ICONS
+/** For names that come out of saved data. */
+export const isIcon = (name: unknown): name is IconName => typeof name === 'string' && Object.hasOwn(ICONS, name)
 export function Icon({
   name,
   small = false,

@@ -51,6 +51,8 @@ export function validMoment(value: unknown): value is string {
     }
     return true;
 }
+/** '09:00', an hour of the day as it is saved. */
+export const validHour = (value: unknown): value is string => typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 function deviceZone(): string {
     try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; }
 }
@@ -70,16 +72,20 @@ function validateData(data: AppData): void {
         if (value === undefined) return;
         const b = object(value); date(b.date); location(b.place);
         if (b.monthDay !== undefined && !validDay(`2000-${b.monthDay}`)) invalid();
-        if (b.time !== undefined && (typeof b.time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(b.time))) invalid();
+        if (b.time !== undefined && !validHour(b.time)) invalid();
         if (b.utcOffset !== undefined && (typeof b.utcOffset !== 'number' || !Number.isFinite(b.utcOffset) || Math.abs(b.utcOffset) > 14)) invalid();
+    };
+    const written = (owner: { notes: AppData['notes']; followUps: AppData['reminders'] }) => {
+        for (const n of owner.notes) moment(n.at);
+        for (const f of owner.followUps) { date(f.due); moment(f.createdAt); moment(f.doneAt); if (f.at !== undefined && !validHour(f.at)) invalid(); }
     };
     if(data.version!==2||!data.profile||typeof data.profile.name!=='string')invalid();
     finite(data); born(data.profile.birth); location(data.profile.currentPlace); date(data.profile.paperBirthDate);
+    written({ notes: data.notes, followUps: data.reminders });
     for (const p of data.people) {
         if (typeof p.name !== 'string' || !p.name.trim()) invalid();
         born(p.birth); location(p.lives); moment(p.createdAt); moment(p.lastContact); date(p.quietUntil);
-        for (const n of p.notes) moment(n.at);
-        for (const f of p.followUps) { date(f.due); moment(f.createdAt); moment(f.doneAt); }
+        written(p);
     }
     for (const m of data.meetings) {
         if (!validMoment(m.start) || typeof m.minutes !== 'number' || !Number.isFinite(m.minutes) || m.minutes <= 0 || !Number.isFinite(new Date(Date.parse(m.start) + m.minutes * 60000).getTime())) invalid();
@@ -105,7 +111,7 @@ export function emptyData(): AppData {
                 on: false, kinds: ['brief', 'prep', 'birthday', 'follow-up', 'date']
             }, seen: {}
         },
-        people: [], meetings: [], goals: [], reviews: [], pulses: [], inbox: [], chat: [], dates: []
+        people: [], meetings: [], goals: [], reviews: [], pulses: [], inbox: [], chat: [], dates: [], notes: [], reminders: []
     };
 }
 function span(v: unknown, fallback: [
@@ -142,7 +148,7 @@ function birth(v: unknown, migration: boolean): any {
         }
     }
     return {
-        ...b, date: validDay(b.date) ? b.date : undefined, time: typeof b.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(b.time) ? b.time : undefined,
+        ...b, date: validDay(b.date) ? b.date : undefined, time: validHour(b.time) ? b.time : undefined,
         dateTier: choice(b.dateTier, ['verified', 'estimated', 'not_public'], 'not_public'), timeTier: choice(b.timeTier, ['verified', 'estimated', 'not_public'], 'not_public'), placeTier: choice(b.placeTier, ['verified', 'estimated', 'not_public'], 'not_public'), place: p, zone, monthDay: typeof b.monthDay === 'string' && validDay(`2000-${b.monthDay}`) ? b.monthDay : undefined,
         utcOffset: typeof b.utcOffset === 'number' && Number.isFinite(b.utcOffset) && Math.abs(b.utcOffset) <= 14 ? b.utcOffset : undefined
     };
@@ -164,6 +170,10 @@ export function normalise(value: unknown): AppData {
         });
     };
     const when = (v: unknown) => validMoment(v) ? v : '1970-01-01T00:00:00.000Z';
+    const note = (n: Obj) => ({ ...n, text: str(n.text), at: when(n.at) });
+    const followUp = (f: Obj) => ({
+        ...f, text: str(f.text), due: validDay(f.due) ? f.due : undefined, at: validDay(f.due) && validHour(f.at) ? f.at : undefined, doneAt: validMoment(f.doneAt) ? f.doneAt : undefined, createdAt: when(f.createdAt)
+    });
     const profile = {
         ...p, chapters: p.chapters === undefined ? undefined : Object.fromEntries(Object.entries(object(p.chapters)).filter(([key, value]) => /^(?:0|7|14|21|28|35|42|49|56|63|70|77|84)$/.test(key) && typeof value === 'string' && value.trim())), name: str(p.name), birth: birth(p.birth, migration), currentPlace: place(p.currentPlace), paperBirthDate: validDay(p.paperBirthDate) ? p.paperBirthDate : undefined, sampleBirth: typeof p.sampleBirth === 'boolean' ? p.sampleBirth && p.birth?.date === SAMPLE_BIRTH.date : undefined
     }, morning = object(s.morning);
@@ -181,12 +191,9 @@ export function normalise(value: unknown): AppData {
     return {
         ...d, version: 2, rev: Number.isSafeInteger(d.rev) && d.rev >= 0 ? d.rev : 0, profile, settings,
         people: rows(d.people, x => ({
-            ...x, name: str(x.name).trim() ? str(x.name) : 'Someone', role: choice(x.role, ['boss', 'coworker', 'report', 'co-founder', 'client', 'investor', 'partner', 'dating', 'friend', 'family', 'other'], 'other'), circle: choice(x.circle, ['inner', 'active', 'everyone'], 'everyone'), birth: birth(x.birth, migration), lives: place(x.lives), lastContact: validMoment(x.lastContact) ? x.lastContact : undefined, quietUntil: validDay(x.quietUntil) ? x.quietUntil : undefined, manual: strings(x.manual), notes: rows(x.notes, n => ({
-                ...n, text: str(n.text), at: when(n.at)
-            })), followUps: rows(x.followUps, f => ({
-                ...f, text: str(f.text), due: validDay(f.due) ? f.due : undefined, doneAt: validMoment(f.doneAt) ? f.doneAt : undefined, createdAt: when(f.createdAt)
-            })), createdAt: when(x.createdAt)
+            ...x, name: str(x.name).trim() ? str(x.name) : 'Someone', role: choice(x.role, ['boss', 'coworker', 'report', 'co-founder', 'client', 'investor', 'partner', 'dating', 'friend', 'family', 'other'], 'other'), circle: choice(x.circle, ['inner', 'active', 'everyone'], 'everyone'), birth: birth(x.birth, migration), lives: place(x.lives), lastContact: validMoment(x.lastContact) ? x.lastContact : undefined, quietUntil: validDay(x.quietUntil) ? x.quietUntil : undefined, manual: strings(x.manual), notes: rows(x.notes, note), followUps: rows(x.followUps, followUp), createdAt: when(x.createdAt)
         })),
+        notes: rows(d.notes, note), reminders: rows(d.reminders, followUp),
         meetings: rows(d.meetings, x => ({
             ...x, title: str(x.title), start: when(x.start), minutes: Number.isFinite(x.minutes) && x.minutes > 0 && Number.isFinite(new Date(Date.parse(when(x.start)) + x.minutes * 60000).getTime()) ? x.minutes : 30, attendeeIds: strings(x.attendeeIds), debriefAt: validMoment(x.debriefAt) ? x.debriefAt : undefined, source: x.source?.seen ? {...x.source,seen:{...x.source.seen,start:when(x.source.seen.start)}} : x.source
         })),
