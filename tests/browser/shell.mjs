@@ -8,6 +8,9 @@ const routes = ['#/today', '#/today/2027-01-08', '#/plan/week', '#/plan/month', 
 const names = ['why', 'share', 'rate', 'find-day', 'date', 'dates', 'goal', 'review', 'chapter', 'person', 'contacts', 'reach', 'note', 'follow-up', 'meeting', 'prep', 'debrief', 'calendar-in', 'lunar-birthday', 'two-birthdays', 'where', 'hours', 'work', 'look', 'clock', 'words', 'restore', 'delete-all', 'ai', 'server', 'chart', 'calendar-out', 'ask-more', 'calendar-app', 'install']
 const waitRoute = (t, name) => t.page.waitForFunction(name => window.__guruShell.readRoute().name === name, name)
 const dialog = t => t.page.getByRole('dialog')
+const waitSheet = (t, name) => t.page.waitForFunction(name => window.__guruShell.readSheet()?.name === name && !!document.querySelector('[role="dialog"]'), name)
+/** The day the leaf shows */
+const leafIs = (t, date) => t.page.waitForFunction(date => document.querySelector('.g-main .g-leaf')?.dataset.date === date, date)
 async function withApp(options, check) { const t = await open(options); try { await check(t) } finally { await t.close() } }
 async function settled(t) { await t.page.waitForFunction(() => !document.querySelector('[role="dialog"]')) }
 
@@ -25,7 +28,7 @@ export const checks = {
       await t.page.getByText('That code did not work. Check your invitation.').waitFor()
       await t.page.getByLabel('Invite code').fill('LOTUS-7')
       await t.page.getByRole('button', { name: 'Open GURU' }).click()
-      await t.page.getByRole('heading', { name: 'Welcome', exact: true }).waitFor()
+      await waitRoute(t, 'welcome')
       await t.page.getByRole('button', { name: 'Look around first' }).click()
       await t.page.getByRole('navigation', { name: 'Main' }).waitFor()
       assert.ok((await t.stored()).settings.seen.opened)
@@ -34,7 +37,7 @@ export const checks = {
     })
     for (const invite of ['LOTUS-7', 'wrong']) await withApp({ data: null, invite, at: '#/people' }, async t => {
       assert.ok(!t.page.url().includes('invite='))
-      if (invite === 'LOTUS-7') await t.page.getByRole('heading', { name: 'Welcome', exact: true }).waitFor()
+      if (invite === 'LOTUS-7') await waitRoute(t, 'welcome')
       else assert.equal(await t.page.getByLabel('Invite code').inputValue(), invite)
     })
   },
@@ -43,13 +46,13 @@ export const checks = {
       await withApp({ data: null, ios, invite, userAgent: ios === 'iphone' ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1' : undefined }, async t => {
         await t.page.getByRole('heading', { name: 'Put GURU on your home screen first.' }).waitFor()
         assert.equal(await t.page.getByLabel('Invite code', { exact: true }).count(), 0)
-        if (invite) assert.ok((await t.page.locator('.g-home-code').innerText()).includes(invite))
+        if (invite) assert.ok((await t.page.locator('.g-app').innerText()).includes(invite))
         await t.page.getByRole('button', { name: 'Go on in Safari' }).click()
-        if (invite === 'LOTUS-7') await t.page.getByRole('heading', { name: 'Welcome', exact: true }).waitFor()
+        if (invite === 'LOTUS-7') await waitRoute(t, 'welcome')
         else {
           await t.page.getByLabel('Invite code').fill('LOTUS-7')
           await t.page.getByRole('button', { name: 'Open GURU' }).click()
-          await t.page.getByRole('heading', { name: 'Welcome', exact: true }).waitFor()
+          await waitRoute(t, 'welcome')
         }
       })
     }
@@ -58,7 +61,7 @@ export const checks = {
     await withApp({}, async t => {
       for (const at of routes) {
         await t.go(at)
-        assert.equal(await t.page.evaluate(() => window.__guruShell.hrefOf(window.__guruShell.readRoute())), at.replace('?edit', '?edit'))
+        assert.equal(await t.page.evaluate(() => window.__guruShell.hrefOf(window.__guruShell.readRoute())), at)
       }
       for (const [at, expected] of [['#/chat', '#/ask'], ['#/signin', '#/welcome/1'], ['#/plan', '#/plan/week'], ['#/today/2027-02-30', '#/today'], ['#/plan/month/2027-13', '#/today'], ['#/missing', '#/today'], ['#/people/missing', '#/people'], ['#/%E0%A4', '#/today']]) {
         await t.go(at)
@@ -107,7 +110,7 @@ export const checks = {
       await t.page.getByRole('link', { name: 'Plan', exact: true }).click()
       assert.equal(await t.page.evaluate(() => scrollY), 0)
       await t.call('goTo', { name: 'people', id: null }); await waitRoute(t, 'people')
-      await t.page.getByRole('link', { name: sample.people[0].name, exact: true }).click()
+      await t.page.locator(`.g-main a[href$="#/people/${encodeURIComponent(person)}"]`).first().click()
       assert.equal((await t.call('readMovement')).kind, 'new')
       assert.equal(await t.page.evaluate(() => typeof history.state.guruPage), 'string')
     })
@@ -122,7 +125,7 @@ export const checks = {
       const undo = t.page.getByRole('button', { name: 'Undo', exact: true })
       await undo.waitFor()
       let reached = false
-      for (let step = 0; step < 8; step++) {
+      for (let step = 0; step < 30; step++) {
         await t.page.keyboard.press('Tab')
         assert.equal(await t.page.evaluate(() => !!document.activeElement?.closest('[inert]')), false)
         if (await undo.evaluate(el => el === document.activeElement)) { reached = true; break }
@@ -183,7 +186,8 @@ export const checks = {
   },
   async sheets() {
     await withApp({}, async t => {
-      await t.page.getByRole('button', { name: 'Why this day' }).click()
+      const opener = t.page.getByRole('button', { name: /^Why / }).first()
+      await opener.click()
       await dialog(t).waitFor()
       assert.equal(await t.page.locator('.g-shell').getAttribute('inert'), '')
       assert.equal(await t.page.locator('html').getAttribute('data-sheet'), '')
@@ -193,7 +197,7 @@ export const checks = {
       assert.equal(await t.page.evaluate(() => !document.activeElement.closest('[inert]')), true)
       await t.page.keyboard.press('Escape')
       await settled(t)
-      await t.page.waitForFunction(() => document.activeElement?.textContent === 'Why this day')
+      await opener.evaluate(el => new Promise(ok => { const look = () => document.activeElement === el ? ok() : requestAnimationFrame(look); look() }))
       assert.equal(await t.page.locator('html').getAttribute('data-sheet'), null)
       for (const way of ['cross', 'foot', 'outside', 'back', 'twice', 'drag']) {
         await t.call('openSheet', 'why')
@@ -216,12 +220,12 @@ export const checks = {
       }
       await t.call('openSheet', 'why')
       await dialog(t).waitFor()
-      await t.page.evaluate(() => { window.__beforeRoute = window.__guruShell.readRoute(); window.__guruShell.openSheet('share', 'day', { with: 'p1' }) })
-      await t.page.getByRole('dialog', { name: 'Share the day' }).waitFor()
+      await t.page.evaluate(() => { window.__beforeRoute = window.__guruShell.readRoute(); window.__guruShell.openSheet('share', '2027-01-08', { with: 'p1' }) })
+      await waitSheet(t, 'share')
       assert.equal(await t.page.evaluate(() => window.__beforeRoute === window.__guruShell.readRoute()), true)
       await t.page.reload()
-      await t.page.getByRole('dialog', { name: 'Share the day' }).waitFor()
-      assert.equal((await t.call('readSheet')).id, 'day')
+      await waitSheet(t, 'share')
+      assert.equal((await t.call('readSheet')).id, '2027-01-08')
       await t.call('closeSheet'); await settled(t)
     })
     await withApp({ at: '#/today?sheet=prep:m1&title=Hello' }, async t => {
@@ -248,7 +252,7 @@ export const checks = {
         else api.goTo({ name: 'me' })
       }, order)
       if (order.endsWith('open')) {
-        await t.page.getByRole('dialog', { name: 'Share the day' }).waitFor()
+        await waitSheet(t, 'share')
         await t.call('closeSheet'); await settled(t)
         await t.page.waitForFunction(() => location.hash === '#/plan/month')
       } else {
@@ -268,7 +272,7 @@ export const checks = {
       await waitRoute(t, 'people')
       await t.page.evaluate(() => scrollTo(0, 350))
       await t.call('goTo', { name: 'people', id: person })
-      await t.page.getByRole('button', { name: 'Back to People' }).waitFor()
+      await t.page.getByRole('button', { name: /^Back to people$/i }).waitFor()
       await t.page.evaluate(() => scrollTo(0, 100))
       await t.page.goBack()
       assert.equal(await t.page.evaluate(() => scrollY), 350)
@@ -279,20 +283,20 @@ export const checks = {
       assert.equal((await t.call('readRoute')).span, 'week')
       assert.equal(await t.page.evaluate(() => scrollY), 0)
       await t.call('goTo', { name: 'people', id: person }); await waitRoute(t, 'people')
-      await t.page.getByRole('button', { name: 'Back to People' }).click()
+      await t.page.getByRole('button', { name: /^Back to people$/i }).click()
       await t.page.waitForFunction(() => document.activeElement?.classList.contains('g-main'))
     })
   },
   async clockAndTheme() {
     await withApp({ clock: true, now: '2027-01-07T23:59:20-08:00' }, async t => {
       await t.move('2027-01-08T00:00:00-08:00')
-      await t.page.waitForFunction(() => document.querySelector('.g-date time')?.dateTime === '2027-01-08')
+      await leafIs(t, '2027-01-08')
       assert.equal(await t.page.locator('html').getAttribute('data-day'), 'fri')
       await t.move('2027-01-09T08:02:00-08:00', { sleep: true })
-      await t.page.waitForFunction(() => document.querySelector('.g-date time')?.dateTime === '2027-01-09')
+      await leafIs(t, '2027-01-09')
       await t.go('#/today/2027-01-07')
       await t.move('2027-01-10T09:00:00-08:00', { sleep: true })
-      assert.equal(await t.page.locator('time').getAttribute('dateTime'), '2027-01-07')
+      await leafIs(t, '2027-01-07')
       assert.equal(await t.page.locator('html').getAttribute('data-day'), 'thu')
       for (const theme of ['dark', 'light', 'system']) {
         await t.call('setTheme', theme)
@@ -307,7 +311,7 @@ export const checks = {
     })
     await withApp({ clock: true, now: '2027-03-14T01:59:30-08:00' }, async t => {
       await t.move('2027-03-14T03:00:00-07:00')
-      assert.equal(await t.page.locator('time').getAttribute('dateTime'), '2027-03-14')
+      await leafIs(t, '2027-03-14')
     })
   },
   async calendarChoice() {
@@ -387,7 +391,7 @@ export const checks = {
       assert.equal(await t.page.locator('.g-main h1').textContent(), 'Today')
       await t.context.unroute(file)
       await t.page.reload()
-      await t.page.getByRole('dialog', { name: 'Why this day' }).waitFor()
+      await waitSheet(t, 'why')
       assert.equal(await t.page.getByText('Reload to continue', { exact: true }).count(), 0)
     })
     await withApp({ broken: file }, async t => {

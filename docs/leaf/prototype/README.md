@@ -17,8 +17,9 @@ The stylesheets are the app's own (`src/styles/`), so a change there shows here 
 screen may be left out. `all:light:390:844` takes all of them in about 20 seconds. It also reports sideways scrolling, small targets, tiny text and script errors.
 `frames.mjs` stops one movement at several moments, for the page that turns.
 
-**Compare with what is built.** `node docs/leaf/prototype/pair.mjs out/ kit kit:dark:1280` builds `kit.html`, lays every part beside its drawing and prints what differs and where.
-The picture shows only the pieces that differ: drawn, built, and the differing pixels in pink.
+**Compare with what is built.** `npm run build && node docs/leaf/prototype/pair.mjs out/ week person:dark prep::768` opens the app itself with Sam's data, at the same minute, and lays it beside the drawing.
+First comes the first screen as a whole, then every piece that differs: how much, its size, its words, the room above it, and what stands on both sides at the places that differ. The picture shows only those pieces: drawn, built, and the differing pixels in pink.
+`states.mjs` says at which address each drawing stands and what somebody does to get there. `kit` and `kit:dark:1280` compare the parts from `kit.html` and need no build. `ONLY=Notes` looks at one piece.
 
 **Where things are**
 
@@ -28,6 +29,7 @@ The picture shows only the pieces that differ: drawn, built, and the differing p
 - `data.js`: what the screens say, made with the app's own code from one made-up user, Sam, on Thursday 7 January 2027 at 2:08 pm in Los Angeles.
   `node docs/leaf/prototype/run.mjs make-data.mjs` makes it again. Never edit it by hand.
 - `user.json`: what GURU has saved for Sam on that day, made by `run.mjs make-user.mjs`. The checks in a real browser start from it.
+- `states.mjs`: where each drawing stands in the app, for `pair.mjs`.
 - `tokens.mjs`: makes `src/styles/tokens.css` and checks the contrast of every pair. Change a colour here.
 - `icon/icon.mjs`: makes the app icons.
 

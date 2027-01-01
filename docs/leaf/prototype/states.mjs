@@ -1,0 +1,51 @@
+// Where each drawing stands in the app, and what has to be so before the app looks like it. Used by pair.mjs.
+//   at       the address                          now      the moment, when it is not Thursday 7 January 2027, 2:08 pm
+//   user     changes Sam's saved data, null: nothing is saved yet            beta, ios, invite   as in tests/browser/harness.mjs
+//   act      what somebody does on the way, in order: type (label, text), pick (label, option), tap (words or label), file (name, content)
+//   extra    headings the app shows although the drawing leaves them out
+import { Buffer } from 'node:buffer'
+
+const today = '#/today', start = { user: null, beta: { unlocked: true, onboarded: false } }
+const born = (day, month, year) => [['type', 'Day', day], ['pick', 'Month', month], ['type', 'Year', year]]
+const sam = [['type', 'What should GURU call you?', 'Sam'], ...born('14', 'March', '1990')]
+const nobody = d => { d.profile.name = ''; delete d.profile.birth; Object.assign(d, { people: [], meetings: [], goals: [], dates: [], pulses: [], reviews: [] }) }
+const kim = d => d.people.push({ id: 'kim', name: 'Kim Ngo', role: 'coworker', circle: 'active', manual: [], notes: [], followUps: [], createdAt: '2027-01-07T22:08:00.000Z' })
+
+/* A work calendar: three new meetings, one that moved, one that both sides moved, four whole days */
+const event = (uid, title, start, end, more = '') => `BEGIN:VEVENT\r\nUID:${uid}\r\nDTSTAMP:20270106T000000Z\r\nSUMMARY:${title}\r\n${start.length > 8 ? `DTSTART:${start}\r\nDTEND:${end}` : `DTSTART;VALUE=DATE:${start}\r\nDTEND;VALUE=DATE:${end}`}\r\n${more}END:VEVENT\r\n`
+const comes = (name, email) => `ATTENDEE;CN=${name}:mailto:${email}\r\n`
+const calendar = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Example//EN\r\n' + event('team', 'Team planning', '20270111T170000Z', '20270111T180000Z', comes('Priya Natarajan', 'priya@example.com'))
+  + event('lotus', 'Lotus Foods\\, second phase', '20270112T220000Z', '20270112T230000Z', comes('Minh Tran', 'minh@example.com')) + event('dentist', 'Dentist', '20270114T163000Z', '20270114T170000Z')
+  + event('m3', 'Investor update', '20270111T190000Z', '20270111T193000Z') + event('m2', 'Pricing call', '20270109T010000Z', '20270109T014500Z')
+  + [11, 18, 25, 28].map(n => event('day-' + n, 'Office closed', `202701${n}`, `202701${n + 1}`)).join('') + 'END:VCALENDAR\r\n'
+const linked = d => { for (const [id, start] of [['m3', '2027-01-11T18:30:00.000Z'], ['m2', '2027-01-08T23:00:00.000Z']]) { const m = d.meetings.find(x => x.id === id); m.source = { calendar: '', uid: id, seen: { title: m.title, start, minutes: m.minutes } } } }
+
+export const STATES = {
+  /* Today */
+  today: { at: today, extra: ['Lunar day'] }, lunarday: { at: today }, other: { at: '#/today/2027-01-11' }, blank: { at: today, user: nobody },
+  evening: { at: today, now: '2027-01-07T20:12:00-08:00', act: [['tap', 'Spot on']], extra: ['Lunar day'] },
+  why: { at: today + '?sheet=why' }, share: { at: today + '?sheet=share' },
+  /* Plan. The drawing week:open is a Thursday, the app asks only at the end of a week, so it has no partner */
+  week: { at: '#/plan/week' }, month: { at: '#/plan/month' }, year: { at: '#/plan/year' }, life: { at: '#/plan/life' }, findday: { at: '#/plan/week?sheet=find-day' },
+  adddate: { at: '#/plan/month?sheet=date', act: [['type', 'What is it?', 'Memorial day for Grandfather'], ['tap', 'Vietnamese lunar'], ['type', 'Day', '10'], ['pick', 'Lunar month', 'Tháng 12 (Chạp)']] },
+  addgoal: { at: '#/plan/week?sheet=goal&for=week', act: [['type', 'What do you want?', 'Walk after lunch'], ['tap', 'A habit'], ['tap', '3 times a week']] },
+  review: { at: '#/plan/week?sheet=review', now: '2027-01-10T19:00:00-08:00' },
+  /* People */
+  people: { at: '#/people' }, nobody: { at: '#/people', user: d => { d.people = [] } }, person: { at: '#/people/dana' }, friend: { at: '#/people/linh' }, client: { at: '#/people/minh' }, nobirthday: { at: '#/people/kim', user: kim },
+  addperson: { at: '#/people?sheet=person', act: [['type', 'Name', 'Kim Ngo'], ['tap', 'Coworker'], ['type', 'Day', '4'], ['pick', 'Month', 'May']] }, reach: { at: today + '?sheet=reach:linh' },
+  /* Meetings */
+  prep: { at: today + '?sheet=prep:m1' }, prep2: { at: today + '?sheet=prep:m2' },
+  debrief: { at: today + '?sheet=debrief:yesterday&said=well', act: [['type', 'Anything to remember?', 'Priya wants the new numbers as one table.'], ['type', 'Something to do next?', 'Send Priya the table'], ['tap', 'Monday']] },
+  addmeeting: { at: today + '?sheet=meeting', act: [['type', 'Say it the way you would write it to a friend', 'Budget review with Minh tomorrow 2:30pm for 30 min']] },
+  importcal: { at: today + '?sheet=calendar-in', user: linked, act: [['file', 'work-calendar.ics', Buffer.from(calendar)], ['tap', 'Dentist']] },
+  /* Welcome. What is saved already stands in the steps, so they can be opened one by one */
+  gate: { at: '', user: null }, gatehome: { at: '', user: null, ios: 'iphone' }, 'gatehome:code': { at: '', user: null, ios: 'iphone', invite: 'LOTUS-7' },
+  'w1:blank': { at: '#/welcome/1', ...start }, w1: { at: '#/welcome/1', ...start, act: sam },
+  w2: { at: '#/welcome/2', beta: start.beta }, payoff: { at: '#/welcome/3', beta: start.beta }, w4: { at: '#/welcome/4', beta: start.beta }, w5: { at: '#/welcome/5', beta: start.beta }, w6: { at: '#/welcome/6', beta: start.beta },
+  lunarborn: { at: '#/welcome/1?sheet=lunar-birthday', ...start, act: [['type', 'Day', '18'], ['pick', 'Lunar month', 'Tháng 2'], ['pick', 'Lunar year', 'Canh Ngọ, 1990']] },
+  papers: { at: '#/welcome/1', ...start, act: [...sam, ['tap', 'My papers show another date']] },
+  /* Ask, Me and the charts */
+  asknew: { at: '#/ask' }, me: { at: '#/me' }, chart: { at: '#/me?sheet=chart' }, tuvi: { at: '#/me?sheet=chart&tab=tuvi' }, bazi: { at: '#/me?sheet=chart&tab=bazi' }, places: { at: '#/me?sheet=chart&tab=places' },
+  delall: { at: '#/me?sheet=delete-all' }, install: { at: '#/me?sheet=install' },
+  unread: { at: today, user: '{"version":2,"people":[{"na' }, newer: { at: today, user: d => { d.version = 99 } },
+}

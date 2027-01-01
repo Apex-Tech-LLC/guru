@@ -6,7 +6,8 @@ import { launch } from '../../docs/leaf/prototype/browser.mjs'
 const sample = JSON.parse(readFileSync(new URL('../../docs/leaf/prototype/user.json', import.meta.url), 'utf8'))
 const axe = readFileSync(new URL('../../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8')
 let launching, scrolling, base = process.env.GURU_URL
-export function configure(url) { base = url }
+/** A browser that is already open can be handed over; whoever opened it closes it */
+export function configure(url, browser) { base = url; if (browser) launching = browser }
 export async function shutdown() {
   for (const pending of [launching, scrolling]) if (pending) await (await pending).close()
   launching = undefined; scrolling = undefined
@@ -24,10 +25,10 @@ export async function open(o = {}) {
   const browser = await (o.scrollbars ? scrolling ??= withScrollbars() : launching ??= launch())
   const width = o.width ?? 390, data = o.data === undefined ? structuredClone(sample) : o.data
   const ctx = await browser.newContext({
-    viewport: { width, height: o.height ?? 844 }, deviceScaleFactor: 1,
+    viewport: { width, height: o.height ?? 844 }, deviceScaleFactor: o.scale ?? 1,
     isMobile: width < 700, hasTouch: width < 700, colorScheme: o.theme ?? 'light',
     locale: o.locale ?? 'en-US', timezoneId: o.zone ?? 'America/Los_Angeles',
-    reducedMotion: 'reduce', ...(o.userAgent ? { userAgent: o.userAgent } : {}),
+    reducedMotion: o.motion ? 'no-preference' : 'reduce', ...(o.userAgent ? { userAgent: o.userAgent } : {}),
   })
   await ctx.addInitScript(({ data, beta, choice, ios }) => {
     // A reload must keep changes made by the app.

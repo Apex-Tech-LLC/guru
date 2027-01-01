@@ -1113,12 +1113,12 @@ export function placesInZone(zone: string, limit?: number): PlaceHit[]     // su
 
 ## 9. Checks in a real browser (`tests/browser/`)
 
-`node tests/browser/run.mjs [name …]` serves `dist/` under `/guru/` from a free port, opens it in Chromium, Edge or Chrome, and runs `tests/browser/<name>.mjs`, all of them without a name. `npm run test:e2e` builds first. Every package writes the check for its own screens
+`node tests/browser/run.mjs [name …]` serves `dist/` under `/guru/` from a free port (`server.mjs`), opens it in Chromium, Edge or Chrome, and runs `tests/browser/<name>.mjs`, all of them without a name. `npm run test:e2e` builds first. Every package writes the check for its own screens
 and never edits another package's file. What the harness gives (`tests/browser/harness.mjs`, package A2):
 
 ```js
 const t = await open({ width, height, theme, data, now, zone, locale, at, offline })     // one context. data: a saved state (docs/leaf/prototype/user.json by default, null = a first visit, a string = exactly this). now: the clock, which stands still
-// also: clock: true (a clock that runs and can be moved), choice (the saved look), beta, invite, ios: 'iphone'|'ipad', userAgent, scrollbars: true, block / broken (an address pattern: that file never arrives / throws)
+// also: clock: true (a clock that runs and can be moved), choice (the saved look), beta, invite, ios: 'iphone'|'ipad', userAgent, scrollbars: true, motion: true (movements run; without it they are reduced), block / broken (an address pattern: that file never arrives / throws)
 t.page   t.go('#/plan/week')   t.stored()          // the page, a change of address, what is saved now
 t.call('openSheet', 'why')                         // the shell's own functions: goTo, readRoute, openSheet, closeSheet, setTheme, readNow, addTo, toast … (only in the build for the checks)
 t.move('2027-01-08T00:01:00-08:00', { sleep: true })          // later, as after a night in the pocket
@@ -1137,7 +1137,7 @@ Today: day by day, the tear, a check-in that changes the record, reach. Plan: ev
 **Audits** on every route at 320, 390, 768 and 1280 wide in light and dark: sideways overflow (also with text at 200%), targets, text size, axe-core (contrast, names, roles), leaked words (`undefined`, `NaN`, `null`, `not_public`, `sample-`), the same sentence twice on one screen, banned words from 4.1,
 console errors, failed requests. The clock is fixed at a morning, an afternoon and an evening, across midnight and on a clock-change day, so results do not depend on when it runs. The fields are also looked at with the keyboard open (a visible height of 534 on a 390 × 844 phone). The audit itself is checked too: each kind of fault, put in on purpose, has to be found.
 
-**Beside the drawing.** `node docs/leaf/prototype/pair.mjs out/ week person:dark prep::768` opens the app with the made-up user of the drawings, at the same minute, on the matching address, and compares it with the drawing piece by piece. It prints what differs, where, and what stands there on both sides, and puts only the pieces that differ into a picture. `kit` compares the parts.
+**Beside the drawing.** `node docs/leaf/prototype/pair.mjs out/ week person:dark prep::768` opens the app with the made-up user of the drawings, at the same minute, on the matching address, and compares it with the drawing piece by piece. It prints what differs, where, and what stands there on both sides, and puts only the pieces that differ into a picture. `kit` compares the parts. Where each drawing stands in the app, and what somebody has to do first, is in `docs/leaf/prototype/states.mjs`; the package that builds a screen corrects its own entries there.
 
 What a desktop browser cannot prove (Safari and the home screen on an iPhone, installing on Android, keyboards over sheets, calendar apps opening the file) is a written list in `docs/leaf/PHONE-CHECK.md`, marked as not tested until somebody has done it on a phone.
 
@@ -1154,12 +1154,12 @@ Vietnamese interface language, accounts and sync in the public app, payments, na
 
 Branch from `origin/leaf`, open a PR **into `leaf`**, never into `main`. Touch only your files; if you need a change elsewhere, make the smallest one and say so in the PR.
 
-Done and merged: the engine, the words, the data layer, files in and out, Find my time (`src/engine/discovery.ts`), and the readings (`src/reading/**`). Their contracts are in sections 4, 5 and 7; where this text and that code differ, the code is right.
+Done and merged: the engine, the words, the data layer, files in and out, Find my time (`src/engine/discovery.ts`), the readings (`src/reading/**`), the parts (A1) and the shell (A2). Their contracts are in sections 3.6, 4, 5, 6.1 and 7; where this text and that code differ, the code is right.
 
 | Package | Owns |
 |---|---|
-| **A1 Parts** | `src/styles/{fonts,tokens,base,ui,leaf}.css`, `src/styles/screens/kit.css`, `src/parts/**`, `kit.html`, `src/kit/**` |
-| **A2 Shell** | `index.html`, `vite.config.ts`, `package.json` and its lockfile, `src/main.tsx`, `src/App.tsx`, `src/router.ts`, `src/shell/**`, `src/styles/shell.css`, `src/lib/{now,theme,sheet,transition,keyboard,device,addTo,tell,file,backup}.ts`, the theme block of `src/state/store.ts`, `tests/browser/{run,harness,shell}.mjs`; makes a small stand-in for every screen and sheet; removes the old screens, components and styles |
+| **A1 Parts** (merged) | `src/styles/{fonts,tokens,base,ui,leaf}.css`, `src/styles/screens/kit.css`, `src/parts/**`, `kit.html`, `src/kit/**` |
+| **A2 Shell** (merged) | `index.html`, `vite.config.ts`, `package.json` and its lockfile, `src/main.tsx`, `src/App.tsx`, `src/router.ts`, `src/shell/**`, `src/styles/shell.css`, `src/lib/{now,theme,sheet,transition,keyboard,device,addTo,tell,file,backup}.ts`, the theme block of `src/state/store.ts`, `tests/browser/{run,harness,server,shell}.mjs`; makes a small stand-in for every screen and sheet; removes the old screens, components and styles |
 | **A3 Safety net** | `src/pwa/{updates,install}.ts`, the recovery, crash, save and update notes and the `install` sheet in `src/shell/`, the manifest block, the app icons and `scripts/make-icons.mjs`, the home-screen note on Today |
 | **F Today** | `src/screens/today/**`, `src/styles/screens/today.css`, the share picture |
 | **G Plan** | `src/screens/plan/**`, `src/styles/screens/plan.css` |
@@ -1171,10 +1171,10 @@ Done and merged: the engine, the words, the data layer, files in and out, Find m
 | **J Ask** | `src/screens/ask/**`, `src/styles/screens/ask.css`, `src/ask/**` (the coach and the chat state, taken out of `guruCoach.ts` and `actions.ts`), `src/services/aiProvider.ts` |
 | **K Finish** | what nothing uses any more (`timing.ts` once `apiAdapter.ts` and `inbox.ts` are off it, `guruCoach.ts`, unused exports), parts that two screens built twice, the finish check, `docs/leaf/PHONE-CHECK.md`, `README.md`, `docs/architecture/**` |
 
-Every package from F on also owns `tests/browser/<its name>.mjs` and its own unit tests.
+Every package from F on also owns `tests/browser/<its name>.mjs` (`today`, `plan`, `people`, `meetings`, `welcome`, `me`, `charts`, `ask`), its own unit tests, and the entries of its own screens in `docs/leaf/prototype/states.mjs`.
 
-A1 and A2 run first and side by side: A1 pushes its first commit early, with everything the shell stands on, and A2 merges it. F to J start when both are in. K is last. Small duplicates between packages that run at the same time are fine; K puts them together.
+A1 and A2 came first. Then F, G, H1, H2 and I1 side by side, then A3, I2, I3 and J, and K last. Small duplicates between packages that run at the same time are fine; K puts them together.
 
-`src/shell/screens.ts` and `src/shell/sheets.ts` point to the real files from the start. A2 puts a stand-in into each of them, and the package that owns the file replaces it, so nobody edits the maps.
+`src/shell/screens.ts` and `src/shell/sheets.ts` point to the real files. Each of them holds a stand-in until the package that owns the file replaces it, so nobody edits the maps.
 
 New styles are plain CSS on the tokens. Each screen imports its own style file, so it loads with the screen. H2 adds `chrono-node` and A2 `axe-core` (for the checks) to `package.json`; nobody adds anything else. The computer is shared: run vitest with at most 2 workers and leave no server or browser running when you finish.
