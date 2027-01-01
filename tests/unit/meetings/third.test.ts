@@ -107,3 +107,15 @@ it.each([
   expect(r.start.getHours()).toBeGreaterThanOrEqual(from)
   expect(r.start.getHours()).toBeLessThan(to)
 })
+
+it('ends a complete place at cho while keeping a place name that begins with Cho', () => {
+  for (const [line, title, place] of [
+    ['hop o phong 204 cho Dana thu 2 9h', 'hop cho Dana', 'phong 204'],
+    ['hop o nha hang Dong Phuong cho khach hang 3h chieu mai', 'hop cho khach hang', 'nha hang Dong Phuong'],
+    ['gap Dana o benh vien cho ray 9h sang mai', 'gap Dana', 'benh vien cho ray'],
+  ]) {
+    const r = readSentence(line, nameInput)
+    expect([r.title, r.place], line).toEqual([title, place])
+    expect(r.attendeeIds, line).toEqual(line.includes('Dana') ? ['dana'] : [])
+  }
+})
