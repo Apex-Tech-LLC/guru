@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AppData, Person } from '../../src/types'
 import { natalChart } from '../../src/engine/astro'
-import { framingFor, guardSections, guardText, hasRomanceWording, pronouns } from '../../src/engine/framing'
+import { framingFor, guardSections, guardText, hasRomanceWording, pronouns, withPronouns } from '../../src/engine/framing'
 import { coachReply } from '../../src/engine/guruCoach'
 import { reading } from '../../src/engine/synastry'
 import { emptyData } from '../../src/state/store'
@@ -70,5 +70,18 @@ describe('workplace guard', () => {
   it('says "they" and "their" when no pronoun is set', () => {
     expect(pronouns(undefined).poss).toBe('their')
     expect(pronouns(undefined).subj).toBe('they')
+  })
+
+  it('inflects the verb in a pronoun slot and leaves past tense and modal verbs outside it', () => {
+    const text = '{They} told me. {Their} choice. Ask {them}. {they have}, {they are}, {they were}, {they do}, {they don\'t}, {they haven\'t}, {they aren\'t}, {they try}, {they watch}, {they go}, {they feel}. {they} can, {they} would, {they} will, {they} helped.'
+    expect(withPronouns(text, 'she')).toBe('She told me. Her choice. Ask her. she has, she is, she was, she does, she doesn\'t, she hasn\'t, she isn\'t, she tries, she watches, she goes, she feels. she can, she would, she will, she helped.')
+    expect(withPronouns(text, 'he')).toBe('He told me. His choice. Ask him. he has, he is, he was, he does, he doesn\'t, he hasn\'t, he isn\'t, he tries, he watches, he goes, he feels. he can, he would, he will, he helped.')
+    expect(withPronouns(text)).toBe('They told me. Their choice. Ask them. they have, they are, they were, they do, they don\'t, they haven\'t, they aren\'t, they try, they watch, they go, they feel. they can, they would, they will, they helped.')
+  })
+
+  it('keeps a workplace person’s name after the legacy reading templates are guarded', () => {
+    const r = reading(null, person('boss', { name: 'Love', birth: undefined }))
+    expect(r.sections[0].text).toBe("Add Love's birthday to see how you fit. Until then GURU learns from your notes.")
+    expect(r.lensNote).toBe('Love is your boss, so GURU gives work advice only.')
   })
 })

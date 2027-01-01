@@ -16,6 +16,7 @@ import { framingFor, guardText } from '../engine/framing'
 import { goalProgress } from '../engine/goals'
 import { keepBetween, nextKeep } from '../engine/keep'
 import { milestones } from '../engine/milestones'
+import { firstName, possessive } from '../engine/names'
 import { daysToBirthday } from '../engine/people'
 import { myChart } from '../engine/profile'
 import { dayKey, moonPhase, type DayKey } from '../engine/sky'
@@ -36,7 +37,6 @@ export interface DateRow { id: string; kind: 'birthday' | 'date'; date: string; 
 export interface GoalRow { id: string; title: string; done: boolean; times: { done: number; of: number; text: string } | null }
 export interface PickRow { date: string; key: DayKey; numeral: number; title: string; sub: string; text: string; window: { start: Date; end: Date; when: string } | null; fit: number }
 
-const firstName = (p: Person) => p.name.trim().split(/\s+/)[0] || p.name
 const whenOf = (day: Date, now: Date): PlanDay['when'] => isoDate(day) < isoDate(now) ? 'past' : isoDate(day) === isoDate(now) ? 'today' : 'ahead'
 const lunarSmall = (day: Date) => { const l = almanac(day).lunar; return `${l.day === 1 ? `1/${l.month}` : l.day}${l.leap ? ' nhuận' : ''}` }
 
@@ -46,8 +46,8 @@ function marksOf(data: AppData, day: Date, r: Reader): Mark[] {
     ...data.meetings.filter(m => !m.cancelled && isoDate(new Date(m.start)) === date).sort((a, b) => Date.parse(a.start) - Date.parse(b.start)).map((m): Mark => {
       return { id: m.id, kind: 'meeting', text: `${m.title}, ${r.f.time(new Date(m.start))}`, personId: null }
     }),
-    ...data.people.filter(p => daysToBirthday(p, day) === 0).map((p): Mark => ({ id: `birthday-${p.id}`, kind: 'birthday', text: `${firstName(p)}'s birthday`, personId: p.id })),
-    ...data.people.flatMap(p => p.followUps.filter(f => !f.doneAt && f.due === date).map((f): Mark => ({ id: f.id, kind: 'follow-up', text: `${f.text}, ${firstName(p)}`, personId: p.id }))),
+    ...data.people.filter(p => daysToBirthday(p, day) === 0).map((p): Mark => ({ id: `birthday-${p.id}`, kind: 'birthday', text: `${possessive(firstName(p.name))} birthday`, personId: p.id })),
+    ...data.people.flatMap(p => p.followUps.filter(f => !f.doneAt && f.due === date).map((f): Mark => ({ id: f.id, kind: 'follow-up', text: `${f.text}, ${firstName(p.name)}`, personId: p.id }))),
     ...keepBetween(data.dates, startOfDay(day), atHour(day, 24)).filter(k => k.date === date).map((k): Mark => {
       const kept = data.dates.find(d => d.id === k.id)!, person = data.people.find(p => p.id === kept.personId)
       return { id: k.id, kind: 'date', text: kept.title, personId: person?.id ?? null }
@@ -241,7 +241,7 @@ export function datesAhead(data: AppData, now: Date, days = 14): DateRow[] {
     const n = daysToBirthday(p, now)
     if (n === null || n >= days) continue
     const day = addDays(from, n)
-    rows.push({ id: `birthday-${p.id}`, kind: 'birthday', date: isoDate(day), key: dayKey(day), numeral: day.getDate(), title: `${firstName(p)}'s birthday`, sub: sub(day), personId: p.id })
+    rows.push({ id: `birthday-${p.id}`, kind: 'birthday', date: isoDate(day), key: dayKey(day), numeral: day.getDate(), title: `${possessive(firstName(p.name))} birthday`, sub: sub(day), personId: p.id })
   }
   for (const kept of data.dates) {
     const date = nextKeep(kept, from)
@@ -269,7 +269,7 @@ function reasonText(reason: DateReason, day: Date, quality: Quality, person: Per
   if (reason.body === 'Phase') return WHY_DATE.Phase[moonPhase(atHour(day, 12)).waxing ? 'growing' : 'shrinking']
   if (reason.body === 'Person' && person) {
     const template = WHY_DATE.Person[side === 'up' && quality === 'strong' ? 'both' : side]
-    return guardText(template, framingFor(person.role)).replaceAll('{name}', () => firstName(person))
+    return guardText(template, framingFor(person.role)).replaceAll('{name}', () => firstName(person.name))
   }
   if (reason.body === 'Check') return WHY_DATE.Check.down
   return null

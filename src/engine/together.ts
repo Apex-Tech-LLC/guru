@@ -5,7 +5,7 @@ import type { Tuning } from './track'
 import { dayTide } from './tide'
 
 export interface SharedWindow { start: Date; end: Date; level: number; mine: number; theirs: number }
-interface PersonTiming { chart: NatalChart | null; place?: LatLon | null; hours?: [number, number] }
+interface PersonTiming { chart: NatalChart | null; place?: LatLon | null; hours?: [number, number]; weekdays?: number[] }
 
 export function sharedTimes(me: PersonTiming, them: PersonTiming, from: Date, days: number,
   opts: { hours: [number, number]; weekdays: number[]; tune?: Tuning }): SharedWindow[] {
@@ -23,11 +23,12 @@ export function sharedTimes(me: PersonTiming, them: PersonTiming, from: Date, da
       if (start < from || endTime > mine.points[mine.points.length - 1].t || endTime - first.t < 1800000) continue
       const a = mine.points.filter(p => p.t >= first.t && p.t <= endTime)
       const b = theirs.points.filter(p => p.t >= first.t && p.t <= endTime)
-      if (them.place?.tz) {
+      if (them.place) {
         const hours = them.hours ?? [8, 21]
         if ([...a.map(p => p.t), endTime].some(t => {
-          const minute = clockAtPlace(new Date(t), them.place!).minute
-          return minute < hours[0] * 60 || minute > hours[1] * 60
+          const clock = clockAtPlace(new Date(t), them.place!)
+          const weekday = new Date(Date.UTC(clock.year, clock.month - 1, clock.day)).getUTCDay()
+          return clock.minute < hours[0] * 60 || clock.minute > hours[1] * 60 || !!them.weekdays && !them.weekdays.includes(weekday)
         })) continue
       }
       if (!a.length || !b.length) continue

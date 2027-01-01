@@ -1,7 +1,7 @@
 // Verify Match: fixed rules that decide how sure GURU can be about a
 // person's birth details before they are saved. No guessing, no AI.
 import type { Fact, Place, Role, Tier } from '../types'
-import { birthInputFrom, natalChart, point, signOf, sunSignFromMonthDay } from './astro'
+import { personSigns } from './synastry'
 import { ageOn, fullDate, monthName } from './dates'
 import { WORK_ROLES } from './framing'
 
@@ -86,18 +86,13 @@ export function verifyMatch(v: VerifyInput, now = new Date()): VerifyResult {
 
   if (v.date && dateOk) {
     try {
-      const chart = natalChart(
-        birthInputFrom({ date: v.date, dateTier, time: v.place ? v.time : undefined, timeTier, place: v.place, placeTier })!,
-      )
-      const sun = point(chart, 'Sun')!
-      const moon = point(chart, 'Moon')!
+      const signs = personSigns({ birth: { date: v.date, dateTier, time: v.place ? v.time : undefined, timeTier, place: v.place, placeTier } })
       facts.push({ label: 'Birthday', value: fullDate(v.date), tier: dateTier })
-      facts.push({ label: 'Sun sign', value: signOf(sun.lon).name, tier: sun.tier === 'not_public' ? 'not_public' : sun.tier })
-      facts.push({ label: 'Moon sign', value: signOf(moon.lon).name, tier: moon.tier })
-      const asc = point(chart, 'Ascendant')
+      facts.push(signs.sun ? { label: 'Sun sign', value: signs.sun.sign.name, tier: signs.sun.tier } : { label: 'Sun sign', value: 'Needs the birth time and city', tier: 'not_public' })
+      facts.push(signs.moon ? { label: 'Moon sign', value: signs.moon.sign.name, tier: signs.moon.tier } : { label: 'Moon sign', value: 'Needs the birth time and city', tier: 'not_public' })
       facts.push(
-        asc
-          ? { label: 'Rising sign', value: signOf(asc.lon).name, tier: asc.tier }
+        signs.rising
+          ? { label: 'Rising sign', value: signs.rising.sign.name, tier: signs.rising.tier }
           : { label: 'Rising sign', value: 'Needs their birth time', tier: 'not_public' },
       )
     } catch {
@@ -106,7 +101,8 @@ export function verifyMatch(v: VerifyInput, now = new Date()): VerifyResult {
   } else if (v.monthDay) {
     const [m, d] = v.monthDay.split('-').map(Number)
     facts.push({ label: 'Birthday', value: `${d} ${monthName(m - 1)}`, tier: dateTier })
-    facts.push({ label: 'Sun sign', value: sunSignFromMonthDay(m, d), tier: dateTier === 'verified' ? 'estimated' : dateTier })
+    const sun = personSigns({ birth: { monthDay: v.monthDay, dateTier } }).sun
+    facts.push(sun ? { label: 'Sun sign', value: sun.sign.name, tier: sun.tier } : { label: 'Sun sign', value: 'Needs the birth year', tier: 'not_public' })
     facts.push({ label: 'Moon sign', value: 'Needs the birth year', tier: 'not_public' })
     facts.push({ label: 'Rising sign', value: 'Needs their birth time', tier: 'not_public' })
   }

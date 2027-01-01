@@ -2,6 +2,7 @@ import type { AppData, Pulse, PulseRating } from '../types'
 import { LEARNED, LEARNED_LINES, RECAP } from '../content/why'
 import { addDays, dayName, isoDate, parseIsoDate, startOfDay } from '../engine/dates'
 import { framingFor, guardText } from '../engine/framing'
+import { firstName } from '../engine/names'
 import { learned, trackRecord } from '../engine/track'
 import { dayWords } from './day'
 import { goalRows } from './plan'
@@ -59,7 +60,7 @@ export function recap(data: AppData, now: Date): { lines: RecapLine[]; need: str
     }).filter(p => p.m >= 5 && p.n > p.m / 2 && p.p.name.trim()).sort((a, b) => b.n / b.m - a.n / a.m || b.m - a.m || a.p.id.localeCompare(b.p.id))
     const best = people[0]
     if (best) lines.push({ id: `person-${lens}`, personId: best.p.id, kind: null, holds: best.n > 0,
-      text: fill(guardText(RECAP.person, framingFor(best.p.role)), { name: best.p.name.trim().split(/\s+/)[0], n: best.n, m: best.m }) })
+      text: fill(guardText(RECAP.person, framingFor(best.p.role)), { name: firstName(best.p.name), n: best.n, m: best.m }) })
   }
   const strong = cases(data, now, from).filter(p => p.said === 'strong')
   if (strong.length >= 5) lines.push({ id: 'strong-days', text: fill(RECAP.days, { n: matches(strong), m: strong.length }), personId: null, kind: null, holds: matches(strong) * 2 >= strong.length })

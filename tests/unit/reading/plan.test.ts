@@ -44,6 +44,15 @@ describe('planning from the same day leaf', () => {
     } finally { spy.mockRestore() }
   })
 
+  it('names a birthday the way people are called', () => {
+    const data = sampleData(), now = new Date(2027, 0, 7, 13)
+    const names = ['Nguyễn Văn Minh', 'Thomas Lee', 'Anh Tuan', 'Dana Smith']
+    names.forEach((name, i) => data.people.push({ id: `p${i}`, name, role: 'friend', circle: 'inner', birth: { monthDay: '01-08' }, notes: [], manual: [], followUps: [], createdAt: now.toISOString() }))
+    const titles = ["Minh's birthday", "Thomas' birthday", "Anh Tuan's birthday", "Dana's birthday"].sort()
+    expect(datesAhead(data, now).filter(d => d.kind === 'birthday').map(d => d.title).sort()).toEqual(titles)
+    expect(planDay(data, addDays(now, 1), now).marks.filter(m => m.kind === 'birthday').map(m => m.text).sort()).toEqual(titles)
+  })
+
   it('builds month levels without an hour curve and handles marks and lunar dates', () => {
     const data = sampleData(), now = new Date(2027, 0, 7, 13), reader = readerOf(data, now)
     data.people.push({ id: 'dana', name: 'Dana Smith', role: 'boss', circle: 'inner', birth: { monthDay: '01-08' }, notes: [], manual: [], followUps: [{ id: 'f', text: 'Send the dates', due: '2027-01-08', createdAt: now.toISOString() }], createdAt: now.toISOString() })

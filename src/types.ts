@@ -14,6 +14,7 @@ export interface Fact {
 export type Role =
   | 'boss'
   | 'coworker'
+  | 'report'
   | 'co-founder'
   | 'client'
   | 'investor'

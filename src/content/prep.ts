@@ -1,6 +1,106 @@
 import type { Line } from './day'
+import type { PairPoint, Situation } from './people'
 export type Element = 'Fire' | 'Earth' | 'Air' | 'Water'
 export interface LensPool { work: Line[]; personal: Line[] }
+
+export interface MeetingTopic { id: string; words: string[]; lines: (Line & { lens?: 'work' | 'personal' })[] }
+export const MEETING_TOPICS: MeetingTopic[] = [
+  { id: 'money', words: ['budget', 'pricing', 'price', 'quote', 'invoice', 'cost', 'salary', 'raise', 'ngân sách', 'báo giá', 'lương'], lines: [
+    { id: 'topic-money-1', text: '“Here is the total. Can we agree what it includes first?”' },
+    { id: 'topic-money-2', text: '“Which part of the cost worries you most?”' },
+    { id: 'topic-money-3', text: '“I would like us to leave with one number we both accept.”' },
+  ] },
+  { id: 'review', words: ['review', 'retro', 'quarter', 'results', 'feedback', 'appraisal', 'đánh giá'], lines: [
+    { id: 'topic-review-1', text: '“Can we begin with what worked, then the one thing to change?”' },
+    { id: 'topic-review-2', text: '“Which result matters most to you here?”' },
+    { id: 'topic-review-3', text: '“I would like to hear the hard part first.”' },
+  ] },
+  { id: 'interview', words: ['interview', 'hiring', 'candidate', 'phỏng vấn'], lines: [
+    { id: 'topic-interview-1', text: '“Thank you for making the time. How would you like to use it?”' },
+    { id: 'topic-interview-2', text: '“What would make this a useful talk for you?”' },
+    { id: 'topic-interview-3', text: '“May I ask a question of my own before we begin?”' },
+  ] },
+  { id: 'contract', words: ['contract', 'agreement', 'terms', 'lease', 'legal', 'hợp đồng'], lines: [
+    { id: 'topic-contract-1', text: '“Can we start with the points that are still open?”' },
+    { id: 'topic-contract-2', text: '“Can we read the dates and the amounts aloud first?”' },
+    { id: 'topic-contract-3', text: '“Which part of this would you change?”' },
+  ] },
+  { id: 'plan', words: ['planning', 'plan', 'kickoff', 'kick-off', 'roadmap', 'sprint', 'kế hoạch'], lines: [
+    { id: 'topic-plan-1', text: '“How will we know this is finished?”' },
+    { id: 'topic-plan-2', text: '“Who decides if we disagree?”' },
+    { id: 'topic-plan-3', text: '“Can we agree who does what before we talk about dates?”' },
+  ] },
+  { id: 'first', words: ['intro', 'introduction', 'discovery', 'first meeting', 'làm quen'], lines: [
+    { id: 'topic-first-1', text: '“I would like to know what you need before I tell you what we do.”' },
+    { id: 'topic-first-2', text: '“What made you say yes to this meeting?”' },
+    { id: 'topic-first-3', text: '“How do things work on your side today?”' },
+  ] },
+  { id: 'show', words: ['demo', 'presentation', 'pitch', 'trình bày'], lines: [
+    { id: 'topic-show-1', text: '“I will show it first and explain after. Is that all right?”' },
+    { id: 'topic-show-2', text: '“Stop me when something is not clear.”' },
+    { id: 'topic-show-3', text: '“Which part do you want to see first?”' },
+  ] },
+  { id: 'one-to-one', words: ['1:1', '1-1', 'one to one', 'one on one', 'check-in', 'catch up'], lines: [
+    { id: 'topic-one-to-one-1', text: '“What is the one thing you want me to finish first?”' },
+    { id: 'topic-one-to-one-2', text: '“Before my list, is there anything on yours?”' },
+    { id: 'topic-one-to-one-3', text: '“I have one question and two updates. Can I start with the question?”' },
+  ] },
+  { id: 'table', words: ['coffee', 'lunch', 'dinner', 'breakfast', 'drinks', 'tea', 'cà phê', 'cafe', 'ăn trưa', 'ăn tối'], lines: [
+    { id: 'topic-table-work', lens: 'work', text: '“No agenda from me today. How have you been?”' },
+    { id: 'topic-table-personal', lens: 'personal', text: '“What has been good since I last saw you?”' },
+    { id: 'topic-table-any', text: '“I have time today. No need to hurry.”' },
+  ] },
+  { id: 'doctor', words: ['doctor', 'dentist', 'clinic', 'hospital', 'checkup', 'bác sĩ', 'nha sĩ', 'khám'], lines: [
+    { id: 'topic-doctor-1', text: '“This is what I noticed, and when it started.”' },
+    { id: 'topic-doctor-2', text: '“What should I watch for, and when should I come back?”' },
+    { id: 'topic-doctor-3', text: '“Could you write that down for me?”' },
+  ] },
+  { id: 'school', words: ['school', 'teacher', 'parents', 'cô giáo', 'thầy giáo'], lines: [
+    { id: 'topic-school-1', text: '“What goes well, and where is help needed?”' },
+    { id: 'topic-school-2', text: '“What could we do at home?”' },
+    { id: 'topic-school-3', text: '“How will I hear from you if something changes?”' },
+  ] },
+  { id: 'office', words: ['bank', 'visa', 'immigration', 'tax', 'landlord', 'ngân hàng', 'thuế'], lines: [
+    { id: 'topic-office-1', text: '“Which papers do you still need from me?”' },
+    { id: 'topic-office-2', text: '“When will I hear from you, and how?”' },
+    { id: 'topic-office-3', text: '“Can I have that in writing?”' },
+  ] },
+]
+
+export const PEOPLE_WORDS = {
+  noContact: 'No contact noted yet',
+  addBirthday: 'Add a birthday to see how to work with them',
+  noBirthday: 'Add a birthday to read more about {name}.',
+  addYear: 'Add the birth year to read more about {name}.',
+  addTime: 'Add the birth time and city to see how {name} comes across.',
+  title: 'Meeting',
+  ready: 'Ready to write when you are.',
+  keep: '{name} is {role}, so GURU keeps this to work.',
+  selfMissing: 'Add your birth time to see how people meet you.',
+  selfCity: 'Add your birth city to see how people meet you.',
+  todayContact: 'You talked today',
+  yesterdayContact: 'You talked yesterday',
+}
+
+export const TRAIT_TITLES: Record<Situation, string> = {
+  ask: 'Asking for something', 'bad-news': 'Giving bad news', quiet: 'When {name} goes quiet',
+  cares: 'What {name} cares about', disagree: 'When you disagree', thanks: 'Saying thank you',
+}
+export const PAIR_THEMES: Record<PairPoint, string> = {
+  Sun: 'direction', Moon: 'rest', Mercury: 'talking', Venus: 'thanks', Mars: 'pace', Saturn: 'promises', Ascendant: 'first meetings',
+}
+export const FOLLOW_UP_MESSAGES: LensPool = {
+  work: [
+    { id: 'follow-up-work-1', text: 'Hi {name}, we still have one open point from last time. When is a good time to talk about it?' },
+    { id: 'follow-up-work-2', text: 'Hello {name}, I have not forgotten our open point. Can we finish it this week?' },
+    { id: 'follow-up-work-3', text: '{name}, can we close the open point between us? Ten minutes is enough.' },
+  ],
+  personal: [
+    { id: 'follow-up-personal-1', text: 'Hi {name}, I have not forgotten what we talked about. When can we talk again?' },
+    { id: 'follow-up-personal-2', text: 'Hi {name}, I still have our last talk in mind. Do you have time this week?' },
+    { id: 'follow-up-personal-3', text: '{name}, I said I would come back to you, so here I am. When can we talk?' },
+  ],
+}
 
 export const OPENERS_BY_ELEMENT: Record<Element, LensPool> = {
   Earth: {
@@ -24,7 +124,7 @@ export const OPENERS_BY_ELEMENT: Record<Element, LensPool> = {
   Fire: {
     work: [
       { id: 'prep-opener-fire-work-01', text: '“I want to try something, and I want your opinion first.”' },
-      { id: 'prep-opener-fire-work-02', text: '“Here is the result I am aiming for. Is it the right one?”' },
+      { id: 'prep-opener-fire-work-02', text: '“Here is the result I want. Is it the right one?”' },
       { id: 'prep-opener-fire-work-03', text: '“Can we try the smaller version before deciding?”' },
       { id: 'prep-opener-fire-work-04', text: '“I would like a clear answer on the next step.”' },
       { id: 'prep-opener-fire-work-05', text: '“Let\'s use the first ten minutes to settle who does what.”' },
@@ -103,7 +203,7 @@ export const PREP_DO: Record<Element, LensPool> = {
       { id: 'prep-do-fire-work-03', text: 'Show a working example before the explanation.' },
       { id: 'prep-do-fire-work-04', text: 'Ask for the next decision while you are together.' },
       { id: 'prep-do-fire-work-05', text: 'Agree who starts the first task.' },
-      { id: 'words-40b6c2009c6ed57a', text: 'Stop talking once they have said yes.' },
+      { id: 'words-40b6c2009c6ed57a', text: 'Stop talking once {they have} said yes.' },
     ],
     personal: [
       { id: 'prep-do-fire-personal-01', text: 'Say what you want without a long introduction.' },
@@ -124,7 +224,7 @@ export const PREP_DO: Record<Element, LensPool> = {
       { id: 'prep-do-air-work-06', text: 'Send a short account of the agreed next step.' },
     ],
     personal: [
-      { id: 'prep-do-air-personal-01', text: 'Ask about the detail they last mentioned.' },
+      { id: 'prep-do-air-personal-01', text: 'Ask about the detail {they} last mentioned.' },
       { id: 'prep-do-air-personal-02', text: 'Share one thought rather than several links.' },
       { id: 'prep-do-air-personal-03', text: 'Stay with the answer before telling your story.' },
       { id: 'prep-do-air-personal-04', text: 'Check what you both mean by later.' },
@@ -143,7 +243,7 @@ export const PREP_DO: Record<Element, LensPool> = {
     ],
     personal: [
       { id: 'prep-do-water-personal-01', text: 'Find somewhere you can hear each other.' },
-      { id: 'prep-do-water-personal-02', text: 'Ask if they want advice before offering it.' },
+      { id: 'prep-do-water-personal-02', text: 'Ask if {they want} advice before offering it.' },
       { id: 'prep-do-water-personal-03', text: 'Say when you need a pause in the conversation.' },
       { id: 'prep-do-water-personal-04', text: 'Keep private news between the people involved.' },
       { id: 'prep-do-water-personal-05', text: 'Offer help with one practical task as well as company.' },
@@ -176,15 +276,15 @@ export const PREP_SKIP: Record<Element, LensPool> = {
       { id: 'prep-skip-fire-work-01', text: 'A long explanation before the actual request.' },
       { id: 'prep-skip-fire-work-02', text: 'Competing for the last word.' },
       { id: 'prep-skip-fire-work-03', text: 'Starting before anyone has agreed the goal.' },
-      { id: 'words-6e75162cd8a7ead9', text: 'Interrupting while they are still explaining.' },
+      { id: 'words-6e75162cd8a7ead9', text: 'Interrupting while {they are} still explaining.' },
       { id: 'prep-skip-fire-work-05', text: 'A second proposal before the first is settled.' },
       { id: 'prep-skip-fire-work-06', text: 'Turning a small objection into a contest.' },
     ],
     personal: [
       { id: 'prep-skip-fire-personal-01', text: 'A challenge when you meant an invitation.' },
       { id: 'prep-skip-fire-personal-02', text: 'Saying yes for both of you.' },
-      { id: 'prep-skip-fire-personal-03', text: 'Another plan before hearing their preference.' },
-      { id: 'prep-skip-fire-personal-04', text: 'Teasing about the part they find difficult.' },
+      { id: 'prep-skip-fire-personal-03', text: 'Another plan before hearing {their} preference.' },
+      { id: 'prep-skip-fire-personal-04', text: 'Teasing about the part {they find} difficult.' },
       { id: 'prep-skip-fire-personal-05', text: 'Keeping an argument going after a pause is asked for.' },
       { id: 'prep-skip-fire-personal-06', text: 'Rushing the goodbye to prove a point.' },
     ],
@@ -201,10 +301,10 @@ export const PREP_SKIP: Record<Element, LensPool> = {
     personal: [
       { id: 'prep-skip-air-personal-01', text: 'Checking the phone while someone answers.' },
       { id: 'prep-skip-air-personal-02', text: 'Debating the wording instead of hearing the request.' },
-      { id: 'prep-skip-air-personal-03', text: 'Three stories before they finish one.' },
+      { id: 'prep-skip-air-personal-03', text: 'Three stories before {they finish} one.' },
       { id: 'prep-skip-air-personal-04', text: 'Making every quiet moment into a question.' },
       { id: 'prep-skip-air-personal-05', text: 'Assuming a long conversation settled the date.' },
-      { id: 'prep-skip-air-personal-06', text: 'Sending more links when they asked for a call.' },
+      { id: 'prep-skip-air-personal-06', text: 'Sending more links when {they} asked for a call.' },
     ],
   },
   Water: {
@@ -302,7 +402,7 @@ export const MESSAGES: Record<'reach-out' | 'birthday', LensPool> = {
       { id: 'words-9efe6e2f0523b121', text: 'I have been meaning to write, {name}. Do you have ten minutes this week?' },
       { id: 'words-cdaf6e97b2d25633', text: 'Would a short call next week be useful, {name}?' },
       { id: 'words-c74d027720db73e9', text: 'It has been a while, {name}. What are you working on now?' },
-      { id: 'words-445c4bbb2a166996', text: 'Good morning {name}, no rush on this. I wanted to check how you are doing.' },
+      { id: 'words-445c4bbb2a166996', text: 'Hello {name}, no rush on this. I wanted to check how you are doing.' },
     ],
     personal: [
       { id: 'message-reach-out-personal-01', text: 'Hi {name}, I was thinking of you. How have you been?' },

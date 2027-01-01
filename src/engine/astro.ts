@@ -156,14 +156,18 @@ export function birthInputFrom(b: Partial<BirthData> | undefined): BirthInput | 
   }
 }
 
-export function resolveOffset(b: BirthInput): number {
+export function knownOffset(b: BirthInput): number | undefined {
   if (b.utcOffsetManual !== false && typeof b.utcOffset === 'number' && Number.isFinite(b.utcOffset)) return b.utcOffset
   for (const tz of [b.tz, b.zone]) {
     if (!tz) continue
     const offset = zoneOffsetForLocal(tz, b.date, b.time ?? '12:00')
     if (offset !== undefined) return offset
   }
-  return 0
+  return undefined
+}
+
+export function resolveOffset(b: BirthInput): number {
+  return knownOffset(b) ?? 0
 }
 
 function findHouse(lon: number, cusps: number[]): number {
@@ -200,6 +204,7 @@ export function birthJd(b: BirthInput, offset = resolveOffset(b)): number {
 
 /** A natal chart. Without a birth time, noon is used and the rising sign is left out. */
 export function natalChart(b: BirthInput): NatalChart {
+  if (knownOffset(b) === undefined || b.timeTier === 'not_public') b = { ...b, time: undefined }
   const offset = resolveOffset(b)
   const [y, m, d] = b.date.split('-').map(Number)
   const hasTime = Boolean(b.time)

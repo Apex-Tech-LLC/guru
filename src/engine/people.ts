@@ -51,7 +51,10 @@ export function groupPeople(people: Person[]): Record<Circle, Person[]> {
 
 export function initials(name: string): string {
   const parts = name.normalize('NFC').trim().split(/\s+/).filter(Boolean)
-  return ((parts[0]?.[0] ?? '?') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
+  if (parts.length > 1 && /^(?:dr|mr|mrs|ms|miss|mx|prof|professor|sir|madam)\.?$/i.test(parts[0].normalize('NFD').replace(/\p{M}/gu, ''))) parts.shift()
+  const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+  const first = (word: string) => segmenter.segment(word)[Symbol.iterator]().next().value?.segment ?? '?'
+  return (first(parts[0] ?? '') + (parts.length > 1 ? first(parts[parts.length - 1]) : '')).toUpperCase()
 }
 
 export function birthdayWhen(n: number): string {
@@ -73,7 +76,7 @@ export interface PersonNeed { person: Person; reason: 'meeting' | 'follow-up' | 
 export function whoNeedsYou(data: AppData, now = new Date()): PersonNeed[] {
   const today = isoDate(now)
   const reason = (p: Person): PersonNeed['reason'] => {
-    if (data.meetings.some(m => !m.cancelled && m.attendeeIds.includes(p.id) && isoDate(new Date(m.start)) === today)) return 'meeting'
+    if (data.meetings.some(m => !m.cancelled && !m.outcome && !m.debriefAt && m.attendeeIds.includes(p.id) && isoDate(new Date(m.start)) === today)) return 'meeting'
     if (p.followUps.some(f => !f.doneAt && f.due && f.due < today)) return 'follow-up'
     if (hasUpcomingBirthday(p, now, 14)) return 'birthday'
     if (isGoingCold(p, now)) return 'cold'
