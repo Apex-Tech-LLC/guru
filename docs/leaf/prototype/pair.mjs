@@ -84,11 +84,19 @@ const PHONE = 'Mozilla/5.0 (Linux; Android 16; Pixel 10) AppleWebKit/537.36 (KHT
 const sam = JSON.parse(readFileSync(new URL('./user.json', import.meta.url), 'utf8'))
 
 /** The app in the state of one drawing */
+let nextVersion
 async function built(state, { t, w, h, scale }, said) {
   let data = state.user === null ? null : typeof state.user === 'string' ? state.user : structuredClone(sam)
   if (typeof state.user === 'function') state.user(data)
   // The drawings write 7 January, count twelve hours and begin the week on Sunday. India is the region that does all three.
-  const { page: p, errors } = await openApp({ width: w, height: h, scale, theme: t, choice: t, data, beta: state.beta, ios: state.ios, invite: state.invite, broken: state.broken, now: state.now, at: state.at, locale: 'en-IN', userAgent: state.ios ? IPHONE : PHONE })
+  const { page: p, errors } = await openApp({ width: w, height: h, scale, theme: t, choice: t, data, storage:state.storage, beta: state.beta, ios: state.ios, invite: state.invite, broken: state.broken, now: state.now, at: state.at, locale: 'en-IN', userAgent: state.ios ? IPHONE : PHONE })
+  if (state.update) {
+    await p.evaluate(async () => { await navigator.serviceWorker.ready })
+    await p.reload(); await p.waitForFunction(() => !!navigator.serviceWorker.controller)
+    nextVersion()
+    await p.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update() })
+    await p.getByText('A new version is ready.', {exact:true}).waitFor({timeout:15000})
+  }
   if (state.at.includes('sheet=')) await p.waitForSelector('.g-sheet')
   for (const [what, name, value] of state.act ?? []) {
     const root = p.locator(await p.locator('.g-sheet').count() ? '.g-sheet' : '.g-app'), words = new RegExp(`^\\s*${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`), field = root.getByLabel(name, { exact: true }).and(root.locator('input,textarea,select')).first()
@@ -159,7 +167,7 @@ try {
     const index = join(repo, 'dist/index.html'), newest = folder => Math.max(...readdirSync(folder, { recursive: true, withFileTypes: true }).filter(f => f.isFile()).map(f => statSync(join(f.parentPath, f.name)).mtimeMs))
     if (!existsSync(index)) throw new Error('There is no build yet. Run: npm run build')
     if (statSync(index).mtimeMs < newest(join(repo, 'src'))) console.log('The build is older than src/. Run npm run build to see the newest.')
-    const web = await serveApp(); configure(web.url, browser); stop.push(web.stop)
+    const web = await serveApp({versioned:true}); nextVersion=web.advance; configure(web.url, browser); stop.push(web.stop)
   }
   const queue = [...jobs]
   await Promise.all([0, 1].map(async () => { for (let job; (job = queue.shift());) { const desk = await browser.newPage(); await pair(browser, desk, out, job, kit).catch(e => console.log(`${job}: ${e.message.split('\n')[0]}`)); await desk.close() } }))

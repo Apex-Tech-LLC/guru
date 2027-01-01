@@ -118,3 +118,18 @@ html[data-sheet][data-theme="dark"]{background:color-mix(in srgb,var(--canvas),#
 .g-standin-people a{display:flex;align-items:center;min-height:4rem;border-bottom:1px solid var(--line)}
 .g-home-code{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-block:1.5rem;padding:1rem;border-radius:1rem;background:var(--wash)}
 .g-main:focus{outline:none}
+
+/* A broken screen keeps the tabs and the same margins as Today's leaf. */
+.g-halt-inside{max-width:38rem;margin-inline:auto;padding-bottom:2rem}
+.g-halt-inside .g-halt-body{padding:1.5rem var(--side)}
+.g-halt-inside .g-halt-foot{display:grid;justify-items:center;padding:0 var(--side)}
+.g-halt-inside .g-more{margin-top:1rem}
+.g-report{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;margin-block:1rem}
+.g-halt-foot>.g-btn+.g-btn{margin-top:.625rem}
+@media(min-width:700px){
+  .g-halt-inside{padding:1.5rem var(--side) 2rem;max-width:calc(38rem + 2 * var(--side))}
+  .g-halt-inside .g-bind{border-radius:1.125rem 1.125rem 0 0}
+  .g-halt-inside .g-halt-body,.g-halt-inside .g-halt-foot{padding-inline:0}
+}
+
+.g-save-slot:has(>.g-banner)~.g-step-slot,.g-save-slot:has(>.g-banner)~.g-shell{--top:0px}
