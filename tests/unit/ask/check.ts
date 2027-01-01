@@ -94,7 +94,8 @@ const RECORDS: Partial<Record<SheetName, 'people' | 'meetings' | 'goals' | 'date
   person: 'people', reach: 'people', meeting: 'meetings', prep: 'meetings', debrief: 'meetings', goal: 'goals', date: 'dates',
 }
 function checkLink(link: ChatLink, data: AppData): void {
-  if ('sheet' in link) {
+  if ('act' in link) expect(link.act).toBe('backup')
+  else if ('sheet' in link) {
     expect(SHEET_NAMES, 'a card opens a sheet that exists').toContain(link.sheet)
     const records = RECORDS[link.sheet as SheetName]
     if (records && link.id) expect(data[records].map(x => x.id), `the sheet ${link.sheet} opens something that is there`).toContain(link.id)

@@ -7,6 +7,10 @@ const hourRow = w => row({ lead: sw(w.kind), title: w.when, sub: w.kind === 'car
 const reach = (p, order) => sec('Someone to reach', `<div class="g-reach">${row({ lead: mark(p), title: p.name, sub: p.line, end: chev, tag: 'a' })}${p.note ? `<p class="g-voice is-s">${p.note}</p>` : ''}<div class="g-btns">${btn('Write to ' + p.first, 'is-quiet is-small', 'text')}<button class="g-link">Not now</button></div></div>`, { order })
 const went = (m, order) => sec('How did it go?', `<p class="g-row-t g-under-h"><b>${m.title}</b><span>${m.when}${m.with ? `, with ${m.with}` : ''}</span></p>${answers(['Well', 'Mixed', 'Hard'], ['best', 'even', 'careful'])}`, { order })
 const matched = (when, order, r, on = -1) => sec(`Did ${when} match?`, answers(['Spot on', 'Partly', 'Not really'], [3, 2, 1], on) + (on < 0 ? '' : `<p class="g-sub g-after">${r.line} ${link('Add a note', '')}</p>`), { order })
+/* What is due today or late, and what was ticked today. A reminder of your own has no name under it */
+const todoRow = (text, sub = '') => row({ lead: check(text), title: text, sub })
+const todo = list => sec('To do today', rows(list), { order: 2, end: ib('plus', 'Add a reminder') })
+const OPEN = () => [todoRow(G.dana.open[0].text, 'Dana, since 5 January')]
 const goalRow = g => goal(g.title, g.done, g.times ? `${dots(g.times.done, g.times.of)} ${g.times.text}` : '')
 const goalsOf = (title, span, { order = '', c = '' } = {}) => sec(title, rows(G.goals[span].map(goalRow)), { order, c, end: ib('plus', 'Add a goal') })
 const dateRow = d => row({ lead: mini(d.date, 'is-s'), title: d.title, sub: d.sub, ...(d.personId ? { end: chev, tag: 'a' } : {}) })
@@ -20,6 +24,7 @@ S.today = ({ v } = {}) => {
   return { day: d.key, v, html: page(d, { now: 848 }, `
 ${upcoming(G.next, 1)}
 ${went(G.debrief, 2)}
+${todo(OPEN())}
 ${sec('Hours left today', rows([...d.windows.filter(w => w.state !== 'past').map(hourRow), tomorrowRow(G.tomorrow)]), { c: 'g-hours', order: 4, end: link('Why these', '') })}
 ${reach(G.reach, 5)}
 ${goalsOf('Goals this week', 'week', { order: 6 })}
@@ -31,6 +36,7 @@ S.evening = () => {
   return { day: d.key, html: page(d, { now: 1212 }, `
 ${matched('today', 1, G.rated, 0)}
 ${went(G.debriefEve, 2)}
+${todo(OPEN())}
 ${sec('Tomorrow', `<p class="g-voice is-s g-under-h">${G.tomorrow.line}</p>${rows([tomorrowRow(G.tomorrow), ...G.friday.map(meetingRow)])}`, { order: 3, end: ib('plus', 'Add a meeting') })}
 ${goalsOf('Goals this week', 'week', { order: 5 })}
 ${reach(G.reach, 6)}`, 7) }
