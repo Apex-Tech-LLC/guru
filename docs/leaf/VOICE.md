@@ -13,8 +13,11 @@ These are model lines. The content files start with them and grow in the same vo
    Vietnamese. Say things literally: no idioms, no slang, no sports talk, no wordplay that carries the meaning.
    "Make the request you keep putting off" works. "Ask for the thing you have been circling" does not.
 6. It claims nothing we do not know: no invented amounts or events, and never what another person feels or will do.
+7. It fits a nurse, a cook, a student and an office manager. No line needs a certain job, shift, machine, tool or hobby.
+8. It is worth doing. An instruction nobody would thank you for ("Move one chair") is worse than a plain one.
 
-Shape: mostly one plain instruction, 4 to 10 words. Mix the first words. Within a pool no first word appears more than twice.
+Shape: mostly one plain instruction, 4 to 10 words. Mix the first words. Within a pool no first word appears more than twice
+(day openers, tomorrow lines and milestone titles are read one at a time and may repeat theirs).
 Contractions are fine. Numbers as people say them. No line needs another line to make sense.
 Say what to do. Leave out why unless the why is the useful part.
 Plain does not mean dull: keep the concrete picture and the small surprise ("Arrive early and sit near the door."), drop the riddle.
@@ -39,11 +42,13 @@ Use these themes. Never name the planet in plain mode.
 
 ## Day openers
 
-Strong: A good day to ask. / A good day to go first. / You have room today. / Start early today. / Good timing today. / A day to say yes.
+An opener names the kind of day and nothing else. The instruction is the move's job.
 
-Steady: An even day. / A steady day. / A plain, useful day. / A calm, ordinary day. / A day for regular work.
+Neutral, true on any such day: A strong day. / You have room today. / Good timing today. // A steady day. / A plain, useful day. / No need to rush. //
+A slower day. / Half speed is fine. / Less is enough today.
 
-Slow: A slower day. / A quieter day. / Half speed is fine today. / A day to finish things. / Keep it small today. / Save the big request.
+With a theme, for the part of the chart that speaks loudest: A good day to ask. (Venus) / A clear-headed day. (Mercury) / A day for hard things. (Mars) /
+Easy to misread today. (Mercury, slow) / Low battery today. (Moon, slow) / No need to impress. (Ascendant, slow)
 
 A headline is an opener plus one move:
 
@@ -51,7 +56,7 @@ A headline is an opener plus one move:
 - "A steady day. Lead with the one decision you need."
 - "A quieter day. Finish what is already on your desk."
 
-The opener and the move must not say the same thing, and must not argue ("Keep it small today. Propose the bigger version.").
+The opener and the move must not say the same thing, must not share a word, and must not argue ("A day for small things. Propose the bigger version.").
 
 ## Moves
 
@@ -117,12 +122,14 @@ The title is a plain name for the stretch. The text says what to do with it.
 
 ## Why a day or an hour is like that
 
-Short and signed, about the person, never about planets: "You come across clearly" / "People may be slow to notice you" /
+A reason, never an instruction. Short and signed, about the person, never about planets: "You come across clearly" / "People may be slow to notice you" /
 "Messages land well" / "Messages are easy to misread" / "Patience is short, yours too".
 
 ## People
 
 `{name}` is replaced by the first name. Describe a tendency and what to do about it. Never a verdict on the person.
+The three lines about a sign answer "What drives you", "What calms you" and "How people meet you", so they describe and do not instruct:
+"Things that last: good food, good work, money you can count on." / "A familiar meal, a quiet room and no hurry." / "As someone warm and hard to miss."
 Work lines are about work. They never mention love, attraction, chemistry, dating or being meant for each other.
 
 - Asking (Capricorn, work): Give {name} the number first and the reason second.

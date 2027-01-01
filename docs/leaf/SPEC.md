@@ -221,11 +221,13 @@ type When = 'any' | 'work' | 'home'
 interface Line { id: string; text: string; when?: When }        // default 'any'
 type Target = 'Sun'|'Moon'|'Mercury'|'Venus'|'Mars'|'Jupiter'|'Saturn'|'Ascendant'|'Midheaven'
 
-day.ts        OPENERS: Record<'strong'|'steady'|'slow', Line[]>        // 18 each, 2-5 words + full stop
+day.ts        OPENERS: Record<'strong'|'steady'|'slow', Line[]>        // 8 each, 2-6 words + full stop, max 26 chars, true on any such day
+              OPENERS_FOR: Record<Target, Record<'strong'|'steady'|'slow', Line[]>>   // 3 each, max 26 chars, names what the day is good for, true next to every move of that target
               MOVES:   Record<Target, { lean: Line[]; ease: Line[] }>  // lean 12 (>=5 work, >=5 home), ease 10. Max 52 chars
               SKIPS:   Record<Target, Line[]>                          // 10 each, start with a noun or -ing verb, max 52
               TOMORROW: Record<'strong'|'steady'|'slow', Line[]>       // 10 each
-windows.ts    GOOD_FOR: Record<Ruler, { work: string[]; evening: string[]; home: string[] }>   // 3 each, max 36: "requests and first meetings"
+windows.ts    type Slot = 'morning'|'work'|'evening'|'home'
+              GOOD_FOR: Record<Ruler, Record<Slot, string[]>>          // 3 each, max 36: "requests and first meetings"
               CAREFUL:  Record<Ruler, Line[]>                          // 6 each, what to do instead
 why.ts        WHY_DAY:  Record<Target, { up: string; down: string }>   // max 56: "You come across clearly"
               WHY_HOUR: Record<Ruler, { up: string; down: string }>    // max 56
@@ -257,6 +259,9 @@ export function pick(pool: Line[], seed: string, dayNumber: number, opts?: { whe
 
 `used` is shared by one screen so nothing repeats on it. When a filter leaves few lines, the rotation is over those lines.
 
+**First words.** No first word appears more than twice in a pool. Pools that show one line at a time are free of this: OPENERS, OPENERS_FOR,
+TOMORROW and the milestone titles.
+
 ## 5. Engine: the day, the hours, the long cycles
 
 All new code goes in the files below. Pure functions, no DOM, no storage. Times are local device time. Keep `src/engine/timing.ts`
@@ -270,9 +275,13 @@ export type Ruler = 'Sun'|'Moon'|'Mars'|'Mercury'|'Jupiter'|'Venus'|'Saturn'
 export function dayKey(d: Date | string): DayKey            // string is YYYY-MM-DD, read as a calendar date, no time zone shift
 export const DAY_RULER: Record<DayKey, Ruler>
 export function sunTimes(day: Date, place: LatLon): { rise: Date; set: Date } | null      // null in polar day or night
+export interface LatLon { lat: number; lon: number; tz?: string }
 export function hourRuler(t: Date, place: LatLon): Ruler | null    // planetary hours: day and night each split in 12, Chaldean order
 export function moonPhase(t: Date): { key: MoonPhaseKey; lit: number; waxing: boolean }
 ```
+
+`hourRuler` works on the place's own calendar: its date from `tz`, or from the Sun (`UTC + lon / 15` hours) when there is no zone. The same place and
+moment give the same ruler on a phone in any time zone.
 
 Sunrise: hour angle at altitude -0.833 degrees, from the Sun's ecliptic longitude and the equation of time.
 Within 2 minutes of published times for at least 5 places on 4 dates, including Ho Chi Minh City, Los Angeles, Oslo, Sydney
@@ -306,15 +315,16 @@ Test that the bands hold (strong 60-120, slow 70-140; no run of strong or of slo
 ### 5.3 `src/engine/tide.ts` (the hours)
 
 ```ts
-export interface TideWindow { start: Date; end: Date; peak: Date; level: number; kind: 'good'|'careful'; slot: 'work'|'evening'|'home'; ruler: Ruler; parts: HourPart[] }
-export interface Tide { date: string; from: number; to: number; points: { m: number; level: number }[]; mean: number; good: TideWindow[]; careful: TideWindow[]; sun: {rise: Date; set: Date}|null; sharp: boolean }
+export interface TideWindow { start: Date; end: Date; peak: Date; level: number; kind: 'good'|'careful'; slot: 'morning'|'work'|'evening'|'home'; ruler: Ruler; parts: HourPart[] }
+export interface Tide { date: string; from: number; to: number; points: { t: number; m: number; level: number }[]; mean: number; good: TideWindow[]; careful: TideWindow[]; sun: {rise: Date; set: Date}|null; sharp: boolean }
 export function dayTide(chart: NatalChart, day: Date, place: LatLon | undefined, opts?: { from?: number; to?: number; workHours?: [number, number]; workdays?: number[]; tune?: Tuning }): Tide
 export function nextGood(t: Tide, now: Date): TideWindow | null
 export function levelAt(t: Tide, when: Date): number
 export function partsAt(t: Tide, when: Date): HourPart[]
 ```
 
-Every 10 minutes from `from` to `to` (default 7:00 to 22:00, the user's waking hours):
+Every 10 minutes of real time from `from` to `to` (default 7:00 to 22:00, the user's waking hours). `t` is the moment, `m` the minute on the clock. Look-ups and
+drawing go by `t`, so days with 23 and 25 hours come out right:
 
 - `base = 50 + (dayScore - 50) * .35`
 - Moon to natal targets: `13 · eff · closeness`, orb scale .9.
@@ -323,8 +333,8 @@ Every 10 minutes from `from` to `to` (default 7:00 to 22:00, the user's waking h
 - `level = 50 + 46 · tanh((base - 50 + sum) / 46)`.
 
 Windows: start at each local high (or low), grow while the level stays within `max(3, 40% of its distance to the day's mean)`,
-30 to 120 minutes. Keep up to 3 good (peak at least mean + 3) and 2 careful (at most mean - 3), at least 30 minutes apart.
-`good` is sorted best first. `slot` is `work` when it starts inside work hours on a workday, `evening` after work hours, else `home`.
+30 to 120 minutes. Keep up to 3 good (peak at least mean + 3) and 2 careful (at most mean - 3). Two of the same kind are at least 30 minutes apart; a good and a careful one never overlap.
+`good` is sorted best first. `slot` goes by the start: `morning` before the work hours begin (on every day), `evening` after they end, `work` inside them on a workday, else `home`.
 `ruler` is the planet behind the biggest helpful (or unhelpful) part, natal planet first, hour ruler otherwise.
 `sharp` is false with no place or no birth time.
 
@@ -346,7 +356,8 @@ Orbs: Jupiter 3, Saturn 2.5, Uranus 2, Neptune 1.6, Pluto 1.6 degrees. Five aspe
 apart into one cycle, refine each peak to the day. `v` is `1 - orb/limit` (0 between passes). `tone`: trine and sextile are open; square and
 opposition test; conjunction is open for Jupiter, test for the others. `weight` = body {Pluto 5, Neptune 4.5, Uranus 4.5, Saturn 4, Jupiter 2.5}
 × point {Sun, Moon, Ascendant, Midheaven 1; others .7} × aspect {conjunction 1, opposition .95, square .95, trine .7, sextile .5}.
-Drop a cycle whose peak never gets above .35. Expected for the sample chart in 2027: `docs/leaf/prototype/cycles.js` (17 cycles).
+Drop a cycle whose peak never gets above .35. A cycle is always complete: sample on one fixed 3-day grid and follow it past the asked range until it has been empty for
+150 days, so 2027 and 2028 return the same object (id, start, end, peaks, curve) for a cycle that runs through both. Expected for the sample chart in 2027: `docs/leaf/prototype/cycles.js` (17 cycles).
 The Year screen shows at most 7, by weight.
 
 ### 5.5 `src/engine/milestones.ts`
@@ -357,14 +368,19 @@ export interface Milestone { id: string; kind: MilestoneKind; nth: number; age: 
 export function milestones(chart: NatalChart, birthDate: string, now: Date): Milestone[]    // birth to age 90, dated by real exact passes
 ```
 
+A planet often passes the point three times (forward, back, forward again). That is one milestone: join passes less than 400 days apart, `peak` is the middle pass.
+
 Life shows the last two, any running one, and the next four. Lazy and cached; under 400 ms on a laptop.
 
 ### 5.6 `src/engine/together.ts`
 
 ```ts
 export interface SharedWindow { start: Date; end: Date; level: number; mine: number; theirs: number }
-export function sharedTimes(me: {chart, place}, them: {chart, place?}, from: Date, days: number, opts: { hours: [number, number]; weekdays: number[] }): SharedWindow[]   // best 3, on different days when possible
+export function sharedTimes(me: {chart, place}, them: {chart, place?, hours?: [number, number]}, from: Date, days: number, opts: { hours: [number, number]; weekdays: number[]; tune?: Tuning }): SharedWindow[]   // best 3, on different days when possible
 ```
+
+When their place has a zone, a time counts only if it also lies inside `them.hours` (default 8:00 to 21:00) on their clock: a call with someone in Sài Gòn is offered in the
+California evening, never at 3 in the morning there.
 
 Level is `.6 · min + .4 · mean` of both curves. Work people: work hours on workdays. Others: evenings and days off. Never offer a past time.
 
@@ -372,15 +388,18 @@ Level is `.6 · min + .4 · mean` of both curves. Work people: work hours on wor
 
 ```ts
 export type Purpose = 'ask'|'hard-talk'|'first-meeting'|'sign'|'launch'|'travel'|'together'|'start'|'finish'
-export interface DatePick { date: string; index: DayIndex; window: TideWindow | null; fit: number; reasons: string[]; caution?: string }
-export function findDates(input: { chart, place, purpose, from: Date, days: number, weekdays?: number[], person?: { chart, place? }, tune?, count?: number }): DatePick[]
+export interface DateReason { body: string; value: number }     // the target ('Venus'), or 'Day' (score - 50), 'Phase' (the Moon's), 'Person' (their score - 50)
+export interface DatePick { date: string; index: DayIndex; window: TideWindow | null; fit: number; reasons: DateReason[]; retrograde: boolean }
+export function findDates(input: { chart, place, purpose, from: Date, days: number, weekdays?: number[], person?: { chart, place? }, tune?, count?: number
+                                   hours?: [number, number]; workHours?: [number, number]; workdays?: number[]; within?: [number, number] }): DatePick[]
 ```
 
 `fit` starts from the day score, then adds what matters for that purpose: helpful parts on the purpose's planets
 (ask: Jupiter, Venus, Sun; hard-talk: Mercury, Saturn; first-meeting: Venus, Ascendant; sign: Mercury, Saturn, Jupiter; launch: Sun, Midheaven, Jupiter;
 travel: Mercury, Jupiter; together: Venus, Moon; start: waxing Moon, Mars, Sun; finish: waning Moon, Saturn), minus Mercury retrograde for sign,
-launch and travel, plus the other person's day when given. Picks are at least 2 days apart. `reasons` are the two or three biggest real
-contributions, in plain words, so three picks never carry the same reasons.
+launch and travel, plus the other person's day when given. Picks are at least 2 days apart, and there are always `count` of them when the range has room. `reasons` are the
+three biggest contributions as data; the words come from the reading layer. The window is the best good one inside `within` (work hours for work people, evenings and days off for
+the others), else `null`. `hours`, `workHours` and `workdays` are the user's own and go to `dayTide`.
 
 ### 5.8 `src/engine/almanac.ts`
 
@@ -398,12 +417,13 @@ Tý/Ngọ `110100101100`, Sửu/Mùi `001101001011`, Dần/Thân `110011010010`,
 export interface TrackRecord { days: { date: string; rating: PulseRating | null }[]; rated: number; spotOn: number; partly: number; off: number }
 export function trackRecord(pulses: Pulse[], now: Date, n?: number): TrackRecord       // day check-ins only, last n days, default 14
 export type Tuning = Partial<Record<string, number>>                                    // transit body -> .6 to 1.4
-export function tuning(chart: NatalChart, pulses: Pulse[]): Tuning                      // {} until 5 days are rated
+export function tuning(chart: NatalChart, pulses: Pulse[], day: Date): Tuning           // for the reading of `day`. {} until 5 earlier days are rated
 export function learned(t: Tuning): { up: string[]; down: string[] }
 ```
 
 For each rated day take the untuned `parts` worth at least 15% of the day; credit their transit body +1 for spot on, 0 for partly, -1 for not
 really, weighted by share. `tune = clamp(.6, 1.4, 1 + .5 · credit / (n + 6))`. The tuned weights are used by `dayIndex` and `dayTide`.
+Only check-ins from days before `day` count, so rating a day never rewrites that day, and an old day still reads as it did.
 Me says in words what changed ("Moon days count for more with you now.").
 
 ### 5.10 `src/reading/*` (engine + words = everything a screen shows)
@@ -450,8 +470,12 @@ export function tomorrowOf(data: AppData, day: Date, now: Date): { date: string;
 export function whyDay(data: AppData, day: Date, now: Date): { compared: string; day: WhyRow[]; hours: WhyRow[] }   // "Stronger than 48 of the 60 days around it"
 ```
 
-`say` = an opener for the kind of day + a move from the biggest helpful part (`lean`), or on slow days from the biggest unhelpful part (`ease`).
-`do` = 2 moves from the next helpful parts; `skip` = 2 from the most unhelpful parts. When a careful window lies ahead, one `skip` line may name its time.
+`say` = an opener + a move. The move comes from the biggest helpful part (`lean`), or on slow days from the biggest unhelpful part (`ease`).
+The opener only names the day: even day numbers take `OPENERS[kind]`, odd ones `OPENERS_FOR[target][kind]` with the move's target, each picked by
+`floor(dayNumber / 2)`. When the opener and the move share a word (three letters or more, endings cut, without day, today, the, and, for, you, your,
+not, one, with), take the next opener.
+`do` = 2 moves from the next helpful parts, on slow days 2 `ease` lines from the next unhelpful ones, so the page never asks for more on a day that has less;
+`skip` = 2 from the most unhelpful parts. A careful window takes lines marked `work` only when its slot is `work`. When a careful window lies ahead, one `skip` line may name its time.
 `hourRead`: `best` or `good` when at least half of the time lies in that window, `careful` the same way, else `even`. Text from `TIMING`.
 
 **`src/reading/recap.ts`** (what really happened; this is where GURU proves itself or admits it does not)
