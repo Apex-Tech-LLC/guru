@@ -326,7 +326,7 @@ it.each([
   ],
   ["Dinner at Linh's place tomorrow 7pm", 'Dinner', '2027-01-08', '19:00', 30, [], "Linh's place"],
   ["Table for 4 at Luigi's on Saturday at 8", 'Table for 4', '2027-01-09', '20:00', 30, [], "Luigi's"],
-  ['Yesterday lunch with Priya at 12', 'Lunch', '2027-01-06', '12:00', 30, ['priya'], ''],
+  ['Yesterday lunch with Priya at 12', 'lunch', '2027-01-06', '12:00', 30, ['priya'], ''],
 ] as [string, string, string, string, number, string[], string][])(
   'keeps: %s',
   (line, title, date, time, minutes, ids, place) => {

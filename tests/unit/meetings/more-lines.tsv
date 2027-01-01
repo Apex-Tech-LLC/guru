@@ -1,10 +1,10 @@
 Dinner on the 20th of March at 7	Dinner	-	2027-03-20	19:00	30	-	-	day
-Jan. 15 dentist 9am	Dentist	-	2027-01-15	09:00	30	-	-	day
+Jan. 15 dentist 9am	dentist	-	2027-01-15	09:00	30	-	-	day
 Team offsite Feb 3-5	Team offsite Feb 3-5	-	2027-02-03	-	30	-	-	day
 Conference Mon-Wed	Conference Mon-Wed	-	2027-01-11	-	30	-	-	day
 Conference from Monday to Wednesday	Conference from Monday to Wednesday	-	2027-01-11	-	30	-	-	day
-Mon 1/11 at 3 design review	Design review	-	2027-01-11	15:00	30	-	-	day
-Sat & Sun 10am farmers market	Sat & Sun farmers market	-	2027-01-09	10:00	30	-	-	day
+Mon 1/11 at 3 design review	design review	-	2027-01-11	15:00	30	-	-	day
+Sat & Sun 10am farmers market	farmers market	-	2027-01-09	10:00	30	-	-	day,repeats
 Gym mon/wed/fri 6am	Gym mon/wed/fri	-	2027-01-08	06:00	30	-	-	day
 Dinner Friday or Saturday at 7	Dinner Friday or Saturday	-	2027-01-08	19:00	30	-	-	day
 Rent 1st of every month	Rent	-	2027-02-01	-	30	-	-	day,repeats
@@ -74,7 +74,7 @@ Trip Jan 30 to Feb 2	Trip Jan 30 to Feb 2	-	2027-01-30	-	30	-	-	day
 Call Dana next week Tuesday at 2	Call Dana	dana	2027-01-12	14:00	30	-	-	day
 Dentist a week from tomorrow 8am	Dentist	-	2027-01-15	08:00	30	-	-	day
 Họp thứ 3 ngày 12/1 lúc 10h	Họp	-	2027-01-12	10:00	30	-	-	day
-T3 12/1 10h họp ngân sách	Họp ngân sách	-	2027-01-12	10:00	30	-	-	day
+T3 12/1 10h họp ngân sách	họp ngân sách	-	2027-01-12	10:00	30	-	-	day
 Khám răng thứ tư, 13/1, 8g30	Khám răng	-	2027-01-13	08:30	30	-	-	day
 Trả tiền nhà ngày 5 tháng sau	Trả tiền nhà	-	2027-02-05	-	30	-	-	day
 Cà phê với anh Minh chiều t6 3h	Cà phê	minh	2027-01-08	15:00	30	-	-	day
@@ -84,14 +84,14 @@ Họp từ 3 đến 5 giờ chiều thứ sáu	Họp	-	2027-01-08	15:00	120	-	-	
 Gọi Dana khoảng 3h	Gọi Dana	dana	2027-01-07	15:00	30	-	-	-
 Gặp luật sư 9 giờ kém 15 sáng thứ hai	Gặp luật sư	-	2027-01-11	08:45	30	-	-	day
 Học đàn 2 rưỡi chiều mai	Học đàn	-	2027-01-08	14:30	30	-	-	day
-Tối qua ăn tối với Linh	Ăn tối	linh	2027-01-06	-	30	-	-	day
+Tối qua ăn tối với Linh	ăn tối	linh	2027-01-06	-	30	-	-	day
 Họp online trên Zoom 9h sáng mai	Họp online	-	2027-01-08	09:00	30	Zoom	-	day
 Gặp Minh tại 45 Lê Lợi lúc 2h chiều mai	Gặp Minh	minh	2027-01-08	14:00	30	45 Lê Lợi	-	day
 Họp ba giờ chiều mai	Họp	-	2027-01-08	15:00	30	-	-	day
-Mai họp 9h với Dana	Họp	dana	2027-01-08	09:00	30	-	-	day
+Mai họp 9h với Dana	họp	dana	2027-01-08	09:00	30	-	-	day
 mai đi khám 8h	đi khám	-	2027-01-08	08:00	30	-	-	day
 Gặp chị Mai 3h chiều	Gặp chị Mai	-	2027-01-07	15:00	30	-	chị Mai	-
-Chiều nay đi bơi	Đi bơi	-	2027-01-07	-	30	-	-	day
+Chiều nay đi bơi	đi bơi	-	2027-01-07	-	30	-	-	day
 Họp 1 tiếng rưỡi sáng thứ ba	Họp	-	2027-01-12	-	90	-	-	day
 Nghỉ trưa 30p lúc 12h	Nghỉ trưa	-	2027-01-08	12:00	30	-	-	-
 Giỗ bà ngoại 15/1 âm lịch	Giỗ bà ngoại 15/1 âm lịch	-	2027-02-20	-	30	-	-	day
@@ -101,11 +101,11 @@ Cúng rằm tháng giêng	Cúng rằm tháng giêng	-	2027-02-20	-	30	-	-	day
 Họp cả ngày thứ hai	Họp	-	2027-01-11	09:00	480	-	-	day
 Về quê cuối tháng	Về quê	-	2027-01-31	-	30	-	-	day
 Trực đêm 22h-6h tối nay	Trực đêm	-	2027-01-07	22:00	480	-	-	day
-Bây giờ gọi Linh	Gọi Linh	linh	2027-01-07	14:08	30	-	-	day
+Bây giờ gọi Linh	gọi Linh	linh	2027-01-07	14:08	30	-	-	day
 hop thu 2 luc 9h	hop	-	2027-01-11	09:00	30	-	-	day
 an toi voi Linh 7h toi mai	an toi	linh	2027-01-08	19:00	30	-	-	day
 di kham rang 8h sang thu bay	di kham rang	-	2027-01-09	08:00	30	-	-	day
-Học nhóm thứ 3 & thứ 5 19h	Học nhóm thứ 3 & thứ 5	-	2027-01-12	19:00	30	-	-	day
+Học nhóm thứ 3 & thứ 5 19h	Học nhóm	-	2027-01-07	19:00	30	-	-	day,repeats
 Tập yoga mỗi thứ ba và thứ năm 6h sáng	Tập yoga	-	2027-01-12	06:00	30	-	-	day,repeats
 Họp tuần 10h thứ hai hàng tuần	Họp tuần	-	2027-01-11	10:00	30	-	-	day,repeats
 Gọi chị Hương 3h chiều	Gọi chị Hương	-	2027-01-07	15:00	30	-	chị Hương	-

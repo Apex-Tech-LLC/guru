@@ -13,12 +13,12 @@ export interface HourInput {
   windows?: Busy[]
 }
 export interface Clock {
-  _sentence_hour: number
-  _sentence_minute: number
-  _sentence_meridiem?: number
-  _sentence_exact?: boolean
-  _sentence_end?: Clock
-  _sentence_absolute?: Date
+  hour: number
+  minute: number
+  meridiem?: number
+  exact?: boolean
+  end?: Clock
+  absolute?: Date
 }
 export const atHour = (day: Date, hour: number): Date => {
   const time = new Date(day)
@@ -28,7 +28,7 @@ export const atHour = (day: Date, hour: number): Date => {
 const endAt = (d: Date, minutes: number) => new Date(+d + minutes * 60000)
 export const inside = (hour: number, hours: [number, number]) =>
   hours[1] > hours[0] ? hour >= hours[0] && hour < hours[1] : hour >= hours[0] || hour < hours[1]
-function quantity(w: Word[], i: number): { n: number; _sentence_end: number } | null {
+function quantity(w: Word[], i: number): { n: number; end: number } | null {
   let n = num(w, i),
     end = i + 1
   if (n === null) return null
@@ -37,15 +37,17 @@ function quantity(w: Word[], i: number): { n: number; _sentence_end: number } | 
     end += 2
   }
   if (n === 0.5 && is(key(w, end), grammar.numberArticles)) end++
-  return { n, _sentence_end: end }
+  return { n, end: end }
 }
-export function lengths(w: Word[], clockH: boolean, day: Piece<Day> | undefined, guards: Piece[]): Piece<number>[] {
+export function lengths(w: Word[], _clockH: boolean, day: Piece<Day> | undefined, guards: Piece[]): Piece<number>[] {
   const out: Piece<number>[] = []
   for (let i = 0; i < w.length; i++) {
+    const clockH = w[i].locale > 0
     const q = quantity(w, i)
     if (!q) continue
+    if ([':', '.'].includes(key(w, i - 1))) continue
     if (num(w, i - 1) === 0.5 && is(key(w, i), grammar.numberArticles)) continue
-    let { n, _sentence_end: end } = q,
+    let { n, end: end } = q,
       unit = key(w, end),
       hyphen = unit === '-'
     if (hyphen) unit = key(w, ++end)
@@ -55,10 +57,10 @@ export function lengths(w: Word[], clockH: boolean, day: Piece<Day> | undefined,
       factor >= 1440 ||
       is(key(w, i - 1), grammar.delayBefore) ||
       is(key(w, i - 1), grammar.rangeEnd) ||
-      is(key(w, end + 1), grammar.delayAfter)
+      !!phrase(w, end + 1, grammar.delayAfter)
     )
       continue
-    if (is(unit, grammar.pm) && (n <= 12 || key(w, end + 1) === '.')) continue
+    if (is(unit, grammar.pm) && (!clockH || n <= 12 || key(w, end + 1) === '.')) continue
     if (is(unit, grammar.shortMinute) && ![5, 10, 15, 20, 25, 30, 40, 45, 50, 60, 75, 90, 120].includes(n)) continue
     if (
       is(unit, grammar.compactHour) &&
@@ -77,15 +79,15 @@ export function lengths(w: Word[], clockH: boolean, day: Piece<Day> | undefined,
     if (
       is(unit, grammar.clockUnits) &&
       !is(unit, grammar.compactHour) &&
-      (clockH || n > 4 || is(key(w, i - 1), grammar.clockMarkers))
+      (n >= 1 && (clockH || n > 4 || is(key(w, i - 1), grammar.clockMarkers)))
     )
       continue
     end++
     let minutes = n * factor
     const next = quantity(w, end)
-    if (factor === 60 && next && units[key(w, next._sentence_end)] === 1) {
+    if (factor === 60 && next && units[key(w, next.end)] === 1) {
       minutes += next.n
-      end = next._sentence_end + 1
+      end = next.end + 1
     } else if (factor === 60 && num(w, end) !== null && w[end - 1].b === w[end].a) {
       minutes += num(w, end)!
       end++
@@ -106,16 +108,16 @@ export function lengths(w: Word[], clockH: boolean, day: Piece<Day> | undefined,
 function clock(
   w: Word[],
   i: number,
-): { _sentence_end: number; _sentence_value: Clock; _sentence_explicit: boolean; _sentence_word: boolean } | null {
+): { end: number; value: Clock; explicit: boolean; word: boolean } | null {
   const k = key(w, i),
     noon = phrase(w, i, grammar.noon),
     midnight = phrase(w, i, grammar.midnight)
   if (noon || midnight)
     return {
-      _sentence_end: noon || midnight,
-      _sentence_value: { _sentence_hour: noon ? 12 : 0, _sentence_minute: 0, _sentence_exact: true },
-      _sentence_explicit: true,
-      _sentence_word: false,
+      end: noon || midnight,
+      value: { hour: noon ? 12 : 0, minute: 0, exact: true },
+      explicit: true,
+      word: false,
     }
   const n = num(w, i),
     word = !/^\d+$/.test(k)
@@ -124,8 +126,7 @@ function clock(
     (word && is(k, grammar.nonHours)) ||
     is(key(w, i + 1), grammar.ordinal) ||
     n < 0 ||
-    n > 2359 ||
-    (k.length === 4 && !k.startsWith('0') && !is(key(w, i - 1), grammar.clockMarkers))
+    n > 2359
   )
     return null
   let hour = n,
@@ -189,15 +190,15 @@ function clock(
   }
   if (hour === 0 || hour > 12) exact = true
   return {
-    _sentence_end: end,
-    _sentence_value: {
-      _sentence_hour: hour,
-      _sentence_minute: minute,
-      _sentence_meridiem: meridiem,
-      _sentence_exact: exact,
+    end: end,
+    value: {
+      hour: hour,
+      minute: minute,
+      meridiem: meridiem,
+      exact: exact,
     },
-    _sentence_explicit: explicit,
-    _sentence_word: word,
+    explicit: explicit,
+    word: word,
   }
 }
 export function clocks(
@@ -206,14 +207,14 @@ export function clocks(
   day: Piece<Day> | undefined,
   guards: Piece[],
   names: Piece[],
-  clockH: boolean,
+  _clockH: boolean,
 ): Piece<Clock>[] {
   const out: Piece<Clock>[] = []
   const blocked = (a: number, b: number) => guards.some((g) => overlaps(g, { a, b }))
   const counts = dictionary('counts')
   for (let i = 0; i < w.length; i++) {
-    if (w[i]._sentence_opaque) continue
-    const k = key(w, i)
+    if (w[i].opaque) continue
+    const k = key(w, i), clockH = w[i].locale > 0
     const minuteNow = new Date(input.now)
     minuteNow.setSeconds(0, 0)
     if (phrase(w, i, grammar.now))
@@ -223,9 +224,9 @@ export function clocks(
           i,
           phrase(w, i, grammar.now),
           {
-            _sentence_hour: input.now.getHours(),
-            _sentence_minute: input.now.getMinutes(),
-            _sentence_absolute: minuteNow,
+            hour: input.now.getHours(),
+            minute: input.now.getMinutes(),
+            absolute: minuteNow,
           },
           confidence.certain,
         ),
@@ -233,16 +234,16 @@ export function clocks(
     const q = quantity(w, is(k, grammar.delayBefore) ? i + 1 : i)
     if (
       q &&
-      (is(k, grammar.delayBefore) || is(key(w, q._sentence_end + 1), grammar.delayAfter)) &&
-      grammar.shortUnit(units[key(w, q._sentence_end)])
+      (is(k, grammar.delayBefore) || !!phrase(w, q.end + 1, grammar.delayAfter)) &&
+      grammar.shortUnit(units[key(w, q.end)])
     ) {
-      let delay = q.n * units[key(w, q._sentence_end)],
-        end = q._sentence_end + 1
+      let delay = q.n * units[key(w, q.end)],
+        end = q.end + 1
       if (phrase(w, end, grammar.andHalf)) {
         delay += 30
         end = phrase(w, end, grammar.andHalf)
       }
-      if (is(key(w, end), grammar.delayAfter)) end++
+      if (phrase(w, end, grammar.delayAfter)) end++
       const absolute = endAt(minuteNow, delay)
       out.push(
         piece(
@@ -250,9 +251,9 @@ export function clocks(
           i,
           end,
           {
-            _sentence_hour: absolute.getHours(),
-            _sentence_minute: absolute.getMinutes(),
-            _sentence_absolute: absolute,
+            hour: absolute.getHours(),
+            minute: absolute.getMinutes(),
+            absolute: absolute,
           },
           confidence.certain,
         ),
@@ -265,28 +266,28 @@ export function clocks(
           i,
           phrase(w, i, grammar.allDay),
           {
-            _sentence_hour: input.workHours[0],
-            _sentence_minute: 0,
-            _sentence_exact: true,
-            _sentence_end: { _sentence_hour: input.workHours[1], _sentence_minute: 0, _sentence_exact: true },
+            hour: input.workHours[0],
+            minute: 0,
+            exact: true,
+            end: { hour: input.workHours[1], minute: 0, exact: true },
           },
           confidence.certain,
         ),
       )
     if (
       (is(k, grammar.half) || is(k, grammar.quarter)) &&
-      (is(key(w, i + 1), grammar.past) || is(key(w, i + 1), grammar.untilHour)) &&
-      num(w, i + 2) !== null
+      ((is(key(w, i + 1), grammar.past) || is(key(w, i + 1), grammar.untilHour)) && num(w, i + 2) !== null || is(k, grammar.half) && num(w, i + 1) !== null && !is(key(w, i + 1), grammar.numberArticles))
     ) {
       const delta = is(k, grammar.half) ? 30 : 15,
         to = is(key(w, i + 1), grammar.untilHour),
-        hour = num(w, i + 2)! - (to ? 1 : 0)
+        joined = is(key(w, i + 1), grammar.past) || to,
+        hour = num(w, i + (joined ? 2 : 1))! - (to ? 1 : 0)
       out.push(
         piece(
           'time',
           prefix(w, i, [...terms(grammar.clockMarkers), ...terms(grammar.inWords), ...terms(grammar.rangeStart)]),
-          i + 3,
-          { _sentence_hour: (hour + 12) % 12 || 12, _sentence_minute: to ? 60 - delta : delta },
+          i + (joined ? 3 : 2),
+          { hour: (hour + 12) % 12 || 12, minute: to ? 60 - delta : delta },
           confidence.explicit,
         ),
       )
@@ -297,42 +298,47 @@ export function clocks(
           'time',
           i,
           phrase(w, i, grammar.workEnd),
-          { _sentence_hour: input.workHours[1], _sentence_minute: 0, _sentence_exact: true },
+          { hour: input.workHours[1], minute: 0, exact: true },
           confidence.certain,
         ),
       )
+    if (is(key(w, i - 1), 'clockFrames') || phrase(w, i - 1, 'clockFrames')) continue
     const c = clock(w, i)
+    if (c && w[c.end]?.locale === 0 && is(key(w, c.end), 'clockFinish') && !/^\d/.test(key(w, c.end + 1))) c.end++
     if (
       !c ||
-      blocked(i, c._sentence_end) ||
-      counts.includes(key(w, c._sentence_end)) ||
-      grammar.shortUnit(units[key(w, c._sentence_end)]) ||
-      ['%', '$'].includes(key(w, i - 1)) ||
-      key(w, c._sentence_end) === '%' ||
+      blocked(i, c.end) ||
+      counts.includes(key(w, c.end)) ||
+      grammar.shortUnit(units[key(w, c.end)]) ||
+      ['%', '$', '#'].includes(key(w, i - 1)) ||
+      (is(key(w, i - 1), 'numberedNouns') && !c.explicit) ||
+      (/^[A-Z]{2,3}$/.test(w[i - 1]?.text ?? '') && /^\d{3,}$/.test(k)) ||
+      key(w, c.end) === '%' ||
       (is(key(w, i - 1), grammar.rangeEnd) && day?.b !== i)
     )
       continue
     if (
       (key(w, i - 1) === '-' && w[i - 1].b === w[i].a) ||
-      (key(w, c._sentence_end) === '-' && /^\d{3,}$/.test(key(w, c._sentence_end + 1)))
+      (key(w, c.end) === '-' && /^\d{3,}$/.test(key(w, c.end + 1)) && !day && !is(key(w, i - 1), grammar.clockMarkers))
     )
       continue
-    if (c._sentence_word && !is(key(w, i - 1), grammar.clockMarkers) && !c._sentence_explicit) continue
-    if (key(w, c._sentence_end) === '/' || key(w, i - 1) === '/') continue
-    const connector = key(w, c._sentence_end)
+    if (c.word && !is(key(w, i - 1), grammar.clockMarkers) && !c.explicit) continue
+    if (key(w, c.end) === '-' && /^\d{3,}$/.test(k) && key(w, c.end + 2) === '-') continue
+    if (key(w, c.end) === '/' || key(w, i - 1) === '/') continue
+    const connector = key(w, c.end)
     if (is(connector, grammar.rangeJoin)) {
-      const end = clock(w, c._sentence_end + 1)
+      const end = clock(w, c.end + 1)
       if (
         end &&
-        !blocked(c._sentence_end + 1, end._sentence_end) &&
-        (c._sentence_value._sentence_hour !== end._sentence_value._sentence_hour ||
-          c._sentence_value._sentence_minute !== end._sentence_value._sentence_minute ||
-          c._sentence_value._sentence_meridiem !== end._sentence_value._sentence_meridiem) &&
+        !blocked(c.end + 1, end.end) &&
+        (c.value.hour !== end.value.hour ||
+          c.value.minute !== end.value.minute ||
+          c.value.meridiem !== end.value.meridiem) &&
         (day ||
           is(key(w, i - 1), grammar.clockMarkers) ||
           is(key(w, i - 1), grammar.rangeStart) ||
-          c._sentence_explicit ||
-          end._sentence_explicit)
+          c.explicit ||
+          end.explicit)
       ) {
         let a = prefix(w, i, [...terms(grammar.clockMarkers), ...terms(grammar.inWords), ...terms(grammar.rangeStart)])
         if (is(key(w, a - 1), grammar.rangeStart)) a--
@@ -340,39 +346,43 @@ export function clocks(
           piece(
             'time',
             a,
-            end._sentence_end,
-            { ...c._sentence_value, _sentence_end: end._sentence_value },
-            c._sentence_explicit || end._sentence_explicit ? confidence.explicit : confidence.context,
+            end.end,
+            { ...c.value, end: end.value },
+            c.explicit || end.explicit ? confidence.explicit : confidence.context,
           ),
         )
         continue
       }
     }
     const before = key(w, i - 1),
-      after = c._sentence_end === w.length || day?.a === c._sentence_end || parts[key(w, c._sentence_end)] !== undefined
+      after = c.end === w.length || day?.a === c.end || parts[key(w, c.end)] !== undefined
     const personBefore = names.some((p) => p.b === i),
       mealBefore = Object.keys(meals).some((m) => match(w, i - m.split(' ').length, m) === i)
     const dayBefore =
       day?.b === i || (day?.b === i - 1 && (key(w, i - 1) === ',' || parts[key(w, i - 1)] !== undefined))
     const marked = is(before, grammar.clockMarkers) || is(before, grammar.rangeStart)
-    if (!c._sentence_explicit && !marked && !dayBefore && !((personBefore || mealBefore) && after)) continue
+    const dayAfter = k.length >= 3 && (day?.a === c.end || day?.a === c.end + 1 && !!parts[key(w, c.end)])
+    const standup = is(before, 'standups') && c.end === w.length && k.length >= 3
+    if (!c.explicit && !marked && !dayBefore && !dayAfter && !standup && !((personBefore || mealBefore) && after)) continue
+    if (/^\d{4}$/.test(k) && !k.startsWith('0') && !marked && !dayBefore && !dayAfter && !standup && !is(key(w, i + 1), grammar.am) && !is(key(w, i + 1), grammar.pm)) continue
+    if (/^\d{4}$/.test(k) && (Number(k) >= 1900 && Number(k) <= 2100) && !marked && !c.explicit) continue
     // A short English h suffix is a length except in a clock position.
     if (
       is(key(w, i + 1), grammar.compactHour) &&
-      c._sentence_value._sentence_hour <= 4 &&
+      c.value.hour <= 4 &&
       !clockH &&
       !marked &&
       !dayBefore &&
-      c._sentence_end === i + 2
+      c.end === i + 2
     )
       continue
     out.push(
       piece(
         'time',
         prefix(w, i, [...terms(grammar.clockMarkers), ...terms(grammar.inWords), ...terms(grammar.rangeStart)]),
-        c._sentence_end,
-        c._sentence_value,
-        c._sentence_explicit ? confidence.explicit : confidence.context,
+        c.end,
+        c.value,
+        c.explicit ? confidence.explicit : confidence.context,
       ),
     )
   }
@@ -387,42 +397,42 @@ export function resolveClock(
   hint: number | null,
   nextHalf = false,
 ): Date {
-  if (c._sentence_absolute) return new Date(c._sentence_absolute)
-  let hour = c._sentence_hour
-  if (c._sentence_meridiem !== undefined) hour = (hour % 12) + c._sentence_meridiem
-  else if (!c._sentence_exact) {
+  if (c.absolute) return new Date(c.absolute)
+  let hour = c.hour
+  if (c.meridiem !== undefined) hour = (hour % 12) + c.meridiem
+  else if (!c.exact) {
     const base = hour % 12,
       choices = [base, base + 12],
-      awake = choices.filter((h) => inside(h + c._sentence_minute / 60, input.waking))
+      awake = choices.filter((h) => inside(h + c.minute / 60, input.waking))
     if (hint !== null) hour = base + hint
-    else if (c._sentence_end?._sentence_meridiem !== undefined) {
-      const end = (c._sentence_end._sentence_hour % 12) + c._sentence_end._sentence_meridiem
+    else if (c.end?.meridiem !== undefined) {
+      const end = (c.end.hour % 12) + c.end.meridiem
       hour =
-        base + c._sentence_end._sentence_meridiem + c._sentence_minute / 60 <
-        end + c._sentence_end._sentence_minute / 60
-          ? base + c._sentence_end._sentence_meridiem
+        base + c.end.meridiem + c.minute / 60 <
+        end + c.end.minute / 60
+          ? base + c.end.meridiem
           : base
-    } else if (c._sentence_end && c._sentence_end._sentence_hour === 12) hour = base
+    } else if (c.end && c.end.hour === 12) hour = base
     else if (!fixed || (nextHalf && isoDate(day) === isoDate(input.now)))
-      hour = awake.find((h) => atHour(day, h + c._sentence_minute / 60) > input.now) ?? awake[0] ?? base
-    else hour = awake.find((h) => inside(h + c._sentence_minute / 60, input.workHours)) ?? awake[0] ?? base
+      hour = awake.find((h) => atHour(day, h + c.minute / 60) > input.now) ?? awake[0] ?? base
+    else hour = awake.find((h) => inside(h + c.minute / 60, input.workHours)) ?? awake[0] ?? base
   }
-  let start = atHour(day, hour + c._sentence_minute / 60)
+  let start = atHour(day, hour + c.minute / 60)
   if (!fixed && start < input.now) start = addDays(start, 1)
   return start
 }
 export function rangeMinutes(c: Clock, start: Date): number | null {
-  if (!c._sentence_end) return null
-  const end = c._sentence_end,
+  if (!c.end) return null
+  const end = c.end,
     from = start.getHours() * 60 + start.getMinutes()
   const possibilities =
-    end._sentence_meridiem !== undefined
-      ? [(end._sentence_hour % 12) * 60 + end._sentence_meridiem * 60 + end._sentence_minute]
-      : end._sentence_exact
-        ? [end._sentence_hour * 60 + end._sentence_minute]
+    end.meridiem !== undefined
+      ? [(end.hour % 12) * 60 + end.meridiem * 60 + end.minute]
+      : end.exact
+        ? [end.hour * 60 + end.minute]
         : [
-            (end._sentence_hour % 12) * 60 + end._sentence_minute,
-            ((end._sentence_hour % 12) + 12) * 60 + end._sentence_minute,
+            (end.hour % 12) * 60 + end.minute,
+            ((end.hour % 12) + 12) * 60 + end.minute,
           ]
   return Math.min(...possibilities.map((n) => (n - from + 1440) % 1440 || 1440))
 }
@@ -443,24 +453,28 @@ export function frameOf(
   w: Word[],
   input: HourInput,
   guards: Piece[] = [],
-): { _sentence_frame: [number, number] | null; _sentence_hint: number | null } {
+): { frame: [number, number] | null; hint: number | null } {
   let hint: number | null = null,
     frame: [number, number] | null = null
   for (let i = 0; i < w.length; i++) {
     if (guards.some((guard) => i >= guard.a && i < guard.b)) continue
     const meal = lookup(w, i, meals),
       half = lookup(w, i, halves)
-    if (meal) frame = meal._sentence_value
-    if (half) hint = half._sentence_value
+    if (meal) frame = meal.value
+    if (half && (w[i].locale === 0 || !parts[key(w, i)])) hint = half.value
   }
   for (let i = 0; i < w.length; i++) {
+    const found = lookup(w, i, dictionary('frames'))
+    if (found) {
+      frame = { workTail: [input.workHours[1] - 2, input.workHours[1]], workStart: [input.workHours[0], input.workHours[0] + 2], midday: [12, 14], afterWork: [input.workHours[1], input.waking[1]], beforeWork: [input.waking[0], input.workHours[0]], afterLunch: [13, input.workHours[1]], beforeLunch: [input.workHours[0], 12] }[found.value] as [number, number]
+    }
     if (phrase(w, i, grammar.beforeLunch)) frame = [9, 12]
     if (phrase(w, i, grammar.afterLunch)) frame = [13, 17]
     if (phrase(w, i, grammar.afterWork)) frame = [input.workHours[1], input.waking[1]]
     if (phrase(w, i, grammar.beforeWork)) frame = [input.waking[0], input.workHours[0]]
   }
   if (!frame && hint !== null) frame = hint === 12 ? [18, input.waking[1]] : [input.waking[0], 12]
-  return { _sentence_hint: hint, _sentence_frame: frame }
+  return { hint: hint, frame: frame }
 }
 export const partFrame = (part: string, input: HourInput): [number, number] =>
   part === 'morning'
@@ -468,7 +482,7 @@ export const partFrame = (part: string, input: HourInput): [number, number] =>
     : part === 'midday'
       ? [11.5, 14]
       : part === 'afternoon'
-        ? [12, 17]
+        ? [13, 17]
         : [18, input.waking[1]]
 const hoursSpan = (day: Date, hours: [number, number]) => ({
   start: atHour(day, hours[0]),

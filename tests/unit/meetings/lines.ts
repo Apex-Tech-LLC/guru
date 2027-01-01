@@ -71,8 +71,8 @@ export const lines: [string, string, string, string, string, string, string, str
   ],
   ['March planning with Dana Monday at 11', 'March planning', 'dana', '2027-01-11', '11:00', '30', '-', '-', 'day'],
   ['Mar planning', 'Mar planning', '-', '2027-01-07', '-', '30', '-', '-', '-'],
-  ['Sunday brunch with Mom at 11', 'Brunch', 'mom', '2027-01-10', '11:00', '30', '-', '-', 'day'],
-  ['Sun 10 walk', 'Walk', '-', '2027-01-10', '10:00', '30', '-', '-', 'day'],
+  ['Sunday brunch with Mom at 11', 'brunch', 'mom', '2027-01-10', '11:00', '30', '-', '-', 'day'],
+  ['Sun 10 walk', 'walk', '-', '2027-01-10', '10:00', '30', '-', '-', 'day'],
   ['Board meeting 2027-02-03 9:00', 'Board meeting', '-', '2027-02-03', '09:00', '30', '-', '-', 'day'],
   ['Board meeting Feb 3rd, 9-11am', 'Board meeting', '-', '2027-02-03', '09:00', '120', '-', '-', 'day'],
   ['Board meeting 3 February 2027 from 9 to 11', 'Board meeting', '-', '2027-02-03', '09:00', '120', '-', '-', 'day'],
@@ -172,7 +172,7 @@ export const lines: [string, string, string, string, string, string, string, str
   ['Workshop tomorrow 9-5', 'Workshop', '-', '2027-01-08', '09:00', '480', '-', '-', 'day'],
   ['Workshop tomorrow 9 to 5', 'Workshop', '-', '2027-01-08', '09:00', '480', '-', '-', 'day'],
   ['Workshop tomorrow 9am till 5pm', 'Workshop', '-', '2027-01-08', '09:00', '480', '-', '-', 'day'],
-  ['Two hour workshop with Priya on Monday at 1', 'Workshop', 'priya', '2027-01-11', '13:00', '120', '-', '-', 'day'],
+  ['Two hour workshop with Priya on Monday at 1', 'workshop', 'priya', '2027-01-11', '13:00', '120', '-', '-', 'day'],
   ['90 min workshop with Priya Monday 1pm', 'workshop', 'priya', '2027-01-11', '13:00', '90', '-', '-', 'day'],
   ['Review 45m Dana fri 2', 'Review Dana', 'dana', '2027-01-08', '14:00', '45', '-', '-', 'day'],
   ['Call Linh in 2 hours', 'Call Linh', 'linh', '2027-01-07', '16:08', '30', '-', '-', 'day'],
@@ -307,7 +307,7 @@ export const lines: [string, string, string, string, string, string, string, str
   ['Call Kim 9am ET Friday', 'Call Kim', '-', '2027-01-08', '06:00', '30', '-', 'Kim', 'day'],
   ['Demo for Alex 17:00 GMT on 12 January', 'Demo for Alex', 'alex', '2027-01-12', '09:00', '30', '-', '-', 'day'],
   ["Linh's birthday Saturday 7pm", "Linh's birthday", 'linh', '2027-01-09', '19:00', '30', '-', '-', 'day'],
-  ['Mondays at 9 team sync', 'Team sync', '-', '2027-01-11', '09:00', '30', '-', '-', 'day,repeats'],
+  ['Mondays at 9 team sync', 'team sync', '-', '2027-01-11', '09:00', '30', '-', '-', 'day,repeats'],
   ['Water the plants every day at 8pm', 'Water the plants', '-', '2027-01-07', '20:00', '30', '-', '-', 'repeats'],
   ['Rent due the first Monday of February', 'Rent due', '-', '2027-02-01', '-', '30', '-', '-', 'day'],
   ['Meet Dana the day after tomorrow at 4', 'Meet Dana', 'dana', '2027-01-09', '16:00', '30', '-', '-', 'day'],
@@ -317,7 +317,7 @@ export const lines: [string, string, string, string, string, string, string, str
   ['Offsite all day Friday', 'Offsite', '-', '2027-01-08', '09:00', '480', '-', '-', 'day'],
   ["Dentist at 3 o'clock on Tuesday", 'Dentist', '-', '2027-01-12', '15:00', '30', '-', '-', 'day'],
   ['Meeting Dana 11 to 2 Monday', 'Meeting Dana', 'dana', '2027-01-11', '11:00', '180', '-', '-', 'day'],
-  ['Friday 8 meeting with Dana at 3', 'Meeting', 'dana', '2027-01-08', '15:00', '30', '-', '-', 'day'],
+  ['Friday 8 meeting with Dana at 3', 'meeting', 'dana', '2027-01-08', '15:00', '30', '-', '-', 'day'],
   ['Lunch with Priya Fri 15', 'Lunch', 'priya', '2027-01-15', '-', '30', '-', '-', 'day'],
   ['Coffee Sat 14 with Linh', 'Coffee', 'linh', '2027-01-09', '14:00', '30', '-', '-', 'day'],
   ['Họp với Minh 3 giờ chiều mai', 'Họp', 'minh', '2027-01-08', '15:00', '30', '-', '-', 'day'],
@@ -393,3 +393,64 @@ export const namePeople = [
   ['june', 'June Park'],
 ].map(([id, name]) => ({ id, name }))
 export const nameInput = { ...truthInput, people: namePeople }
+
+export const thirdLines = `a	bring spare charger w Priya tmrw 830p	bring spare charger	priya	2027-01-08	20:30	30	-	-	day
+a	bread dough check with Dana Fri 11am	bread dough check	dana	2027-01-08	11:00	30	-	-	day
+a	boardgame rules with Will Chen Jan 16 2pm	boardgame rules	will	2027-01-16	14:00	30	-	-	day
+a	mend backpack at home Sunday 9am	mend backpack	-	2027-01-10	09:00	30	home	-	day
+a	tea tasting w May Lee on the 18th 4:15p	tea tasting	may	2027-01-18	16:15	30	-	-	day
+a	record bird sounds Sat 06:45	record bird sounds	-	2027-01-09	06:45	30	-	-	day
+a	lend lens to Alex Romero tomorrow 5pm	lend lens to Alex Romero	alex	2027-01-08	17:00	30	-	-	day
+a	crossword with Mom next Monday noon	crossword	mom	2027-01-11	12:00	30	-	-	day
+a	return borrowed books Tue 9-1130	return borrowed books	-	2027-01-12	09:00	150	-	-	day
+a	pack donation boxes Wed 16:00 for 45 min	pack donation boxes	-	2027-01-13	16:00	45	-	-	day
+a	practice knots Thursday 2:30pm	practice knots	-	2027-01-07	14:30	30	-	-	day
+a	backup camera cards 25/1/27 at 17:00	backup camera cards	-	2027-01-25	17:00	30	-	-	day
+a	call Linh tomorrow 1:30p via Discord	call Linh	linh	2027-01-08	13:30	30	Discord	-	day
+a	watch meteor lecture on Teams Jan 30 7pm	watch meteor lecture	-	2027-01-30	19:00	30	Teams	-	day
+a	pie crust lesson w Dana 1/20 10a	pie crust lesson	dana	2027-01-20	10:00	30	-	-	day
+a	fold laundry with Priya tmrw 15:45	fold laundry	priya	2027-01-08	15:45	30	-	-	day
+a	translate recipe w Minh Tran Jan 19 11.00	translate recipe	minh	2027-01-19	11:00	30	-	-	day
+a	swap seedlings at the office Friday 12:30	swap seedlings	-	2027-01-08	12:30	30	the office	-	day
+a	practice scales with May tomorrow 12:30pm	practice scales	may	2027-01-08	12:30	30	-	-	day
+a	name the photo folders mon wed fri 19:00	name the photo folders	-	2027-01-08	19:00	30	-	-	day,repeats
+a	write postcards in a fortnight 09:15	write postcards	-	2027-01-21	09:15	30	-	-	day
+a	check in w Alex next Friday 930	check in	alex	2027-01-15	09:30	30	-	-	day
+a	print route map tomorrow ~930	print route map	-	2027-01-08	09:30	30	-	-	day
+a	reserve sewing machine Febuary 9 at 3pm	reserve sewing machine	-	2027-02-09	15:00	30	-	-	day
+a	drawing club thrusday 6pm	drawing club	-	2027-01-07	18:00	30	-	-	day
+a	collect repaired shoes tommorow 10am	collect repaired shoes	-	2027-01-08	10:00	30	-	-	day
+a	label jars w/ Priya tomorrow 4pm !!	label jars	priya	2027-01-08	16:00	30	-	-	day
+a	coffee with June on the 15th 14:00	coffee with June	-	2027-01-15	14:00	30	-	June	day
+a	plan new shelves w Dana Sat 2:30-3:45p	plan new shelves	dana	2027-01-09	14:30	75	-	-	day
+a	sort old coins with Linh next tue 7:15p	sort old coins	linh	2027-01-12	19:15	30	-	-	day
+b	dán nhãn hộp với An Nguyễn thứ 6 9h	dán nhãn hộp	an	2027-01-08	09:00	30	-	-	day
+b	gấp hạc giấy với Mai Hoàng sáng mốt 8h30	gấp hạc giấy	mai	2027-01-09	08:30	30	-	-	day
+b	mot 4h chieu dem sach cho Tuấn Trần	dem sach cho Tuấn Trần	tuan	2027-01-09	16:00	30	-	-	day
+b	đổi chậu cây với My Lê trưa mai 12h30	đổi chậu cây	my	2027-01-08	12:30	30	-	-	day
+b	thu tien mua hoa voi Thu Ha thu 6 10h	thu tien mua hoa	thu	2027-01-08	10:00	30	-	-	day
+b	bàn giao chìa khóa với Dana 3h chiều mai	bàn giao chìa khóa	dana	2027-01-08	15:00	30	-	-	day
+b	sang ten xe 11g30 ngay 15.1	sang ten xe	-	2027-01-15	11:30	30	-	-	day
+b	gói bánh cùng nhà 7h sáng CN	gói bánh cùng nhà	-	2027-01-10	07:00	30	-	-	day
+b	lay khung anh voi Sang Do 9h30mai	lay khung anh	sang	2027-01-08	09:30	30	-	-	day
+b	in tài liệu thứ 2 tuần sau nữa lúc 14h	in tài liệu	-	2027-01-18	14:00	30	-	-	day
+b	chuyen ke sach voi Long Vu 15-1 16h	chuyen ke sach	long	2027-01-15	16:00	30	-	-	day
+b	mua nam cham voi Bill Carter T7 9h	mua nam cham	bill	2027-01-09	09:00	30	-	-	day
+b	may tui vai voi Van Anh thu 4 13h	may tui vai	van	2027-01-13	13:00	30	-	-	day
+b	chụp ảnh gia đình 8h sáng mùng 2 tết	chụp ảnh gia đình mùng 2 tết	-	2027-02-07	08:00	30	-	-	day
+b	đưa Mẹ đi thử kính ngày 22/1 9h	đưa Mẹ đi thử kính	me	2027-01-22	09:00	30	-	-	day
+b	đầu tháng 2 chuyển bàn với Dana lúc 10h	chuyển bàn	dana	2027-02-01	10:00	30	-	-	day
+b	giua thang sau thu am voi Grace Kim 11h	thu am	grace	2027-02-15	11:00	30	-	-	day
+b	chọn vải với Sơn Phạm thứ 3 lúc 14h30	chọn vải	son	2027-01-12	14:30	30	-	-	day
+b	gửi áo cho anh Thắng Bùi ngày 18/1 16h	gửi áo cho anh Thắng Bùi	thang	2027-01-18	16:00	30	-	-	day
+b	buổi sáng mai 8h xếp tủ sách	xếp tủ sách	-	2027-01-08	08:00	30	-	-	day
+b	9 giờ kém 15 sáng thứ 6 tư vấn online	tư vấn online	-	2027-01-08	08:45	30	-	-	day
+b	9h sáng mai mua kem flan ở tiệm bánh Hoa Mai	mua kem flan	-	2027-01-08	09:00	30	tiệm bánh Hoa Mai	-	day
+b	ôn từ vựng với chị Grace Kim mai 11h	ôn từ vựng	grace	2027-01-08	11:00	30	-	-	day
+b	giuong moi giao 3h chieu thu 2	giuong moi giao	-	2027-01-11	15:00	30	-	-	day
+b	mỗi tháng ngày 15 lọc ảnh lúc 9h	lọc ảnh	-	2027-01-15	09:00	30	-	-	day,repeats
+b	copy thẻ nhớ với Dana 3/4 9h sáng	copy thẻ nhớ	dana	2027-04-03	09:00	30	-	-	day
+b	check mic với Bill Carter 19h thứ 2, 4, 6	check mic	bill	2027-01-08	19:00	30	-	-	day,repeats
+b	cafe voice với June Park mai 1pm qua Messenger	cafe voice	june	2027-01-08	13:00	30	Messenger	-	day
+b	sửa dây đàn 10h sáng mùng 8 tháng 3	sửa dây đàn	-	2027-03-08	10:00	30	-	-	day
+b	đem hạt giống đi chùa rằm tháng giêng 8h sáng	đem hạt giống đi chùa rằm tháng giêng	-	2027-02-20	08:00	30	-	-	day`.trim().split('\n').map(row => row.split('\t'))
