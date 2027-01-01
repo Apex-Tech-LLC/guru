@@ -13,7 +13,7 @@ const weekWas = days => days.length ? `<div class="g-was" role="group" aria-labe
 const wrote = last => `${last.when} you wrote: “${last.text}”`
 /* On the last day of the week and the day after it, GURU asks how it was (variant open). On other days it only shows what you wrote */
 S.week = ({ v } = {}) => ({ day: 'thu', html: plan('Week', `
-<p class="g-voice g-lede">${G.week.line}</p>${range(G.week.title, 'The week before', 'The next week')}
+${range(G.week.title, 'The week before', 'The next week')}<p class="g-voice g-lede">${G.week.line}</p>
 ${weekWas(G.week.days.filter(d => d.when === 'past'))}
 <div class="g-rows g-week">${G.week.days.filter(d => d.when !== 'past').map(weekRow).join('')}</div>
 <div class="g-btns g-foot">${link('See next week')}</div>`, `
@@ -54,7 +54,7 @@ function swell(c, W) {
 }
 const cycle = (c, open) => `<details class="g-cyc"${open ? ' open' : ''}><summary><span class="g-row-t"><b>${c.title}</b><span>${c.when}</span></span>${ic('down', 'is-s g-chev')}</summary><div class="g-cyc-s" data-swell="${c.id}"></div><p class="g-voice is-s">${c.text}</p></details>`
 S.year = () => ({ day: 'thu', html: plan('Year', `
-<p class="g-voice g-lede">${G.year.line}</p>${range('2027', 'The year before', 'The next year')}<p class="g-sub">Every week of your year. Higher is easier.</p>
+${range('2027', 'The year before', 'The next year')}<p class="g-voice g-lede">${G.year.line}</p><p class="g-sub">Every week of your year. Higher is easier.</p>
 <div class="g-year" data-year></div><div class="g-legend g-legend-y"><span><i class="g-key"></i>Opening</span><span><i class="g-key is-hatch"></i>Testing</span><span><i class="g-key is-now"></i>Today</span></div>
 ${sec('Running now', `<div class="g-cycs">${G.year.running.map(c => cycle(c, true)).join('')}</div>`)}
 ${sec('Coming up', `<div class="g-cycs">${G.year.coming.map(c => cycle(c)).join('')}</div>`)}

@@ -14,6 +14,8 @@ const leafIs = (t, date) => t.page.waitForFunction(date => document.querySelecto
 async function withApp(options, check) { const t = await open(options); try { await check(t) } finally { await t.close() } }
 async function settled(t) { await t.page.waitForFunction(() => !document.querySelector('[role="dialog"]')) }
 
+/** A sheet has slid all the way in */
+const still = t => dialog(t).evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished.catch(() => {}))) })
 export const checks = {
   async gate() {
     await withApp({ beta: { unlocked: false, onboarded: false } }, async t => {
@@ -209,11 +211,12 @@ export const checks = {
         if (way === 'back') await t.page.goBack()
         if (way === 'twice') await t.page.evaluate(() => { window.__guruShell.closeSheet(); window.__guruShell.closeSheet() })
         if (way === 'drag') {
-          await dialog(t).evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished.catch(() => {}))) })
-          const box = await t.page.locator('.g-sheet-h .g-title').boundingBox()
+          await still(t)
+          // Far enough to close by itself: how fast the sheet is pulled depends on the machine
+          const box = await t.page.locator('.g-sheet-h .g-title').boundingBox(), far = await dialog(t).evaluate(el => el.clientHeight / 3 + 40)
           await t.page.mouse.move(box.x + 8, box.y + 12)
           await t.page.mouse.down()
-          await t.page.mouse.move(box.x + 8, Math.min(box.y + 200, 830), { steps: 4 })
+          await t.page.mouse.move(box.x + 8, box.y + 12 + far, { steps: 4 })
           await t.page.mouse.up()
         }
         await settled(t).catch(async error => { throw new Error(way + ': ' + error.message + ' ' + await t.page.locator('.g-sheet').getAttribute('class')) })
@@ -234,6 +237,65 @@ export const checks = {
       await dialog(t).waitFor(); await t.call('closeSheet'); await settled(t)
       assert.equal(await t.page.evaluate(() => history.length), length)
       assert.ok(t.page.url().endsWith('#/today'))
+    })
+  },
+  async secondTaps() {
+    const middle = async target => { await target.scrollIntoViewIfNeeded(); const box = await target.boundingBox(); return [box.x + box.width / 2, box.y + box.height / 2] }
+    /** Two touches in one place, the second when `gone` is through. Says whether it came soon enough to count as a double tap. */
+    const twice = async (t, target, gone) => {
+      const at = await middle(target)
+      await t.page.evaluate(() => { window.__taps = []; if (!window.__tapped) { window.__tapped = true; addEventListener('pointerdown', e => window.__taps.push(e.timeStamp), true) } })
+      await t.page.touchscreen.tap(...at); await gone(); await t.page.touchscreen.tap(...at)
+      const [first, second] = await t.page.evaluate(() => window.__taps)
+      return second - first < 350
+    }
+    /** A slow machine needs another try, so the check never depends on how fast it is */
+    const tries = async once => { for (let i = 0; i < 6; i++) if (await once()) return; throw new Error('No double tap was quick enough on this machine.') }
+    const pause = t => t.page.waitForTimeout(500), hash = t => t.page.evaluate(() => location.hash)
+    await tries(async () => {
+      let quick
+      await withApp({}, async t => {
+        await t.call('openSheet', 'why'); await dialog(t).waitFor(); await still(t)
+        const close = dialog(t).getByRole('button', { name: 'Close', exact: true }).last(), at = await middle(close)
+        quick = await twice(t, close, () => settled(t)); await pause(t)
+        if (quick) assert.equal(await hash(t), '#/today', 'no tab behind the sheet opens')
+        await t.page.touchscreen.tap(...at); await t.page.waitForFunction(() => location.hash !== '#/today')
+      })
+      return quick
+    })
+    await tries(async () => {
+      let quick
+      await withApp({}, async t => {
+        quick = await twice(t, t.page.getByRole('button', { name: /^Why / }).first(), () => dialog(t).waitFor()); await pause(t)
+        if (quick) assert.equal(await dialog(t).count(), 1, 'a sheet that was opened with a double tap stays open')
+      })
+      return quick
+    })
+    await tries(async () => {
+      let quick
+      await withApp({ beta: { unlocked: true, onboarded: false }, at: '#/welcome/3' }, async t => {
+        const step = n => t.page.waitForFunction(n => window.__guruShell.readRoute().step === n && !document.querySelector('.g-loading'), n)
+        await step(3)
+        quick = await twice(t, t.page.getByRole('button', { name: 'Next', exact: true }), () => step(4)); await pause(t)
+        if (quick) assert.equal(await hash(t), '#/welcome/4', 'no step is skipped')
+      })
+      return quick
+    })
+    // Arrows are meant to be tapped quickly
+    for (const [from, name] of [['#/today', 'The next day'], ['#/plan/week', 'The next week'], ['#/plan/month', 'The next month'], ['#/plan/year', 'The next year']]) await withApp({ at: from }, async t => {
+      const arrow = t.page.getByRole('button', { name, exact: true })
+      for (let i = 0; i < 3; i++) { const was = await hash(t); await arrow.click(); await t.page.waitForFunction(was => location.hash !== was, was) }
+      const to = await hash(t)
+      await t.go(from); const at = await middle(arrow)
+      for (let i = 0; i < 3; i++) await t.page.touchscreen.tap(...at)
+      await t.page.waitForFunction(to => location.hash === to, to).catch(async () => assert.equal(await hash(t), to, name))
+    })
+    // A mouse says itself that it was a double click
+    for (const width of [390, 1280]) await withApp({ width }, async t => {
+      await t.page.getByRole('button', { name: /^Why / }).first().dblclick(); await pause(t)
+      assert.equal(await dialog(t).count(), 1)
+      await dialog(t).getByRole('button', { name: 'Close', exact: true }).last().dblclick(); await settled(t); await pause(t)
+      assert.equal(await hash(t), '#/today'); assert.equal(await dialog(t).count(), 0)
     })
   },
   async historyRaces() {

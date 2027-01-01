@@ -69,13 +69,12 @@ export async function enablePush(api: GuruApi): Promise<Result> {
   return { ok: true, data: r.data }
 }
 
-/** Turns the server's notes off for this device only. The device ends them first, so none arrives any more even when the server cannot be
- *  reached: it drops an address that has ended the next time it sends. */
-export async function disablePush(api: GuruApi): Promise<Result> {
+/** Turns the server's notes off for this device only. The device ends them, so none arrives any more, and that is all a switch has to wait
+ *  for. The server is told as well; one that gives no answer drops the ended address by itself the next time it sends. */
+export async function disablePush(api: GuruApi): Promise<void> {
   const sub = await thisDeviceSubscription()
-  if (!sub) return { ok: true, data: { subscribed: false, devices: 0 } }
-  const endpoint = sub.endpoint
+  if (!sub) return
+  const { endpoint } = sub
   await sub.unsubscribe().catch(() => false)
-  const r = await api.pushUnsubscribe(endpoint)
-  return r.ok ? { ok: true, data: r.data } : { ok: false, message: r.error.message }
+  void api.pushUnsubscribe(endpoint).catch(() => {})
 }

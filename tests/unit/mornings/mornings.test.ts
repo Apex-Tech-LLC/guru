@@ -28,7 +28,7 @@ beforeEach(async () => {
   push = await import('../../../src/services/push')
   vi.spyOn(push, 'thisDeviceSubscription').mockResolvedValue(null)
   vi.spyOn(push, 'enablePush').mockResolvedValue({ ok: true, data: { subscribed: true, devices: 1 } })
-  vi.spyOn(push, 'disablePush').mockResolvedValue({ ok: true, data: { subscribed: false, devices: 0 } })
+  vi.spyOn(push, 'disablePush').mockResolvedValue()
   m = await import('../../../src/pwa/mornings')
 })
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs() })
@@ -82,6 +82,29 @@ it('reconciles both ways, serially, including restored settings after erase and 
   s.commit(d => { delete d.settings.serverUrl; delete d.settings.serverToken })
   await m.reconcileMornings(); expect(sub.unsubscribe).toHaveBeenCalled(); expect(entries.size).toBe(2)
   await m.turnOffMornings(); expect(entries.size).toBe(0)
+})
+it('works the fourteen mornings out once for the same data and day', async () => {
+  const { put } = await caches.open('guru-mornings'), times = () => vi.mocked(put).mock.calls.filter(([key]) => key === base + 'mornings').length
+  await m.saveMornings(s.getData(), now); await m.saveMornings(s.getData(), now); expect(times()).toBe(1)
+  await m.saveMornings(s.getData(), new Date('2027-01-08T08:00:00-08:00')); expect(times()).toBe(2)
+  s.commit(d => { d.settings.waking = [6, 22] }); await m.saveMornings(s.getData(), now); expect(times()).toBe(3)
+  await m.forgetMornings(); expect(entries.size).toBe(0)
+  await m.saveMornings(s.getData(), now); expect(times()).toBe(4)
+})
+it('asks the browser again only for the switch or the server, and saves any other change when GURU is left', async () => {
+  const leave = () => { Object.assign(document, { visibilityState: 'hidden' }); document.dispatchEvent(new Event('visibilitychange')) }
+  const badgeToday = () => JSON.parse(entries.get(base + 'mornings')!).days[0].badge
+  s.commit(d => { d.settings.morning.on = true }); m.startMornings()
+  await vi.waitFor(() => expect(idle).toHaveLength(1)); idle.shift()!()
+  await vi.waitFor(() => expect(entries.get(base + 'last-shown')).toBe('2027-01-07'))
+  expect(badgeToday()).toBe(0)
+  s.commit(d => { d.people.find(p => !p.sample)!.followUps.push({ id: 'due', text: 'Call back', due: '2027-01-07', createdAt: now.toISOString() }) })
+  expect(idle).toHaveLength(0); expect(badgeToday()).toBe(0)
+  leave(); await vi.waitFor(() => expect(badgeToday()).toBe(1))
+  const registered = reg.periodicSync.getTags.mock.calls.length
+  leave(); await Promise.resolve(); expect(reg.periodicSync.getTags.mock.calls.length).toBe(registered)
+  Object.assign(document, { visibilityState: 'visible' })
+  s.commit(d => { d.settings.morning.on = false }); expect(idle).toHaveLength(1)
 })
 it('refreshes capabilities at foreground and writes no cache while saved data is unreadable', async () => {
   status.state = 'prompt'; await m.refreshMornings()

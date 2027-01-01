@@ -29,18 +29,18 @@ describe('notes from a server', () => {
 describe('turning the notes of a server off', () => {
   afterEach(() => vi.unstubAllGlobals())
 
-  it('ends them on this device first, also when the server cannot be reached', async () => {
+  it('ends them on this device first and does not wait for a silent server', async () => {
     const order: string[] = []
     const sub = { endpoint: 'https://push.test/e', unsubscribe: async () => order.push('this device') > 0 }
     vi.stubGlobal('window', { PushManager: class {}, Notification: class {} })
     vi.stubGlobal('navigator', { serviceWorker: { getRegistration: async () => ({ pushManager: { getSubscription: async () => sub } }) } })
     const api = {
-      pushUnsubscribe: async (endpoint: string) => {
+      pushUnsubscribe: (endpoint: string) => {
         order.push(endpoint)
-        return { ok: false, error: { code: 'unreachable', message: 'No answer.' } }
+        return new Promise(() => {})
       },
     } as unknown as GuruApi
-    expect(await disablePush(api)).toEqual({ ok: false, message: 'No answer.' })
+    await disablePush(api)
     expect(order).toEqual(['this device', 'https://push.test/e'])
   })
 })
