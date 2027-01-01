@@ -81,7 +81,7 @@ export function buildIcs(events: IcsEvent[], calName = 'GURU', now = new Date())
       lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escapeText(e.title)}`,
         `TRIGGER:${minutes ? '-' : ''}PT${Math.round(minutes)}M`, 'END:VALARM')
     }
-    lines.push('TRANSP:TRANSPARENT', 'END:VEVENT')
+    lines.push('CLASS:PRIVATE', 'TRANSP:TRANSPARENT', 'END:VEVENT')
   }
   lines.push('END:VCALENDAR')
   return lines.map(foldLine).join('\r\n') + '\r\n'

@@ -136,3 +136,13 @@ END:VTIMEZONE`
     }
   })
 })
+
+
+it('skips a GURU export once, including all-day dates, without importing notes as meetings', async () => {
+  const { buildIcs } = await import('../../../src/engine/ics')
+  const items = Array.from({ length: 36 }, (_, i) => ({ uid: `brief-${i}`, title: 'Steady day', start: new Date('2026-11-02T07:00:00Z'), end: new Date('2026-11-02T07:10:00Z'), allDay: i > 29 }))
+  const plan = await readCalendar(buildIcs(items), opts())
+  expect(plan.added).toEqual([])
+  expect(plan.birthdays).toEqual([])
+  expect(plan.skipped).toEqual([{ title: '36 events that came from GURU', when: '', why: '' }])
+})

@@ -37,6 +37,7 @@ describe('calendar files', () => {
 
   it('shows events as free so they never block a meeting', () => {
     expect(ics.match(/TRANSP:TRANSPARENT/g)).toHaveLength(2)
+    expect(ics.match(/CLASS:PRIVATE/g)).toHaveLength(2)
   })
 
   it('writes UTC times, all-day dates and stable ids', () => {
