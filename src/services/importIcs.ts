@@ -316,6 +316,11 @@ export async function readCalendar(text: string, opts: { file: string; from: Dat
         if (limited) continue // Explicit removals above still run for later series.
         const shift = (ex: EventData) => wallMs(atInstant(moment(ex.start!).ms, base.start!).time) - wallMs(atInstant(moment(ex.original!).ms, base.start!).time)
         const lookAhead = Math.max(0, ...ranges.map(ex => -shift(ex)))
+        const previewEnd = (base.start.time.isDate ? occurrenceMs(dateTo) : +opts.to) + lookAhead + (lookAhead ? 86400000 : 0)
+        const latestSavedOriginal = savedSeries.reduce((latest, meeting) => {
+          const original = occurrenceMs(meeting.source?.occurrence ?? '')
+          return Number.isFinite(original) ? Math.max(latest, original) : latest
+        }, -Infinity)
         function candidate(date: DateProperty, explicitEnd?: Moment) {
           const at = moment(date)
           if (exceptions.has(at.iso) || excluded(date)) return
@@ -348,8 +353,9 @@ export async function readCalendar(text: string, opts: { file: string; from: Dat
           while ((time = iterator.next()) && iterations++ < 100000) {
             const date = { time, property: base.start.property }, at = moment(date)
             if (until && (until.isDate ? atInstant(at.ms, base.start).time.toString().slice(0, 10) > until.toString() : at.ms > moment({ time: until, property: base.start.property }).ms)) break
-            const previewEnd = base.start.time.isDate ? occurrenceMs(dateTo) : +opts.to
-            if (at.ms >= previewEnd + lookAhead + (lookAhead ? 86400000 : 0)) break
+            // Locally moved meetings can have original dates beyond the preview.
+            // Visit those dates inclusively before deciding an instance is missing.
+            if (at.ms >= previewEnd && at.ms > latestSavedOriginal) break
             candidate(date)
             if (limited) break
           }

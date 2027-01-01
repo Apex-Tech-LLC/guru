@@ -118,6 +118,32 @@ describe('calendar date and series identity regressions', () => {
     expect(localAfter.cancelled).toEqual([])
   })
 
+  it.each([
+    { name: 'a later original moved into January', start: '20260303T100000Z', zone: 'UTC', index: 1, moved: '2026-01-13T10:00:00.000Z', from: '2026-01-01T00:00:00Z', to: '2026-02-01T00:00:00Z' },
+    { name: 'an earlier original moved into April', start: '20260303T100000Z', zone: 'UTC', index: 0, moved: '2026-04-20T10:00:00.000Z', from: '2026-04-01T00:00:00Z', to: '2026-05-01T00:00:00Z' },
+    { name: 'a later New York original across daylight saving moved into January', start: '20260303T100000', zone: 'America/New_York', index: 1, moved: '2026-01-13T15:00:00.000Z', from: '2026-01-01T00:00:00Z', to: '2026-02-01T00:00:00Z' },
+  ])('retains $name when the identical file is imported again', async ({ start, zone, index, moved, from, to }) => {
+    const file = zone === 'UTC' ? series(start) : series(start).replace(`DTSTART:${start}`, `DTSTART;TZID=${zone}:${start}`)
+    const meetings = save((await readCalendar(file, { ...opts([], zone), from: new Date('2026-03-01T00:00:00Z'), to: new Date('2026-04-01T00:00:00Z') })).added)
+    expect(meetings).toHaveLength(4)
+    meetings[index].start = moved
+    const snapshot = structuredClone(meetings)
+    const result = await readCalendar(file, { ...opts(meetings, zone), from: new Date(from), to: new Date(to) })
+    expect([result.added, result.changed, result.conflicts, result.cancelled, result.checkTime]).toEqual([[], [], [], [], []])
+    expect(result.skipped).toHaveLength(1)
+    expect(result.skipped[0].why).toContain('no changes')
+    expect(meetings).toEqual(snapshot)
+  })
+
+  it('cancels a locally moved meeting only when a newer file actually removes its later original', async () => {
+    const file = series('20260303T100000Z')
+    const meetings = save((await readCalendar(file, { ...opts(), from: new Date('2026-03-01T00:00:00Z'), to: new Date('2026-04-01T00:00:00Z') })).added)
+    meetings[1].start = '2026-01-13T10:00:00.000Z'
+    const result = await readCalendar(series('20260303T100000Z', 2, 'FREQ=WEEKLY;COUNT=1'), opts(meetings))
+    expect([result.added, result.changed, result.conflicts]).toEqual([[], [], []])
+    expect(result.cancelled.map(c => c.id)).toEqual([meetings[1].id])
+  })
+
   it('removes only missing instances inside the preview when UNTIL shortens a complete series', async () => {
     const full = series('20260106T100000Z', 1, 'FREQ=WEEKLY;COUNT=6')
     const meetings = save((await readCalendar(full, { ...opts(), to: new Date('2026-03-01T00:00:00Z') })).added)
