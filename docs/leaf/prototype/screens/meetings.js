@@ -10,7 +10,7 @@ ${m.goal ? `<div class="g-aim"><p class="g-sub">You want</p><p class="g-voice">$
 ${sec(`Say this first${many ? ' to ' + f : ''}`, quote(b.openers[0]), { end: link('Try another', 'redo') })}
 ${doskip(b)}
 ${b.open.length || b.note ? sec(`Last time with ${f}`, `${b.open.length ? rows(b.open.map(due)) : ''}${b.note ? `<div class="g-notes"><p>${b.note.text}</p><p class="g-sub">${b.note.when}</p></div>` : ''}`) : ''}
-<div class="g-rows g-rem">${row({ lead: ic('add'), title: 'Put it in my calendar', sub: 'With a reminder 30 minutes before', end: chev, tag: 'button' })}</div>`
+<div class="g-rows g-rem">${row({ lead: ic('add'), title: 'Put it in my calendar', sub: 'With a reminder 30 minutes before', end: chev, tag: 'button' })}${row({ lead: ic('edit'), title: 'Change the meeting', sub: 'Time, people or place', end: chev, tag: 'button' })}</div>`
 }
 S.prep = () => ({ day: 'thu', html: S.today().html + sheet(G.next.title, prepBody(G.next)) })
 S.prep2 = () => ({ day: 'thu', html: S.today().html + sheet(G.pricing.title, prepBody(G.pricing)) })

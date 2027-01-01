@@ -28,7 +28,7 @@ ${left24([[372, 505, 'top'], [505, 560, 'next'], [300, 372, 'next']], 'Most like
 S.found = () => step('wed', stepLeaf({ ...birthLeaf, n: 2, date: '', say: 'You were most likely born between 7:10 and 8:50 am.' }), `
 ${left24([[430, 530, 'top'], [330, 430, 'next']], 'The next best guess is 5:30 to 7:10 am.')}
 ${sec('How sure is this?', `<p class="g-voice is-s">Fairly sure. Five of your six answers point the same way.</p><p class="g-sub g-foot">If you find your birth certificate later, change it in Me. Everything is worked out again.</p>`)}`, `${btn('Use this time', 'is-wide is-big')}<button class="g-link g-stop">Use my birthday only</button>`)
-S.payoff = () => { const m = G.me, d = G.days[G.today]; return step('wed', stepLeaf({ ...birthLeaf, n: 3, say: m.line }), `<a class="g-note" href="#">${mini(G.today, 'is-s')}<p><b>Today is a ${d.kind.toLowerCase()} for you</b>${WORD[d.next.kind]} ${d.next.when}.</p>${chev}</a>
+S.payoff = () => { const m = G.me, d = G.days[G.today]; return step('wed', stepLeaf({ ...birthLeaf, n: 3, say: m.line }), `<div class="g-note">${mini(G.today, 'is-s')}<p><b>Today is a ${d.kind.toLowerCase()} for you</b>${WORD[d.next.kind]} ${d.next.when}.</p></div>
 <div class="g-rows g-foot">${m.rows.map(self).join('')}</div>`, btn('Next', 'is-wide is-big')) }
 const dayToggle = (t, full, on) => `<button class="g-wday" aria-pressed="${on}" aria-label="${full}">${t}</button>`
 S.w4 = () => step('wed', stepBar(4), `<h1 class="g-ask-h">Where are you now, and when are you up?</h1><p class="g-sub">Good hours depend on the place. GURU only shows the ones you can use.</p>
