@@ -1,9 +1,9 @@
 import { addDays, isoDate, parseIsoDate } from './dates'
+import type { MorningKind } from '../types'
 import type { CalendarItem } from '../services/calendarOut'
 export type { CalendarItem } from '../services/calendarOut'
 
 // There is no dependency on state or readings.
-type MorningKind = 'brief' | 'window' | 'prep' | 'birthday' | 'follow-up' | 'date'
 export interface PlanInput {
   days: { date: string; kind: string; say: string; best?: { start: Date; end: Date; what: string } }[]
   from?: string

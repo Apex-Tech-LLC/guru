@@ -18,6 +18,11 @@ const subscribe = (listener: () => void) => { listeners.add(listener); return ()
 const snapshot = () => state
 let refreshing: Promise<void> | undefined, running: Promise<void> | undefined, scheduled = false, started = false, epoch = 0, requested = false, switching = false
 let dirty = true, lastData: AppData | undefined
+/** What the saved mornings were made from: the same data on the same day gives the same fourteen */
+let written: { data: AppData; day: string } | null = null
+/** What decides whether and how mornings come. Only a change of these has to reach the browser at once; any other change waits until GURU is left */
+let wanted = ''
+const wantedOf = ({ settings }: AppData) => JSON.stringify([settings.morning.on, settings.serverUrl, settings.serverToken])
 const watched = new Map<string, PermissionStatus>()
 const permission = (): NotificationPermission => typeof Notification === 'undefined' ? 'default' : Notification.permission
 const periodicAvailable = () => typeof window !== 'undefined' && typeof Notification !== 'undefined' && isStandalone() && typeof ServiceWorkerRegistration !== 'undefined' && 'periodicSync' in ServiceWorkerRegistration.prototype
@@ -71,6 +76,7 @@ async function badge(count: number): Promise<void> {
   const nav = navigator as Navigator & { setAppBadge?(count: number): Promise<void>; clearAppBadge?(): Promise<void> }
   try { if (nav.setAppBadge) { if (count) await nav.setAppBadge(count); else if (nav.clearAppBadge) await nav.clearAppBadge(); else await nav.setAppBadge(0) } } catch { /* Badges are optional. */ }
 }
+async function dropSaved(): Promise<void> { written = null; await caches.delete(tag) }
 async function markShown(now: Date): Promise<void> {
   const generation = epoch
   if (typeof caches === 'undefined') return
@@ -79,13 +85,14 @@ async function markShown(now: Date): Promise<void> {
     if (!reg || !await caches.has(tag) || generation !== epoch) return
     const cache = await caches.open(tag)
     await cache.put(cacheKey(reg, 'last-shown'), new Response(isoDate(now)))
-    if (generation !== epoch) await caches.delete(tag)
+    if (generation !== epoch) await dropSaved()
   } catch { /* An unavailable cache never prevents opening GURU. */ }
 }
 export async function saveMornings(data: AppData, now: Date): Promise<void> {
   const generation = epoch
   if (typeof caches === 'undefined') return
-  if (!data.profile.birth?.date || data.profile.sampleBirth) { await caches.delete(tag); return }
+  if (!data.profile.birth?.date || data.profile.sampleBirth) { await dropSaved(); return }
+  if (written?.data === data && written.day === isoDate(now)) return
   const reg = await registration()
   if (!reg) return
   const [{ dayReading }, { morningTitle }] = await Promise.all([import('../reading/day'), import('../services/thirtyDays')])
@@ -97,11 +104,12 @@ export async function saveMornings(data: AppData, now: Date): Promise<void> {
   if (generation !== epoch) return
   const cache = await caches.open(tag)
   await cache.put(cacheKey(reg, 'mornings'), new Response(JSON.stringify({ wake: data.settings.waking[0], days })))
-  if (generation !== epoch) await caches.delete(tag)
+  written = { data, day: isoDate(now) }
+  if (generation !== epoch) await dropSaved()
 }
 async function clearLocal(allNotes = false): Promise<void> {
   try { const reg = await registration(); await reg?.periodicSync?.unregister(tag).catch(() => {}); for (const note of await reg?.getNotifications(allNotes ? undefined : { tag: 'guru-morning' }) ?? []) note.close() } catch { /* Also works before a worker is installed. */ }
-  try { if (typeof caches !== 'undefined') await caches.delete(tag) } catch { /* Nothing saved here. */ }
+  try { if (typeof caches !== 'undefined') await dropSaved() } catch { /* Nothing saved here. */ }
 }
 async function endSubscription(): Promise<void> {
   try {
@@ -139,6 +147,7 @@ export async function turnOffMornings(): Promise<void> {
   epoch++; switching = true
   try { if (running) await running; await clearLocal(true); await endSubscription(); await refreshMornings() } finally { switching = false }
 }
+const settled = (data: AppData) => { lastData = data; dirty = getData() !== data }
 /** One idempotent reconciliation for start, changed settings, return and Undo. */
 export function reconcileMornings(): Promise<void> {
   if (switching) return Promise.resolve()
@@ -148,7 +157,7 @@ export function reconcileMornings(): Promise<void> {
     await refreshMornings()
     const data = getData(), now = readNow(), way = wayOf(data)
     await badge(dueToday(data, now))
-    if (!data.settings.morning.on || permission() !== 'granted' || way === 'calendar') { await clearLocal(true); await endSubscription(); return }
+    if (!data.settings.morning.on || permission() !== 'granted' || way === 'calendar') { await clearLocal(true); await endSubscription(); settled(data); return }
     if (way === 'push') {
       await clearLocal()
       if (!state.subscribed) { await enablePush(signedInRemote(data.settings)!); await refreshMornings() }
@@ -160,7 +169,7 @@ export function reconcileMornings(): Promise<void> {
       await saveMornings(data, now)
       if (typeof document !== 'undefined' && document.visibilityState === 'visible') await markShown(now)
     }
-    lastData = data; dirty = getData() !== data
+    settled(data)
   })().catch(() => { /* A background capability never blocks the page. */ }).finally(() => { running = undefined; if (requested) { requested = false; schedule() } })
   return running
 }
@@ -168,21 +177,29 @@ function schedule(): void {
   if (scheduled || typeof window === 'undefined') return
   scheduled = true
   const run = () => { scheduled = false; void reconcileMornings() }
-  if ('requestIdleCallback' in window) window.requestIdleCallback(run)
+  // A hidden page may never get an idle moment
+  if (document.visibilityState !== 'hidden' && 'requestIdleCallback' in window) window.requestIdleCallback(run)
   else setTimeout(run, 0)
 }
 export function startMornings(): void {
   if (started || typeof window === 'undefined') return
-  started = true
+  started = true; wanted = wantedOf(getData())
   const foreground = () => { if (getStorage().read !== 'ok') return; void markShown(readNow()); void refreshMornings().then(schedule) }
   window.addEventListener('pageshow', foreground)
   window.addEventListener('focus', foreground)
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') foreground()
-    else if (dirty) schedule()
+    else if (dirty) void reconcileMornings()
   })
-  subscribeData(() => { dirty = getData() !== lastData; void badge(dueToday(getData(), readNow())); schedule() })
-  subscribeStorage(() => { if (getStorage().read === 'ok') schedule() })
+  subscribeData(() => {
+    const data = getData(), next = wantedOf(data)
+    dirty = data !== lastData
+    void badge(dueToday(data, readNow()))
+    if (next !== wanted) { wanted = next; schedule() }
+  })
+  // This one speaks after every save; only saved data that can be read again matters here
+  let read = getStorage().read
+  subscribeStorage(() => { const before = read; read = getStorage().read; if (read === 'ok' && before !== 'ok') schedule() })
   foreground()
 }
 export async function forgetMornings(): Promise<void> {

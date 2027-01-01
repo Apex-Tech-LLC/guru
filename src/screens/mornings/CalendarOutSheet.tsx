@@ -19,7 +19,9 @@ export default function CalendarOutSheet({ close }: SheetProps) {
   const [initial] = useState(() => ({ kinds: data.settings.morning.kinds, minutes: nearestReminder(data.settings.remindBefore), from: start.chosen }))
   const [form, set, clear, left] = useDraft('calendar-out', initial)
   const [made, setMade] = useState(false), [again, setAgain] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState(''), [empty, setEmpty] = useState(false)
-  const ready = useMemo(() => prepareThirtyDays(data, now, form.from, form.minutes), [data, now, form.from, form.minutes])
+  // Choices left from another day may hold a start that is no longer offered
+  const from = form.from === start.after || form.from === start.first ? form.from : start.chosen
+  const ready = useMemo(() => prepareThirtyDays(data, now, from, form.minutes), [data, now, from, form.minutes])
   const rows = calendarChoiceRows(ready, form.minutes)
   const sentence = useRef<HTMLParagraphElement>(null), choices = useRef<HTMLDivElement>(null)
   const device = calendarDevice(isIos(), deviceWord(), data.settings.calendarApp), birth = !!data.profile.birth?.date && !data.profile.sampleBirth
@@ -33,7 +35,7 @@ export default function CalendarOutSheet({ close }: SheetProps) {
     }
     setBusy(true); setError('')
     try {
-      const { result } = await thirtyDays(data, readNow(), { kinds: form.kinds, remindBefore: form.minutes, from: form.from }, ready)
+      const { result } = await thirtyDays(data, readNow(), { kinds: form.kinds, remindBefore: form.minutes, from }, ready)
       if (result === 'cancelled') return
       if (result === 'failed') { setError('GURU could not make the calendar file. Try again.'); return }
       const saved = updateSettings({ morning: { kinds: form.kinds }, remindBefore: form.minutes })
@@ -46,7 +48,7 @@ export default function CalendarOutSheet({ close }: SheetProps) {
     {made ? <><p className="g-voice" ref={sentence} tabIndex={-1}>The file is ready. Now bring it into your calendar.</p><CalendarSteps device={device} out /></> : <>
       <p>One file with your next 30 days. Your calendar can then remind you, even when GURU is closed.</p>
       {form.kinds.includes('brief') && <NotePreview preview={ready.preview} />}
-      {start.question && !again && <Form><Group label="When should it start?" hint={start.hint + (form.from === start.first ? ' Did you add the last file? Delete its events first, or they stand there twice.' : '')}><div className="g-chips"><Chip on={form.from === start.after} onClick={() => set({ ...form, from: start.after })}>{start.afterLabel}</Chip><Chip on={form.from === start.first} onClick={() => set({ ...form, from: start.first })}>{start.firstLabel}</Chip></div></Group></Form>}
+      {start.question && !again && <Form><Group label="When should it start?" hint={start.hint + (from === start.first ? ' Did you add the last file? Delete its events first, or they stand there twice.' : '')}><div className="g-chips"><Chip on={from === start.after} onClick={() => set({ ...form, from: start.after })}>{start.afterLabel}</Chip><Chip on={from === start.first} onClick={() => set({ ...form, from: start.first })}>{start.firstLabel}</Chip></div></Group></Form>}
       <p className={start.question && !again ? 'g-foot' : undefined}>{calendarSummary(ready, form.kinds, data)}</p>
       {!birth && <p className="g-foot">Add your birthday to get mornings with your best hours. <LinkButton href="#/welcome/1">Add your birthday</LinkButton></p>}
       <div ref={choices}><Fold title="Choose what goes in" open={empty}>{left && !again && <DraftNote onStartOver={clear} />}<Rows>{morningKinds.map((kind, i) => !birth && (kind === 'brief' || kind === 'window') ? null : <SwitchRow key={kind} title={labels[i]} sub={rows[kind]} on={form.kinds.includes(kind)} onChange={on => { setEmpty(false); setError(''); set({ ...form, kinds: on ? [...form.kinds, kind] : form.kinds.filter(k => k !== kind) }) }} />)}</Rows>

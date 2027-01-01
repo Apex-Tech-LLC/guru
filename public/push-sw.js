@@ -1,4 +1,4 @@
-// Phone alerts (Web Push). Workbox loads this file into the app's service
+// Notes from a GURU server (Web Push). Workbox loads this file into the app's service
 // worker with importScripts, so it ships with the app under /guru/.
 // A push arrives as JSON: { title, body, url, tag }.
 

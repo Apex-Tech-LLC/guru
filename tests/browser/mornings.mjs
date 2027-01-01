@@ -64,6 +64,13 @@ export const checks = {
       assert.equal(await t.page.getByRole('button', { name: 'Make the file', exact: true }).isEnabled(), true)
       assert.match(await text(t), /Nothing is in it yet/)
     })
+    // Choices left from another day: the start they hold is no longer offered
+    await using({ at: '#/me' }, async t => {
+      await t.page.evaluate(() => localStorage.setItem('guru.draft.calendar-out', JSON.stringify({ kinds: ['brief'], minutes: 30, from: '2026-12-20' })))
+      await t.call('openSheet', 'calendar-out')
+      const events = await download(t); assert.equal(events.length, 30)
+      assert.equal((await t.stored()).settings.seen['thirty-days'], '2027-01-08')
+    })
     const noBirth = structuredClone(sample); delete noBirth.profile.birth
     await using({ at, data: noBirth }, async t => {
       await t.page.getByText('Choose what goes in', { exact: true }).click()
@@ -114,7 +121,10 @@ export const checks = {
     await using(welcome, async t => {
       assert.match(await t.page.locator('.g-bell b').innerText(), /Steady day, best/)
       assert.match(await t.page.locator('.g-step-b').innerText(), /Also in it:/)
-      await t.page.getByLabel('What time?', { exact: true }).fill('05:30')
+      const time = t.page.getByLabel('What time?', { exact: true }), missing = t.page.getByText('Choose the time for your morning note.', { exact: true })
+      await time.fill(''); await tap(t, 'Put them in my calendar'); await missing.waitFor()
+      assert.equal(await missing.count(), 1); assert.equal(await time.evaluate(el => el === document.activeElement), true)
+      await time.fill('05:30'); assert.equal(await missing.count(), 0)
       const events = await download(t, 'Put them in my calendar'); assert.equal(events.length, 36)
       assert.equal((await t.stored()).settings.waking[0], 5.5)
       await t.page.getByRole('heading', { name: 'Your mornings are in one file.' }).waitFor()
