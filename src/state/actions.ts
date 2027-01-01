@@ -7,6 +7,7 @@ import { coachReply, makeMessage } from '../engine/guruCoach';
 import { refreshInbox } from '../engine/inbox';
 import { SAMPLE_BIRTH, sampleMeetings, samplePeople, sampleExtras } from '../engine/sample';
 import { askAi } from '../services/aiProvider';
+import { forgetMornings } from '../pwa/mornings';
 import { commit, failure, rejectChange, getData, setData, normalise, validDay, validMoment, eraseData, type Saved } from './store';
 import { writeDraft, dropDraft } from './drafts';
 export { restoreBackup } from './store';
@@ -566,6 +567,7 @@ export async function deleteEverything(): Promise<Saved> {
                 if (subscription && !await subscription.unsubscribe()) return failure('blocked', 'Turn off push alerts and try deleting again.');
             }
         }
+        await forgetMornings();
         return eraseData();
     } catch {return failure('blocked', 'GURU could not remove everything; keep this page open and try again.');}
 }
