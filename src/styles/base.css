@@ -2,6 +2,8 @@
    <html> carries data-day and data-theme, so the page behind the app has the same colour. */
 html[data-day]{background:var(--canvas);overscroll-behavior-y:none}
 html[data-day] body{margin:0}
+/* Newer iPhones colour the status bar with the body, not with theme-color. Only the body: on the html too it shows as a line at the bottom. .g-app covers the page with its own colour. */
+html[data-top="ink"] body{background:var(--ink-deep)}
 .g-sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .g-app{
   --f-ui:Commissioner,system-ui,-apple-system,"Segoe UI",sans-serif;

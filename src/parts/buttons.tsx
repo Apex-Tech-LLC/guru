@@ -7,6 +7,8 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   wide?: boolean
   icon?: IconName
   busy?: boolean
+  /** A real link that looks like the button: some windows only follow a link that was tapped. */
+  href?: string
 }
 export function Button({
   kind = 'ink',
@@ -14,17 +16,25 @@ export function Button({
   wide,
   icon,
   busy,
+  href,
   className = '',
   children,
   onClick,
   type = 'button',
   ...rest
 }: ButtonProps) {
+  const look = `g-btn ${kind === 'ink' ? '' : `is-${kind}`} ${size === 's' ? 'is-small' : size === 'l' ? 'is-big' : ''} ${wide ? 'is-wide' : ''} ${className}`
+  if (href) return (
+    <a {...(rest as unknown as AnchorHTMLAttributes<HTMLAnchorElement>)} href={href} className={look}>
+      {icon ? <Icon name={icon} small /> : null}
+      {children}
+    </a>
+  )
   return (
     <button
       {...rest}
       type={type}
-      className={`g-btn ${kind === 'ink' ? '' : `is-${kind}`} ${size === 's' ? 'is-small' : size === 'l' ? 'is-big' : ''} ${wide ? 'is-wide' : ''} ${className}`}
+      className={look}
       aria-busy={busy || undefined}
       onClick={(e) => {
         if (busy) {

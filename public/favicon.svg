@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect width="512" height="512" rx="96" fill="#111111"/>
-  <g transform="translate(256 256) scale(1)">
-    <circle r="150" fill="none" stroke="#f1f1ee" stroke-width="30"/>
-    <rect x="-210" y="40" width="420" height="22" fill="#f1f1ee"/>
-    <circle cx="0" cy="-150" r="44" fill="#f1f1ee" stroke="#111111" stroke-width="18"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M7 0H25Q32 0 32 7V25Q32 32 25 32H7Q0 32 0 25V7Q0 0 7 0Z" fill="#026662"/><path d="M7 0H25Q32 0 32 7V8H0V7Q0 0 7 0Z" fill="#02504d"/><path transform="translate(8.88 28.97) scale(0.02562)" d="M17 -350Q17 -475 61 -555Q106 -635 180 -673Q255 -711 345 -711Q394 -711 433 -702Q472 -693 499 -679Q527 -666 539 -653V-475H518Q508 -493 486 -510Q464 -527 435 -538Q405 -550 370 -550Q315 -550 277 -528Q238 -506 218 -462Q198 -418 198 -349Q198 -284 216 -238Q234 -193 269 -169Q304 -145 354 -145Q361 -145 368 -146Q375 -147 380 -151V-275H260V-427H539V-71Q496 -28 440 -8Q385 11 320 11Q261 11 207 -10Q153 -32 110 -76Q67 -120 42 -188Q17 -256 17 -350Z" fill="#fff"/></svg>

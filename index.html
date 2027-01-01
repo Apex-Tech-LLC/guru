@@ -1,11 +1,13 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" translate="no" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>GURU</title>
     <meta name="description" content="Your day, your people, your timing. Closed beta." />
-    <meta name="theme-color" content="#f1f1ee" />
+    <!-- A translated page keeps showing old words when React changes them (it showed one person's birthday on another person's page), and translating sends private notes to a server. -->
+    <meta name="google" content="notranslate" />
+    <meta name="theme-color" content="#f6f7f8" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="GURU" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -21,8 +23,12 @@
         var raw = localStorage.getItem('guru.theme');
         try { choice = JSON.parse(raw); } catch (e) { choice = raw; }
       } catch (e) {}
-      document.documentElement.dataset.theme = choice === 'dark' || choice !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      var dark = choice === 'dark' || choice !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
       document.documentElement.dataset.day = ['sun','mon','tue','wed','thu','fri','sat'][new Date().getDay()];
+      // The first paint is right already: a phone shows the ink strip everywhere but on the paper tabs. refreshInk() sets the exact colours a moment later.
+      document.documentElement.dataset.top = matchMedia('(max-width: 699.98px)').matches && !/^#\/(plan|people|ask|chat|me)(?:[\/?]|$)/.test(location.hash) ? 'ink' : 'paper';
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#101214' : '#f6f7f8');
     </script>
   </head>
   <body>

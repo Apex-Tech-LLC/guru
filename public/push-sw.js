@@ -17,7 +17,7 @@ self.addEventListener('push', (event) => {
       body: p.body || '',
       tag: p.tag || undefined,
       icon: new URL('pwa-192x192.png', scope).href,
-      badge: new URL('pwa-64x64.png', scope).href,
+      badge: new URL('badge-96x96.png', scope).href,
       data: { url: p.url || '' },
     }),
   )
