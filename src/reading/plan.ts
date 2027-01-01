@@ -67,13 +67,17 @@ const list = (items: string[]) => items.length < 2 ? items[0] : `${items.slice(0
 const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven']
 export function weekReading(data: AppData, from: Date, now: Date): { title: string; days: PlanDay[]; line: string } {
   const r = readerOf(data, now), days = Array.from({ length: 7 }, (_, i) => planDay(data, addDays(from, i), now))
-  const strong = days.filter(d => d.quality === 'strong'), thisWeek = days.some(d => d.when === 'today') ? ' this week' : ''
+  // Once a week has begun, its sentence speaks only of the days that are left.
+  const today = days.findIndex(d => d.when === 'today'), begun = today > 0, left = begun ? days.slice(today) : days
+  const strong = left.filter(d => d.quality === 'strong'), week = begun ? ' left this week' : today === 0 ? ' this week' : ''
+  const say = (d: PlanDay) => d.when === 'today' ? 'today' : d.weekday
   let line = 'Add your birthday to see which days are strong.'
   if (r.chart) {
-    if (strong.length) line = `${NUM[strong.length]} strong ${strong.length === 1 ? 'day' : 'days'}${thisWeek}: ${list(strong.map(d => d.when === 'today' ? 'today' : d.weekday))}.`
+    if (strong.length) line = `${NUM[strong.length]} strong ${strong.length === 1 ? 'day' : 'days'}${week}: ${list(strong.map(say))}.`
+    else if (left.length === 1) line = 'Today is the last day of this week.'
     else {
-      const top = [...days].sort((a, b) => (b.score ?? 0) - (a.score ?? 0))[0]
-      line = `No strong day${thisWeek}. ${top.when === 'today' ? 'Today' : top.weekday} is the best of it.`
+      const top = say([...left].sort((a, b) => (b.score ?? 0) - (a.score ?? 0))[0])
+      line = `No strong day${week}. ${begun ? `The best is ${top}` : `${cap(top)} is the best of it`}.`
     }
   }
   const to = addDays(from, 6), sameMonth = from.getMonth() === to.getMonth() && from.getFullYear() === to.getFullYear()
