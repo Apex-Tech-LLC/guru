@@ -1,18 +1,18 @@
 import type { AppData, Meeting, Person, Role, Tier } from '../types'
-import type { NatalChart, SignName } from '../engine/astro'
+import type { NatalChart } from '../engine/astro'
 import { dayIndex } from '../engine/day'
-import { addDays, daysBetween, isoDate, parseIsoDate, startOfDay } from '../engine/dates'
+import { addDays, isoDate, parseIsoDate, startOfDay } from '../engine/dates'
 import { framingFor, guardText, ROLE_LABEL } from '../engine/framing'
 import { birthMonthDay, daysSinceContact, daysToBirthday, initials, isGoingCold, nextBirthdayDate, whoNeedsYou } from '../engine/people'
 import { certainChart, crossAspects, personChart, personSigns, type PersonSigns } from '../engine/synastry'
 import { sharedTimes, type SharedWindow } from '../engine/together'
 import { dayKey, type DayKey } from '../engine/sky'
 import { PAIR, TODAY_WITH, TRAITS, type PairPoint, type Situation } from '../content/people'
-import { MEETING_TOPICS, MESSAGES, OPENERS_BY_ELEMENT, PEOPLE_WORDS, PREP_DO, PREP_SKIP, type Element } from '../content/prep'
+import { FOLLOW_UP_MESSAGES, MEETING_TOPICS, MESSAGES, OPENERS_BY_ELEMENT, PAIR_THEMES, PAIR_TITLES, PEOPLE_WORDS, PREP_DO, PREP_SKIP, TRAIT_TITLES, type Element } from '../content/prep'
 import { pick } from '../content/pick'
 import type { Line } from '../content/day'
 import { dayReading, hourNow, hourRead, type HourRead } from './day'
-import { readerOf, type Face, type HourKind, type Reader, type State } from './shared'
+import { cap, dayNumber, readerOf, type Face, type HourKind, type Reader, type State } from './shared'
 
 export interface PersonRow extends Face { sub: string; live: string; need: 'meeting' | 'follow-up' | 'birthday' | 'cold' | null; rank: number; lens: 'work' | 'personal' }
 export interface FollowRow { id: string; text: string; due: string | null; late: boolean }
@@ -38,14 +38,14 @@ const SITUATIONS: Record<'work' | 'personal', Situation[]> = {
   work: ['ask', 'bad-news', 'quiet', 'cares', 'disagree', 'thanks'],
   personal: ['ask', 'disagree', 'cares', 'quiet', 'thanks', 'bad-news'],
 }
-const TITLES: Record<Situation, string> = { ask: 'Asking for something', 'bad-news': 'Giving bad news', quiet: 'When {name} goes quiet', cares: 'What {name} cares about', disagree: 'When you disagree', thanks: 'Saying thank you' }
 const TAGS: Record<Tier, FactRow['tag']> = { verified: 'Confirmed', estimated: 'Best guess', not_public: 'Not known' }
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const normalize = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase()
 const first = (p: Person) => p.name.trim().split(/\s+/)[0] || 'Someone'
 const lensOf = (p: Person) => framingFor(p.role) === 'workplace' ? 'work' : 'personal'
 const guarded = (p: Person, text: string) => guardText(text, framingFor(p.role))
-const dayNumber = (d: Date) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000)
+const fillName = (text: string, name: string) => text
+  .replaceAll("{name}'s", /s$/i.test(name) ? `${name}'` : `${name}'s`)
+  .replaceAll('{name}', name).replace(/\.{2,}/g, '.')
 const stateOf = (start: Date, end: Date, now: Date): State => end <= now ? 'past' : start <= now ? 'now' : 'ahead'
 const endOf = (m: Meeting) => new Date(new Date(m.start).getTime() + m.minutes * 60000)
 const meetings = (data: AppData) => data.meetings.filter(m => !m.cancelled).sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
@@ -146,8 +146,8 @@ function traitRows(p: Person, signs: PersonSigns, chart: NatalChart | null, r: R
     const body = situation === 'quiet' ? 'Moon' : situation === 'disagree' ? 'Mars' : situation === 'thanks' ? 'Venus' : situation === 'cares' ? 'Sun' : 'Mercury'
     const point = chart?.points.find(x => x.name === body), sign = point?.sign ?? signs.sun?.sign.name
     if (!sign) continue
-    const fill = (s: string) => s.replaceAll("{name}'s", /s$/i.test(name) ? `${name}'` : `${name}'s`).replaceAll('{name}', name)
-    add({ id: situation, title: fill(TITLES[situation]), text: fill(TRAITS[situation][sign][lens]),
+    const fill = (s: string) => fillName(s, name)
+    add({ id: situation, title: fill(TRAIT_TITLES[situation]), text: fill(TRAITS[situation][sign][lens]),
       ...(r.astro ? { term: `${point ? body : 'Sun'} in ${sign}` } : {}) })
   }
   return rows
@@ -159,12 +159,13 @@ function pairs(p: Person, chart: NatalChart | null, r: Reader, used: Set<string>
   const mine = certainChart(r.chart, r.data.profile.birth)
   for (const a of crossAspects(mine, chart)) {
     const body = (['Sun', 'Moon'].includes(a.mine) ? a.theirs : a.mine) as PairPoint
+    if (body === 'Ascendant' && (p.role === 'family' || p.lastContact)) continue
     const side = a.feel < 0 ? 'hard' : 'easy', copy = PAIR[body]?.[side]
     if (!copy || result[side].length >= 2 || result[side].some(x => x.id === `${body}-${side}`)) continue
     const text = guarded(p, copy[lensOf(p)])
     if (used.has(text)) continue
     used.add(text)
-    result[side].push({ id: `${body}-${side}`, title: body === 'Ascendant' ? 'First meetings' : ({ Sun: 'Direction', Moon: 'Rest', Mercury: 'Talking', Venus: 'Thanks', Mars: 'Pace', Saturn: 'Promises' })[body], text,
+    result[side].push({ id: `${body}-${side}`, title: PAIR_TITLES[side].replace('{theme}', PAIR_THEMES[body]), text,
       ...(r.astro ? { term: `Your ${a.mine} ${a.type} their ${a.theirs}` } : {}) })
   }
   return result
@@ -202,7 +203,8 @@ export function personReading(data: AppData, personId: string, now: Date): Perso
   const used = new Set<string>(), lens = lensOf(p), open = follows(p, r, used), noteRows = notes(p, r, used)
   const traits = traitRows(p, signs, chart, r, used), pair = pairs(p, chart, r, used)
   const quality = r.chart ? dayIndex(r.chart, now, r.tuneFor(now)).quality : 'steady'
-  const text = pick(TODAY_WITH[quality][lens], r.seed + 'today-with-' + p.id, dayNumber(now), { used }).text.replaceAll('{name}', first(p))
+  const todayPool = TODAY_WITH[quality][lens].map(line => ({ ...line, text: guarded(p, fillName(line.text, first(p))) })).filter(line => !used.has(line.text))
+  const text = pick(todayPool, r.seed + 'today-with-' + p.id, dayNumber(now), { used }).text
   const m = meetings(data).find(m => m.attendeeIds.includes(p.id) && endOf(m) > now), next = m ? rowFor(m, r) : null
   const md = birthMonthDay(p), date = p.birth?.date ? parseIsoDate(p.birth.date) : md ? new Date(2000, md.m - 1, md.d) : null
   const born = date ? `Born ${r.f.day(date, { year: !!p.birth?.date })}` : null
@@ -240,15 +242,17 @@ function topicFor(title: string) {
 export function prepFor(data: AppData, meetingId: string, now: Date): Prep | null {
   const m = data.meetings.find(m => m.id === meetingId && !m.cancelled)
   if (!m) return null
-  const r = readerOf(data, now), row = rowFor(m, r), topic = topicFor(m.title), used = new Set<string>()
+  const r = readerOf(data, now), row = rowFor(m, r), topic = topicFor(m.title)
   const who = row.faces.map(f => data.people.find(p => p.id === f.id)!)
   const lens = who.length && who.every(p => lensOf(p) === 'personal') ? 'personal' : 'work'
   const blocks = (who.length ? who : [null]).map((p): PrepBlock => {
+    // Each chip is a separate visible reading; a large meeting must not exhaust another person's pools.
+    const used = new Set<string>()
     const l = p ? lensOf(p) : lens, g = (s: string) => p ? guarded(p, s) : guardText(s, 'workplace')
     const open = p ? follows(p, r, used) : [], note = p ? notes(p, r, used)[0] ?? null : null
     const signs = p ? personSigns(p) : null, element = signs?.sun?.sign.element
     const pool = (source: typeof OPENERS_BY_ELEMENT) => element ? source[element][l] : ELEMENTS.flatMap(e => source[e][l])
-    const choose = (pool: Line[], name: string) => g(pick(pool, r.seed + name + (p?.id ?? ''), dayNumber(row.start), { used }).text.replaceAll('{name}', p ? first(p) : 'you'))
+    const choose = (pool: Line[], name: string) => pick(pool.map(line => ({ ...line, text: g(fillName(line.text, p ? first(p) : 'you')) })), r.seed + name + (p?.id ?? ''), dayNumber(row.start), { used }).text
     const openers: string[] = []
     if (topic) openers.push(choose(topic.lines.filter(x => !x.lens || x.lens === l), `topic-${topic.id}`))
     while (openers.length < 4) openers.push(choose(pool(OPENERS_BY_ELEMENT), 'prep-openers'))
@@ -280,7 +284,9 @@ export function reachFor(data: AppData, personId: string, now: Date): Reach | nu
   const p = data.people.find(p => p.id === personId)
   if (!p) return null
   const r = readerOf(data, now), reason = reachReason(p, now), used = new Set<string>(), n = daysSinceContact(p, now)
-  const messages = Array.from({ length: 3 }, () => guarded(p, pick(MESSAGES[reason === 'birthday' ? 'birthday' : 'reach-out'][lensOf(p)], r.seed + 'messages-' + p.id, dayNumber(now), { used }).text.replaceAll('{name}', first(p)))) as Reach['messages']
+  const task = follows(p, r).find(f => f.late)?.text
+  const pool = reason === 'follow-up' ? FOLLOW_UP_MESSAGES[lensOf(p)] : MESSAGES[reason === 'birthday' ? 'birthday' : 'reach-out'][lensOf(p)]
+  const messages = Array.from({ length: 3 }, () => guarded(p, fillName(pick(pool, r.seed + 'messages-' + p.id, dayNumber(now), { used }).text, first(p)).replace('{task}', task ?? PEOPLE_WORDS.followUp))) as Reach['messages']
   const line = reason === 'birthday' ? 'Birthday today.' : reason === 'follow-up' ? PEOPLE_WORDS.followUp : n !== null && n >= 0 ? `${n} ${n === 1 ? 'day' : 'days'} since you talked.` : PEOPLE_WORDS.ready
   return { ...face(p), sub: subOf(p), reason, line: guarded(p, line), note: notes(p, r)[0]?.text ?? null, messages }
 }

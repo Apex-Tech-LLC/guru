@@ -1,4 +1,5 @@
 import type { Line } from './day'
+import type { PairPoint, Situation } from './people'
 export type Element = 'Fire' | 'Earth' | 'Air' | 'Water'
 export interface LensPool { work: Line[]; personal: Line[] }
 
@@ -72,7 +73,6 @@ export const PEOPLE_WORDS = {
   noBirthday: 'Add a birthday to read more about this person.',
   addYear: 'Add the birth year to read more about this person.',
   addTime: 'Add the birth time and city to see how people meet them.',
-  noSigns: 'Add the birth time and city to read more about this person.',
   followUp: 'An overdue follow-up needs your reply.',
   title: 'Meeting',
   ready: 'Ready to write when you are.',
@@ -81,6 +81,27 @@ export const PEOPLE_WORDS = {
   selfCity: 'Add your birth city to see how people meet you.',
   todayContact: 'You talked today',
   yesterdayContact: 'You talked yesterday',
+}
+
+export const TRAIT_TITLES: Record<Situation, string> = {
+  ask: 'Asking for something', 'bad-news': 'Giving bad news', quiet: 'When {name} goes quiet',
+  cares: 'What {name} cares about', disagree: 'When you disagree', thanks: 'Saying thank you',
+}
+export const PAIR_THEMES: Record<PairPoint, string> = {
+  Sun: 'direction', Moon: 'rest', Mercury: 'talking', Venus: 'thanks', Mars: 'pace', Saturn: 'promises', Ascendant: 'first meetings',
+}
+export const PAIR_TITLES = { easy: 'Help with {theme}', hard: 'Care with {theme}' }
+export const FOLLOW_UP_MESSAGES: LensPool = {
+  work: [
+    { id: 'follow-up-work-1', text: 'Hi {name}, I still have “{task}” on my list. Can we agree the next step?' },
+    { id: 'follow-up-work-2', text: 'Hello {name}, about “{task}”: what do you need from me first?' },
+    { id: 'follow-up-work-3', text: 'I wanted to follow up on “{task}”, {name}. Is there anything I should check with you?' },
+  ],
+  personal: [
+    { id: 'follow-up-personal-1', text: 'Hi {name}, I have not forgotten “{task}”. Can we talk about it?' },
+    { id: 'follow-up-personal-2', text: 'Hello {name}, about “{task}”: what would help you now?' },
+    { id: 'follow-up-personal-3', text: 'I still have “{task}” on my list, {name}. When could we talk?' },
+  ],
 }
 
 export const OPENERS_BY_ELEMENT: Record<Element, LensPool> = {
@@ -105,7 +126,7 @@ export const OPENERS_BY_ELEMENT: Record<Element, LensPool> = {
   Fire: {
     work: [
       { id: 'prep-opener-fire-work-01', text: '“I want to try something, and I want your opinion first.”' },
-      { id: 'prep-opener-fire-work-02', text: '“Here is the result I am aiming for. Is it the right one?”' },
+      { id: 'prep-opener-fire-work-02', text: '“Here is the result I want. Is it the right one?”' },
       { id: 'prep-opener-fire-work-03', text: '“Can we try the smaller version before deciding?”' },
       { id: 'prep-opener-fire-work-04', text: '“I would like a clear answer on the next step.”' },
       { id: 'prep-opener-fire-work-05', text: '“Let\'s use the first ten minutes to settle who does what.”' },
@@ -383,7 +404,7 @@ export const MESSAGES: Record<'reach-out' | 'birthday', LensPool> = {
       { id: 'words-9efe6e2f0523b121', text: 'I have been meaning to write, {name}. Do you have ten minutes this week?' },
       { id: 'words-cdaf6e97b2d25633', text: 'Would a short call next week be useful, {name}?' },
       { id: 'words-c74d027720db73e9', text: 'It has been a while, {name}. What are you working on now?' },
-      { id: 'words-445c4bbb2a166996', text: 'Good morning {name}, no rush on this. I wanted to check how you are doing.' },
+      { id: 'words-445c4bbb2a166996', text: 'Hello {name}, no rush on this. I wanted to check how you are doing.' },
     ],
     personal: [
       { id: 'message-reach-out-personal-01', text: 'Hi {name}, I was thinking of you. How have you been?' },

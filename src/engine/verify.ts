@@ -86,7 +86,7 @@ export function verifyMatch(v: VerifyInput, now = new Date()): VerifyResult {
 
   if (v.date && dateOk) {
     try {
-      const signs = personSigns({ birth: { date: v.date, dateTier, time: v.place ? v.time : undefined, timeTier, place: v.place, placeTier } } as Parameters<typeof personSigns>[0])
+      const signs = personSigns({ birth: { date: v.date, dateTier, time: v.place ? v.time : undefined, timeTier, place: v.place, placeTier } })
       facts.push({ label: 'Birthday', value: fullDate(v.date), tier: dateTier })
       facts.push(signs.sun ? { label: 'Sun sign', value: signs.sun.sign.name, tier: signs.sun.tier } : { label: 'Sun sign', value: 'Needs the birth time and city', tier: 'not_public' })
       facts.push(signs.moon ? { label: 'Moon sign', value: signs.moon.sign.name, tier: signs.moon.tier } : { label: 'Moon sign', value: 'Needs the birth time and city', tier: 'not_public' })
@@ -101,7 +101,7 @@ export function verifyMatch(v: VerifyInput, now = new Date()): VerifyResult {
   } else if (v.monthDay) {
     const [m, d] = v.monthDay.split('-').map(Number)
     facts.push({ label: 'Birthday', value: `${d} ${monthName(m - 1)}`, tier: dateTier })
-    const sun = personSigns({ birth: { monthDay: v.monthDay, dateTier } } as Parameters<typeof personSigns>[0]).sun
+    const sun = personSigns({ birth: { monthDay: v.monthDay, dateTier } }).sun
     facts.push(sun ? { label: 'Sun sign', value: sun.sign.name, tier: sun.tier } : { label: 'Sun sign', value: 'Needs the birth year', tier: 'not_public' })
     facts.push({ label: 'Moon sign', value: 'Needs the birth year', tier: 'not_public' })
     facts.push({ label: 'Rising sign', value: 'Needs their birth time', tier: 'not_public' })

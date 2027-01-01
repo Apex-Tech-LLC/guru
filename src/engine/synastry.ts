@@ -13,12 +13,13 @@ import {
   type NatalChart,
   type SignInfo,
 } from './astro'
-import { addDays, fullDate, monthName, parseIsoDate, zoneOffsetForLocal } from './dates'
+import { addDays, fullDate, isoDate, monthName, parseIsoDate, zoneOffsetForLocal } from './dates'
 import { ROLE_LABEL, allowsCoupleView, allowsScore, framingFor, guardSections, pronouns, type Section } from './framing'
 import { weakestTier } from './tiers'
 
 const charts = new Map<string, NatalChart | null>()
 export function personChart(p: Pick<Person, 'birth'>): NatalChart | null {
+  if (p.birth?.dateTier === 'not_public') return null
   const input = birthInputFrom(p.birth)
   if (!input) return null
   if (input.timeTier === 'not_public' || !p.birth?.place) input.time = undefined
@@ -39,13 +40,13 @@ export function certainChart(chart: NatalChart, birth: Partial<BirthData>): Nata
   if (chart.hasTime && birth.timeTier !== 'not_public' && birth.place) return chart
   const [y, m, d] = birth.date!.split('-').map(Number)
   const start = Date.UTC(y, m - 1, d)
-  const zone = birth.place?.tz ?? birth.zone
+  const zone = birth.place ? birth.place.tz ?? birth.zone : undefined
   const offset = (time: string, date: string) => zone ? zoneOffsetForLocal(zone, date, time) : undefined
   const a = offset('00:00', birth.date!)
   const next = addDays(parseIsoDate(birth.date!), 1)
-  const nextIso = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`
+  const nextIso = isoDate(next)
   const b = offset('00:00', nextIso)
-  const manual = birth.utcOffsetManual !== false ? birth.utcOffset : undefined
+  const manual = birth.place && birth.utcOffsetManual !== false ? birth.utcOffset : undefined
   const from = new Date(start - (a ?? manual ?? 14) * 3600000)
   const until = new Date(start + 86400000 - (b ?? manual ?? -12) * 3600000 - 1)
   const points = chart.points.filter(p => p.tier !== 'not_public' && p.name !== 'Ascendant' && p.name !== 'Midheaven')
@@ -80,6 +81,7 @@ export interface PersonSigns {
 }
 
 export function personSigns(p: Pick<Person, 'birth'>, chart = personChart(p)): PersonSigns {
+  if (p.birth?.dateTier === 'not_public') return {}
   if (chart) {
     chart = certainChart(chart, p.birth!)
     const sun = point(chart, 'Sun')
@@ -87,12 +89,12 @@ export function personSigns(p: Pick<Person, 'birth'>, chart = personChart(p)): P
     const asc = point(chart, 'Ascendant')
     return {
       sun: sun && sun.tier !== 'not_public' ? { sign: signOf(sun.lon), tier: sun.tier } : undefined,
-      moon: moon && { sign: signOf(moon.lon), tier: moon.tier },
-      rising: asc && { sign: signOf(asc.lon), tier: asc.tier },
+      moon: moon && moon.tier !== 'not_public' ? { sign: signOf(moon.lon), tier: moon.tier } : undefined,
+      rising: asc && asc.tier !== 'not_public' ? { sign: signOf(asc.lon), tier: asc.tier } : undefined,
     }
   }
   const md = p.birth?.monthDay
-  if (md && p.birth?.dateTier !== 'not_public') {
+  if (md) {
     const sign = certainSunFromMonthDay(md)
     return sign ? { sun: { sign, tier: 'estimated' } } : {}
   }
@@ -113,17 +115,17 @@ export function personFacts(p: Person): Fact[] {
     const [m, d] = p.birth.monthDay.split('-').map(Number)
     facts.push({ label: 'Birthday', value: `${d} ${monthName(m - 1)} (year unknown)`, tier: p.birth.dateTier ?? 'estimated' })
   } else facts.push({ label: 'Birthday', value: 'Not known yet', tier: 'not_public' })
-  facts.push(
+  if (p.birth?.date || p.birth?.monthDay) facts.push(
     s.sun
       ? { label: 'Sun sign', value: s.sun.sign.name, tier: s.sun.tier }
       : { label: 'Sun sign', value: p.birth?.monthDay ? 'Needs the birth year' : 'Needs a birthday and time', tier: 'not_public' },
   )
-  facts.push(
+  if (p.birth?.date || p.birth?.monthDay) facts.push(
     s.moon
       ? { label: 'Moon sign', value: s.moon.sign.name, tier: s.moon.tier }
       : { label: 'Moon sign', value: p.birth?.date ? 'Needs the birth time and city' : 'Needs a full birth date', tier: 'not_public' },
   )
-  facts.push(
+  if (p.birth?.date || p.birth?.monthDay) facts.push(
     s.rising
       ? { label: 'Rising sign', value: s.rising.sign.name, tier: s.rising.tier }
       : { label: 'Rising sign', value: missingRising(p), tier: 'not_public' },
@@ -301,7 +303,7 @@ export function reading(me: NatalChart | null, p: Person, style: ReadingStyle = 
   const lensLabel = framing === 'workplace' ? 'Work advice only' : framing === 'family' ? 'Family' : framing === 'romantic' ? 'Partner' : 'Personal'
   const lensNote =
     framing === 'workplace'
-      ? `${first} is your ${ROLE_LABEL[p.role].toLowerCase()}, so GURU gives work advice only.`
+      ? `${first} is ${p.role === 'report' ? 'on your team' : `your ${ROLE_LABEL[p.role].toLowerCase()}`}, so GURU gives work advice only.`
       : framing === 'romantic'
         ? `${first} is your ${ROLE_LABEL[p.role].toLowerCase()}, so GURU can show the couple view.`
         : `${first} is ${p.role === 'other' ? 'someone you know' : `your ${ROLE_LABEL[p.role].toLowerCase()}`}, so GURU keeps it personal and friendly.`
