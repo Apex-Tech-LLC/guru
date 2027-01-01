@@ -74,6 +74,8 @@ export const checks = {
       await tap(t, 'Next'); await step(t, 2)
       assert.equal((await t.stored()).profile.birth.date, '1990-03-14')
       await t.page.getByRole('tab', { name: 'Yes', exact: true }).click()
+      await tap(t, 'Next')
+      assert.equal(await t.page.getByLabel('Time of birth').getAttribute('aria-invalid'), 'true')
       await t.page.getByLabel('Time of birth').fill('08:30')
       await chooseCity(t)
       await reload(t)
@@ -142,6 +144,8 @@ export const checks = {
     await using(start, async t => {
       await tap(t, 'I only know the lunar date')
       let sheet = t.page.getByRole('dialog')
+      await sheet.getByRole('button', { name: 'Use this date' }).click()
+      assert.equal(await sheet.getByLabel('Day', { exact: true }).getAttribute('aria-invalid'), 'true')
       await sheet.getByLabel('Day', { exact: true }).fill('18')
       await sheet.getByLabel('Lunar month', { exact: true }).selectOption('2')
       await sheet.getByLabel('Lunar year', { exact: true }).selectOption('1990')
@@ -172,9 +176,14 @@ export const checks = {
         await t.page.waitForFunction(() => !document.querySelector('[role="dialog"]'))
         assert.equal((await t.stored()).profile.birth.date, '2023-03-22')
         await t.go('#/today?sheet=two-birthdays' + id)
+        const papers = t.page.getByRole('dialog').getByRole('group', { name: 'The date on your papers', exact: true })
+        await papers.getByLabel('Year', { exact: true }).fill('')
         await t.page.getByRole('dialog').getByRole('button', { name: 'Save both' }).click()
         await t.page.getByText('Enter both dates before saving.').waitFor()
-        await t.page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
+        await date(papers, '22', '3', '2023')
+        await t.page.getByRole('dialog').getByRole('button', { name: 'Save both' }).click()
+        await t.page.waitForFunction(() => !document.querySelector('[role="dialog"]'))
+        assert.equal((await t.stored()).profile.paperBirthDate, '2023-03-22')
       }
     })
   },

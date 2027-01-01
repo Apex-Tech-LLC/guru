@@ -21,6 +21,7 @@ export default function LunarBirthdaySheet({ close }: SheetProps) {
     return { day: lunar ? String(lunar.day) : '', month: lunar ? String(lunar.month) : '', year: lunar ? String(lunar.year) : '', leap: lunar?.leap ?? false }
   })
   const [form, set, clear, left] = useDraft('lunar-birthday', initial), [error, setError] = useState(''), body = useRef<HTMLFormElement>(null)
+  const change = (value: typeof form) => { set(value); setError('') }
   const leapMonth = form.year ? leapMonthOf(Number(form.year)) : 0, leap = Number(form.month) === leapMonth && form.leap
   const date = form.day && form.month && form.year ? westernBirthday(Number(form.day), Number(form.month), Number(form.year), leap) : null
   const tooLate = date && date > `${readNow().getFullYear()}-${String(readNow().getMonth() + 1).padStart(2, '0')}-${String(readNow().getDate()).padStart(2, '0')}`
@@ -40,10 +41,10 @@ export default function LunarBirthdaySheet({ close }: SheetProps) {
   const page = date ? datePage(date) : null
   return <Sheet title="Your lunar birthday" onClose={close} foot={<Button wide onClick={save}>Use this date</Button>}>
     <form ref={body} className="g-submit" onSubmit={event => { event.preventDefault(); save() }}>{left && <DraftNote onStartOver={clear} />}<Form>
-      <div className="g-pair"><Field label="Day"><TextInput inputMode="numeric" value={form.day} onChange={event => set({ ...form, day: event.target.value })} /></Field><Field label="Lunar month"><Select value={form.month} onChange={event => set({ ...form, month: event.target.value, leap: false })}><option value="">Lunar month</option>{Array.from({ length: 12 }, (_, i) => <option key={i + 1} value={i + 1}>Tháng {i + 1}{i === 0 ? ' (Giêng)' : i === 11 ? ' (Chạp)' : ''}</option>)}</Select></Field></div>
-      <Field label="Lunar year"><Select value={form.year} onChange={event => set({ ...form, year: event.target.value, leap: false })}><option value="">Lunar year</option>{Array.from({ length: readNow().getFullYear() - 1899 }, (_, i) => readNow().getFullYear() - i).map(year => <option key={year} value={year}>{canChiYear(year)}, {year}</option>)}</Select></Field>
-      {!!leapMonth && Number(form.month) === leapMonth && <div className="g-checkline"><Check label="Leap month" on={form.leap} onChange={value => set({ ...form, leap: value })} /><span>Leap month</span></div>}
-    </Form>{(error || wrong) && <p className="g-error">{wrong || error}</p>}<button hidden type="submit" tabIndex={-1}>Continue</button></form>
+      <div className="g-pair"><Field label="Day" error={wrong || (error && !form.day ? 'Enter the lunar day.' : null)}><TextInput inputMode="numeric" value={form.day} onChange={event => change({ ...form, day: event.target.value })} /></Field><Field label="Lunar month" error={error && !form.month ? 'Choose the lunar month.' : null}><Select value={form.month} onChange={event => change({ ...form, month: event.target.value, leap: false })}><option value="">Lunar month</option>{Array.from({ length: 12 }, (_, i) => <option key={i + 1} value={i + 1}>Tháng {i + 1}{i === 0 ? ' (Giêng)' : i === 11 ? ' (Chạp)' : ''}</option>)}</Select></Field></div>
+      <Field label="Lunar year" error={error && !form.year ? 'Choose the lunar year.' : null}><Select value={form.year} onChange={event => change({ ...form, year: event.target.value, leap: false })}><option value="">Lunar year</option>{Array.from({ length: readNow().getFullYear() - 1899 }, (_, i) => readNow().getFullYear() - i).map(year => <option key={year} value={year}>{canChiYear(year)}, {year}</option>)}</Select></Field>
+      {!!leapMonth && Number(form.month) === leapMonth && <div className="g-checkline"><Check label="Leap month" on={form.leap} onChange={value => change({ ...form, leap: value })} /><span>Leap month</span></div>}
+    </Form><button hidden type="submit" tabIndex={-1}>Continue</button></form>
     {date && !wrong && page && <Note lead={<MiniLeaf day={page.day} number={page.number} />} title={formatOf(settings).day(new Date(date + 'T12:00'), { weekday: true, year: true })}>This is the same day in the Western calendar.</Note>}
   </Sheet>
 }

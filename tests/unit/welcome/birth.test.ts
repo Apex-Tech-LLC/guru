@@ -16,7 +16,7 @@ describe('entering a birthday and its time', () => {
     expect(s.getData().profile).toMatchObject({ name: '', sampleBirth: false, paperBirthDate: '2000-03-01', birth: { date: '2000-02-29', zone: 'Asia/Bangkok', timeTier: 'not_public' } })
     const again = b.birthdayForm(s.getData().profile)
     a.updateProfile(b.birthdayPatch({ ...again, name: 'Sam', paper: again.date }, 'America/Los_Angeles'))
-    expect(s.getData().profile.paperBirthDate).toBeUndefined()
+    expect(s.getData().profile.paperBirthDate).toBe('2000-02-29')
     expect(s.getData().profile.birth?.zone).toBe('Asia/Bangkok')
   })
   it('starts sample fields empty and removes sample goals even for the exact same birthday', async () => {
@@ -45,6 +45,17 @@ describe('entering a birthday and its time', () => {
     expect(found).toMatchObject({ time: '08:00', timeTier: 'estimated', timeWindow: { from: '07:10', to: '08:50' } })
     expect(b.savedBirth(b.timeForm({ ...profile, birth: found }), found)).toEqual(found)
     expect(b.savedBirth({ ...form, knows: 'roughly', part: 'night' }, birth).timeWindow).toEqual({ from: '22:00', to: '04:00' })
+  })
+  it('turns the lunar calendar on when the first birth city is entered on the second step', async () => {
+    const { b, a, s } = await setup()
+    const form = { ...b.birthdayForm(s.getData().profile), date: birth.date }
+    a.updateProfile(b.birthdayPatch(form, 'Asia/Ho_Chi_Minh'))
+    expect(s.getData().settings.lunar).toBe(false)
+    a.updateProfile({ birth: { place } })
+    expect(s.getData().settings.lunar).toBe(true)
+    a.updateSettings({ lunar: false })
+    a.updateProfile({ birth: { time: '08:00', timeTier: 'verified' } })
+    expect(s.getData().settings.lunar).toBe(false)
   })
   it('drops a found time and its discovery when the real date changes', async () => {
     const { b, a, s } = await setup()

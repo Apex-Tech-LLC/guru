@@ -75,7 +75,7 @@ export function go(hash: string): void {
 export function updateProfile(patch: Patch<Profile>): Saved {
     return commit(d => {
         checkBirth(patch.birth);
-        const firstBirth = !d.profile.birth;
+        const firstBirth = !d.profile.birth || (!!patch.birth?.place && !d.profile.birth.place);
         d.profile = patchFields(d.profile, patch);
         if (firstBirth && patch.birth) d.settings.lunar = normalise({profile: d.profile}).settings.lunar;
         cleanSample(d);

@@ -38,7 +38,7 @@ export function birthdayPatch(form: BirthdayForm, zone: string) {
     ...previous, date: form.date, dateTier: 'verified', timeTier: previous?.timeTier ?? 'not_public', placeTier: previous?.placeTier ?? 'not_public', zone: previous?.zone ?? previous?.place?.tz ?? zone,
     ...(changed && previous?.timeTier === 'estimated' ? { time: undefined, timeTier: 'not_public', timeWindow: undefined } : {}),
   } : undefined
-  return formPatch(before, { ...before, name: form.name.trim(), birth, sampleBirth: false, paperBirthDate: form.paper && form.paper !== form.date ? form.paper : undefined, ...(changed ? { discovery: undefined } : {}) })
+  return formPatch(before, { ...before, name: form.name.trim(), birth, sampleBirth: false, paperBirthDate: form.paper ?? undefined, ...(changed ? { discovery: undefined } : {}) })
 }
 export const timeParts = [
   { value: 'early', label: 'Early morning', from: '04:00', to: '07:00' },

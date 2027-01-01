@@ -30,8 +30,8 @@ export default function TwoBirthdaysSheet({ close }: SheetProps) {
   return <Sheet title="Two birthdays" onClose={close} foot={<Button wide onClick={save}>Save both</Button>}>
     <p>Many families have one date they celebrate and another one on the papers. GURU reads your chart from the real one.</p>
     <form className="g-submit" ref={body} onSubmit={event => { event.preventDefault(); save() }}>{left && <DraftNote onStartOver={() => { clear(); setReset(reset + 1) }} />}<Form key={reset}>
-      <BirthdayField label="The day you were really born" birthday="own" value={form.date} boxes={form.boxes} onEdit={(date, boxes, error) => { set({ ...form, date, boxes }); setWrong(error); setError('') }} />
-      <BirthdayField label="The date on your papers" birthday value={form.paper} boxes={form.paperBoxes} hint="GURU keeps it beside the real one, so you can look it up when a form asks." onEdit={(paper, paperBoxes, error) => { set({ ...form, paper, paperBoxes }); setWrong(error); setError('') }} />
-    </Form>{error && <p className="g-error">{error}</p>}{form.date && form.date === form.paper && <p className="g-hint">These are the same date. GURU only needs to keep it once.</p>}<button hidden type="submit" tabIndex={-1}>Continue</button></form>
+      <BirthdayField label="The day you were really born" birthday="own" value={form.date} boxes={form.boxes} error={error && !form.date ? 'Enter the real birthday.' : null} onEdit={(date, boxes, error) => { set({ ...form, date, boxes }); setWrong(error); setError('') }} />
+      <BirthdayField label="The date on your papers" birthday value={form.paper} boxes={form.paperBoxes} error={error && !form.paper ? 'Enter the date on the papers.' : null} hint="GURU keeps it beside the real one, so you can look it up when a form asks." onEdit={(paper, paperBoxes, error) => { set({ ...form, paper, paperBoxes }); setWrong(error); setError('') }} />
+    </Form>{error && <p className="g-error">{error}</p>}{form.date && form.date === form.paper && <p className="g-hint">These are the same date.</p>}<button hidden type="submit" tabIndex={-1}>Continue</button></form>
   </Sheet>
 }

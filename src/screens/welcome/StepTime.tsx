@@ -42,11 +42,11 @@ export default function StepTime({ route, day, next, back }: StepProps) {
     <form className="g-submit" ref={body} onSubmit={event => { event.preventDefault(); if (save()) { clear(); next() } }}>
       {left && <DraftNote onStartOver={clear} />}
       <Form><Group label="Do you know it?"><Segmented label="Birth time" value={form.knows} onChange={knows => change({ knows: knows as TimeForm['knows'] })} options={[{ value: 'yes', label: 'Yes' }, { value: 'roughly', label: 'Roughly' }, { value: 'no', label: 'No idea' }]} /></Group>
-        {form.knows === 'yes' && <><TimeField label="Time of birth" value={form.time} onChange={time => change({ time })} />{note && <p className="g-hint">{note}</p>}</>}
+        {form.knows === 'yes' && <><TimeField label="Time of birth" value={form.time} error={!form.time && initial.date ? error : null} onChange={time => change({ time })} />{note && <p className="g-hint">{note}</p>}</>}
         {form.knows === 'roughly' && <Group label="Which part of the day?"><Chips label="Part of the day" value={form.part} onChange={values => change({ part: values[0], time: null })} options={timeParts} /></Group>}
         <PlaceField label="Where were you born?" value={form.place} onChange={place => { const value = { ...form, place, found: undefined }; set(value); setError(null); if (place && form.finding) find(value) }} />
       </Form>
-      {error && <p className="g-error">{error}{!initial.date && <LinkButton onClick={() => moveStep(1, route.edit)}>Enter my birthday</LinkButton>}</p>}
+      {error && (form.knows !== 'yes' || !!form.time || !initial.date) && <p className="g-error">{error}{!initial.date && <LinkButton onClick={() => moveStep(1, route.edit)}>Enter my birthday</LinkButton>}</p>}
       {form.knows !== 'yes' && <Card className="g-offer"><p className="g-strong">GURU can narrow it down</p><p className="g-sub">Up to seven quick questions about how you are. It takes a minute.</p><Button kind="quiet" size="s" icon="star" onClick={() => find()}>Find my time</Button></Card>}
       <button hidden type="submit" tabIndex={-1}>Continue</button>
     </form>

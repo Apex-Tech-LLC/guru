@@ -7,7 +7,7 @@ import { formPatch, updateProfile } from '../../state/actions'
 import { tell } from '../../lib/tell'
 import { readNow } from '../../lib/now'
 import { FIND_DRAFT, savedBirth, TIME_DRAFT, timeForm } from './birth'
-import { discoveryReading } from './reading'
+import { discoveryReading } from './discoveryReading'
 import { moveStep, StepLeaf, type StepProps } from './WelcomeParts'
 
 const kinds: { value: Milestone['kind']; label: string }[] = [{ value: 'home', label: 'Home or a move' }, { value: 'work', label: 'Work' }, { value: 'partner', label: 'A relationship' }, { value: 'child', label: 'A child' }, { value: 'loss', label: 'A loss' }, { value: 'health', label: 'Health' }]
