@@ -2,23 +2,24 @@ import type { NatalChart } from './astro'
 import { addDays, isoDate } from './dates'
 import { clockAtPlace, type LatLon } from './sky'
 import type { Tuning } from './track'
-import { dayTide } from './tide'
+import { hourSpan, dayTide } from './tide'
 
 export interface SharedWindow { start: Date; end: Date; level: number; mine: number; theirs: number }
 interface PersonTiming { chart: NatalChart | null; place?: LatLon | null; hours?: [number, number]; weekdays?: number[] }
 
 export function sharedTimes(me: PersonTiming, them: PersonTiming, from: Date, days: number,
   opts: { hours: [number, number]; weekdays: number[]; tune?: Tuning }): SharedWindow[] {
-  if (!me.chart || !them.chart || opts.hours[1] <= opts.hours[0]) return []
+  const [begin, finish] = hourSpan(opts.hours)
+  if (!me.chart || !them.chart || finish <= begin || Math.floor(days) <= 0) return []
   const candidates: SharedWindow[] = []
-  for (let i = 0; i < Math.max(0, Math.floor(days)); i++) {
+  for (let i = finish > 24 ? -1 : 0; i < Math.max(0, Math.floor(days)); i++) {
     const day = addDays(from, i)
     if (!opts.weekdays.includes(day.getDay())) continue
     const options = { from: opts.hours[0], to: opts.hours[1] }
     const mine = dayTide(me.chart, day, me.place ?? undefined, { ...options, tune: opts.tune })
     const theirs = dayTide(them.chart, day, them.place ?? undefined, options)
     for (let j = 0; j < mine.points.length; j++) {
-      const first = mine.points[j], endTime = first.t + Math.min(60, (opts.hours[1] - opts.hours[0]) * 60) * 60000
+      const first = mine.points[j], endTime = first.t + Math.min(60, (finish - begin) * 60) * 60000
       const start = new Date(first.t), end = new Date(endTime)
       if (start < from || endTime > mine.points[mine.points.length - 1].t || endTime - first.t < 1800000) continue
       const a = mine.points.filter(p => p.t >= first.t && p.t <= endTime)
@@ -27,8 +28,11 @@ export function sharedTimes(me: PersonTiming, them: PersonTiming, from: Date, da
         const hours = them.hours ?? [8, 21]
         if ([...a.map(p => p.t), endTime].some(t => {
           const clock = clockAtPlace(new Date(t), them.place!)
-          const weekday = new Date(Date.UTC(clock.year, clock.month - 1, clock.day)).getUTCDay()
-          return clock.minute < hours[0] * 60 || clock.minute > hours[1] * 60 || !!them.weekdays && !them.weekdays.includes(weekday)
+          const [startHour, endHour] = hourSpan(hours)
+          const afterMidnight = endHour > 24 && clock.minute < startHour * 60
+          const minute = clock.minute + (afterMidnight ? 1440 : 0)
+          const weekday = new Date(Date.UTC(clock.year, clock.month - 1, clock.day - (afterMidnight ? 1 : 0))).getUTCDay()
+          return minute < startHour * 60 || minute > endHour * 60 || !!them.weekdays && !them.weekdays.includes(weekday)
         })) continue
       }
       if (!a.length || !b.length) continue

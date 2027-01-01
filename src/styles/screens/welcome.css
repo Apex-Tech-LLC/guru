@@ -29,6 +29,17 @@
 .g-bell p{flex:1}
 .g-bell b{display:block;font-weight:600}
 .g-bell>span:last-child{font-size:.8125rem;color:var(--text-2)}
+.g-submit{margin:0;min-width:0}
+.g-next-quiet{background:var(--wash);color:var(--text-2)}
+.g-gate-c svg{width:100%;height:100%;min-height:6rem;color:#fff}
+.g-gate-f .g-error{color:#fff}
+.g-checkline{display:flex;align-items:center;gap:.5rem}
+.g-step h1:focus{outline:none}
+.g-step .g-bind>.g-ib{margin-left:max(-.75rem,-3vw)}
+.g-sheet-b>p+.g-submit>.g-form{padding-top:1.25rem}
+.g-step .g-say,.g-bell,.g-pick1{overflow-wrap:anywhere}
+.g-bell>span:last-child{white-space:nowrap}
+@media(max-width:699.98px){[data-kb] .g-step-l .g-date{display:none}[data-kb] .g-step-l .g-say,[data-kb] .g-step-l[data-day="blank"] .g-say{padding-block:.5rem;font-size:1.25rem}[data-kb] .g-step-b{padding-top:.75rem}[data-kb] .g-step .g-form{gap:.75rem}[data-kb] .g-step-b input,[data-kb] .g-step-b select{scroll-margin-block:4rem 8rem}}
 @media (max-height:700px){.g-gate-c{display:none}.g-gate-f{margin-top:auto}}
 @media (min-width:700px){
   .g-gate-o{display:grid;place-items:center;min-height:100dvh;padding:1.5rem 0}

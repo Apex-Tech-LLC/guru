@@ -68,6 +68,8 @@ export function DateField({
   hint,
   birthday = false,
   locale,
+  initialBoxes,
+  onBoxesChange,
 }: {
   label: string
   value: string | null
@@ -77,8 +79,10 @@ export function DateField({
   hint?: ReactNode
   birthday?: boolean | 'own'
   locale?: string
+  initialBoxes?: DateBoxes
+  onBoxesChange?(boxes: DateBoxes): void
 }) {
-  const [boxes, setBoxes] = useState(() => boxesOf(value)),
+  const [boxes, setBoxes] = useState(() => initialBoxes ?? boxesOf(value)),
     [left, setLeft] = useState(false),
     [seen, setSeen] = useState(value)
   const emitted = useRef(value),
@@ -92,6 +96,7 @@ export function DateField({
   const change = (part: DatePart, text: string) => {
     const next = { ...boxes, [part]: text }
     setBoxes(next)
+    onBoxesChange?.(next)
     setLeft(false)
     const result = validateDate(next, { yearOptional, birthday })
     emitted.current = result.value
@@ -121,7 +126,7 @@ export function DateField({
               className="g-select"
               aria-label="Month"
               aria-describedby={described}
-              aria-invalid={wrong && valid.part === part ? true : undefined}
+              aria-invalid={wrong && (valid.part === part || (!valid.part && !boxes[part])) ? true : undefined}
               value={boxes.month}
               autoComplete={birthday === 'own' ? 'bday-month' : 'off'}
               onChange={(e) => change(part, e.target.value)}
@@ -139,7 +144,7 @@ export function DateField({
               className="g-input"
               aria-label={part === 'day' ? 'Day' : 'Year'}
               aria-describedby={described}
-              aria-invalid={wrong && valid.part === part ? true : undefined}
+              aria-invalid={wrong && (valid.part === part || (!valid.part && !boxes[part])) ? true : undefined}
               inputMode="numeric"
               placeholder={part === 'day' ? 'Day' : 'Year'}
               value={boxes[part]}

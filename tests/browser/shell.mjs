@@ -29,6 +29,7 @@ export const checks = {
       await t.page.getByLabel('Invite code').fill('LOTUS-7')
       await t.page.getByRole('button', { name: 'Open GURU' }).click()
       await waitRoute(t, 'welcome')
+      await t.page.getByLabel('Year', { exact: true }).fill('')
       await t.page.getByRole('button', { name: 'Look around first' }).click()
       await t.page.getByRole('navigation', { name: 'Main' }).waitFor()
       assert.ok((await t.stored()).settings.seen.opened)
