@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
 import { execSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -15,11 +16,15 @@ function buildId(): string {
   }
 }
 
+// What people read in About and in a report: 2.0 for 2.0.0
+const version = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version.replace(/\.0$/, '')
+
 export default defineConfig(({ command, isPreview }) => ({
   // GitHub Pages serves the app from /guru/. Builds and `npm run preview`
   // use it so preview behaves exactly like the live site; dev stays at /.
   base: command === 'build' || isPreview ? '/guru/' : '/',
   define: {
+    __APP_VERSION__: JSON.stringify(version),
     __BUILD_ID__: JSON.stringify(buildId()),
     __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
   },

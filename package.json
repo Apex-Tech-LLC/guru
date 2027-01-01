@@ -1,7 +1,7 @@
 {
   "name": "guru",
   "private": true,
-  "version": "0.1.0",
+  "version": "2.0.0",
   "license": "MIT",
   "type": "module",
   "description": "GURU: your day, your people, your timing. A closed-beta, installable web app that works offline.",
