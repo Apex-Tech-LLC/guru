@@ -112,7 +112,7 @@ function span(v: unknown, fallback: [
     number,
     number
 ] {
-    return Array.isArray(v) && v.length === 2 && v.every(x => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= 24 && x * 4 % 1 === 0) && v[0] < v[1] ? [v[0], v[1]] : fallback;
+    return Array.isArray(v) && v.length === 2 && v.every(x => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= 24 && Math.abs(x * 60 - Math.round(x * 60)) < 1e-7) && v[0] !== v[1] ? [v[0], v[1]] : fallback;
 }
 function place(v: unknown) {
     const p = object(v);

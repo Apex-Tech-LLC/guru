@@ -27,7 +27,8 @@ function clock(day: Date, minute: number): Date {
 }
 
 export function dayTide(chart: NatalChart, day: Date, place: LatLon | undefined, opts: Options = {}): Tide {
-  const from = Math.max(0, Math.min(24, opts.from ?? 7)), to = Math.max(from, Math.min(24, opts.to ?? 22))
+  const from = Math.max(0, Math.min(24, opts.from ?? 7)), bedtime = Math.max(0, Math.min(24, opts.to ?? 22))
+  const to = bedtime < from ? bedtime + 24 : bedtime
   const targets = natalTargets(chart), planets = targets.filter(p => p.name !== 'Ascendant' && p.name !== 'Midheaven')
   const base = (dayIndex(chart, day, opts.tune).score - 50) * .35
   const usablePlace = place && Number.isFinite(place.lat) && Number.isFinite(place.lon) ? place : undefined
@@ -96,14 +97,15 @@ export function dayTide(chart: NatalChart, day: Date, place: LatLon | undefined,
       if (elapsed < 30 || elapsed > 120 || out.some(w => !(end.getTime() <= w.start.getTime() - 1800000 || start.getTime() >= w.end.getTime() + 1800000))) continue
       if (blocked.some(w => start < w.end && end > w.start)) continue
       const work = opts.workHours ?? [9, 17], on = (opts.workdays ?? [1, 2, 3, 4, 5]).includes(day.getDay())
-      const startHour = points[a].m / 60
+      const startHour = (points[a].m / 60) % 24
+      const atWork = work[0] < work[1] ? startHour >= work[0] && startHour < work[1] : startHour >= work[0] || startHour < work[1]
       const parts = [...p.parts].sort((x, y) => Math.abs(y.value) - Math.abs(x.value))
       const cause = parts.find(part => direction * part.value > 0 && part.from !== 'Hour' && part.to in HOUR)
         ?? parts.find(part => direction * part.value > 0 && part.from === 'Hour')
       const natal = cause?.to as Ruler | undefined
       const ruler = natal && natal in HOUR ? natal : DAY_RULER[dayKey(day)]
       out.push({ start, end, peak: new Date(p.t), level: p.level, kind,
-        slot: startHour < work[0] ? 'morning' : startHour >= work[1] ? 'evening' : on ? 'work' : 'home', ruler, parts })
+        slot: atWork ? on ? 'work' : 'home' : startHour < work[0] ? 'morning' : 'evening', ruler, parts })
       if (out.length === count) break
     }
     return out
