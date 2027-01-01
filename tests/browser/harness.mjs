@@ -39,7 +39,8 @@ export async function open(o = {}) {
   page.on('requestfailed', request => { if (!request.failure()?.errorText.includes('ERR_ABORTED')) errors.push('request: ' + request.url()) })
   page.on('response', response => { if (response.status() >= 400) errors.push('HTTP ' + response.status() + ': ' + response.url()) })
   const now = new Date(o.now ?? '2027-01-07T14:08:00-08:00')
-  await page.clock.install({ time: now })
+  if (o.clock) await page.clock.install({ time: now })
+  else await page.clock.setFixedTime(now)
   const at = o.at ?? '#/today'
   await page.goto(base + (o.invite ? '?invite=' + encodeURIComponent(o.invite) : '') + at)
   await page.locator('.g-app h1').waitFor({ timeout: 8000 }).catch(async error => { const details = errors.join(' | ') + ' DOM: ' + (await page.locator('body').innerText()).slice(0, 500); await ctx.close(); throw new Error(error.message + ' ' + details) })
@@ -65,9 +66,11 @@ export async function open(o = {}) {
     async move(time, { sleep = false } = {}) {
       if (sleep) {
         await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')) })
-        await page.clock.setSystemTime(new Date(time))
+        if (o.clock) await page.clock.setSystemTime(new Date(time))
+        else await page.clock.setFixedTime(new Date(time))
         await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('pageshow')); window.dispatchEvent(new Event('focus')) })
-      } else await page.clock.fastForward(new Date(time).getTime() - await page.evaluate(() => Date.now()))
+      } else if (o.clock) await page.clock.fastForward(new Date(time).getTime() - await page.evaluate(() => Date.now()))
+      else { await page.clock.setFixedTime(new Date(time)); await page.evaluate(() => window.dispatchEvent(new Event('focus'))) }
     },
     async audit(name, exceptions = []) {
       for (const exception of exceptions) if (!exception.name || !exception.reason) throw new Error('Every audit exception needs a name and a reason.')
@@ -117,7 +120,7 @@ export async function open(o = {}) {
       }, { words, exceptions })
       if (!await page.evaluate(() => !!window.axe)) await page.addScriptTag({ content: axe })
       const accessibility = await page.evaluate(async () => {
-        const result = await window.axe.run(document.querySelector('.g-app'), { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa'] } })
+        const result = await window.axe.run(document.querySelector('.g-app'), { preload: false, iframes: false, resultTypes: ['violations'], runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa'] } })
         return result.violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).join(', '))
       })
       const all = [...found, ...accessibility, ...errors.splice(0)]

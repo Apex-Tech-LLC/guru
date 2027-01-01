@@ -2,9 +2,12 @@ import { lazy, type ComponentType } from 'react'
 
 const loaded = new Set<string>()
 function entry<T extends ComponentType<any>>(name: string, load: () => Promise<{ default: T }>) {
-  let pending: Promise<{ default: T }> | undefined
-  const preload = () => pending ??= load().then(module => { loaded.add(name); return module })
-  return { component: lazy(preload), preload }
+  type Module = { default: T }
+  let pending: Promise<Module> | undefined, ready: Module | undefined
+  const preload = () => pending ??= load().then(module => { loaded.add(name); ready = module; return module })
+  // A warm file resolves synchronously, so React does not delay the first tap.
+  const component = lazy(() => ready ? { then: (resolve: (module: Module) => void) => resolve(ready!) } as unknown as Promise<Module> : preload())
+  return { component, preload }
 }
 export const screens = {
   today: entry('today', () => import('../screens/today/Today')),

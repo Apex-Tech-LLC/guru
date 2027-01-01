@@ -90,13 +90,14 @@ export const checks = {
         if (way === 'back') await t.page.goBack()
         if (way === 'twice') await t.page.evaluate(() => { window.__guruShell.closeSheet(); window.__guruShell.closeSheet() })
         if (way === 'drag') {
+          await dialog(t).evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished.catch(() => {}))) })
           const box = await t.page.locator('.g-sheet-h .g-title').boundingBox()
           await t.page.mouse.move(box.x + 8, box.y + 12)
           await t.page.mouse.down()
-          await t.page.mouse.move(box.x + 8, box.y + 300, { steps: 3 })
+          await t.page.mouse.move(box.x + 8, Math.min(box.y + 200, 830), { steps: 4 })
           await t.page.mouse.up()
         }
-        await settled(t)
+        await settled(t).catch(async error => { throw new Error(way + ': ' + error.message + ' ' + await t.page.locator('.g-sheet').getAttribute('class')) })
         await t.page.waitForFunction(() => location.hash === '#/today')
       }
       await t.call('openSheet', 'why')
@@ -169,7 +170,7 @@ export const checks = {
     })
   },
   async clockAndTheme() {
-    await withApp({ now: '2027-01-07T23:59:20-08:00' }, async t => {
+    await withApp({ clock: true, now: '2027-01-07T23:59:20-08:00' }, async t => {
       await t.move('2027-01-08T00:00:00-08:00')
       await t.page.waitForFunction(() => document.querySelector('.g-date time')?.dateTime === '2027-01-08')
       assert.equal(await t.page.locator('html').getAttribute('data-day'), 'fri')
@@ -190,9 +191,39 @@ export const checks = {
       await t.call('goTo', { name: 'me' }); await waitRoute(t, 'me')
       assert.equal(await t.page.locator('html').getAttribute('data-day'), 'sun')
     })
-    await withApp({ now: '2027-03-14T01:59:30-08:00' }, async t => {
+    await withApp({ clock: true, now: '2027-03-14T01:59:30-08:00' }, async t => {
       await t.move('2027-03-14T03:00:00-07:00')
       assert.equal(await t.page.locator('time').getAttribute('dateTime'), '2027-03-14')
+    })
+  },
+  async calendarChoice() {
+    const data = structuredClone(sample); data.settings.calendarApp = 'ask'
+    await withApp({ data }, async t => {
+      const prepare = () => {
+        window.__openedCalendar = []
+        window.open = (...args) => { window.__openedCalendar.push({ args, active: navigator.userActivation.isActive }); return null }
+      }
+      const add = () => window.__guruShell.addTo({ uid: 'test-hour', title: 'An hour to write', start: new Date('2027-01-08T18:00:00Z'), end: new Date('2027-01-08T19:00:00Z') })
+      await t.page.evaluate(prepare)
+      await t.page.evaluate(add); await dialog(t).waitFor()
+      await t.page.goBack(); await settled(t)
+      await t.call('openSheet', 'calendar-app'); await dialog(t).waitFor()
+      await t.page.getByRole('button', { name: 'Google Calendar', exact: true }).click(); await settled(t)
+      assert.equal(await t.page.evaluate(() => window.__openedCalendar.length), 0)
+      assert.equal((await t.stored()).settings.calendarApp, 'google')
+    })
+    await withApp({ data }, async t => {
+      await t.page.evaluate(() => {
+        window.__openedCalendar = []
+        window.open = (...args) => { window.__openedCalendar.push({ args, active: navigator.userActivation.isActive }); return null }
+        window.__guruShell.addTo({ uid: 'test-hour', title: 'An hour to write', start: new Date('2027-01-08T18:00:00Z'), end: new Date('2027-01-08T19:00:00Z') })
+      })
+      await dialog(t).waitFor()
+      await t.page.getByRole('button', { name: 'Google Calendar', exact: true }).click()
+      const opened = await t.page.evaluate(() => window.__openedCalendar)
+      assert.equal(opened.length, 1); assert.equal(opened[0].active, true)
+      assert.ok(opened[0].args[0].startsWith('https://calendar.google.com/'))
+      await t.page.getByText('Google Calendar is open. Save the event there. Google reminds you the way you set it there.').waitFor()
     })
   },
   async keyboard() {
@@ -206,6 +237,7 @@ export const checks = {
       assert.equal(await t.page.locator('.g-tabs').isVisible(), false)
       assert.equal(await t.page.evaluate(() => document.documentElement.style.getPropertyValue('--kb')), '310px')
       await t.call('openSheet', 'why'); await dialog(t).waitFor()
+      await dialog(t).evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished.catch(() => {}))) })
       const box = await dialog(t).boundingBox()
       assert.ok(box.y + box.height <= 535)
       await t.audit('keyboard-sheet')

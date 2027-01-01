@@ -36,7 +36,8 @@ try {
   const queue = [...checks]
   await Promise.all(Array.from({ length: Math.min(2, checks.length) }, async () => {
     for (let job; (job = queue.shift());) {
-      try { await job.check() } catch (error) { failed++; console.error(job.label + ': ' + error.message + ' ' + (error.stack?.match(/shell\.mjs:\d+:\d+/)?.[0] ?? '')) }
+      const before = performance.now()
+      try { await job.check(); if (process.env.TIMING) console.log(job.label + ' ' + ((performance.now() - before) / 1000).toFixed(1) + ' s') } catch (error) { failed++; console.error(job.label + ': ' + error.message + ' ' + (error.stack?.match(/shell\.mjs:\d+:\d+/g)?.join(', ') ?? '')) }
     }
   }))
   console.log(`${checks.length} browser checks, ${failed} findings, ${((performance.now() - started) / 1000).toFixed(1)} s`)

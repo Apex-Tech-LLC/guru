@@ -1,8 +1,10 @@
+import { useEffect } from 'react'
 import { Button, Sheet } from '../parts'
 import { chooseCalendar, forgetCalendarItem } from '../lib/addTo'
 import { getData } from '../state/store'
 import type { SheetProps } from '../lib/sheet'
 export default function CalendarAppSheet({ close }: SheetProps) {
+  useEffect(() => forgetCalendarItem, [])
   const cancel = () => { forgetCalendarItem(); close() }
   const choose = (app: 'google' | 'file') => {
     chooseCalendar(app)
