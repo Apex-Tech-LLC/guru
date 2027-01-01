@@ -19,3 +19,22 @@
 .g-got>.g-ic{color:var(--accent)}
 .g-slot{margin:0 calc(var(--side)*-1)}
 .g-choose{display:grid;gap:.625rem}
+.g-meeting-edit{flex:1;min-width:0;display:grid;gap:.75rem;padding:.5rem 0}
+.g-meeting-edit .g-btn{justify-self:start}
+.g-meeting-slot{min-height:150px}
+.g-got>.g-row-t{min-width:0;overflow-wrap:anywhere}
+.g-got>.g-ic{flex-shrink:0}
+.g-meeting-warning,.g-meeting-new,.g-meeting-unknown{margin-top:1rem}
+.g-meeting-new{display:grid;gap:.75rem}
+.g-meeting-unknown{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+.g-meeting-file{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:3rem;min-width:3rem;padding:.625rem 1.25rem;border-radius:2rem;background:var(--fill);color:#fff;font-weight:600;cursor:pointer}
+.g-meeting-file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.g-meeting-file:focus-within{outline:3px solid var(--accent);outline-offset:3px}
+.g-meeting-files{margin-top:1.25rem}
+.g-calendar-help{display:grid;gap:1rem;margin:1rem 0}
+.g-calendar-help a{display:flex;align-items:center;min-height:2.75rem;color:var(--accent)}
+.g-calendar-pick{margin-top:1rem}
+.g-calendar-pick .g-btn{margin-top:.75rem}
+.g-calendar-choose{margin-top:1rem}
+.g-debrief-form>.g-form{padding-top:1.25rem}
+.g-meeting-edit .g-chip,.g-debrief-form .g-chip,.g-whose .g-chip,.g-meeting-files .g-chip{min-width:2.75rem}

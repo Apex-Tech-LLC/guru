@@ -325,6 +325,7 @@ export function saveDebrief(input: {
     said?: Meeting['said'];
     note?: string;
     personIds: string[];
+    followUpPersonIds?: string[];
     followUp?: string | {
         text: string;
         due?: string;
@@ -335,14 +336,26 @@ export function saveDebrief(input: {
         if (!['well', 'mixed', 'hard'].includes(input.outcome))
             rejectChange('invalid');
         const people = [...new Set(input.personIds)].map(id => targetPerson(d, id)), at = nowIso();
-        const contactAt = new Date(Math.min(Date.parse(m.start) + m.minutes * 60000, Date.parse(at))).toISOString();
+        const recipients = new Set(input.followUpPersonIds ?? input.personIds);
+        if ([...recipients].some(id => !input.personIds.includes(id))) rejectChange('invalid');
+        if (!people.length && (input.note?.trim() || (typeof input.followUp === 'string' ? input.followUp : input.followUp?.text)?.trim()))
+            rejectChange('invalid', 'Choose who was there before saving your note or next step.');
+        const start = new Date(m.start), end = new Date(start.getFullYear(), start.getMonth(), start.getDate(), start.getHours(), start.getMinutes() + m.minutes);
+        const contactAt = new Date(Math.min(+end, Date.parse(at))).toISOString();
         const f = typeof input.followUp === 'string' ? {
             text: input.followUp
         } : input.followUp;
         day(f?.due);
         Object.assign(m, {
-            outcome: input.outcome, said: input.said ?? m.said, debriefAt: at
+            outcome: input.outcome, said: input.said ?? m.said, debriefAt: at, attendeeIds: people.map(p => p.id)
         });
+        // Editing replaces this debrief's notes and open promises, including removals.
+        for (const p of d.people) {
+            if (input.note !== undefined && (!input.personIds.includes(p.id) || !input.note.trim()))
+                p.notes = p.notes.filter(n => n.meetingId !== m.id || n.kind !== 'debrief');
+            if (input.followUp !== undefined && (!recipients.has(p.id) || !f?.text.trim()))
+                p.followUps = p.followUps.filter(x => x.meetingId !== m.id || !!x.doneAt);
+        }
         for (const p of people) {
             if (!p.lastContact || Date.parse(contactAt) > Date.parse(p.lastContact)) p.lastContact = contactAt;
             if (input.note?.trim()) {
@@ -356,7 +369,7 @@ export function saveDebrief(input: {
                         id: uid('note'), at, text: input.note.trim(), kind: 'debrief', meetingId: m.id
                     });
             }
-            if (f?.text.trim()) {
+            if (f?.text.trim() && recipients.has(p.id)) {
                 const previous = p.followUps.find(x => x.meetingId === m.id && !x.doneAt);
                 if (previous)
                     Object.assign(previous, {
