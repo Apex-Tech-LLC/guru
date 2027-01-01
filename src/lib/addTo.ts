@@ -7,9 +7,8 @@ import { tell } from './tell'
 let pending: CalendarItem | null = null
 function send(item: CalendarItem, app: 'google' | 'file'): void {
   if (app === 'google') {
-    const opened = window.open(googleLink(item), '_blank', 'noopener,noreferrer')
-    // noopener may return null even when the new tab opened.
-    void opened
+    // With noopener the answer is null even when the tab has opened, so it says nothing.
+    window.open(googleLink(item), '_blank', 'noopener,noreferrer')
     toast('Google Calendar is open. Save the event there. Google reminds you the way you set it there.')
   } else {
     void calendarFile([item], 'guru-event').then(result => {
