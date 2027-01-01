@@ -397,9 +397,10 @@ export const checks = {
     })
     await withApp({ broken: file }, async t => {
       await t.call('openSheet', 'why')
-      await t.page.getByRole('dialog', { name: 'This page could not open.' }).waitFor()
+      await t.page.getByRole('dialog', { name: 'Something broke here.' }).waitFor()
+      for (let i=t.errors.length-1;i>=0;i--) if (/^(?:script: A test page failed$|console: Error: A test page failed(?:\n|$))/.test(t.errors[i])) t.errors.splice(i,1)
       assert.equal(await t.page.getByText('Reload to continue', { exact: true }).count(), 0)
-      assert.equal(await t.page.getByRole('button', { name: 'Save a backup', exact: true }).count(), 1)
+      assert.equal(await t.page.getByRole('button', { name: 'Close', exact: true }).count(), 2)
     })
   },
 

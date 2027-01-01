@@ -4,6 +4,7 @@ vi.mock('../../../src/parts', () => ({ toast: state.toast }))
 vi.mock('../../../src/state/store', () => ({
   exportJson: () => JSON.stringify({ data: state.data, drafts: [{ key: 'note', value: 'Keep these words' }] }),
   getStorage: () => ({ read: state.read }), rawData: () => '{original unread text',
+  rememberOriginalSaved: vi.fn(),
   commit: (change: (draft: typeof state.data) => void) => { change(state.data); state.data.rev++; state.commit(); return { ok: true, value: undefined } },
 }))
 beforeEach(() => {
@@ -62,5 +63,24 @@ describe('a backup that was actually saved', () => {
     const { changesSince } = await import('../../../src/lib/backup')
     const since = (rev: number) => changesSince({ rev, settings: { backup: { at: '2027-01-03T12:00:00Z', rev: 5 } } } as never)
     expect([since(5), since(6), since(46)]).toEqual(['Nothing changed since then.', '1 change since then.', '41 changes since then.'])
+  })
+})
+
+import { safeOriginal } from '../../../src/lib/backup'
+describe('backups of files this version cannot read', () => {
+  it('keeps future words and fields but omits credentials in known locations', () => {
+    const data = {version:99, profile:{name:'Sam'}, settings:{ai:{key:'private-key'},serverToken:'private-token',future:true}, unknown:{text:'Keep every word'}}
+    for (const value of [data, {app:'guru', data}]) {
+      const text = safeOriginal(JSON.stringify(value))
+      expect(text).not.toContain('private-key'); expect(text).not.toContain('private-token')
+      expect(text).toContain('Keep every word'); expect(text).toContain('future')
+    }
+    const raw = '{"version":99,"text":"untouched"}'
+    expect(safeOriginal(raw)).toBe(raw)
+  })
+  it('hands out every byte of a damaged file untouched', () => {
+    const text = '{"version":2,"settings":{"ai":{"key":"keep these bytes'
+    expect(safeOriginal(text)).toBe(text)
+    expect(safeOriginal('not json\n at all')).toBe('not json\n at all')
   })
 })

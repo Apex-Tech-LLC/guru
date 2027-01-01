@@ -22,6 +22,7 @@ const textValues = value => typeof value === 'string' ? [value] : value && typeo
 
 export async function open(o = {}) {
   if (!base) throw new Error('Run browser checks through tests/browser/run.mjs.')
+  const url = o.url ?? base
   const browser = await (o.scrollbars ? scrolling ??= withScrollbars() : launching ??= launch())
   const width = o.width ?? 390, data = o.data === undefined ? structuredClone(sample) : o.data
   const ctx = await browser.newContext({
@@ -30,22 +31,39 @@ export async function open(o = {}) {
     locale: o.locale ?? 'en-US', timezoneId: o.zone ?? 'America/Los_Angeles',
     reducedMotion: o.motion ? 'no-preference' : 'reduce', ...(o.userAgent ? { userAgent: o.userAgent } : {}),
   })
-  await ctx.addInitScript(({ data, beta, choice, ios }) => {
+  await ctx.addInitScript(({ data, beta, choice, ios, storage, session }) => {
     // A reload must keep changes made by the app.
-    if (!sessionStorage.getItem('__guru_check_seed')) {
+    if (!localStorage.getItem('__guru_check_seed')) {
       if (data !== null) localStorage.setItem('guru.data.v2', typeof data === 'string' ? data : JSON.stringify(data))
       localStorage.setItem('guru.beta', JSON.stringify(beta ?? { unlocked: data !== null, onboarded: data !== null }))
       if (choice) localStorage.setItem('guru.theme', JSON.stringify(choice))
-      sessionStorage.setItem('__guru_check_seed', '1')
+      localStorage.setItem('__guru_check_seed', '1')
+    }
+    for (const [key, value] of Object.entries(session ?? {})) if (sessionStorage.getItem(key) === null) sessionStorage.setItem(key, value)
+    if (storage) {
+      window.__guruStorageMode = storage
+      const set = Storage.prototype.setItem, get = Storage.prototype.getItem
+      window.__guruStorageLimit = Object.values(localStorage).reduce((sum,text) => sum + text.length, 0)
+      Storage.prototype.setItem = function(key, value) {
+        if (this === localStorage && window.__guruStorageMode === 'capacity') {
+          const size = Object.entries(localStorage).reduce((sum,[k,v]) => sum + (k === key ? 0 : v.length), String(value).length)
+          if (size > window.__guruStorageLimit) throw new DOMException('Storage full', 'QuotaExceededError')
+        } else if (this === localStorage && window.__guruStorageMode !== 'ok') throw new DOMException('Storage unavailable', window.__guruStorageMode === 'full' ? 'QuotaExceededError' : 'SecurityError')
+        return set.call(this, key, value)
+      }
+      Storage.prototype.getItem = function(key) {
+        if (this === localStorage && window.__guruStorageMode === 'blocked') throw new DOMException('Storage unavailable', 'SecurityError')
+        return get.call(this, key)
+      }
     }
     if (ios) {
       Object.defineProperty(navigator, 'platform', { get: () => ios === 'ipad' ? 'MacIntel' : 'iPhone' })
       Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 })
     }
-  }, { data, beta: o.beta, choice: o.choice, ios: o.ios })
-  let blocked
+  }, { data, beta: o.beta, choice: o.choice, ios: o.ios, storage:o.storage, session:o.session })
+  let blocked, blockedRequests = 0
   const failure = new Promise(resolve => { blocked = resolve })
-  if (o.block) await ctx.route(o.block, async route => { await route.abort('failed'); blocked() })
+  if (o.block) await ctx.route(o.block, async route => { if (!route.request().serviceWorker()) blockedRequests++; await route.abort('failed'); blocked() })
   if (o.broken) await ctx.route(o.broken, route => route.fulfill({ contentType: 'text/javascript', body: 'export default function Broken(){throw new Error("A test page failed")}' }))
   const page = await ctx.newPage(), errors = []
   page.setDefaultTimeout(5000)
@@ -57,7 +75,7 @@ export async function open(o = {}) {
   if (o.clock) await page.clock.install({ time: now })
   else await page.clock.setFixedTime(now)
   const at = o.at ?? '#/today'
-  await page.goto(base + (o.invite ? '?invite=' + encodeURIComponent(o.invite) : '') + at)
+  await page.goto(url + (o.invite ? '?invite=' + encodeURIComponent(o.invite) : '') + at)
   await page.locator('.g-app h1').waitFor({ timeout: 8000 }).catch(async error => { const details = errors.join(' | ') + ' DOM: ' + (await page.locator('body').innerText()).slice(0, 500); await ctx.close(); throw new Error(error.message + ' ' + details) })
   if (o.offline) {
     await page.evaluate(async () => { await navigator.serviceWorker.ready })
@@ -66,7 +84,18 @@ export async function open(o = {}) {
     await ctx.setOffline(true)
   }
   const t = {
-    page, context: ctx, errors, blocked: failure,
+    page, context: ctx, errors, blocked: failure, get blockedRequests() { return blockedRequests },
+    async tab(at = '#/today') {
+      const next = await ctx.newPage(), errors = []
+      next.setDefaultTimeout(8000)
+      next.on('pageerror', error => errors.push('script: ' + error.message))
+      next.on('console', message => { if (message.type() === 'error') errors.push('console: ' + message.text()) })
+      next.on('requestfailed', request => { if (!request.failure()?.errorText.includes('ERR_ABORTED')) errors.push('request: ' + request.url()) })
+      await next.clock.setFixedTime(now)
+      await next.goto(url + at)
+      await next.locator('.g-app h1').waitFor()
+      return { page:next, errors, close:() => next.close() }
+    },
     async go(hash) {
       await page.evaluate(hash => new Promise(resolve => {
         if (location.hash === hash) { resolve(); return }

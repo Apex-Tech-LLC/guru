@@ -9,6 +9,8 @@ import { growLeaf } from './lib/transition'
 import { toast } from './parts'
 import { sheets, warmSheets } from './shell/sheets'
 import { startKeyboard } from './lib/keyboard'
+import Boundary from './shell/Boundary'
+import { startReports } from './lib/report'
 import { App } from './App'
 import { parseHash, writeAddress, goTo, readRoute, hrefOf, readMovement } from './router'
 import { screens, warmScreens } from './shell/screens'
@@ -26,8 +28,9 @@ if (invite) history.replaceState(history.state, '', stripInvite(location.href))
 writeAddress(location.hash, { replace: true, sheet: !!history.state?.guruSheet })
 void screens[parseHash(location.hash).name].preload().catch(() => {})
 if (import.meta.env.MODE === 'browser') Object.assign(window, { __guruShell: { goTo, readRoute, hrefOf, parseHash, openSheet, closeSheet, readSheet, setTheme, readNow, addTo, toast, growLeaf, readMovement, preloadSheet: (name: keyof typeof sheets) => sheets[name].preload() } })
+startReports()
 startKeyboard()
-createRoot(document.getElementById('root')!).render(<StrictMode><App invite={invite} /></StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode><Boundary name="app" at="app" whole><App invite={invite} /></Boundary></StrictMode>)
 warmScreens()
 warmSheets()
 startUpdates()
