@@ -2,7 +2,21 @@ import * as grammar from './words'
 import * as confidence from './pieces'
 import { addDays, hhmm, isoDate, zoneOffsetForLocal } from '../dates'
 import { dictionary, halves, meals, units, parts, is, terms, zones } from './words'
-import { key, lookup, match, num, phrase, overlaps, uncovered, piece, prefix, type Piece, type Word } from './pieces'
+import {
+  key,
+  lookup,
+  match,
+  num,
+  phrase,
+  overlaps,
+  uncovered,
+  piece,
+  prefix,
+  quantity,
+  moveToAt,
+  type Piece,
+  type Word,
+} from './pieces'
 import type { Day } from './when'
 export type Busy = { start: Date; end: Date; kind?: string }
 export interface HourInput {
@@ -19,6 +33,7 @@ export interface Clock {
   exact?: boolean
   end?: Clock
   absolute?: Date
+  workEnd?: boolean
 }
 export const atHour = (day: Date, hour: number): Date => {
   const time = new Date(day)
@@ -28,17 +43,6 @@ export const atHour = (day: Date, hour: number): Date => {
 const endAt = (d: Date, minutes: number) => new Date(+d + minutes * 60000)
 export const inside = (hour: number, hours: [number, number]) =>
   hours[1] > hours[0] ? hour >= hours[0] && hour < hours[1] : hour >= hours[0] || hour < hours[1]
-function quantity(tokens: Word[], index: number): { n: number; end: number } | null {
-  let n = num(tokens, index),
-    end = index + 1
-  if (n === null) return null
-  if (key(tokens, end) === '.' && /^\d+$/.test(key(tokens, end + 1))) {
-    n += Number('0.' + key(tokens, end + 1))
-    end += 2
-  }
-  if (n === 0.5 && is(key(tokens, end), grammar.numberArticles)) end++
-  return { n, end: end }
-}
 function nativeClockPart(tokens: Word[], index: number): boolean {
   let parsed = clock(tokens, index)
   if (!parsed) return false
@@ -49,10 +53,15 @@ function nativeClockPart(tokens: Word[], index: number): boolean {
 }
 export function lengths(tokens: Word[], day: Piece<Day> | undefined, guards: Piece[]): Piece<number>[] {
   const out: Piece<number>[] = []
+  const moments = tokens.flatMap((_, a) => {
+    if (day && a >= day.a && a < day.b) return []
+    const value = relativeQuantity(tokens, a)
+    return value ? [{ a, b: value.end }] : []
+  })
   for (let index = 0; index < tokens.length; index++) {
     const clockH = tokens[index].locale > 0
     const q = quantity(tokens, index)
-    if (!q) continue
+    if (!q || moments.some((p) => index >= p.a && index < p.b)) continue
     if ([':', '.'].includes(key(tokens, index - 1))) continue
     if (num(tokens, index - 1) === 0.5 && is(key(tokens, index), grammar.numberArticles)) continue
     let { n, end: end } = q,
@@ -63,7 +72,7 @@ export function lengths(tokens: Word[], day: Piece<Day> | undefined, guards: Pie
     if (
       !factor ||
       factor >= 1440 ||
-      (!!phrase(tokens, index - 1, grammar.delayBefore) && day?.b !== index) ||
+      (!!phrase(tokens, index - 1, grammar.delayBefore) && !phrase(tokens, index - 1, 'durationPrefix') && day?.b !== index) ||
       (is(key(tokens, index - 1), grammar.rangeEnd) && day?.b !== index) ||
       !!phrase(tokens, end + 1, grammar.delayAfter)
     )
@@ -103,14 +112,14 @@ export function lengths(tokens: Word[], day: Piece<Day> | undefined, guards: Pie
       end++
     }
     if (phrase(tokens, end, grammar.andHalf)) {
-      minutes += 30
+      minutes += factor / 2
       end = phrase(tokens, end, grammar.andHalf)
     }
     if (is(key(tokens, end), grammar.halfSuffix)) {
-      minutes += 30
+      minutes += factor / 2
       end++
     }
-    const a = is(key(tokens, index - 1), grammar.forWords) ? index - 1 : index
+    const a = is(key(tokens, index - 1), grammar.forWords) || phrase(tokens, index - 1, 'durationPrefix') ? index - 1 : index
     out.push(piece('minutes', a, end, minutes, hyphen ? confidence.explicit : confidence.named))
   }
   return uncovered(out, guards)
@@ -252,6 +261,27 @@ export function clocks(
   for (const candidate of out) if (day && candidate.a < day.b && candidate.b > day.b) candidate.a = day.b
   return out.filter((p) => !blocked(p.a, p.b))
 }
+function relativeQuantity(tokens: Word[], index: number) {
+  if (index < 0) return null
+  const head = phrase(tokens, index, grammar.delayBefore)
+  const q = quantity(tokens, head || index)
+  if (!q || !grammar.shortUnit(units[key(tokens, q.end)])) return null
+  const afterClock =
+    phrase(tokens, index, 'relativeAfter') &&
+    (is(key(tokens, q.end), grammar.compactHour) || lookup(tokens, q.end + 1, parts))
+  if (afterClock) return null
+  const factor = units[key(tokens, q.end)]
+  let end = q.end + 1,
+    minutes = q.n * factor
+  const half = phrase(tokens, end, grammar.andHalf) || phrase(tokens, end, grammar.halfSuffix)
+  if (half) {
+    minutes += factor / 2
+    end = half
+  }
+  const tail = phrase(tokens, end, grammar.delayAfter) || phrase(tokens, end, grammar.fromNow)
+  const lengthHead = !!phrase(tokens, index, 'durationPrefix')
+  return (head && !lengthHead) || tail ? { minutes, end: tail || end } : null
+}
 function readRelativeClock(state: ClockRead, index: number): void {
   const { tokens, input, out } = state
   if (state.day && index >= state.day.a && index < state.day.b) return
@@ -271,41 +301,20 @@ function readRelativeClock(state: ClockRead, index: number): void {
         confidence.certain,
       ),
     )
-  const delayHead = phrase(tokens, index, grammar.delayBefore)
-  const q = quantity(tokens, delayHead || index)
-  const afterClock =
-    !!phrase(tokens, index, 'relativeAfter') &&
-    q &&
-    (is(key(tokens, q.end), grammar.compactHour) || lookup(tokens, q.end + 1, parts))
-  if (
-    q &&
-    !afterClock &&
-    (delayHead || !!phrase(tokens, q.end + 1, grammar.delayAfter)) &&
-    grammar.shortUnit(units[key(tokens, q.end)])
-  ) {
-    let delay = q.n * units[key(tokens, q.end)],
-      end = q.end + 1
-    if (phrase(tokens, end, grammar.andHalf)) {
-      delay += 30
-      end = phrase(tokens, end, grammar.andHalf)
-    }
-    if (phrase(tokens, end, grammar.delayAfter)) end++
-    const absolute = endAt(minuteNow, delay)
-    out.push(
-      piece(
-        'time',
-        index,
-        end,
-        {
-          hour: absolute.getHours(),
-          minute: absolute.getMinutes(),
-          absolute: absolute,
-        },
-        confidence.certain,
-      ),
-    )
-  }
+  const relative = relativeQuantity(tokens, index)
+  if (!relative) return
+  const absolute = endAt(minuteNow, relative.minutes)
+  out.push(
+    piece(
+      'time',
+      index,
+      relative.end,
+      { hour: absolute.getHours(), minute: absolute.getMinutes(), absolute },
+      confidence.certain,
+    ),
+  )
 }
+
 function readWordClock(state: ClockRead, index: number): void {
   const { tokens, input, out } = state
   const k = key(tokens, index)
@@ -319,7 +328,7 @@ function readWordClock(state: ClockRead, index: number): void {
           hour: input.workHours[0],
           minute: 0,
           exact: true,
-          end: { hour: input.workHours[1], minute: 0, exact: true },
+          end: { hour: input.workHours[1], minute: 0, exact: true, workEnd: !!phrase(tokens, index, 'workEndSlot') },
         },
         confidence.certain,
       ),
@@ -354,7 +363,7 @@ function readWordClock(state: ClockRead, index: number): void {
         'time',
         prefix(tokens, index, terms(grammar.clockMarkers)),
         phrase(tokens, index, grammar.workEnd),
-        { hour: input.workHours[1], minute: 0, exact: true },
+        { hour: input.workHours[1], minute: 0, exact: true, workEnd: !!phrase(tokens, index, 'workEndSlot') },
         confidence.certain,
       ),
     )
@@ -441,29 +450,68 @@ function readNumericClock(state: ClockRead, index: number): void {
   )
     return
   if (
-    (key(tokens, index - 1) === '-' && tokens[index - 1].b === tokens[index].a && /^\d/.test(key(tokens, index - 2))) ||
+    (key(tokens, index - 1) === '-' &&
+      tokens[index - 1].b === tokens[index].a &&
+      /^\d/.test(key(tokens, index - 2))) ||
     (key(tokens, parsedClock.end) === '-' &&
       /^\d{3,}$/.test(key(tokens, parsedClock.end + 1)) &&
       !day &&
       !is(key(tokens, index - 1), grammar.clockMarkers))
   )
     return
-  if (parsedClock.word && !is(key(tokens, index - 1), grammar.clockMarkers) && !parsedClock.explicit) return
-  if (key(tokens, parsedClock.end) === '-' && /^\d{3,}$/.test(k) && key(tokens, parsedClock.end + 2) === '-') return
+  if (
+    parsedClock.word &&
+    !is(key(tokens, index - 1), grammar.clockMarkers) &&
+    !parsedClock.explicit &&
+    bareClockStart(tokens, index) === null
+  )
+    return
+  if (key(tokens, parsedClock.end) === '-' && /^\d{3,}$/.test(k) && key(tokens, parsedClock.end + 2) === '-')
+    return
   if (key(tokens, parsedClock.end) === '/' || key(tokens, index - 1) === '/') return
   if (readClockRange(state, index, parsedClock)) return
   if (!clockPosition(state, index, parsedClock)) return
+  const bareStart = bareClockStart(tokens, index)
+  const tail = phrase(tokens, parsedClock.end, 'bareClockTail')
+  if (
+    tail &&
+    !phrase(tokens, parsedClock.end, 'insteadOf') &&
+    (bareStart !== null || is(key(tokens, index - 1), grammar.clockMarkers))
+  )
+    parsedClock.end = tail
   out.push(
     piece(
       'time',
-      prefix(tokens, index, [...terms(grammar.clockMarkers), ...terms(grammar.inWords), ...terms(grammar.rangeStart)]),
+      bareStart ??
+        prefix(tokens, index, [
+          ...terms(grammar.clockMarkers),
+          ...terms(grammar.inWords),
+          ...terms(grammar.rangeStart),
+        ]),
       parsedClock.end,
       parsedClock.value,
       parsedClock.explicit ? confidence.explicit : confidence.context,
     ),
   )
 }
-function clockPosition(state: ClockRead, index: number, parsedClock: NonNullable<ReturnType<typeof clock>>): boolean {
+function bareClockStart(tokens: Word[], index: number): number | null {
+  for (let a = Math.max(0, index - 4); a < index; a++) if (phrase(tokens, a, 'bareClockHead') === index) return a
+  return null
+}
+export function lastWorkHour(day: Date, minutes: number, input: HourInput): Date {
+  const end = atHour(day, input.workHours[1])
+  const first = atHour(day, input.workHours[0])
+  for (let time = new Date(+end - minutes * 60000); time >= first; time = new Date(+time - 5 * 60000)) {
+    const finish = endAt(time, minutes)
+    if (!(input.busy ?? []).some((slot) => time < slot.end && finish > slot.start)) return time
+  }
+  return first
+}
+function clockPosition(
+  state: ClockRead,
+  index: number,
+  parsedClock: NonNullable<ReturnType<typeof clock>>,
+): boolean {
   const { tokens, day, names } = state
   const k = key(tokens, index)
   const clockH = tokens[index].locale > 0
@@ -477,7 +525,11 @@ function clockPosition(state: ClockRead, index: number, parsedClock: NonNullable
   const dayBefore =
     day?.b === index ||
     (day?.b === index - 1 && (key(tokens, index - 1) === ',' || parts[key(tokens, index - 1)] !== undefined))
-  const marked = is(before, grammar.clockMarkers) || is(before, grammar.rangeStart)
+  const marked =
+    is(before, grammar.clockMarkers) ||
+    is(before, grammar.rangeStart) ||
+    bareClockStart(tokens, index) !== null ||
+    moveToAt(tokens, index - 1)
   const dayAfter =
     k.length >= 3 &&
     (day?.a === parsedClock.end || (day?.a === parsedClock.end + 1 && !!parts[key(tokens, parsedClock.end)]))
@@ -502,7 +554,8 @@ function clockPosition(state: ClockRead, index: number, parsedClock: NonNullable
     !is(key(tokens, index + 1), grammar.pm)
   )
     return false
-  if (/^\d{4}$/.test(k) && Number(k) >= 1900 && Number(k) <= 2100 && !marked && !parsedClock.explicit) return false
+  if (/^\d{4}$/.test(k) && Number(k) >= 1900 && Number(k) <= 2100 && !marked && !parsedClock.explicit)
+    return false
   // A short English h suffix is a length except in a clock position.
   if (
     is(key(tokens, index + 1), grammar.compactHour) &&

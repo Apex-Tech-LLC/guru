@@ -576,6 +576,8 @@ describe('reviewer meeting tables', () => {
       .split(/\r?\n/)
     it.each(rows)(table + ': %s', (row) => {
       const [line, title, people, day, time, minutes, place, unknown, flags] = row.split('\t')
+      // Review point 13 makes slash-separated weekday lists recur and leave the title.
+      const slashWeekdays = line === 'Gym mon/wed/fri 6am'
       const result = readSentence(line, table === 'name-lines' ? nameInput : truthInput)
       expect(
         {
@@ -591,7 +593,7 @@ describe('reviewer meeting tables', () => {
         },
         line,
       ).toEqual({
-        title: title === '-' ? '' : title,
+        title: slashWeekdays ? 'Gym' : title === '-' ? '' : title,
         people,
         day,
         time,
@@ -599,7 +601,7 @@ describe('reviewer meeting tables', () => {
         place,
         unknown,
         saidDay: flags.split(',').includes('day'),
-        repeats: flags.split(',').includes('repeats'),
+        repeats: slashWeekdays || flags.split(',').includes('repeats'),
       })
     })
   }

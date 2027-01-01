@@ -69,11 +69,20 @@ export const checks={
     data.people.push({...structuredClone(data.people[0]),id:'may',name:'May Lee',notes:[],followUps:[]})
     await use({data,width:390,clock:true,at:'#/today?sheet=meeting'},async t=>{
     const entries=[
+      ['họp thứ 2 3:30pm','họp','2027-01-11','15:30',30,'',[]],
+      ['tái khám 6 tháng sau 9h sáng','tái khám','2027-07-07','09:00',30,'',[]],
+      ['học trong 45 phút tối nay 8h','học','2027-01-07','20:00',45,'',[]],
+      ['move our call from 3 to 4 tomorrow','move our call','2027-01-08','16:00',30,'',[]],
+      ['call Dana in 2 and a half hours','call Dana','2027-01-07','16:38',30,'',['dana']],
+      ['nhac viec sau 30 phut','nhac viec','2027-01-07','14:38',30,'',[]],
+      ['shift review with Dana from Monday to Friday 11am','shift review','2027-01-08','11:00',30,'',['dana']],
+      ['doi lich voi Minh tu 2h sang 4h chieu mai','doi lich','2027-01-08','16:00',30,'',['minh']],
+      ['review w Priya & May 3pm','review','2027-01-07','15:00',30,'',['priya','may']],
+      ['meeting at the end of the day tomorrow with Dana','meeting','2027-01-08','15:30',30,'',['dana']],
       ['dentist two weeks from today at 3','dentist','2027-01-21','15:00',30,'',[]],
       ['coffee with Dana late afternoon tomorrow','coffee','2027-01-08','16:45',30,'',['dana']],
       ['hop voi Dana chieu muon mai','hop','2027-01-08','16:45',30,'',['dana']],
       ['hop Q2 launch 2h-4h chieu thu 3','hop Q2 launch','2027-01-12','14:00',120,'',[]],
-      ['nhac viec sau 30 phut','nhac viec','2027-01-07','14:38',30,'',[]],
       ['call the bank this morning','call the bank','2027-01-07','07:00',30,'',[]],
       ['hop voi Dana thu 2 3h chieu','hop','2027-01-11','15:00',30,'',['dana']],
       ['doi lich hop voi Minh sang 4h chieu mai','doi lich hop','2027-01-08','16:00',30,'',['minh']],
