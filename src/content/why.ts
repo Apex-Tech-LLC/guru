@@ -44,7 +44,7 @@ export const RECAP = {
   hours: '{n} of your {m} good meetings were in a best or good hour.',
   hour: 'Your good meeting was in a best or good hour.',
   hourOther: 'Your good meeting was in an ordinary or careful hour.',
-  person: 'Meetings with {name} mostly go well. {n} of {m} did.',
+  person: 'Meetings with {name} mostly go well. {n}\u00a0of\u00a0{m} did.',
   careful: "Careful hours went as well as the others for you. You don't need to plan around them.",
   days: 'GURU was right about {n} of your last {m} strong days.',
   need: 'After 5 meetings with an answer, GURU can show what works for you. {k} to go.',

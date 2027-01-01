@@ -76,23 +76,24 @@ export function askCheckIn(data: AppData, now: Date): { date: string; when: 'tod
   return { date, when: isoDate(day) === isoDate(now) ? 'today' : 'yesterday', said }
 }
 
-export function reviewState(data: AppData, now: Date): { open: boolean; from: string; last: { text: string; when: string } | null; facts: string[] } {
+export interface ReviewFact { id: 'meetings' | 'goal' | 'days'; text: string }
+export function reviewState(data: AppData, now: Date): { open: boolean; from: string; last: { text: string; when: string } | null; facts: ReviewFact[] } {
   const r = readerOf(data, now), last = data.reviews.filter(x => x.kind === 'weekly' && new Date(x.at) <= now).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0]
   const offset = (now.getDay() - r.f.weekStart + 7) % 7, back = offset === 0 ? addDays(now, -1) : now
   const week = startOfDay(back); week.setDate(week.getDate() - (week.getDay() - r.f.weekStart + 7) % 7)
   const from = isoDate(week), to = isoDate(addDays(week, 7)), lastDay = addDays(week, 6)
   const meetings = data.meetings.filter(m => !m.cancelled && isoDate(new Date(m.start)) >= from && isoDate(new Date(m.start)) < to
     && Date.parse(m.start) + m.minutes * 60000 <= now.getTime())
-  const facts: string[] = []
+  const facts: ReviewFact[] = []
   const well = meetings.filter(m => m.outcome === 'well').length
-  if (meetings.length) facts.push(`${meetings.length} ${meetings.length === 1 ? 'meeting' : 'meetings'}${well ? `, ${well} went well` : ''}`)
+  if (meetings.length) facts.push({ id: 'meetings', text: `${meetings.length} ${meetings.length === 1 ? 'meeting' : 'meetings'}${well ? `, ${well} went well` : ''}` })
   const goals = goalRows(data, 'week', back).filter(g => g.times && g.times.done > 0)
-  if (goals[0]?.times) facts.push(`${goals[0].title}, ${goals[0].times.text}`)
+  if (goals[0]?.times) facts.push({ id: 'goal', text: `${goals[0].title}, ${goals[0].times.text}` })
   const pulses = cases(data, now, from).filter(p => p.date < to)
-  if (pulses.length) facts.push(`GURU matched ${matches(pulses)} of ${pulses.length} ${pulses.length === 1 ? 'day' : 'days'}`)
+  if (pulses.length) facts.push({ id: 'days', text: `GURU matched ${matches(pulses)}\u00a0of\u00a0${pulses.length} ${pulses.length === 1 ? 'day' : 'days'}` })
   // One line: what they set for this week, else whatever they did write.
   const text = last ? [last.next_focus, last.went_well, last.got_in_way].map(s => s.trim()).find(Boolean) : null
   return { open: (offset === 6 || offset === 0) && !(last && new Date(last.at) >= lastDay), from,
     last: last && text ? { text, when: cap(r.f.relative(new Date(last.at), now)) } : null,
-    facts: facts.slice(0, 3) }
+    facts }
 }

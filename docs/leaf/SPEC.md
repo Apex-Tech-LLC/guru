@@ -148,8 +148,8 @@ Answers({ label, value, onChange, options: { value, label, shape: HourKind | 0|1
 Form  Field({ label, hint?, error?, children })  Group({ label, hint?, children })  TextInput  TextArea({ voice?, rows? })  Select  SearchInput
 DateField({ label, value, onChange, yearOptional?, error?, hint?, birthday? })     // day, month and year boxes in the reader's order, real validation, value YYYY-MM-DD or --MM-DD, null while it is unfinished or wrong; onChange(value, wrong). Only the wrong box is marked. birthday: true: not ahead, not before 1900. 'own': the browser may fill it in too
   // "There is no 31 April. That month has 30 days." / "2023 has no 29 February." / "That day is still ahead." / "GURU knows birthdays from 1900 on." (both birthday) / "Type the year with four numbers."
-TimeField({ label, value, onChange, hint? })                            PlaceField({ label, value, onChange, zone? })     // 7.10; loadCities() on focus. zone: three cities of that time zone as chips
-PickPeople({ label, people: Face[], value: string[], onChange, multi?, onAdd?(name) })          // the first three as chips, "Someone else" opens a search. onAdd: "Add Kim" for a name nobody has
+TimeField({ label, value, onChange, hint? })                            PlaceField({ label, value, onChange, zone? })     // 7.10; loadCities() on focus, and again on the next focus when that failed. zone: three cities of that time zone as chips
+PickPeople({ label, people: Face[], value: string[], onChange, multi?, onAdd?(name) })          // the first three as chips, "Someone else" opens a search that ignores accents and leaves out whoever is chosen; a second tap on a chosen chip takes it back. onAdd: "Add Kim" for a name nobody has
 Check  Switch  Ring({ value })  Dots({ done, of })  Progress({ step, of })  Steps  Counts  Wave  Legend({ items })  Tag  KindTag({ kind })
 Section({ title?, end?, order?, first?, children })  Rows  Row({ lead?, title, sub?, end?, action?, href?, onClick?, top? })  CheckRow  SwitchRow  OpenRow
 Card  Note({ lead?, title, action?, href?, children })  Trait({ title, source?, children })  Fact  Empty({ title, text, children })  Fold({ title, open?, children })
@@ -166,12 +166,12 @@ export interface LeafPage { date: string; day: DayKey | 'blank'; number: number 
   lunar?: { text: string; moon: { lit: number; waxing: boolean } } | null; kind?: { text: string; level: Level } | null; say: string; children?: ReactNode }
 Leaf({ page: LeafPage, title: string, onPrev?, onNext?, onShare?, tear?: { page: LeafPage; dir: 'on' | 'back'; pace: 'day' | 'step'; onDone(): void } })
 Tide({ tide: Tide, windows: WindowRow[], meetings?, now?: Date | null, slot?: { start: Date; end: Date } | null, height?: number | 'fill', labels?: boolean, paper?: boolean, draws?: boolean,
-       onRead?(at: { time: Date; window: WindowRow | null } | null): void })
+       clock?: Settings['clock'], onRead?(at: { time: Date; window: WindowRow | null } | null): void })       // every screen passes the user's own clock; minutes count from the date of the curve
 ```
 
 **Rows.** `end` is a picture or a word. `action` is a control of its own; then the text is the link or the button and the control stands beside it, never a control inside another one.
 
-**Fields that search** (that part of `?s=kit`) are a combobox with a listbox under it: arrow keys, Enter, Esc, `aria-activedescendant`. The results stand in the page and push the rest down, nothing floats over the keyboard. The first one is chosen already, so Enter takes it. A city that is not in the list can be typed in with its position; its time zone is filled in from the nearest city GURU knows and can be changed.
+**Fields that search** (that part of `?s=kit`) are a combobox with a listbox under it: arrow keys, Enter, Esc, `aria-activedescendant`. The results stand in the page and push the rest down, nothing floats over the keyboard. The first one is chosen already, so Enter takes it. A city that is not in the list can be typed in with its name and its position. Each of the two boxes takes what a map app copies: both numbers at once, decimal commas, degree signs, N S E W. Then it says "Near Los Angeles, California, United States." and fills in that city's time zone, which can be changed to any zone the browser knows. While the list loads nothing is said; without internet "GURU needs the internet once to find smaller towns."
 
 **The curve.** The best window is solid, good ones are lighter with a thick line on top, careful ones are hatched. Hours every three hours. The words Best, Careful and Good are placed in this order, and a word that would
 touch another one or the now-dot is left out. What is behind you is paler, never the words. A dot and "Now" mark the moment; meetings are short bars under the line; `slot` outlines a chosen time. It is drawn for its
@@ -461,6 +461,7 @@ This layer is built and tested. Where a type below and the code in `src/reading/
 - `basis` says what a reading stands on. `date`: no Rising, no houses, softer hours, and nothing said about it here (the screen offers the birth time once). `none`: see `day.ts`.
 - Nothing returns `undefined`, `NaN`, an empty string or a raw id in a text field. What is not known is `null`, and the screen has a designed state for it.
 - Dates count by calendar day, never by 24 hours, so a clock change moves nothing. Never "in 1 days", never "1 days since".
+- A time with am or pm, a range and "2 of 3" never break over two lines. The spaces that hold them together are put in here and in `format.ts`; a screen adds none.
 - Cache by everything the result depends on (chart, date, place, device zone, hours, workdays, tuning, reading style, formats), never by the whole data object. Keep caches small.
 - Cold, on a laptop: a day 30 ms, a week 150, a month 120, a year 250, life 450, a person 60, prep 40, a list of 200 people 40.
   The tests print the times and fail only at ten times these numbers, because a shared build machine is slow.
@@ -471,7 +472,7 @@ This layer is built and tested. Where a type below and the code in `src/reading/
 export interface Format {
   hour12: boolean; dayFirst: boolean; weekStart: 0 | 1 | 6
   time(d: Date): string                                                  // "3:50 pm", "3 pm", "15:50"
-  range(a: Date, b: Date): string                                        // "3 to 3:50 pm", "11:20 am to 12:40 pm", "14:20 to 15:30". The space before am and pm never breaks
+  range(a: Date, b: Date): string                                        // "3 to 3:50 pm", "11:20 am to 12:40 pm", "14:20 to 15:30". No space in it breaks
   day(d: Date, o?: { weekday?: boolean; year?: boolean }): string        // "17 January", "17 January 2027" ("January 17", "January 17, 2027" in US English), "Thursday, 14 January"
   relative(d: Date, now: Date): string                                   // "today", "tomorrow", "yesterday", "on Monday" (the next six days), "on 17 January"
   countdown(d: Date, now: Date): string | null                           // "in 52 min", "in 1 h 20 min", whole minutes; null from 24 hours on, and once it has started
@@ -577,7 +578,7 @@ export function datePicks(data: AppData, ask: { purpose: Purpose; personId?: str
 - **Month**: levels only, no hour curves (too slow for 31 days); `planDay` fills the card when a day is tapped. `blanks` and `weekdays` follow `f.weekStart`. `lunar` is the day, "1/12" on the first of a lunar month.
   `label`: "Thursday, 7 January. Strong day. One to one with Dana, 3 pm".
 - **Turning points**: at most six, the most useful first, then put in date order: the user's own dates, the weeks to double-check (Mercury's stations, `until` the next one), eclipses, a cycle of the user's own at its peak, new and full moon,
-  lunar holidays with the lunar setting on (`HOLIDAYS`, never the plain 1st and 15th), a change of season only in `astro` mode. An eclipse replaces the new or full moon of that day. `sky` is the small everyday name ("Full moon").
+  lunar holidays with the lunar setting on (`HOLIDAYS`, never the plain 1st and 15th), a change of season only in `astro` mode. An eclipse replaces the new or full moon of that day; faint ones (penumbral) are left out, here and in the year. `sky` is the small everyday name ("Full moon").
   The second moon of the same kind, or eclipse, in one month has its date in the title. The user's own dates are never left out as repeats.
 - **Year**: `line` from `YEAR`, with the month names of the strongest opening cycle that ends this year and the strongest testing one that starts after it. At most seven cycles by weight, no title twice, running ones by end, coming ones by start; a
   cycle that is over is left out, and `line` never names one that is not among the rows. `eclipses` are turning points. `when`: "Until 14 March, strongest around 2 February", "From May, strongest around 9 June" (with the year when it is another one). `weeks`: the mean of seven days, smoothed over five weeks.
@@ -593,7 +594,7 @@ export function record(data: AppData, now: Date): { days: { date: string; numera
 export interface RecapLine { id: string; text: string; kind: HourKind | null; personId: string | null; holds: boolean }
 export function recap(data: AppData, now: Date): { lines: RecapLine[]; need: string | null }
 export function askCheckIn(data: AppData, now: Date): { date: string; when: 'today' | 'yesterday'; said: Quality } | null
-export function reviewState(data: AppData, now: Date): { open: boolean; from: string; last: { text: string; when: string } | null; facts: string[] }
+export function reviewState(data: AppData, now: Date): { open: boolean; from: string; last: { text: string; when: string } | null; facts: { id: 'meetings' | 'goal' | 'days'; text: string }[] }
 ```
 
 - `record`: the last 14 days before today. `line`: "GURU matched 9 of your last 12 days." with Spot on 1 and Partly half, rounded down; under five rated days "Rate 3 more days and GURU starts to adjust to you." (one: "Rate 1 more day …"); those five count over all time.
@@ -611,7 +612,7 @@ export function reviewState(data: AppData, now: Date): { open: boolean; from: st
 ```ts
 export interface PersonRow extends Face { sub: string; live: string; need: 'meeting' | 'follow-up' | 'birthday' | 'cold' | null; rank: number; lens: 'work' | 'personal' }
 export interface FollowRow { id: string; text: string; due: string | null; late: boolean }                       // "Was due on Tuesday", "Due on Sunday"
-export interface MeetingRow { id: string; title: string; when: string; with: string | null; faces: Face[]; start: Date; end: Date; state: State }      // "Today, 3 to 3:30 pm", "Minh and Priya"
+export interface MeetingRow { id: string; title: string; when: string; time: string; with: string | null; faces: Face[]; start: Date; end: Date; state: State }      // "Today, 3 to 3:30 pm", "3 to 3:30 pm" under a heading that names the day, "Minh and Priya"
 export interface TraitRow { id: string; title: string; text: string; term?: string }                            // "Asking for something", "Give Dana the number first and the reason second."
 export interface FactRow { id: string; title: string; sub: string; tier: Tier; tag: 'Confirmed' | 'Best guess' | 'Not known' }
 export interface PersonReading extends Face {
@@ -661,21 +662,22 @@ export function reachFor(data: AppData, personId: string, now: Date): Reach | nu
 **`src/reading/self.ts`** and **`src/reading/charts.ts`** (the second one is loaded only when a chart is opened; it brings `eastern.ts`)
 
 ```ts
-export interface SelfReading { key: DayKey; numeral: number; born: string; rows: { id: 'sun' | 'moon' | 'rising'; title: string; text: string; source: string }[]; missing: string | null }
+export interface SelfReading { key: DayKey; numeral: number; born: string; line: string | null; rows: { id: 'sun' | 'moon' | 'rising'; title: string; text: string; source: string }[]; missing: string | null }
 export function selfReading(data: AppData): SelfReading | null                                                   // "What drives you" / … / "Sun in Pisces"; null without a birthday
 
-export interface WesternView { points: { id: string; lon: number; sign: SignName; mine: boolean }[]; rising: number | null; top: number | null; houses: number[] | null; links: { a: string; b: string; side: 'easy' | 'hard' }[]; rows: { id: string; title: string; sub: string; text: string; house: string | null }[] }
-export interface TuviView { palaces: { branch: number; title: string; name: string; stars: string[]; own: boolean; later: boolean }[]; animal: string; year: string; when: string; rows: { id: string; title: string; sub: string; text: string }[] }
+export interface ChartRow { id: string; title: string; text: string; source: string }                           // what it is about, what it says, where that comes from
+export interface WesternView { points: { id: string; lon: number; sign: SignName; mine: boolean }[]; rising: number | null; top: number | null; houses: number[] | null; links: { a: string; b: string; side: 'easy' | 'hard' }[]; rows: ChartRow[]; slow: { note: string; rows: ChartRow[] } }
+export interface TuviView { palaces: { branch: number; title: string; name: string; stars: string[]; own: boolean; later: boolean }[]; animal: string; year: string; when: string; cuc: string; rows: ChartRow[] }
 export interface BaziView { pillars: { id: 'year' | 'month' | 'day' | 'hour'; title: string; stem: string; element: string; branch: string; animal: string; mine: boolean }[]; units: { element: string; count: number }[]; text: string; missing: string | null }
-export interface PlaceView { id: string; place: string; text: string; source: string }
 export function westernView(data: AppData): WesternView | null
 export function tuviView(data: AppData): TuviView | null                                                         // null without a birth time
 export function baziView(data: AppData): BaziView | null                                                         // three pillars without one
-export function placeViews(data: AppData, extra?: Place): PlaceView[]                                            // the birth city, where they are now, one they try
+export function placeViews(data: AppData, extra?: Place): ChartRow[]                                             // one they try, the birth city, where they are now
 ```
 
-- `selfReading`: the lines of `SIGN`. Without a birth time no Rising row, the Moon row only when it is certain, and `missing` says "Add your birth time to see how people meet you."
-- Western rows: title "Sun in Pisces", sub "What drives you", house "11th house", text the sign in plain words and then the house: "… You show it most with friends and groups." Tử Vi: `title` is the short plain name of the square (You, Parents, Inner peace, Home, Career, Friends, Travel,
+- `selfReading`: the lines of `SIGN`. `line` is one sentence about the Sun for the first leaf ("You notice moods that others miss."), null while the Sun is not certain. Without a birth time no Rising row, the Moon row only when it is certain, and `missing` says "Add your birth time to see how people meet you."
+- **Every row of a chart has one shape** (`ChartRow`). Western: title "What drives you", one line that belongs to this planet in this sign, source "Sun in Pisces, 11th house: friends and groups" (without a birth time only "Sun in Pisces"). `rows` are Sun, Moon, Rising, Mercury, Venus, Mars, Jupiter, Saturn
+  and Midheaven in this order; `slow` are Uranus, Neptune and Pluto, which everybody of one age shares, with a `note` that says so. `links` join two planets that stand apart, never two slow ones. Tử Vi: source "Mệnh: Liêm Trinh, Tham Lang", and `title` is the short plain name of the square (You, Parents, Inner peace, Home, Career, Friends, Travel,
   Health, Money, Children, Partner, Siblings), `name` the Vietnamese one, `stars` the main ones by name, and a row's text says what they mean there.
 
 ## 6. Screens
@@ -692,7 +694,7 @@ The user's own words (notes, follow-ups, "You wrote", meeting titles, goals, a j
 
 **What is shown, in this order.** Saved data that cannot be read (`unread`) or comes from a newer GURU (`newer`): the recovery page. The invite is not accepted yet: the gate (`gate`), on an iPhone or iPad in the browser
 `gatehome` first. Welcome is not finished and not left with "Look around first": Welcome. Then the screens. An error boundary stands around each screen and each sheet (`broke`): "Reload", "Go to Today", "Save a backup", and a
-short report to copy that contains no names, dates or notes. A file that cannot be loaded after an update says "Reload to continue", never a white page.
+short report to copy that contains no names, dates or notes. When a file cannot be loaded after an update, only the part that needs it says "Reload to continue", never a white page. A file that failed in the background is tried again when it is needed.
 
 **Addresses** (`src/router.ts`), all in the hash:
 
@@ -707,7 +709,7 @@ short report to copy that contains no names, dates or notes. A file that cannot 
 
 An impossible date leads to today, an unknown person to People, an unknown address to Today. `?invite=` opens the gate without typing and is taken out of the address at once.
 
-Plan and People lead back to where you were in them, as long as the app stays open. Today always leads to today. Pressing the tab you are on leads to its start and to the top. The scroll position is kept for every page, and it is there again after Back.
+Plan and People lead back to where you were in them, as long as the app stays open. Today always leads to today. Pressing the tab you are on leads to its start and to the top. A page opened by a link starts at its top; Back, Forward and the tabs bring back the place where you were, and `replace` moves nothing. A screen stays mounted while only its address changes and gets the new `route`.
 
 ```ts
 type Route = { name: 'today'; date: string | null } | { name: 'plan'; span: 'week'|'month'|'year'|'life'; at: string | null } | { name: 'people'; id: string | null }
@@ -731,7 +733,7 @@ never leaves the app. Behind an open sheet the shell is `inert`, and the focus c
 **The keyboard** (`src/lib/keyboard.ts`, from `visualViewport`). While it is open `<html>` carries `data-kb`, `--kb` (how much of the bottom it covers) and `--see` (the height that is left). Sheets, the message field and the button of a step page stand on
 it, and the tabs step aside on a phone. No `interactive-widget` in the viewport tag. `&kb=310` shows it in the prototype.
 
-**Saving.** "Saved" appears only after `ok: true`. `tell(result, words)` (`src/lib/tell.ts`) is the one way to say what a change did: the words as a toast, with "Undo" where the result has one, or the sentence why it failed, when the banner does not say it already. It returns `result.ok`. When a write fails, the banner (`nosave`) names the cause ("This phone is out of space." or "Your browser doesn't let GURU save here. A private window does that.") and offers "Save a backup" until a write works again. `saveBackup()` (`src/lib/backup.ts`) is the one way to save a backup, and `saveFile(name, text, type)` the one way to hand out any other file: the phone's share sheet where it takes files, else a download. Both say `shared`, `downloaded`, `cancelled` or `failed`.
+**Saving.** "Saved" appears only after `ok: true`. `tell(result, words)` (`src/lib/tell.ts`) is the one way to say what a change did: the words as a toast, with "Undo" where the result has one, or the sentence why it failed, when the banner does not say it already. It returns `result.ok`. When a write fails, the banner (`nosave`) names the cause ("This phone is out of space." or "Your browser doesn't let GURU save here. A private window does that.") and offers "Save a backup" until a write works again. `saveBackup()` (`src/lib/backup.ts`) is the one way to save a backup, and `saveFile(name, content, type)` (`src/lib/file.ts`, text or a Blob) the one way to hand out any other file: the phone's share sheet where it takes files, else a download, also when sharing fails. Both say `shared`, `downloaded`, `cancelled` or `failed`.
 
 **Toasts.** One at a time: 8 seconds with Undo, 4 without, and not while the pointer or the focus is on it. Deleting never asks first and always offers Undo; only "Delete everything" asks.
 
@@ -747,7 +749,7 @@ that is added opens as an app ([Safari 26](https://webkit.org/blog/17333/)). `na
 - Who goes on in Safari finds the warning on top of "Your data" in Me (`me:safari`). "Show me how" opens the `install` sheet: save a backup, add to the home screen, open it there, restore.
 - Everywhere else Today shows one note (`installnote`) on the second visit, only when the browser's own prompt is there. Me always has the row, with the steps for that device when there is no prompt.
 
-**Add to calendar** (`src/lib/addTo.ts`, `addTo(item)`). The first time it asks "Google Calendar" or "Apple, Outlook or another" (sheet `calendar-app`) and remembers it. Then the sentences of 7.8, never "Added".
+**Add to calendar** (`src/lib/addTo.ts`, `addTo(item)`). The first time it asks "Google Calendar" or "Apple, Outlook or another" (sheet `calendar-app` with the value `add: '1'`), remembers the answer and goes on. Opened from Me without that value, the sheet only remembers the app. Then the sentences of 7.8, never "Added".
 
 ### 6.2 Today (`today, evening, other, blank, lunarday, installnote`)
 
@@ -755,7 +757,7 @@ that is added opens as an app ([Safari 26](https://webkit.org/blog/17333/)). `na
 
 **By day**, in this order:
 
-1. **Next up** (`nextUp`): the countdown, title, people, the kind of hour, one voice line, "Open prep". Further meetings of today as rows. Nothing planned: one quiet row "Add a meeting".
+1. **Next up** (`nextUp`): the countdown, title, people, the kind of hour, one voice line, "Open prep". Further meetings of today as rows. Under a heading that names the day, here and in "Tomorrow" and "That day", a meeting shows only its `time`. Nothing planned: one quiet row "Add a meeting".
 2. **How did it go?** (`toDebrief`): three answers. A tap opens the debrief with that answer chosen.
 3. **Do and Skip.**
 4. **Hours left today**: windows that run or are still ahead, in time order, then the row "Tomorrow". "Why these" opens the why sheet.
@@ -777,7 +779,7 @@ forecast of events. Your check-ins change how much each part counts."
 
 ### 6.3 Plan (`week, week:open, month, year, life`)
 
-- **Week** (`weekReading`): the line, the range with arrows, seven rows; a row opens that day's leaf. Goals. Then looking back (`reviewState`): while `open`, "Look back on the week" with "Answer now"; otherwise only "Last week you wrote", with the user's own line; nothing when there is none.
+- **Week** (`weekReading`): the line, the range with arrows, seven rows; a row opens that day's leaf. Goals. Then looking back (`reviewState`): while `open`, "Look back on the week" with "Answer now"; on other days a section "You wrote" with the user's own line and when it was (`last`); nothing when there is none.
 - **Month** (`monthReading`): the grid, usable with the arrow keys, its legend, and the card of the chosen day (`planDay`; the first chosen one is today) with "Open the day". A mark opens what it stands for: a meeting its prep sheet, the others the person in `personId`. Turning points, "Add a date", goals.
 - **Year** (`yearReading`): "Every week of your year. Higher is easier." Solid is Opening, hatched is Testing. Periods that run now are open, coming ones are closed but show their swell. Eclipses when there are any. Goals this year.
 - **Life** (`lifeReading`): the ink block with the age and thirteen chapters, the question with "Write an answer" (sheet `chapter`, kept in `profile.chapters` under the chapter's first age), goals for this chapter, the milestones as a road with "You are here".
@@ -786,11 +788,11 @@ forecast of events. Your check-ins change how much each part counts."
 - **Goals** (`addgoal`): three active per span. One thing to finish, or a habit with 1 to 7 times a week and dots. Archive with Undo. Done ones are folded.
 - **Looking back** (`review`): `facts` on top, three short fields, and the third one can become a goal.
 
-### 6.4 People (`people, nobody, person, friend, client`)
+### 6.4 People (`people, nobody, person, friend, client, nobirthday`)
 
 - **List** (`peopleRows`): whoever needs you first. Search (`searchPeople`) in names, notes, companies and titles. Chips All, Work, Personal, No birthday. "Import contacts". Empty: `nobody`.
 - **Person** (`personReading`), in the drawn order, because people open it on the way into a room: the header with Write, Call and Email (only what exists), Next with the open follow-ups, Today with them, how to work with them (or "You and Linh") with "Go deeper", Notes, What GURU knows, the
-  line that says why it stays with work, "I talked to … today", "Ask GURU", Delete. Partner and dating keep the couple view.
+  line that says why it stays with work, "I talked to … today", "Ask GURU", Delete. Partner and dating keep the couple view. Without a birthday (`nobirthday`) "How to work with them" shows `signs.missing` and one button, "Add the birthday". A fact that is not known is a row that opens the edit form.
 - **Add and edit** (`addperson`): name, role (Boss, Coworker, My team, Client, Investor, Friend, Family, Partner, Dating, Other), birthday (the year may stay empty), and how you know it; the rule check in `verify.ts` stays as one line under the birthday. Under "More": birth time and city, company, title,
   phone, email, pronouns (asked, never guessed), where they live, and "Stay in touch" every 3 weeks, month or 3 months.
 - **Import contacts**: from a `.vcf` file, or with the phone's own picker where the browser has one (it gives names, phones and emails, never birthdays). A checklist with roles. Nothing is saved before "Add 4 people".
@@ -804,7 +806,7 @@ Only three things count as contact: a meeting that took place, "I sent it", and 
 - **Prep** (`prepFor`): the time, the hour and how to use it (the time is fixed, so it never says to move the meeting), people as chips when there are several, "What do you want from this?" (saved with the meeting), "Say this first" with "Try another", Do and Skip, last time with them (follow-ups, then the last note), and "Put it in my calendar".
   A meeting that came from a calendar has no such row. Only with a connected server is it a switch, "Remind me 30 minutes before". While the meeting runs, a quick note on top. After its end, "How did it go?" on top, never before the start, never with an answer already chosen.
 - **Debrief** (`debrief`): the answer, a note, one next step with a date from chips. Saved for everyone who was there, in one step.
-- **Import a calendar** (`importcal`): New, Changed, You both changed it, Cancelled, Check the time, Left out (with the reason). "Add 12 meetings". Rules in 7.6.
+- **Import a calendar** (`importcal`): New, Changed, You both changed it, Cancelled, Check the time, Left out (with the reason). "Save 3 meetings". Rules in 7.6.
 
 ### 6.6 Ask (`asknew, ask, asklost, writing`)
 
@@ -824,7 +826,7 @@ As drawn: the gate, then six steps with Back. Safari does not pass an invite on 
 
 1. **Name and birthday.** The grey leaf takes the ink of that weekday as soon as the date is valid. "I only know the lunar date" opens a converter that fills the date. "My papers show another date" appears with a valid date; that one is kept in `profile.paperBirthDate` and shown in Me, the real one is used. Here also "Restore a backup" and "Look around first", which leads to Today without a birthday.
 2. **Time and place.** Yes, Roughly (a part of the day) or No idea. For births in Vietnam from 1960 to 1975 the note about the clock, in plain words. Roughly and No idea offer "Find my time" (6.8) or the birthday alone. Finding needs the date and the place, so without a place it asks for that first.
-3. **What GURU sees** (`selfReading`, `dayReading`): what drives you, what calms you, how people meet you, and your next good time.
+3. **What GURU sees** (`selfReading`, `dayReading`): the leaf of the day you were born says `line`. Under it today with your next good time, then what drives you, what calms you and how people meet you.
 4. **Where you are now, your waking hours and your workdays.** Cities are suggested from the device's time zone, never filled in by themselves.
 5. **The first person**, or sample people, or later.
 6. **A note every morning**, by what this device can do (7.9): the calendar file, the browser's own note, or a real message from a connected server.
@@ -854,10 +856,10 @@ Content: 12 signs × 3 Rising questions (first impression, how you enter a room,
 ### 6.9 Me (`me, me:push, me:safari`)
 
 1. A compact header: the small leaf of the day you were born, your name, date, time and city, Edit.
-2. **Is GURU right about you?** (`record`): the line, the last 14 days as circles under weekday initials with a legend, and what changed because of your answers. A tap on a day opens `rate`. Under it **What has worked** (`recap`), or one sentence that says what is still missing.
-3. **Your chart** (`selfReading`): three rows in plain words, each with its source in small text, and "Show the chart". The sheet (`chart`, `tuvi`, `tuvi0`, `bazi`, `places`) has four tabs: Western, Tử Vi, BaZi, Places (the chart as it would look in another city). In `astro` mode the wheel stands in the section itself.
+2. **Is GURU right about you?** (`record`): the line, the last 14 days as circles under short weekday names with a legend, and what changed because of your answers. A tap on a day opens `rate`. Under it **What has worked** (`recap`), or one sentence that says what is still missing.
+3. **Your chart** (`selfReading`): three rows in plain words, each with its source in small text, and "Show the chart". The sheet (`chart`, `tuvi`, `tuvi0`, `bazi`, `places`) has four tabs: Western, Tử Vi, BaZi, Places (the chart as it would look in another city). The three slow planets are folded under "Three you share with people your age". In `astro` mode the wheel stands in the section itself.
 4. **Mornings and calendar**: only what this device can do (7.9), the 30-day calendar file, which calendar "Add to calendar" uses, and importing a calendar.
-5. **Settings**: look, clock, hours you are up, work, where you are now, lunar calendar, explain things in plain English or with astrology terms.
+5. **Settings**: where you are now, hours you are up, work, dates to remember, light or dark, clock, the Vietnamese lunar calendar, astrology terms.
 6. **Your data**: "Save a backup", restore (`restore`), the last backup and the changes since, sample people, "Delete everything" (`delall`). In Safari the home-screen note comes first.
 7. Folded: **Advanced** (AI answers, your own server with email sign-in, its alerts and calendar feed) and **About GURU** (version, what GURU is and is not, privacy in three sentences, credits: the fonts, GeoNames, celestine).
 
@@ -1115,20 +1117,25 @@ export function placesInZone(zone: string, limit?: number): PlaceHit[]     // su
 and never edits another package's file. What the harness gives (`tests/browser/harness.mjs`, package A2):
 
 ```js
-const t = await open({ width, height, theme, data, now, zone, locale, at, offline })     // one context. data: a saved state (docs/leaf/prototype/user.json by default, null = a first visit). now: the fixed clock
+const t = await open({ width, height, theme, data, now, zone, locale, at, offline })     // one context. data: a saved state (docs/leaf/prototype/user.json by default, null = a first visit, a string = exactly this). now: the clock, which stands still
+// also: clock: true (a clock that runs and can be moved), choice (the saved look), beta, invite, ios: 'iphone'|'ipad', userAgent, scrollbars: true, block / broken (an address pattern: that file never arrives / throws)
 t.page   t.go('#/plan/week')   t.stored()          // the page, a change of address, what is saved now
-await t.audit('week')                              // the audits below for what is on the screen
+t.call('openSheet', 'why')                         // the shell's own functions: goTo, readRoute, openSheet, closeSheet, setTheme, readNow, addTo, toast … (only in the build for the checks)
+t.move('2027-01-08T00:01:00-08:00', { sleep: true })          // later, as after a night in the pocket
+t.errors   t.blocked                               // what went wrong in the page so far; a promise for the moment a blocked file was asked for
+await t.audit('week', [{ name, word, reason }])    // the audits below for what is on the screen. An exception has a reason
 await t.shot('week')                               // a picture, when SHOTS names a folder
+await t.close()
 ```
 
-`user.json` is what GURU has saved for the made-up user of the drawings, made by `make-user.mjs`. A check that needs another state changes a copy of it. The server gives out the build with the invite hash of `LOTUS-7`, the made-up code of the drawings, so the gate is checked without the real code.
+`user.json` is what GURU has saved for the made-up user of the drawings, made by `make-user.mjs`. A check that needs another state changes a copy of it. The server gives out the build with the invite hash of `LOTUS-7`, the made-up code of the drawings, so the gate is checked without the real code. A module exports `checks`, one function per thing that is checked; `CHECKS=tear,share` runs only those, `TIMING=1` prints how long each one took. Every screen needs its `h1`, the harness waits for it.
 
 **What is checked by whom.** Shell: nothing personal behind the gate, addresses, scroll per tab, sheets and Android back, focus, midnight, theme, offline reload. Safety net: unreadable, newer, full and blocked storage lose nothing and say so; an update between two builds with two tabs open; two tabs editing at once.
 Today: day by day, the tear, a check-in that changes the record, reach. Plan: every span, goal limit, find a day, a lunar date. People: add, edit, delete and undo, `.vcf` import, the boss page has no romance words. Meetings: one typed line, prep, a debrief that lands on the person,
 `.ics` twice with a series, a moved and a cancelled meeting. Welcome: all six steps with a reload in the middle, Find my time. Me: backup, restore, delete everything. Ask: answers, and cards that still work after a reload. Finish: version 1 data moves over, and the whole day of a user from Welcome to the evening.
 
 **Audits** on every route at 320, 390, 768 and 1280 wide in light and dark: sideways overflow (also with text at 200%), targets, text size, axe-core (contrast, names, roles), leaked words (`undefined`, `NaN`, `null`, `not_public`, `sample-`), the same sentence twice on one screen, banned words from 4.1,
-console errors, failed requests. The clock is fixed at a morning, an afternoon and an evening, across midnight and on a clock-change day, so results do not depend on when it runs. The fields are also looked at with the keyboard open (a visible height of 534 on a 390 × 844 phone).
+console errors, failed requests. The clock is fixed at a morning, an afternoon and an evening, across midnight and on a clock-change day, so results do not depend on when it runs. The fields are also looked at with the keyboard open (a visible height of 534 on a 390 × 844 phone). The audit itself is checked too: each kind of fault, put in on purpose, has to be found.
 
 **Beside the drawing.** `node docs/leaf/prototype/pair.mjs out/ week person:dark prep::768` opens the app with the made-up user of the drawings, at the same minute, on the matching address, and compares it with the drawing piece by piece. It prints what differs, where, and what stands there on both sides, and puts only the pieces that differ into a picture. `kit` compares the parts.
 
@@ -1152,7 +1159,7 @@ Done and merged: the engine, the words, the data layer, files in and out, Find m
 | Package | Owns |
 |---|---|
 | **A1 Parts** | `src/styles/{fonts,tokens,base,ui,leaf}.css`, `src/styles/screens/kit.css`, `src/parts/**`, `kit.html`, `src/kit/**` |
-| **A2 Shell** | `index.html`, `vite.config.ts`, `package.json` and its lockfile, `src/main.tsx`, `src/App.tsx`, `src/router.ts`, `src/shell/**`, `src/styles/shell.css`, `src/lib/{now,theme,sheet,transition,keyboard,device,addTo,tell,backup}.ts`, the theme block of `src/state/store.ts`, `tests/browser/{run,harness,shell}.mjs`; makes a small stand-in for every screen and sheet; removes the old screens, components and styles |
+| **A2 Shell** | `index.html`, `vite.config.ts`, `package.json` and its lockfile, `src/main.tsx`, `src/App.tsx`, `src/router.ts`, `src/shell/**`, `src/styles/shell.css`, `src/lib/{now,theme,sheet,transition,keyboard,device,addTo,tell,file,backup}.ts`, the theme block of `src/state/store.ts`, `tests/browser/{run,harness,shell}.mjs`; makes a small stand-in for every screen and sheet; removes the old screens, components and styles |
 | **A3 Safety net** | `src/pwa/{updates,install}.ts`, the recovery, crash, save and update notes and the `install` sheet in `src/shell/`, the manifest block, the app icons and `scripts/make-icons.mjs`, the home-screen note on Today |
 | **F Today** | `src/screens/today/**`, `src/styles/screens/today.css`, the share picture |
 | **G Plan** | `src/screens/plan/**`, `src/styles/screens/plan.css` |

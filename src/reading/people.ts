@@ -17,7 +17,8 @@ import { cap, dayNumber, readerOf, titleOf, type Face, type HourKind, type Reade
 
 export interface PersonRow extends Face { sub: string; live: string; need: 'meeting' | 'follow-up' | 'birthday' | 'cold' | null; rank: number; lens: 'work' | 'personal' }
 export interface FollowRow { id: string; text: string; due: string | null; late: boolean }
-export interface MeetingRow { id: string; title: string; when: string; with: string | null; faces: Face[]; start: Date; end: Date; state: State }
+/** `time` is the time alone, for a list under a heading that names the day. */
+export interface MeetingRow { id: string; title: string; when: string; time: string; with: string | null; faces: Face[]; start: Date; end: Date; state: State }
 export interface TraitRow { id: string; title: string; text: string; term?: string }
 export interface FactRow { id: string; title: string; sub: string; tier: Tier; tag: 'Confirmed' | 'Best guess' | 'Not known' }
 export interface PersonReading extends Face {
@@ -57,6 +58,7 @@ const namesOf = (people: Person[]) => {
   for (const p of people) counts.set(normalize(first(p)), (counts.get(normalize(first(p))) ?? 0) + 1)
   return people.map(p => counts.get(normalize(first(p)))! > 1 ? p.name : first(p))
 }
+const spaced = (s: string) => ` ${normalize(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `
 const joined = (names: string[]) => names.length < 2 ? names[0] ?? null : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
 
 function face(p: Person): Face {
@@ -101,11 +103,14 @@ function notes(p: Person, r: Reader, used?: Set<string>) {
     return [{ id: n.id, text, when: dateWord(r, new Date(n.at)) }]
   })
 }
-function rowFor(m: Meeting, r: Reader): MeetingRow {
-  const start = new Date(m.start), end = endOf(m)
+/** `with` leaves out whom the title or the page already names. */
+function rowFor(m: Meeting, r: Reader, page?: Person): MeetingRow {
+  const start = new Date(m.start), end = endOf(m), title = titleOf(m)
   const people = r.data.people.filter(p => m.attendeeIds.includes(p.id)).sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role) || a.name.localeCompare(b.name))
-  return { id: m.id, title: titleOf(m), when: when(r, start, end),
-    with: joined(namesOf(people)), faces: people.map(face), start, end, state: finished(m) ? 'past' : stateOf(start, end, r.now) }
+  const others = namesOf(people).filter((name, i) => people[i].id !== page?.id && !spaced(title).includes(spaced(name)))
+  const day = when(r, start, end)
+  return { id: m.id, title, when: day, time: isoDate(start) === isoDate(end) ? r.f.range(start, end) : day,
+    with: joined(others), faces: people.map(face), start, end, state: finished(m) ? 'past' : stateOf(start, end, r.now) }
 }
 
 export function peopleRows(data: AppData, now: Date): PersonRow[] {
@@ -215,7 +220,7 @@ export function personReading(data: AppData, personId: string, now: Date): Perso
   const quality = r.chart ? dayIndex(r.chart, now, r.tuneFor(now)).quality : 'steady'
   const todayPool = TODAY_WITH[quality][lens].map(line => ({ ...line, text: sentence(p, line.text) })).filter(line => !used.has(line.text))
   const text = pick(todayPool, r.seed + 'today-with-' + p.id, dayNumber(now), { used }).text
-  const m = meetings(data).find(m => !finished(m) && m.attendeeIds.includes(p.id) && endOf(m) > now), next = m ? rowFor(m, r) : null
+  const m = meetings(data).find(m => !finished(m) && m.attendeeIds.includes(p.id) && endOf(m) > now), next = m ? rowFor(m, r, p) : null
   const md = birthMonthDay(p), date = p.birth?.date ? parseIsoDate(p.birth.date) : md ? new Date(2000, md.m - 1, md.d) : null
   const born = date ? `Born ${r.f.day(date, { year: !!p.birth?.date })}` : null
   const missing = !date ? sentence(p, PEOPLE_WORDS.noBirthday) : !p.birth?.date ? sentence(p, PEOPLE_WORDS.addYear) : !signs.rising ? sentence(p, PEOPLE_WORDS.addTime) : null
@@ -245,8 +250,8 @@ export function meetingRows(data: AppData, date: string, now: Date): MeetingRow[
 }
 
 function topicFor(title: string) {
-  const text = ` ${normalize(title).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `
-  return MEETING_TOPICS.find(t => t.words.some(w => text.includes(` ${normalize(w).replace(/[^\p{L}\p{N}]+/gu, ' ')} `)))
+  const text = spaced(title)
+  return MEETING_TOPICS.find(t => t.words.some(w => text.includes(spaced(w))))
 }
 
 export function prepFor(data: AppData, meetingId: string, now: Date): Prep | null {

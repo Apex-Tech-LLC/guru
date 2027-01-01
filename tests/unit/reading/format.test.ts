@@ -14,10 +14,10 @@ describe('the dates and times a reader sees', () => {
   })
   it('joins only the shared am or pm and handles noon, midnight and minutes', () => {
     const f = formatOf({ clock: '12' }, 'en-GB'), d = (h: number, m = 0) => new Date(2027, 0, 17, h, m)
-    expect(f.range(d(15), d(15, 50))).toBe('3 to 3:50 pm')
-    expect(f.range(d(11, 20), d(12, 40))).toBe('11:20 am to 12:40 pm')
-    expect(f.range(d(23), d(24, 20))).toBe('11 pm to 12:20 am')
-    expect(formatOf({ clock: '24' }).range(d(14, 20), d(15, 30))).toBe('14:20 to 15:30')
+    expect(f.range(d(15), d(15, 50))).toBe('3\u00a0to\u00a03:50\u00a0pm')
+    expect(f.range(d(11, 20), d(12, 40))).toBe('11:20\u00a0am\u00a0to\u00a012:40\u00a0pm')
+    expect(f.range(d(23), d(24, 20))).toBe('11\u00a0pm\u00a0to\u00a012:20\u00a0am')
+    expect(formatOf({ clock: '24' }).range(d(14, 20), d(15, 30))).toBe('14:20\u00a0to\u00a015:30')
   })
   it('counts calendar days through month, year, leap day and clock changes', () => {
     const f = formatOf({ clock: '12' }, 'en-GB')
@@ -42,6 +42,6 @@ describe('the dates and times a reader sees', () => {
     expect(Object.isFrozen(us)).toBe(true)
     expect(() => { us.time = () => 'broken' }).toThrow(TypeError)
     expect(us.time(day)).toBe('3\u00a0pm')
-    expect(us.range(new Date(1979, 0, 8, 11, 20), day)).toBe('11:20\u00a0am to 3\u00a0pm')
+    expect(us.range(new Date(1979, 0, 8, 11, 20), day)).toBe('11:20\u00a0am\u00a0to\u00a03\u00a0pm')
   })
 })

@@ -10,6 +10,8 @@ export interface SelfReading {
   key: DayKey
   numeral: number
   born: string
+  /** One sentence about the Sun for the first leaf, as long as the Sun is certain. */
+  line: string | null
   rows: { id: 'sun' | 'moon' | 'rising'; title: string; text: string; source: string }[]
   missing: string | null
 }
@@ -25,6 +27,6 @@ export function selfReading(data: AppData): SelfReading | null {
   const time = signs.rising && birth.time ? new Date(date) : null
   if (time) { const [h, m] = birth.time!.split(':').map(Number); time.setHours(h, m) }
   const born = `Born ${f.day(date, { year: true })}${time ? `, ${birth.timeTier === 'estimated' ? 'about ' : ''}${f.time(time)}` : ''}${birth.place ? `, in ${birth.place.name}` : ''}`
-  return { key: dayKey(birth.date), numeral: date.getDate(), born, rows,
+  return { key: dayKey(birth.date), numeral: date.getDate(), born, rows, line: signs.sun ? SIGN[signs.sun.sign.name].sunLine : null,
     missing: signs.rising ? null : birth.time && !birth.place ? PEOPLE_WORDS.selfCity : PEOPLE_WORDS.selfMissing }
 }

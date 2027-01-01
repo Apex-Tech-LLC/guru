@@ -28,7 +28,7 @@ describe('checking what GURU actually said', () => {
     const r = recap(data, now)
     expect(r.lines.find(l => l.id === 'careful-hours')).toMatchObject({ text: "Careful hours went as well as the others for you. You don't need to plan around them.", holds: false })
     expect(r.lines.filter(l => l.personId).map(l => l.personId)).toEqual(['boss', 'friend'])
-    expect(r.lines.find(l => l.personId === 'boss')?.text).toBe('Meetings with Dana mostly go well. 5 of 5 did.')
+    expect(r.lines.find(l => l.personId === 'boss')?.text).toBe('Meetings with Dana mostly go well. 5\u00a0of\u00a05 did.')
     r.lines.forEach(l => checkText(l.text))
   })
 
@@ -53,7 +53,7 @@ describe('checking what GURU actually said', () => {
     expect(askCheckIn(data, evening)).toMatchObject({ date: '2027-01-07', when: 'today' })
     data.pulses.push({ id: 'p', date: '2027-01-07', at: evening.toISOString(), rating: 'off', said: 'strong' })
     expect(askCheckIn(data, evening)).toBeNull()
-    expect(reviewState(data, evening).facts).toEqual(['GURU matched 0 of 1 day'])
+    expect(reviewState(data, evening).facts).toEqual([{ id: 'days', text: 'GURU matched 0\u00a0of\u00a01 day' }])
     const start = new Date(2027, 0, 3), weekStart = new Intl.Locale(Intl.DateTimeFormat().resolvedOptions().locale) as Intl.Locale & { weekInfo: { firstDay: number } }
     const first = weekStart.weekInfo?.firstDay === 7 ? 0 : 1
     expect(reviewState(data, addDays(start, first)).open).toBe(true)
@@ -70,9 +70,9 @@ describe('checking what GURU actually said', () => {
       { id: 'today', date: isoDate(now), at: now.toISOString(), rating: 'spot_on', said: 'strong' })
     const review = reviewState(data, now)
     expect(review.open).toBe(true); expect(review.from).toBe(isoDate(first))
-    expect(review.facts).toEqual(['3 meetings, 2 went well', 'Walk after lunch, 2 of 3 times', 'GURU matched 1 of 1 day'])
+    expect(review.facts).toEqual([{ id: 'meetings', text: '3 meetings, 2 went well' }, { id: 'goal', text: 'Walk after lunch, 2\u00a0of\u00a03 times' }, { id: 'days', text: 'GURU matched 1\u00a0of\u00a01 day' }])
     data.meetings.slice(0, 3).forEach(m => { m.outcome = 'hard' })
-    expect(reviewState(data, now).facts[0]).toBe('3 meetings')
+    expect(reviewState(data, now).facts[0].text).toBe('3 meetings')
     data.reviews.push({ id: 'saved', kind: 'weekly', at: now.toISOString(), went_well: 'The talk', got_in_way: 'The rain', next_focus: 'The plan' })
     expect(reviewState(data, now).open).toBe(false)
     expect(reviewState(data, now).last?.text).toBe('The plan')
@@ -115,9 +115,9 @@ describe('checking what GURU actually said', () => {
     for (let i = 0; i < 6; i++) data.meetings.push({ id: `${i}`, title: 'Catch up', start: addDays(now, -i - 1).toISOString(), minutes: 30, attendeeIds: ['p'], said: 'good', outcome: i < 3 ? 'well' : 'hard' })
     expect(recap(data, now).lines.some(l => l.personId === 'p')).toBe(false)
     data.meetings[3].outcome = 'well'
-    expect(recap(data, now).lines.find(l => l.personId === 'p')?.text).toBe('Meetings with Love mostly go well. 4 of 6 did.')
+    expect(recap(data, now).lines.find(l => l.personId === 'p')?.text).toBe('Meetings with Love mostly go well. 4\u00a0of\u00a06 did.')
     data.people[0].name = '$&'
-    expect(recap(data, now).lines.find(l => l.personId === 'p')?.text).toBe('Meetings with $& mostly go well. 4 of 6 did.')
+    expect(recap(data, now).lines.find(l => l.personId === 'p')?.text).toBe('Meetings with $& mostly go well. 4\u00a0of\u00a06 did.')
     data.people[0].name = '   '
     expect(recap(data, now).lines.some(l => l.personId === 'p')).toBe(false)
   })

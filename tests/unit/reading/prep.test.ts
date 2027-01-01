@@ -60,6 +60,8 @@ describe('meeting prep and the conversation afterwards', () => {
     expect(prepFor(data, 'm', midnight)?.until).toBeNull()
     expect(prepFor(data, 'm', midnight)?.when).toContain('to today')
     expect(meetingRows(data, '2027-01-08', midnight)).toHaveLength(1)
+    const [overnight] = meetingRows(data, '2027-01-08', midnight)
+    expect(overnight.time).toBe(overnight.when)
     expect(toDebrief(data, midnight)).toBeNull()
     expect(toDebrief(data, new Date(2027, 0, 8, 2))?.id).toBe('m')
     data.meetings[0].outcome = 'well'; expect(toDebrief(data, new Date(2027, 0, 8, 2))).toBeNull()
@@ -70,7 +72,7 @@ describe('meeting prep and the conversation afterwards', () => {
     expect(prep.until).toBe('in 52 min')
     expect(prepFor(data, 'm', new Date(2027, 0, 7, 14, 40))!.blocks[0].openers).toEqual(prep.blocks[0].openers)
     data.settings.clock = '24'
-    expect(prepFor(data, 'm', now)?.when).toBe('15:00 to 15:30')
+    expect(prepFor(data, 'm', now)?.when).toBe('15:00\u00a0to\u00a015:30')
     console.log(JSON.stringify({ prepMs })); expect(prepMs).toBeLessThan(400)
   })
 
@@ -103,7 +105,7 @@ describe('meeting prep and the conversation afterwards', () => {
 
   it('includes the weekday when a meeting is more than six calendar days away', () => {
     const data = fixture(); data.meetings[0].start = new Date(2027, 0, 14, 15).toISOString(); data.meetings[0].minutes = 60
-    expect(personReading(data, 'sample-dana', now)!.next!.when).toMatch(/^Thursday, January 14, 3 to 4\s+pm$/)
+    expect(personReading(data, 'sample-dana', now)!.next!.when).toMatch(/^Thursday, January 14, 3\u00a0to\u00a04\u00a0pm$/)
     expect(prepFor(data, 'm', now)!.day).toBe('Thursday, January 14')
   })
 })

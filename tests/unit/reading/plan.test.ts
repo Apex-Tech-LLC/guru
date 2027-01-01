@@ -84,7 +84,7 @@ describe('planning from the same day leaf', () => {
     const data = sampleData(), now = new Date(2027, 0, 7)
     delete data.profile.birth
     const feb = monthReading(data, 2027, 1, now)
-    expect(feb.turning.some(t => t.kind === 'eclipse')).toBe(true)
+    expect(feb.turning.filter(t => t.kind === 'eclipse').map(t => t.sky)).toEqual(['Solar eclipse'])
     for (const e of feb.turning.filter(t => t.kind === 'eclipse')) expect(feb.turning.some(t => t.kind === 'moon' && t.date === e.date)).toBe(false)
     expect(feb.turning.some(t => t.title === 'Tết, the lunar new year')).toBe(true)
     expect(lunarToSolar(5, 5, 2009, true, 7)).not.toBeNull()
@@ -140,7 +140,7 @@ describe('planning from the same day leaf', () => {
   it('counts repeating goals by the regional week and uses one time', () => {
     const data = sampleData(), now = new Date(2027, 0, 7)
     data.goals.push({ id: 'g', title: 'Walk after lunch', horizon: 'week', status: 'active', perWeek: 1, ticks: [isoDate(now)], createdAt: now.toISOString() })
-    expect(goalRows(data, 'week', now)[0]).toMatchObject({ done: true, times: { done: 1, of: 1, text: '1 of 1 time' } })
+    expect(goalRows(data, 'week', now)[0]).toMatchObject({ done: true, times: { done: 1, of: 1, text: '1\u00a0of\u00a01 time' } })
   })
 
   it('starts the month grid with the regional weekday and adds seasons only in astrology mode', () => {

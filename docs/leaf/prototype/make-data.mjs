@@ -1,41 +1,47 @@
-// Writes data.js for the drawings: one user, one afternoon (Thursday 7 January 2027, 2:08 pm in Los Angeles), every number and text from read.mjs.
+// Writes data.js for the drawings: Sam of user.json on Thursday 7 January 2027, 2:08 pm in Los Angeles, read by the app's own src/reading.
+// A screen in the app gets the same objects, so the field names in the drawings are the real ones. Only three things are changed on the way:
+// moments become ISO strings, the days carry their curve as points and their hours as minutes after midnight, and long curves are rounded.
 // node docs/leaf/prototype/run.mjs make-data.mjs
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import * as r from './read.mjs'
-import * as e from './eng'
+import { addDays, isoDate } from '../../../src/engine/dates'
+import { dayReading, hourRead, lunarDay, tomorrowOf, whyDay } from '../../../src/reading/day'
+import { datePicks, datesAhead, goalRows, lifeReading, monthReading, planDay, weekReading, yearReading } from '../../../src/reading/plan'
+import { askCheckIn, recap, record, reviewState } from '../../../src/reading/recap'
+import { meetingRows, nextUp, peopleRows, personReading, prepFor, someoneToReach, toDebrief } from '../../../src/reading/people'
+import { selfReading } from '../../../src/reading/self'
+import { baziView, placeViews, tuviView, westernView } from '../../../src/reading/charts'
+import { findPlace } from '../../../src/engine/places'
 if (Intl.DateTimeFormat().resolvedOptions().timeZone !== 'America/Los_Angeles') throw new Error('run with TZ=America/Los_Angeles')
-const now = new Date(2027, 0, 7, 14, 8), eve = new Date(2027, 0, 7, 20, 12), ctx = r.sampleContext(now), { addDays, isoDate } = e.dates
-const min = d => d.getHours() * 60 + d.getMinutes()
-const win = w => w && { id: w.id, kind: w.kind, state: w.state, a: min(w.start), b: min(w.end), p: min(w.peak), when: r.range(w.start, w.end), title: w.title, why: w.why }
-const day = (d, at) => { const x = r.dayReading(ctx, d, at), { tide, windows, next, meetings, ...rest } = x
-  return { ...rest, from: 420, to: 1320, pts: tide.points.map(p => [p.m, Math.round(p.level * 10) / 10]), windows: windows.map(win), next: win(next), meetings: meetings.map(m => ({ id: m.id, title: m.title, a: min(m.start), b: min(m.end) })) } }
-const days = {}; for (let i = -10; i <= 31; i++) { const d = addDays(new Date(2027, 0, 7, 12), i); days[isoDate(d)] = day(d, now) }
-const P = id => ctx.people.find(p => p.id === id), M = id => ctx.meetings.find(m => m.id === id), plan = p => ({ ...p, best: win(p.best) })
-const week = r.weekReading(ctx, new Date(2027, 0, 7, 12), now), month = r.monthReading(ctx, 2027, 0, now), year = r.yearReading(ctx, 2027, now), iso = d => d.toISOString()
-const cyc = c => ({ ...c, start: iso(c.start), end: iso(c.end), peaks: c.peaks.map(iso), curve: c.curve.map(p => [Math.round(p.t / 864e5), Math.round(p.v * 100) / 100]) })
-const chart = { points: ctx.chart.points.map(p => ({ name: p.name, lon: Math.round(p.lon * 100) / 100, sign: p.sign, retro: !!p.retrograde })), houses: ctx.chart.houses ?? ctx.chart.cusps ?? null }
-const born = e.dates.parseIsoDate(ctx.birth.date), sign = b => ctx.chart.points.find(p => p.name === b)?.sign
-const tv = e.eastern.tuVi(ctx.birth.date, ctx.birth.time), bz = e.eastern.baZi(ctx.birth.date, ctx.birth.time, 7), MS = e.eastern.MAIN_STARS_PLAIN
-const SHORT = { Mệnh: 'You', 'Phụ Mẫu': 'Parents', 'Phúc Đức': 'Inner peace', 'Điền Trạch': 'Home', 'Quan Lộc': 'Career', 'Nô Bộc': 'Friends', 'Thiên Di': 'Travel', 'Tật Ách': 'Health', 'Tài Bạch': 'Money', 'Tử Tức': 'Children', 'Phu Thê': 'Partner', 'Huynh Đệ': 'Siblings' }
-const tuvi = tv.palaces.map(p => ({ branch: p.branch, title: SHORT[p.palace], name: p.palace, stars: p.stars, words: p.stars.map(s => MS[s]), own: p.branch === tv.menhBranch, later: p.isThan }))
-const jd = e.astro.jdFromDate(new Date(Date.UTC(1990, 2, 14, 1, 30))), places = [['Los Angeles', 34.05, -118.24], ['Hồ Chí Minh City', 10.82, 106.63], ['Lisbon', 38.72, -9.14]].map(([name, lat, lon]) => { const x = e.eastern.relocate(jd, { name, lat, lon }); return { name, asc: x.ascSign, mc: x.mcSign, text: x.text } })
-const lucky = e.almanac.almanac(new Date(2027, 0, 7, 12)), lunarday = { title: `${lucky.label}, ngày ${lucky.dayName}`, hours: lucky.lucky }
-const picks = e.finddate.findDates({ chart: ctx.chart, place: ctx.place, purpose: 'ask', from: now, days: 30, count: 3, weekdays: ctx.workdays, hours: ctx.hours, workHours: ctx.workHours, workdays: ctx.workdays })
+// The drawings write 7 January, count twelve hours and begin the week on Sunday. India is the region that does all three.
+const DateFormat = Intl.DateTimeFormat
+Intl.DateTimeFormat = new Proxy(DateFormat, { apply: (_, __, [region = 'en-IN', o]) => DateFormat(region, o), construct: (_, [region = 'en-IN', o]) => new DateFormat(region, o) })
+
+const data = JSON.parse(readFileSync(join(process.env.HERE, 'user.json'), 'utf8')), noon = d => new Date(2027, 0, d, 12), [from, to] = data.settings.waking.map(h => h * 60)
+const now = new Date(2027, 0, 7, 14, 8), eve = new Date(2027, 0, 7, 20, 12), min = d => d.getHours() * 60 + d.getMinutes()
+const win = w => w && { id: w.id, kind: w.kind, state: w.state, a: min(w.start), b: min(w.end), p: min(w.peak), when: w.when, title: w.title, why: w.why }
+const day = (d, at, who = data) => { const { tide, windows, next, foot, meetings, ...rest } = dayReading(who, d, at)
+  return { ...rest, from, to, pts: tide && tide.points.map(p => [p.m, Math.round(p.level * 10) / 10]), windows: windows.map(win), next: win(next), foot: foot && { ...foot, window: win(foot.window) }, meetings: meetings.map(m => ({ ...m, a: min(m.start), b: min(m.end) })) } }
+const plan = p => ({ ...p, best: win(p.best) }), all = (n, first, f) => Object.fromEntries(Array.from({ length: n }, (_, i) => { const d = noon(first + i); return [isoDate(d), f(d)] }))
+const cycle = c => ({ ...c, curve: c.curve.map(p => [Math.round(p.t / 864e5), Math.round(p.v * 100) / 100]) }), year = yearReading(data, 2027, now), week = weekReading(data, noon(7), now)
+const nobody = { ...data, profile: { ...data.profile, name: '', birth: undefined }, people: [], meetings: [], goals: [], dates: [], pulses: [], reviews: [] }
+const evening = { ...data, pulses: [...data.pulses, { id: 'tonight', date: '2027-01-07', rating: 'spot_on', said: 'strong', at: eve.toISOString() }] }
+const added = { ...data, people: [...data.people, { id: 'kim', name: 'Kim Ngo', role: 'coworker', circle: 'active', manual: [], notes: [], followUps: [], createdAt: now.toISOString() }] }
+const dateOnly = ({ key, numeral, weekday, month, moon, lunar }) => ({ key, numeral, weekday, month, moon, lunar })
 const G = {
-  now: '2027-01-07T14:08', today: '2027-01-07', name: 'Sam', days,
-  eve: day(new Date(2027, 0, 7, 12), eve), why: r.whyDay(ctx, now, now),
-  week: { ...week, days: week.days.map(plan) }, month: { ...month, turning: month.turning.map(t => ({ ...t, at: iso(t.at) })) }, plan: Object.fromEntries(Array.from({ length: 31 }, (_, i) => { const d = new Date(2027, 0, 1 + i, 12); return [isoDate(d), plan(r.planDay(ctx, d, now))] })),
-  year: { ...year, running: year.running.map(cyc), coming: year.coming.map(cyc) }, life: r.lifeReading(ctx, now),
-  people: r.peopleRows(ctx, now), dana: r.personReading(ctx, P('sample-dana'), now), linh: r.personReading(ctx, P('sample-linh'), now), minh: r.personReading(ctx, P('sample-minh'), now),
-  prep: r.prepFor(ctx, M('sample-m1'), now), pricing: r.prepFor(ctx, M('sample-m2'), now), next: { ...r.prepFor(ctx, M('sample-m1'), now) }, debrief: { id: 'sample-yesterday', title: 'Data review', with: 'Priya', when: 'Yesterday, 3 pm' },
-  reach: r.someoneToReach(ctx, now), reach2: r.someoneToReach(ctx, now, ['sample-dana']), record: r.record(ctx, now), goals: ctx.goals,
-  me: { born: `${born.getDate()} ${r.MO[born.getMonth()]} ${born.getFullYear()}`, key: r.markKey({ birth: ctx.birth }), numeral: born.getDate(), weekday: r.WD[born.getDay()], month: `${r.MO[born.getMonth()]} ${born.getFullYear()}`, lunar: e.almanac.almanac(born).label, sun: sign('Sun'), moon: sign('Moon'), rising: sign('Ascendant'), sunCopy: r.signCopy[sign('Sun')], moonCopy: r.signCopy[sign('Moon')], risingCopy: r.signCopy[sign('Ascendant')], chart, tuvi, bazi: bz, places },
-  lunarday, tomorrow: r.tomorrowLines,
-  picks: picks.map(p => { const d = e.dates.parseIsoDate(p.date), pd = r.planDay(ctx, d, now); return { ...plan(pd), window: p.window && { when: r.range(p.window.start, p.window.end) }, reasons: p.reasons } }),
+  now: '2027-01-07T14:08', today: '2027-01-07', name: data.profile.name,
+  counts: { people: data.people.length, meetings: data.meetings.length, goals: data.goals.length, rated: data.pulses.length },
+  days: all(42, -3, d => day(d, now)), eve: day(noon(7), eve), blank: day(now, now, nobody), why: whyDay(data, now, now), lunarday: lunarDay(data, now, now), tomorrow: tomorrowOf(data, now, now),
+  week: { ...week, days: week.days.map(plan) }, month: monthReading(data, 2027, 0, now), plan: all(31, 1, d => plan(planDay(data, d, now))),
+  year: { ...year, running: year.running.map(cycle), coming: year.coming.map(cycle) }, life: lifeReading(data, now),
+  goals: Object.fromEntries(['week', 'month', 'year', 'life'].map(h => [h, goalRows(data, h, now)])), dates: datesAhead(data, now), picks: datePicks(data, { purpose: 'ask', days: 30 }, now),
+  people: peopleRows(data, now), dana: personReading(data, 'dana', now), linh: personReading(data, 'linh', now), minh: personReading(data, 'minh', now), kim: personReading(added, 'kim', now), added: peopleRows(added, now),
+  reachable: Object.fromEntries(added.people.map(p => [p.id, { phone: !!p.phone, email: !!p.email }])), reach: someoneToReach(data, now),
+  next: nextUp(data, now), pricing: prepFor(data, 'm2', now), debrief: toDebrief(data, now), debriefEve: toDebrief(data, eve), friday: meetingRows(data, '2027-01-08', now), monday: meetingRows(data, '2027-01-11', now),
+  budget: hourRead(data, new Date(2027, 0, 8, 14, 30), new Date(2027, 0, 8, 15), 'work', 'budget'),
+  record: record(data, now), recap: recap(data, now), asked: askCheckIn(data, eve), rated: record(evening, eve), review: reviewState(data, now), lookback: reviewState(data, new Date(2027, 0, 10, 19)),
+  birthday: dateOnly(dayReading(data, new Date(1990, 2, 14, 12), now)),
+  me: { ...selfReading(data), western: westernView(data), tuvi: tuviView(data), bazi: baziView(data), places: placeViews(data, findPlace('Lisbon')) },
 }
 writeFileSync(join(process.env.HERE, 'data.js'), '// Made by make-data.mjs from the real engine and the real texts. Do not edit by hand.\nconst G = ' + JSON.stringify(G, (k, v) => typeof v === 'number' ? Math.round(v * 100) / 100 : v) + '\n')
-if (process.argv[2] === 'print') {
-  const show = (t, o) => console.log(`\n# ${t}\n` + JSON.stringify(o, null, 1).slice(0, 5200))
-  for (const k of process.argv[3].split(',')) show(k, G[k])
-}
+if (process.argv[2] === 'print') for (const k of process.argv[3].split(',')) console.log(`\n# ${k}\n` + JSON.stringify(G[k], null, 1).slice(0, +(process.argv[4] ?? 5200)))

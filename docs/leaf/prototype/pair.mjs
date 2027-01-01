@@ -75,10 +75,11 @@ const paste = async scale => {
 const at = (items, p) => { const x = p.x + p.w / 2, y = p.y + p.h / 2, hit = items.filter(c => x >= c.x - 6 && x <= c.x + c.w + 6 && y >= c.y - 6 && y <= c.y + c.h + 6).sort((a, b) => a.w * a.h - b.w * b.h)[0]
   return hit ? `${hit.what} "${hit.text}" ${Math.round(hit.w)}x${Math.round(hit.h)} at ${Math.round(hit.x)},${Math.round(hit.y)}` : 'nothing' }
 
+// The drawings write 7 January, count twelve hours and begin the week on Sunday. India is the region that does all three.
 async function pair(browser, out, job, built) {
   const [s, t = 'light', w = '390', h = '844', v = ''] = job.split(':'), phone = +w < 700, scale = phone ? 2 : 1, said = []
   const open = async (url, ready) => {
-    const ctx = await browser.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: scale, reducedMotion: 'reduce', isMobile: phone, hasTouch: phone, locale: 'en-US', timezoneId: 'America/Los_Angeles', colorScheme: t })
+    const ctx = await browser.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: scale, reducedMotion: 'reduce', isMobile: phone, hasTouch: phone, locale: 'en-IN', timezoneId: 'America/Los_Angeles', colorScheme: t })
     const p = await ctx.newPage(); p.on('pageerror', e => said.push('  script error: ' + e.message.split('\n')[0])); await p.goto(url)
     await p.waitForSelector(ready, { timeout: 20000, state: 'attached' }); await p.evaluate(t => { Object.assign(document.documentElement.dataset, { theme: t, day: 'thu' }); return document.fonts.ready }, t); await p.waitForTimeout(150); return p
   }

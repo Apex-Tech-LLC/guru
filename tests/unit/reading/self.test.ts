@@ -10,6 +10,7 @@ describe('reading your own birth details', () => {
     expect(r.rows.map(x => x.id)).toEqual(['sun', 'moon', 'rising'])
     expect(r.rows[0].source).toBe('Sun in Pisces')
     expect(r.rows[0].text).toContain('Kindness')
+    expect(r.line).toBe('You notice moods that others miss. Check which ones are really yours.')
     r.rows.forEach(row => { checkText(row.title); checkText(row.text); checkText(row.source, true) })
     expect(r.born).toMatch(/about 8:30\s+am/); expect(r.missing).toBeNull()
     data.settings.clock = '24'; expect(selfReading(data)!.born).toContain('about 08:30')

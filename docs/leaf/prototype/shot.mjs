@@ -7,7 +7,7 @@ import { dirname } from 'node:path'
 import { launch, page } from './browser.mjs'
 
 const SHEETS = 'why reach findday adddate prep prep2 debrief addmeeting addperson importcal chart tuvi tuvi0 bazi places install share delall restore addgoal review lunarborn papers'.split(' ')
-const PAGES = 'today evening other blank week month year life people nobody person friend client asknew ask asklost me gate w1 w2 find found payoff w4 w5 w6 unread newer broke gatehome installnote undo update nosave lunarday writing picture kit'.split(' ')
+const PAGES = 'today evening other blank week month year life people nobody person friend client nobirthday asknew ask asklost me gate w1 w2 find found payoff w4 w5 w6 unread newer broke gatehome installnote undo update nosave lunarday writing picture kit'.split(' ')
 const VARIANTS = ['gatehome:code', 'w1:blank', 'w6:push', 'week:open', 'me:safari', 'me:push']
 
 const [out, ...asked] = process.argv.slice(2)
