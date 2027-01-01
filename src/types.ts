@@ -283,3 +283,41 @@ export interface AppData {
 export type Patch<T> = {
   [K in keyof T]?: NonNullable<T[K]> extends readonly unknown[] ? T[K] : NonNullable<T[K]> extends object ? Patch<NonNullable<T[K]>> | undefined : T[K] | undefined
 }
+
+// File previews and save actions share these import shapes.
+export type MeetingField = 'title' | 'start' | 'minutes' | 'place'
+export interface CalendarEntry {
+  title: string
+  start: string
+  minutes: number
+  place?: string
+  source: { calendar: string; uid: string; occurrence?: string; stamp?: string }
+  people: { name: string; email?: string }[]
+}
+export interface CalendarPlan {
+  file: string
+  range: { from: string; to: string }
+  added: CalendarEntry[]
+  changed: { id: string; entry: CalendarEntry; fields: MeetingField[] }[]
+  conflicts: { id: string; entry: CalendarEntry; fields: MeetingField[] }[]
+  cancelled: { id: string; title: string; start: string }[]
+  checkTime: { entry: CalendarEntry; zone: string }[]
+  birthdays: { name: string; month: number; day: number; year?: number }[]
+  skipped: { title: string; when: string; why: string }[]
+}
+export interface PersonDraft {
+  name: string
+  org?: string
+  title?: string
+  phone?: string
+  email?: string
+  birthDate?: string
+  monthDay?: string
+}
+export interface PeoplePlan {
+  added: PersonDraft[]
+  changed: { id: string; draft: PersonDraft; adds: string[] }[]
+  questions: { id: string; draft: PersonDraft; mine: string; theirs: string }[]
+  same: number
+  skipped: { name: string; why: string }[]
+}

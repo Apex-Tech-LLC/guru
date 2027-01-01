@@ -340,10 +340,19 @@ export function createStore(storage: Storage | undefined = browserStorage()) {
     const verifiedWrite = (key: string, text: string) => {
         try {
             if (!storage) throw new Error('Storage unavailable');
+            const previous = storage.getItem(key);
             storage.setItem(key, text);
-            const saved = storage.getItem(key);
-            if (saved !== text) throw new Error('Storage did not keep this write');
-            return saved;
+            try {
+                const saved = storage.getItem(key);
+                if (saved !== text) throw new Error('Storage did not keep this write');
+                return saved;
+            } catch (error) {
+                try {
+                    if (previous === null) storage.removeItem(key);
+                    else storage.setItem(key, previous);
+                } catch { /* Saved memory and recovery text remain available if storage also blocks rollback. */ }
+                throw error;
+            }
         } catch (error) {
             healthSet({write: writeWhy(error)});
             throw error;
@@ -562,6 +571,7 @@ export function createStore(storage: Storage | undefined = browserStorage()) {
     }
     /** Erasing bypasses repair writes and recovery gates; it verifies the actual remaining key list. */
     function erase(accepted: boolean): Saved {
+        refresh();
         const before = clone(state), previousPending = pendingRaw, previousHealth = health;
         const snapshot = new Map<string,string|null>();
         pendingRaw = null;

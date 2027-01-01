@@ -1,5 +1,5 @@
 // Changes take an id and the fields a form actually changed.
-import type { AppData, Goal, Horizon, Meeting, Person, PulseRating, Pulse, Review, Settings, Profile, ChatCard, FollowUp, Note, KeepDate, Role, Patch } from '../types';
+import type { AppData, Goal, Horizon, Meeting, Person, PulseRating, Pulse, Review, Settings, Profile, ChatCard, FollowUp, Note, KeepDate, Role, Patch, PersonDraft, CalendarEntry, MeetingField } from '../types';
 import { uid } from '../engine/dates';
 import { canAddGoal } from '../engine/goals';
 import { coachReply, makeMessage } from '../engine/guruCoach';
@@ -483,33 +483,7 @@ export function deleteDate(id: string): Saved {
         d.dates = d.dates.filter(x => x.id !== id);
     });
 }
-// Structural preview inputs intentionally avoid importing the lazy file readers.
-export interface PersonDraft {
-    name: string;
-    org?: string;
-    title?: string;
-    phone?: string;
-    email?: string;
-    birthDate?: string;
-    monthDay?: string;
-}
-export interface CalendarEntry {
-    title: string;
-    start: string;
-    minutes: number;
-    place?: string;
-    source: {
-        calendar: string;
-        uid: string;
-        occurrence?: string;
-        stamp?: string;
-    };
-    people: {
-        name: string;
-        email?: string;
-    }[];
-}
-export type MeetingField = 'title' | 'start' | 'minutes' | 'place';
+export type { PersonDraft, CalendarEntry, MeetingField, CalendarPlan, PeoplePlan } from '../types';
 export function applyPeople(picks: {
     draft: PersonDraft;
     id?: string;
@@ -565,7 +539,7 @@ export function applyCalendar(picks: { entry: CalendarEntry; id?: string; attend
                 checkMeeting(d, meeting); d.meetings.push(meeting); added++;
             } else {
                 const before = JSON.stringify(meeting), seen = meeting.source?.seen;
-                for (const field of pick.take ?? (['title','start','minutes','place'] as MeetingField[]).filter(field => !equal(entry[field], seen?.[field]))) {
+                for (const field of pick.take ?? (['title','start','minutes','place'] as MeetingField[]).filter(field => !equal(entry[field], seen?.[field]) && equal(meeting![field], seen?.[field]))) {
                     if (field === 'minutes') meeting.minutes = entry.minutes;
                     else if (entry[field] === undefined) delete meeting[field];
                     else meeting[field] = entry[field]!;

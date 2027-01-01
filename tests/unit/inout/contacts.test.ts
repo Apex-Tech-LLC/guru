@@ -5,7 +5,7 @@ import { canPickContacts, pickContacts } from '../../../src/services/contacts'
 
 // Handwritten vCard 2.1, RFC 2426 (3.0), RFC 6350 (4.0), made-up people only.
 const card = (version: string, body: string) => `BEGIN:VCARD\r\nVERSION:${version}\r\n${body.replace(/\r?\n/g, '\r\n')}\r\nEND:VCARD\r\n`
-const person = (data: Partial<Person> & { phone?: string; email?: string } = {}): Person => ({ id: 'test-person', name: 'Test Mai', role: 'friend', circle: 'active', createdAt: '2026-11-01T00:00:00Z', notes: [], manual: [], ...data })
+const person = (data: Partial<Person> & { phone?: string; email?: string } = {}): Person => ({ id: 'test-person', name: 'Test Mai', role: 'friend', circle: 'active', createdAt: '2026-11-01T00:00:00Z', notes: [], manual: [], followUps: [], ...data })
 afterEach(() => { vi.unstubAllGlobals() })
 
 describe('contacts preview workflow', () => {

@@ -1,8 +1,10 @@
-import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest'
+import { beforeEach, afterEach, describe, it, expect, expectTypeOf, vi } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { MemoryStorage, fakePerson } from './helpers'
-import type { AppData, Meeting, Place } from '../../../src/types'
+import type { AppData, Meeting, Place, CalendarEntry, CalendarPlan, PeoplePlan, MeetingField, PersonDraft } from '../../../src/types'
+import type { CalendarPlan as ActionCalendarPlan, PeoplePlan as ActionPeoplePlan } from '../../../src/state/actions'
+import type { CalendarPlan as ServiceCalendarPlan, PeoplePlan as ServicePeoplePlan } from '../../../src/services/importTypes'
 
 class FaultStorage extends MemoryStorage {
   noRemove = new Set<string>(); noWrite = new Set<string>(); mismatch = new Set<string>(); trace: string[] = []
@@ -185,4 +187,98 @@ it('round 3: recording an old meeting uses its end, preserves newer contacts and
     expect(future.ok && future.undo?.().ok).toBe(true)
     expect(s.getData().people[2].lastContact).toBeUndefined()
   } finally { vi.useRealTimers() }
+})
+
+
+describe('round 4: imports and failed storage writes', () => {
+  it('2: one shared import contract takes file previews through both save actions', async () => {
+    expectTypeOf<ActionCalendarPlan>().toEqualTypeOf<CalendarPlan>()
+    expectTypeOf<ServiceCalendarPlan>().toEqualTypeOf<CalendarPlan>()
+    expectTypeOf<ActionPeoplePlan>().toEqualTypeOf<PeoplePlan>()
+    expectTypeOf<ServicePeoplePlan>().toEqualTypeOf<PeoplePlan>()
+    const { s, a } = await tab()
+    const person: PersonDraft = { name: 'Test Ari', email: 'ari@example.invalid' }
+    const people: PeoplePlan = { added: [person], changed: [], questions: [], same: 0, skipped: [] }
+    expect(a.applyPeople(people.added.map(draft => ({ draft }))).ok).toBe(true)
+    const fields: MeetingField[] = ['title'], entry: CalendarEntry = { title: 'Test conversation', start: meeting.start, minutes: 30, people: [], source: { calendar: 'test', uid: 'shared' } }
+    const calendar: CalendarPlan = { file: 'Test calendar', range: { from: '2026-03-01', to: '2026-04-01' }, added: [entry], changed: [], conflicts: [], cancelled: [], checkTime: [], birthdays: [], skipped: [] }
+    expect(a.applyCalendar(calendar.added.map(entry => ({ entry }))).ok).toBe(true)
+    calendar.changed.push({ id: s.getData().meetings[0].id, entry: { ...entry, title: 'Changed title' }, fields })
+    expect(a.applyCalendar(calendar.changed.map(change => ({ ...change, take: change.fields }))).ok).toBe(true)
+    expect(s.getData().people[0].name).toBe(person.name)
+    expect(s.getData().meetings[0].title).toBe('Changed title')
+  })
+
+  it('3: an unconfirmed write restores the earlier text for edits, restore, recovery and erase, or removes a new key', async () => {
+    for (const operation of ['commit', 'restore', 'recover', 'erase', 'new-key']) for (const mode of ['throw', 'mismatch']) {
+      vi.restoreAllMocks(); disk = new FaultStorage(); vi.stubGlobal('localStorage', disk)
+      const { s, a } = await tab(); a.addPerson(fakePerson('a')); s.setBeta({ unlocked: true })
+      const raw = disk.getItem(s.DATA_KEY), before = copy(s.getData())
+      if (operation === 'erase') disk.noRemove.add(s.DATA_KEY)
+      const originalGet = disk.getItem.bind(disk), originalSet = disk.setItem.bind(disk)
+      let confirmation = false, tripped = false, keyWritten = ''
+      const target = (key: string) => operation === 'new-key' ? key.startsWith('guru.test.') : key === s.DATA_KEY
+      vi.spyOn(disk, 'setItem').mockImplementation((key, text) => { originalSet(key, text); if (target(key) && !tripped) { confirmation = true; keyWritten = key } })
+      vi.spyOn(disk, 'getItem').mockImplementation(key => {
+        if (target(key) && confirmation) { confirmation = false; tripped = true; if (mode === 'throw') throw new DOMException('Read blocked', 'SecurityError'); return 'a different read-back' }
+        return originalGet(key)
+      })
+      if (operation === 'new-key') {
+        expect(() => s.preserveData('Sensitive backup text', 'test')).toThrow()
+        expect(originalGet(keyWritten)).toBeNull()
+      } else {
+        const result = operation === 'commit' ? s.commit(d => { d.profile.name = 'Changed name' }) : operation === 'restore' ? s.restoreBackup(s.emptyData()) : operation === 'recover' ? s.recoverData(s.emptyData()) : await a.deleteEverything()
+        expect(result, `${operation} ${mode}`).toMatchObject({ ok: false, why: 'blocked' })
+        expect(originalGet(s.DATA_KEY), `${operation} ${mode}`).toBe(raw)
+        expect(s.getData()).toEqual(before)
+      }
+    }
+  })
+
+  it('4: old draft words survive a failed rollback in the form, exported backup and next successful flush', async () => {
+    const { s } = await tab(), drafts = await import('../../../src/state/drafts'), old = { text: 'Earlier words only stored on disk' }
+    disk.setItem('guru.draft.edit', JSON.stringify(old))
+    const set = disk.setItem.bind(disk); let editWrites = 0
+    vi.spyOn(disk, 'setItem').mockImplementation((key, text) => {
+      if (key === 'guru.draft.second' || (key === 'guru.draft.edit' && ++editWrites > 1)) throw new DOMException('Full', 'QuotaExceededError')
+      set(key, text)
+    })
+    expect(s.restoreBackup({ data: s.emptyData(), drafts: [{ key: 'edit', value: { text: 'Imported words' } }, { key: 'second', value: { text: 'Another draft' } }] })).toMatchObject({ ok: false, why: 'full' })
+    expect(drafts.readDraft('edit', { text: '' })).toEqual(old)
+    expect(drafts.openDrafts()).toContainEqual({ key: 'edit', value: old })
+    expect(JSON.parse(s.exportJson()).drafts).toContainEqual({ key: 'edit', value: old })
+    vi.restoreAllMocks(); drafts.flushDrafts()
+    expect(JSON.parse(disk.getItem('guru.draft.edit')!)).toEqual(old)
+  })
+
+  it('5: undoing delete everything restores the latest contact saved by another tab', async () => {
+    const first = await tab(); first.a.addPerson(fakePerson('a')); first.s.setBeta({ unlocked: true })
+    const second = await tab(); second.a.updatePerson('a', { name: 'Latest name', phone: '5550103' })
+    expect(first.s.getData().people[0].name).toBe('Ari Example')
+    const erased = await first.a.deleteEverything()
+    expect(erased.ok).toBe(true); expect(first.s.getData().people).toEqual([])
+    expect(erased.ok && erased.undo?.().ok).toBe(true)
+    expect(first.s.getData().people[0]).toMatchObject({ name: 'Latest name', phone: '5550103' })
+  })
+
+  it('6: an automatic calendar update preserves conflicting local fields, remembers seen values and obeys explicit choices', async () => {
+    const { s, a } = await tab(), entry: CalendarEntry = { title: 'Calendar title', start: meeting.start, minutes: 30, place: 'Room A', people: [], source: { calendar: 'test', uid: 'conflict' } }
+    a.applyCalendar([{ entry }]); const id = s.getData().meetings[0].id
+    const local = { title: 'My title', start: '2026-03-10T14:00:00Z', minutes: 50, place: 'My room' }
+    a.updateMeeting(id, local)
+    const incoming = { ...entry, title: 'Calendar changed', start: '2026-03-10T15:00:00Z', minutes: 60, place: 'Room B' }
+    expect(a.applyCalendar([{ entry: incoming }]).ok).toBe(true)
+    expect(s.getData().meetings[0]).toMatchObject(local)
+    expect(s.getData().meetings[0].source?.seen).toEqual({ title: incoming.title, start: incoming.start, minutes: incoming.minutes, place: incoming.place })
+    const raw = disk.getItem(s.DATA_KEY), writes = disk.writes
+    expect(a.applyCalendar([{ entry: incoming }])).toMatchObject({ ok: true, value: { added: 0, changed: 0 } })
+    expect(disk.getItem(s.DATA_KEY)).toBe(raw); expect(disk.writes).toBe(writes)
+    expect(a.applyCalendar([{ entry: incoming, take: ['title'] }]).ok).toBe(true)
+    expect(s.getData().meetings[0]).toMatchObject({ ...local, title: incoming.title })
+    const other = { ...entry, source: { ...entry.source, uid: 'no-conflict' } }
+    a.applyCalendar([{ entry: other }]); const otherId = s.getData().meetings[1].id
+    a.updateMeeting(otherId, { title: 'Keep another title' })
+    a.applyCalendar([{ entry: { ...other, minutes: 45 } }])
+    expect(s.getData().meetings[1]).toMatchObject({ title: 'Keep another title', minutes: 45 })
+  })
 })

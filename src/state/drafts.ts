@@ -135,7 +135,17 @@ export function restoreDrafts(values: ReturnType<typeof openDrafts>): Saved {
             }
         }};
     } catch (error) {
-        for (const [key, old] of before) {try{restoreRaw(key,old.raw)}catch{ /* Preserve the earlier in-memory draft for backup. */ }}
+        for (const [key, old] of before) {
+            try { restoreRaw(key, old.raw); }
+            catch {
+                if (!old.cached && old.raw !== null) {
+                    try { drafts.set(key, JSON.parse(old.raw)); }
+                    catch { drafts.set(key, {raw: old.raw}); }
+                }
+                if (drafts.has(key)) pending.add(key);
+            }
+        }
+        if (pending.size && !timer) timer = setTimeout(flushDrafts, 250);
         return failed(error);
     }
 }
