@@ -2,10 +2,11 @@ import { addDays, isoDate, parseIsoDate } from './dates'
 import type { CalendarItem } from '../services/calendarOut'
 export type { CalendarItem } from '../services/calendarOut'
 
-// Kept local until D1 supplies MorningKind. There is no dependency on state or readings.
+// There is no dependency on state or readings.
 type MorningKind = 'brief' | 'window' | 'prep' | 'birthday' | 'follow-up' | 'date'
 export interface PlanInput {
   days: { date: string; kind: string; say: string; best?: { start: Date; end: Date; what: string } }[]
+  from?: string
   wake: number
   meetings: { id: string; title: string; start: Date; minutes: number; place?: string; line?: string }[]
   dates: { id: string; title: string; date: string; kind: 'birthday' | 'follow-up' | 'date' }[]
@@ -17,8 +18,9 @@ export interface PlanInput {
 /** A snapshot of the first 30 calendar days, with stable IDs for each item. */
 export function calendarItems(input: PlanInput): CalendarItem[] {
   const days = [...input.days].sort((a, b) => a.date.localeCompare(b.date))
-  if (!days.length) return []
-  const from = days[0].date, to = isoDate(addDays(parseIsoDate(from), 30))
+  const from = input.from ?? days[0]?.date
+  if (!from) return []
+  const to = isoDate(addDays(parseIsoDate(from), 30))
   const within = (day: string) => day >= from && day < to
   const items: CalendarItem[] = []
   const kinds = new Set(input.kinds)

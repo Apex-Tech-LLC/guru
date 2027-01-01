@@ -33,7 +33,7 @@ describe('round 2: the nine data decisions', () => {
     expect(third.a.updatePerson('a', { birth: { time: '08:00' } }).ok).toBe(true)
     expect(third.a.updateProfile({ birth: { time: '08:00' } }).ok).toBe(true)
     expect(third.a.updateSettings({ morning: { on: true } }).ok).toBe(true)
-    expect(third.s.getData().settings.morning.kinds).toHaveLength(6)
+    expect(third.s.getData().settings.morning.kinds).toEqual(['brief', 'prep', 'birthday', 'follow-up', 'date'])
     const patch = third.a.formPatch({ birth, phone: '5550101' }, { birth: { ...birth, time: '10:00' }, phone: undefined })
     expect(patch).toEqual({ birth: { time: '10:00' }, phone: undefined })
     third.a.updatePerson('a', {phone:'5550101'});third.a.updatePerson('a',{phone:undefined,birth:{time:undefined}});expect(third.s.getData().people[0]).not.toHaveProperty('phone');expect(third.s.getData().people[0].birth).not.toHaveProperty('time')

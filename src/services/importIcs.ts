@@ -56,6 +56,7 @@ export async function readCalendar(text: string, opts: { file: string; from: Dat
   const existing = new Map(meetings.filter(m => m.source).map(m => [sourceKey(m.source!), m]))
   const handled = new Set<string>(), cancelledIds = new Set<string>()
   let count = 0, limited = false, hasEvents = false
+  const guruEvents = new Set<string>()
   const inRange = (ms: number) => ms >= +opts.from && ms < +opts.to
   let localClock: Intl.DateTimeFormat | undefined
   try { localClock = new Intl.DateTimeFormat('en', { timeZone: opts.zone, year: 'numeric', month: '2-digit', day: '2-digit' }) } catch { /* no local-day guesses with an unknown clock */ }
@@ -193,6 +194,7 @@ export async function readCalendar(text: string, opts: { file: string; from: Dat
     for (const c of root.getAllSubcomponents('vevent')) {
       hasEvents = true
       const uid = value(c, 'uid')
+      if (uid.endsWith('@guru')) { guruEvents.add(uid); continue }
       if (!uid) { skip(value(c, 'summary'), '', 'This event has no calendar ID.'); continue }
       const group = groups.get(uid) ?? []
       group.push(c); groups.set(uid, group)
@@ -366,6 +368,7 @@ export async function readCalendar(text: string, opts: { file: string; from: Dat
       } catch { skip(value(components[0], 'summary'), '', 'GURU could not read this event. Check its dates in your calendar.') }
     }
   }
+  if (guruEvents.size) skip(`${guruEvents.size} ${guruEvents.size === 1 ? 'event' : 'events'} that came from GURU`, '', '')
   if (!hasEvents) skip(opts.file, '', 'This calendar has no events.')
   if (limited) skip(opts.file, '', 'Only the first 400 events are shown. Choose a shorter date range to see the rest.')
   return plan
