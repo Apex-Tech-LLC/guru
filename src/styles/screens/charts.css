@@ -1,31 +1,32 @@
-/* The wheel. Drawn at its real size, so no letter is smaller than 13px */
-.g-wheel-b{margin:1.25rem auto .75rem;max-width:28rem}
-.g-wheel{width:100%;height:auto;overflow:visible}
-.g-wheel text{font:500 .8125rem/1 var(--f-ui);fill:var(--text)}
+/* The wheel. Drawn at its real size, with fixed 12px and 13px lettering */
+.g-wheel-b{margin:1.25rem auto .75rem;max-width:448px}
+.g-wheel{display:block;max-width:none;overflow:visible;transition-property:none}
+.g-wheel text{font:500 13px/1 var(--f-ui);fill:var(--text)}
 .g-wheel text.is-own{font-weight:700;fill:#fff}
-.w-ring{fill:var(--wash);stroke:var(--line)}
-.w-paper{fill:var(--paper);stroke:var(--line)}
-.w-line{fill:none;stroke:var(--line)}
-.w-div{stroke:var(--edge);stroke-opacity:.5}
-.w-house{stroke:var(--line);stroke-width:1.25}
-.w-house.is-angle{stroke:var(--edge)}
-.w-house.is-rising{stroke:var(--accent);stroke-width:3.5}
-.w-own{fill:var(--fill)}
-.g-wheel text.w-n{font-size:.75rem;fill:var(--text-2)}
-.w-lead{stroke:var(--accent);stroke-width:1.25;fill:none}
-.w-pt{fill:var(--paper);stroke:var(--accent);stroke-width:1.5}
-.w-pt.is-big{fill:var(--fill);stroke:var(--fill)}
-.g-wheel text.w-p{font-weight:600}
-.g-wheel text.w-p.is-big{fill:#fff;font-size:.75rem;font-weight:700}
-.w-asp{fill:none;stroke:var(--accent);stroke-width:1.5}
-.w-asp.is-easy{stroke-opacity:.7}
-.w-asp.is-hard{stroke-dasharray:4 4;stroke-opacity:.9}
+.g-w-ring{fill:var(--wash);stroke:var(--line)}
+.g-w-paper{fill:var(--paper);stroke:var(--line)}
+.g-w-line{fill:none;stroke:var(--line)}
+.g-w-div{stroke:var(--edge);stroke-opacity:.5}
+.g-w-house{stroke:var(--line);stroke-width:1.25}
+.g-w-house.is-angle{stroke:var(--edge)}
+.g-w-house.is-rising{stroke:var(--accent);stroke-width:3.5}
+.g-w-own{fill:var(--fill)}
+.g-wheel text.g-w-n{font-size:12px;fill:var(--text-2)}
+.g-w-lead{stroke:var(--accent);stroke-width:1.25;fill:none}
+.g-w-pt{fill:var(--paper);stroke:var(--accent);stroke-width:1.5}
+.g-w-pt.is-big{fill:var(--fill);stroke:var(--fill)}
+.g-wheel text.g-w-p{font-weight:600}
+.g-wheel text.g-w-p.is-big{fill:#fff;font-size:12px;font-weight:700}
+.g-w-asp{fill:none;stroke:var(--accent);stroke-width:1.5}
+.g-w-asp.is-easy{stroke-opacity:.7}
+.g-w-asp.is-hard{stroke-dasharray:4 4;stroke-opacity:.9}
 .g-chart-in{margin-top:1.25rem;max-width:30rem}
 .g-chart-in+.g-form{padding-top:1.25rem}
 .g-chart-no{padding-top:2rem}
 /* Twelve squares around the year */
 .g-palaces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(5.375rem,auto);gap:.25rem;margin:1.25rem auto .75rem;max-width:30rem}
-.g-pal{display:flex;flex-direction:column;gap:.0625rem;padding:.5rem .4375rem;border-radius:.5rem;background:var(--paper);font-size:.75rem;line-height:1.3;color:var(--text-2)}
+.g-pal-slot{grid-area:var(--g-spot);display:flex;min-width:0}
+.g-pal{width:100%;border:0;text-align:left;display:flex;flex-direction:column;gap:.0625rem;padding:.5rem .4375rem;border-radius:.5rem;background:var(--paper);font-size:.75rem;line-height:1.3;color:var(--text-2)}
 .g-pal b{font-size:.8125rem;line-height:1.2;font-weight:600;color:var(--text);margin-bottom:.125rem}
 .g-pal.is-own{background:var(--fill);color:#fff}
 .g-pal.is-own b{color:#fff}
@@ -48,3 +49,17 @@
 .g-units li>b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
 .g-unit-b{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;height:1.125rem;border-radius:.25rem;background:linear-gradient(var(--line),var(--line)) no-repeat 0 100%/100% 1px}
 .g-unit-b i{border-radius:.1875rem;background:var(--fill)}
+
+.g-wheel.is-narrow text{font-size:12px}
+.g-wheel.is-narrow text.g-w-p{font-size:13px}
+.g-wheel.is-narrow text.g-w-p.is-big{font-size:12px}
+.g-chart-missing{display:grid;justify-items:start;gap:.75rem;margin-top:1rem}
+.g-chart-sample{margin-top:1.25rem}
+.g-chart-row{scroll-margin-top:1rem}
+@container (max-width:17rem){
+  .g-palaces{display:flex;flex-direction:column}
+  .g-pal-mid{order:-1}
+  .g-pal-slot{grid-area:auto}
+  .g-pal{min-height:44px;line-height:1.5}
+  .g-pillars{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
