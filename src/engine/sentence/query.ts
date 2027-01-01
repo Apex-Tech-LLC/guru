@@ -3,7 +3,16 @@ import * as confidence from './pieces'
 import { addDays } from '../dates'
 import { dictionary, months, weekdays, partDays, is } from './words'
 import { key, lookup, num, phrase, uncovered, piece, prefix, type Piece, type Word } from './pieces'
-import { readDays, midnight, weekdayDate, type Day, type CalendarInput } from './when'
+import {
+  readDays,
+  midnight,
+  weekdayDate,
+  calendarJoin,
+  calendarQuantity,
+  shiftCalendarDate,
+  type Day,
+  type CalendarInput,
+} from './when'
 import { lunarMonthLength, solarToLunar } from '../lunar'
 const monthEnd = (d: Date) => new Date(d.getFullYear(), d.getMonth() + 1, 0)
 const digit = (tokens: Word[], index: number) => (/^\d+$/.test(key(tokens, index)) ? Number(key(tokens, index)) : null)
@@ -51,19 +60,11 @@ function direction(tokens: Word[], index: number, end: number) {
     }
   }
   const suffix = lookup(tokens, end, grammar.vietnamese.directions)
-  if (suffix) {
+  if (suffix && !calendarJoin(tokens, end) && !lookup(tokens, end, dictionary('questionParts'))) {
     b = suffix.end
     shift = suffix.value
   }
   return { a, b, shift }
-}
-function shifted(d: Date, n: number, unit: Unit): Date {
-  if (unit === 'month' || unit === 'quarter' || unit === 'year') {
-    const months = n * (unit === 'year' ? 12 : unit === 'quarter' ? 3 : 1)
-    const first = new Date(d.getFullYear(), d.getMonth() + months, 1)
-    return new Date(first.getFullYear(), first.getMonth(), Math.min(d.getDate(), monthEnd(first).getDate()))
-  }
-  return addDays(d, n * (unit === 'day' ? 1 : 7))
 }
 function unitSpan(context: Query, unit: Unit, shift: number): [Date, Date, Day['span']] {
   const now = context.now
@@ -145,10 +146,10 @@ function queryWeekday(context: Query, index: number) {
       past = suffix.shift! < 0
     } else from = weekdayDate(now, wd.value, false, past)
   } else {
-    past = shift === -1 || (shift === undefined && past)
+    past = shift === -1 || ((shift === undefined || shift === 0) && past)
     from =
-      shift === 0
-        ? addDays(weekStart(context), (wd.value - (input.weekStart ?? 1) + 7) % 7)
+      shift === 0 && past
+        ? addDays(now, -((now.getDay() - wd.value + 7) % 7))
         : weekdayDate(now, wd.value, shift === 1, past)
   }
   const counted = weekdayOffset(context, wd.end, wd.value)
@@ -217,9 +218,10 @@ function queryQuantity(context: Query, index: number) {
   const { tokens, now } = context
   const head = phrase(tokens, index, grammar.nextCount),
     inHead = phrase(tokens, index, grammar.inWords)
-  const first = head || inHead || index,
-    few = phrase(tokens, first, 'few'),
-    n = few ? 3 : num(tokens, first)
+  const first = head || inHead || phrase(tokens, index, grammar.delayBefore) || index
+  const few = phrase(tokens, first, 'few')
+  const quantity = calendarQuantity(tokens, first)
+  const n = few ? 3 : (quantity?.count ?? null)
   if (
     n === null ||
     n <= 0 ||
@@ -227,7 +229,7 @@ function queryQuantity(context: Query, index: number) {
     (index > 0 && (lookup(tokens, index - 1, weekdays)?.end ?? 0) > index)
   )
     return
-  const unit = lookup(tokens, few || first + 1, units)
+  const unit = few ? lookup(tokens, few, units) : quantity ? { value: quantity.unit, end: quantity.end } : null
   if (!unit) return
   const suffix = lookup(tokens, unit.end, grammar.vietnamese.directions),
     fromNow = phrase(tokens, unit.end, grammar.fromNow),
@@ -236,7 +238,7 @@ function queryQuantity(context: Query, index: number) {
   const forward = suffix?.value === 1
   if (!head && !inHead && !suffix && !fromNow && !ago && !delay) return
   const end = fromNow || ago || delay || suffix?.end || unit.end
-  const target = shifted(now, n * (ago || suffix?.value === -1 ? -1 : 1), unit.value)
+  const target = shiftCalendarDate(now, n * (ago || suffix?.value === -1 ? -1 : 1), unit.value)
   if (head || forward || few) add(context, index, end, now, few ? addDays(now, 3) : addDays(target, -1), 'days', 105)
   else add(context, index, end, target, target, 'day', 105, { past: !!ago || suffix?.value === -1 })
 }
@@ -251,7 +253,14 @@ function querySeason(context: Query, index: number) {
   if (d.shift === -1 && end >= now) year--
   else if ((d.shift === 1 && first <= now) || (d.shift === undefined && end < now)) year++
   const from = new Date(year, season.value - 1, 1)
-  add(context, d.a, d.b, from, new Date(year, season.value + 2, 0), 'days')
+  add(
+    context,
+    prefix(tokens, d.a, grammar.terms('seasonPrefix')),
+    d.b,
+    from,
+    new Date(year, season.value + 2, 0),
+    'days',
+  )
 }
 function queryYear(context: Query, index: number) {
   const year = digit(context.tokens, index)
@@ -343,7 +352,7 @@ function queryWeeks(context: Query) {
       add(context, index, month.b, from, addDays(from, 6), 'days', 115)
     }
     const date = context.out.find((p) => p.a === end && p.value.span === 'day' && !p.value.range)
-    if (date && unit?.value === 'week' && rank === null) {
+    if (date && unit?.value === 'week' && rank === null && is(key(tokens, week.end), grammar.of)) {
       const from = weekStart(context, date.value.from)
       add(context, index, date.b, from, addDays(from, 6), 'week', 140)
     }
@@ -371,6 +380,7 @@ function queryRanges(context: Query) {
 function queryBoundaries(context: Query) {
   const { tokens, now } = context
   for (const p of [...context.out]) {
+    if (p.value.offset) continue
     let marker = p.a - 1
     if (
       is(key(tokens, p.a), 'queryAfter') ||

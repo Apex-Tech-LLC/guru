@@ -2,7 +2,7 @@ import * as grammar from './words'
 import * as confidence from './pieces'
 import { firstName } from '../names'
 import { dictionary, fold, normal, months, weekdays, ordinaryNames, roles, is, terms, pluralBase } from './words'
-import { key, textOf, lookup, match, phrase, uncovered, piece, words, type Piece, type Word } from './pieces'
+import { key, textOf, lookup, match, num, phrase, uncovered, piece, words, type Piece, type Word } from './pieces'
 export interface Person {
   id: string
   name: string
@@ -44,6 +44,25 @@ function withoutPossessive(word: Word): Word {
 }
 function sameName(typed: Word, target: Word): boolean {
   return typed.raw === typed.folded ? typed.folded === target.folded : nameKey(typed.raw) === nameKey(target.raw)
+}
+function motherAlias(tokens: Word[], index: number, target: Word[]): boolean {
+  const typed = tokens[index]
+  if (!target.length || !is(target[0].raw, 'motherAlias') || typed.raw !== typed.folded) return true
+  const unmarked = tokens.every((word) => word.raw === word.folded)
+  const prompted = grammar.terms('motherPrompt').some((term) => fold(term) === tokens[index - 1]?.folded)
+  return unmarked && prompted
+}
+function countedUnit(tokens: Word[], index: number): boolean {
+  if (num(tokens, index) === null) return false
+  const unit = lookup(tokens, index + 1, dictionary('calendarUnits'))
+  if (!unit) return false
+  const end = phrase(tokens, unit.end, grammar.halfSuffix) || phrase(tokens, unit.end, grammar.andHalf) || unit.end
+  return !!(
+    phrase(tokens, end, grammar.delayAfter) ||
+    phrase(tokens, end, grammar.fromNow) ||
+    phrase(tokens, end, 'quantityFrom') ||
+    phrase(tokens, index - 1, grammar.delayBefore)
+  )
 }
 function temporal(tokens: Word[], index: number): boolean {
   if (index >= tokens.length) return true
@@ -138,8 +157,9 @@ function nameIdentity(
   const nativeAddress = grammar.vietnamese.syntax.address?.find(
     (term) => fold(term) === tokens[index].folded && (tokens[index].locale > 0 || !is(term, 'ambiguousAddress')),
   )
-  const addressEnd =
-    tokens[index - 1] && /\d$/.test(tokens[index - 1].text) && tokens[index - 1].b === tokens[index].a
+  const addressEnd = countedUnit(tokens, index)
+    ? 0
+    : tokens[index - 1] && /\d$/.test(tokens[index - 1].text) && tokens[index - 1].b === tokens[index].a
       ? 0
       : tokens[index].locale === 0 && is(raw, 'ambiguousAddress')
         ? 0
@@ -158,6 +178,7 @@ function nameIdentity(
     : typed
   if (base) {
     for (const { target, id } of labels.get(base.folded) ?? []) {
+      if (!motherAlias(tokens, nameStart, target)) continue
       if (
         !target.every(
           (word, offset) =>
@@ -199,10 +220,9 @@ function nameContext(
   found: ReturnType<typeof nameIdentity>,
   role: { end: number; value: string } | null,
 ) {
-  const { tokens, ask, bootstrap, linked, reserved } = state
-  const { end, ids, addressEnd, nameStart, base } = found
-  const raw = tokens[index].raw,
-    k = key(tokens, index),
+  const { tokens, ask, linked, reserved } = state
+  const { end, addressEnd, nameStart, base } = found
+  const k = key(tokens, index),
     previous = key(tokens, index - 1)
   const firstWord = index === 0
   const ordinary = end === nameStart + 1 && ordinaryNames.has(base?.folded ?? '')
@@ -227,7 +247,7 @@ function nameContext(
   const initialClock =
     (!ask && end === tokens.length) ||
     is(key(tokens, end), grammar.clockMarkers) ||
-    (lookup(tokens, index, months) &&
+    (!!lookup(tokens, index, months) &&
       (is(key(tokens, end + 1), grammar.am) || is(key(tokens, end + 1), grammar.pm) || key(tokens, end + 1) === ':'))
   const initialPosition = following && (!calendar || initialClock)
   const thinking = ask && (is(key(tokens, end), grammar.nameThinking) || is(key(tokens, end), 'personPredicate'))
@@ -248,9 +268,61 @@ function nameContext(
     (firstWord && initialPosition) ||
     (contact &&
       (following || (linked && connectors.includes(previous)) || nativePrompts.has(tokens[index - 1]?.folded ?? '')))
+  const blocked = nameBlocked(state, index, found, {
+    full,
+    contact,
+    ordinary,
+    calendar,
+    thinking,
+    longerTemporal,
+    firstWord,
+    initialClock,
+    celebrated,
+    possession,
+    role: !!role,
+  })
+  return { acceptable, blocked, calendar, longerTemporal }
+}
+interface NamePosition {
+  full: boolean
+  contact: boolean
+  ordinary: boolean
+  calendar: boolean
+  thinking: boolean
+  longerTemporal: boolean
+  firstWord: boolean
+  initialClock: boolean
+  celebrated: boolean
+  possession: boolean
+  role: boolean
+}
+function nameBlocked(state: NameRead, index: number, found: ReturnType<typeof nameIdentity>, position: NamePosition) {
+  const { tokens, ask, bootstrap } = state
+  const { end, ids, addressEnd, nameStart } = found
+  const {
+    full,
+    contact,
+    ordinary,
+    calendar,
+    thinking,
+    longerTemporal,
+    firstWord,
+    initialClock,
+    celebrated,
+    possession,
+    role,
+  } = position
+  const raw = tokens[index].raw
+  const k = key(tokens, index)
+  const previous = key(tokens, index - 1)
   const nativeContact = bootstrap && nativePrompts.has(tokens[index - 1]?.raw ?? '')
   const calendarName = lookup(tokens, nameStart, weekdays)
   const blocked =
+    (!full && countedUnit(tokens, index - 1)) ||
+    (!full &&
+      !contact &&
+      is(raw, grammar.queryCurrent) &&
+      (temporal(tokens, end) || !!lookup(tokens, end, dictionary('parts')))) ||
     (!ask && found.possessive && !celebrated) ||
     (!full &&
       !possession &&
@@ -283,7 +355,7 @@ function nameContext(
         (ordinary && firstWord && !addressEnd && verbs.includes(key(tokens, end))) ||
         (calendar && !contact && !thinking && !(firstWord && initialClock)) ||
         (is(raw, grammar.bareTomorrow) && !capital(tokens[index].text) && !addressEnd && !contact && !thinking)))
-  return { acceptable, blocked, calendar, longerTemporal }
+  return blocked
 }
 function recordKnownName(state: NameRead, index: number, end: number, ids: string[], previous: string): number {
   const { tokens, reserved, ambiguous, attendeeIds, linked, pieces } = state

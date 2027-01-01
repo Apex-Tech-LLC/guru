@@ -3,10 +3,20 @@ import { readSentence } from '../../../src/engine/sentence'
 import { hhmm, isoDate } from '../../../src/engine/dates'
 import { lines, truthInput, nameInput, thirdLines, bare, rows, sentenceCells as result } from './lines'
 
+const revisedTitles = new Map([
+  ['late night US standup 21:30 IST every tue and thu', {
+    title: 'US standup',
+    reason: 'round five makes late night a consumed day-part modifier',
+  }],
+])
 describe('third-round phone entries', () => {
-  for (const group of ['a', 'b']) it.each(rows('third-' + group).slice(1))('%s', (line, ...want) => {
-    expect(result(line, group === 'a' ? truthInput : nameInput)).toEqual(want)
-  })
+  for (const group of ['a', 'b']) for (const [line, ...want] of rows('third-' + group).slice(1)) {
+    const revised = revisedTitles.get(line)
+    it(line + (revised ? ': ' + revised.reason : ''), () => {
+      expect(result(line, group === 'a' ? truthInput : nameInput)).toEqual(
+        revised ? [revised.title, ...want.slice(1)] : want)
+    })
+  }
   it.each(thirdLines)('independent %s: %s', (group, line, ...want) => {
     expect(result(line, group === 'a' ? truthInput : nameInput)).toEqual(want)
   })
@@ -91,7 +101,7 @@ it('uses afternoon from 13:00 and preserves an explicitly typed 12:30', () => {
   expect(hhmm(readSentence('mai 12:30 chieu', nameInput).start)).toBe('12:30')
 })
 it.each([
-  ['cuối giờ chiều mai', 15, 17], ['đầu giờ sáng mai', 9, 11],
+  ['cuối giờ chiều mai', 16, 18], ['đầu giờ sáng mai', 7, 9],
   ['giữa trưa mai', 12, 14], ['sau giờ làm mai', 17, 22],
   ['trước giờ làm mai', 7, 9], ['sau bữa trưa mai', 13, 17], ['trước bữa trưa mai', 9, 12],
 ] as const)('chooses inside %s', (line, from, to) => {
