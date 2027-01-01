@@ -8,6 +8,7 @@ import {
   midnight,
   weekdayDate,
   calendarJoin,
+  dayEndpoint,
   calendarQuantity,
   shiftCalendarDate,
   type Day,
@@ -95,17 +96,23 @@ function unitSpan(context: Query, unit: Unit, shift: number): [Date, Date, Day['
 export function readQueryDays(tokens: Word[], input: CalendarInput, guards: Piece[], dayFirst: boolean): Piece<Day>[] {
   const out = readDays(tokens, input, guards, dayFirst).filter(
     (p) =>
-      p.value.span === 'day' &&
-      (p.value.weekday === undefined || tokens.slice(p.a, p.b).some((word) => is(word.key, grammar.ordinal))) &&
-      !p.value.weekdays,
+      !(tokens[p.a]?.locale > 0 && lookup(tokens, p.a, dictionary('positions')) && !p.value.composed) &&
+      (p.value.span === 'day' || p.value.composed) &&
+      (p.value.weekday === undefined ||
+        p.value.composed ||
+        (!p.value.range && p.value.weekdays && p.value.weekdays.length > 1) ||
+        tokens.slice(p.a, p.b).some((word) => is(word.key, grammar.ordinal))) &&
+      (!p.value.weekdays || p.value.composed || (!p.value.range && p.value.weekdays.length > 1)),
   )
   // Weekdays and spans have their own query grammar. Literal dates and lunar days stay shared.
   const context: Query = { tokens, input, now: midnight(input.now), out }
   for (const p of context.out) {
     const literal = p.value.certain && !lookup(tokens, p.a, dictionary('positions'))
     if (p.value.weekday !== undefined) delete p.value.weekday
-    if (literal || p.confidence >= 85 || phrase(tokens, p.a, grammar.weekFrom)) p.confidence = 120
-    if (phrase(tokens, p.a, grammar.monthEnd) === p.b && tokens[p.a].locale === 0) p.confidence = 120
+    if (literal || p.confidence >= 85 || phrase(tokens, p.a, grammar.weekFrom))
+      p.confidence = Math.max(p.confidence, 120)
+    if (phrase(tokens, p.a, grammar.monthEnd) === p.b && tokens[p.a].locale === 0)
+      p.confidence = Math.max(p.confidence, 120)
     p.keep = false
     if (p.value.range) p.value.span = 'days'
   }
@@ -197,7 +204,7 @@ function queryUnit(context: Query, index: number) {
   const d = direction(tokens, index, unit.end)
   if (context.out.some((p) => p.a < index && p.b === index && p.value.certain)) return
   if (
-    (d.shift === undefined && unit.value !== 'weekend') ||
+    (d.shift === undefined && unit.value !== 'weekend' && !lookup(tokens, index - 1, dictionary('positions'))) ||
     (unit.value === 'day' && (d.shift === undefined || is(key(tokens, d.a), grammar.queryCurrent)))
   )
     return
@@ -359,7 +366,7 @@ function queryWeeks(context: Query) {
   }
 }
 function queryRanges(context: Query) {
-  const singles = context.out.filter((p) => !p.value.range)
+  const singles = context.out.filter((p) => !p.value.range).map((p) => dayEndpoint(context.tokens, p))
   for (const first of singles) {
     const join = phrase(context.tokens, first.b, 'queryJoin')
     if (!join) continue
@@ -367,6 +374,7 @@ function queryRanges(context: Query) {
       .filter((p) => p.a === join && p.b > first.b)
       .sort((a, b) => b.confidence - a.confidence || b.b - a.b)[0]
     if (!next) continue
+    if ('part' in first.value !== 'part' in next.value) continue
     let to = next.value.to
     if (to < first.value.from && next.value.weekday !== undefined) to = addDays(to, 7)
     if (to < first.value.from) continue
@@ -374,7 +382,11 @@ function queryRanges(context: Query) {
       is(key(context.tokens, first.a - 1), grammar.between) || is(key(context.tokens, first.a - 1), grammar.rangeStart)
         ? first.a - 1
         : first.a
-    add(context, a, next.b, first.value.from, to, 'days', 130, { range: true })
+    const part = first.value.part === next.value.part ? first.value.part : null
+    add(context, a, next.b, first.value.from, to, 'days', 150, {
+      range: true,
+      ...('part' in first.value || 'part' in next.value ? { part } : {}),
+    })
   }
 }
 function queryBoundaries(context: Query) {

@@ -23,6 +23,7 @@ import { readQueryDays } from './query'
 import { readDays, meetingDay, weekdayDate, type Day } from './when'
 import {
   chooseHour,
+  lastWorkHour,
   clocks,
   frameOf,
   inZone,
@@ -133,6 +134,7 @@ function readParts(
       prev = key(w, i - 1)
     const contextual =
       is(k, grammar.todayPart) ||
+      !!phrase(w, found.end, 'partQuestion') ||
       (ask && !!day && day.value.span !== 'day' && Object.hasOwn(grammar.english.parts, w[i].raw)) ||
       is(prev, grammar.datePrefix) ||
       day?.b === i ||
@@ -156,7 +158,7 @@ function readParts(
           ? i - 1
           : i)
     const a = guards.some((p) => overlaps(p, { a: prefixStart, b: i })) ? i : prefixStart
-    result.push(piece('part', a, found.end, found.value, confidence.named))
+    result.push(piece('part', a, phrase(w, found.end, 'partQuestion') || found.end, found.value, confidence.named))
   }
   return result
 }
@@ -193,9 +195,69 @@ interface Parsed {
   place: string
   time: boolean
 }
+
+function temporalClockEnd(w: Word[], a: number): number {
+  if (!/^\d+$/.test(key(w, a))) return a
+  let end = a + 1
+  if ([':', '.'].includes(key(w, end)) && /^\d+$/.test(key(w, end + 1))) end += 2
+  else if (is(key(w, end), grammar.clockUnits)) end++
+  if (is(key(w, end), grammar.am) || is(key(w, end), grammar.pm)) end++
+  const part = lookup(w, end, parts)
+  return part?.end ?? end
+}
+function temporalEnd(w: Word[], a: number): number {
+  const head =
+    phrase(w, a, grammar.article) || phrase(w, a, grammar.dateDay) || lookup(w, a, grammar.english.directions)?.end
+  if (head && temporalEnd(w, head) > head) return temporalEnd(w, head)
+  const month = lookup(w, a, grammar.months)
+  const day = lookup(w, a, weekdays) || lookup(w, a, dictionary('relative'))
+  let end = month?.end ?? day?.end ?? a
+  if (month && /^\d+$/.test(key(w, end))) {
+    end++
+    if (phrase(w, end, grammar.ordinal)) end++
+  }
+  if (/^\d+$/.test(key(w, a))) {
+    if (['/', '-'].includes(key(w, a + 1)) && /^\d+$/.test(key(w, a + 2))) {
+      end = a + 3
+      if (['/', '-'].includes(key(w, end)) && /^\d+$/.test(key(w, end + 1))) end += 2
+    } else {
+      const ordinalEnd = phrase(w, a + 1, grammar.ordinal) || a + 1
+      const named = lookup(w, ordinalEnd, grammar.months)
+      if (named) end = named.end
+      else if (ordinalEnd > a + 1) end = ordinalEnd
+      else return temporalClockEnd(w, a)
+    }
+  }
+  if (end === a) return a
+  const yearAt = key(w, end) === ',' ? end + 1 : end
+  if (/^\d{4}$/.test(key(w, yearAt))) end = yearAt + 1
+  const part = lookup(w, end, parts)
+  if (part) end = part.end
+  const clockAt = phrase(w, end, grammar.clockMarkers) || end
+  return temporalClockEnd(w, clockAt) > clockAt ? temporalClockEnd(w, clockAt) : end
+}
+function movedTimes(w: Word[]): Piece[] {
+  const moving = w.findIndex((_, i) => !!phrase(w, i, 'moveVerb'))
+  if (moving < 0) return []
+  for (let i = moving + 1; i < w.length; i++) {
+    const from = phrase(w, i, grammar.rangeStart)
+    if (from) {
+      for (let j = from + 1; j < w.length; j++) {
+        const target = phrase(w, j, 'moveTo')
+        if (target && temporalEnd(w, target) > target && temporalEnd(w, from) > from)
+          return [piece('join', i, j, null, confidence.certain)]
+      }
+    }
+    const instead = phrase(w, i, 'insteadOf')
+    if (instead && temporalEnd(w, instead) > instead)
+      return [piece('join', i, temporalEnd(w, instead), null, confidence.certain)]
+  }
+  return []
+}
 function prepare(text: string, input: SentenceInput, ask: boolean, calendar?: typeof readDays) {
   const w = words(text)
-  const ordinary: Piece[] = []
+  const moved = movedTimes(w)
+  const ordinary: Piece[] = [...moved]
   for (let i = 0; i < w.length; i++) {
     const end = phrase(w, i, 'ordinaryPhrases')
     if (end) ordinary.push(piece('title', i, end, null, confidence.explicit, true))
@@ -208,7 +270,7 @@ function prepare(text: string, input: SentenceInput, ask: boolean, calendar?: ty
   names = readNames(w, input.people, ask, false, [...places, ...ordinary])
   const guards = [...protectedNames(names, allPlaces), ...allPlaces, ...ordinary]
   const dayCandidates = calendar?.(w, input, guards, false) ?? []
-  return { w, names, allPlaces, place, guards, dayCandidates }
+  return { w, names, allPlaces, place, guards, dayCandidates, moved }
 }
 function repeatedWorkday(end: number, input: SentenceInput): Piece<Day> {
   let d = input.now
@@ -262,7 +324,11 @@ function readRepeats(w: Word[], input: SentenceInput, guards: Piece[], dayCandid
   let repeats = false
   const repeatsPieces: Piece[] = []
   for (let i = 0; i < w.length; i++) {
-    if (guards.some((p) => i >= p.a && i < p.b)) continue
+    if (
+      guards.some((p) => i >= p.a && i < p.b) ||
+      dayCandidates.some((p) => p.value.composed && p.value.offset && i >= p.a && i < p.b)
+    )
+      continue
     const k = key(w, i),
       repeat = lookup(w, i, repeatWords)
     if (repeat) {
@@ -292,6 +358,11 @@ function readTimes(state: ReturnType<typeof prepare>, input: SentenceInput, ask:
   const { w, guards, names, dayCandidates } = state
   const day = select(dayCandidates)[0] as Piece<Day> | undefined
   if (day && ask) day.keep = false
+  if (day)
+    for (let i = 0; i < day.b; i++) {
+      const end = phrase(w, i, grammar.workEnd)
+      if (end && day.a >= i && day.a < end && end < day.b) day.a = end
+    }
   const durations = lengths(w, day, guards)
   const duration = select(durations, day ? [day] : [])[0] as Piece<number> | undefined
   const frameWords: Piece[] = []
@@ -304,12 +375,13 @@ function readTimes(state: ReturnType<typeof prepare>, input: SentenceInput, ask:
   }
   const temporalGuards = [...guards, ...frameWords, ...(day ? [day] : []), ...(duration ? [duration] : [])]
   const time = select(clocks(w, input, day, temporalGuards, names.reserved))[0] as Piece<Clock> | undefined
-  const part = select(
+  let part = select(
     readParts(w, day, time, ask, guards).filter(
       (p) => !day || !overlaps(p, day) || (day.value.span === 'day' && p.a === day.a && p.b === day.b),
     ),
     guards,
   )[0] as PartPiece | undefined
+  if (!part && day?.value.part) part = piece('part', day.b, day.b, day.value.part, confidence.named)
   let dayValue = day?.value
   if (!dayValue && ((part && is(key(w, part.a), grammar.current)) || time?.value.absolute)) {
     const from = time?.value.absolute ?? input.now
@@ -350,9 +422,11 @@ function schedule(
   const bounds = part && lookup(w, part.a, dictionary('partBounds'))?.value
   if (bounds && bounds[0] > bounds[1] && time && time.value.hour <= bounds[1]) frame.hint = 0
   const timeZone = zone(w, time)
-  const wall = time
-    ? resolveClock(time.value, chosen, input, fixed, frame.hint, dayValue?.weekday === undefined && !dayValue?.past)
-    : null
+  const wall = time?.value.workEnd
+    ? lastWorkHour(chosen, duration?.value ?? 30, input)
+    : time
+      ? resolveClock(time.value, chosen, input, fixed, frame.hint, dayValue?.weekday === undefined && !dayValue?.past)
+      : null
   const minutes = duration?.value ?? (time && wall ? rangeMinutes(time.value, wall) : null)
   let start = wall && timeZone ? inZone(wall, timeZone.value) : wall
   if (
@@ -388,7 +462,7 @@ function parse(text: string, input: SentenceInput, ask = false, calendar = readD
     repetition,
     input,
   )
-  const selected: Piece[] = []
+  const selected: Piece[] = [...state.moved]
   for (const p of [day, duration, time, part, part?.tail, timeZone, ...repeatsPieces, ...frameWords])
     if (p && !selected.some((q) => overlaps(p, q))) selected.push(p)
   // People remain visible unless introduced by 'with'; a place owns all of its own words.
@@ -403,7 +477,7 @@ function parse(text: string, input: SentenceInput, ask = false, calendar = readD
     dayValue: dayValue,
     start: start,
     minutes: minutes,
-    part: part?.value ?? repeatingPart ?? null,
+    part: dayValue && 'part' in dayValue ? (dayValue.part ?? null) : (part?.value ?? repeatingPart ?? null),
     repeats: repeats,
     chosen: chosen,
     frame: part?.frame ? clippedFrame(part.frame, input) : part ? partFrame(part.value!, input) : frame.frame,

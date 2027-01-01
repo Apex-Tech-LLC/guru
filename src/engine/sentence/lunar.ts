@@ -1,6 +1,6 @@
 import { addDays } from '../dates'
 import { solarToLunar, lunarToSolar, lunarMonthLength } from '../lunar'
-import { dictionary, is } from './words'
+import { dictionary, english, is } from './words'
 import { key, lookup, num, phrase, piece, type Word, type Piece } from './pieces'
 import type { CalendarInput, Day } from './when'
 
@@ -32,13 +32,17 @@ interface LunarPhrase {
   end: number
   clamp?: boolean
 }
+function grammarEnglishFestival(w: Word[], i: number): boolean {
+  return !!english.syntax.lunarFestival?.some((term) => w[i]?.raw === term)
+}
 function lunarPhrase(w: Word[], i: number): LunarPhrase | null {
   const start = phrase(w, i, 'lunarStart'),
     full = phrase(w, i, 'lunarDay')
   const eve = phrase(w, i, 'lunarEve'),
     festival = phrase(w, i, 'lunarFestival')
   if (eve) return { day: 30, month: 12, end: eve, clamp: true }
-  if (festival && (w[i].locale > 0 || w[i].raw !== w[i].folded)) return { day: 1, month: 1, end: festival }
+  if (festival && (w[i].locale > 0 || w[i].raw !== w[i].folded || grammarEnglishFestival(w, i)))
+    return { day: 1, month: 1, end: festival }
   const position = is(key(w, i), 'monthPosition') ? i + 1 : i
   const named = lookup(w, position, lunarMonths)
   if (named)

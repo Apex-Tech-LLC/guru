@@ -214,6 +214,31 @@ function nameIdentity(
   }
   return { ids, end, addressEnd, nameStart, typed, possessive, base }
 }
+function clockedNameChain(state: NameRead, index: number, end: number): boolean {
+  const { tokens, labels, reserved } = state
+  let joined =
+    reserved.some((p) => p.b === index - 1) &&
+    (connectors.includes(key(tokens, index - 1)) || [',', '&'].includes(key(tokens, index - 1)))
+  let cursor = end
+  while (connectors.includes(key(tokens, cursor)) || [',', '&'].includes(key(tokens, cursor))) {
+    const entries = labels.get(tokens[cursor + 1]?.folded ?? '') ?? []
+    const next = entries
+      .filter((entry) =>
+        entry.target.every((word, n) => tokens[cursor + 1 + n] && sameName(tokens[cursor + 1 + n], word)),
+      )
+      .sort((a, b) => b.target.length - a.target.length)[0]
+    if (!next) break
+    cursor += next.target.length + 1
+    joined = true
+  }
+  if (!joined || num(tokens, cursor) === null) return false
+  return (
+    is(key(tokens, cursor + 1), grammar.am) ||
+    is(key(tokens, cursor + 1), grammar.pm) ||
+    is(key(tokens, cursor + 1), grammar.clockUnits) ||
+    key(tokens, cursor + 1) === ':'
+  )
+}
 function nameContext(
   state: NameRead,
   index: number,
@@ -225,6 +250,7 @@ function nameContext(
   const k = key(tokens, index),
     previous = key(tokens, index - 1)
   const firstWord = index === 0
+  const clockChain = !!found.ids.length && clockedNameChain(state, index, found.end)
   const ordinary = end === nameStart + 1 && ordinaryNames.has(base?.folded ?? '')
   const calendar = !!(lookup(tokens, index, weekdays) || lookup(tokens, index, months) || pluralBase(k) !== undefined)
   const longerTemporal =
@@ -249,7 +275,7 @@ function nameContext(
     is(key(tokens, end), grammar.clockMarkers) ||
     (!!lookup(tokens, index, months) &&
       (is(key(tokens, end + 1), grammar.am) || is(key(tokens, end + 1), grammar.pm) || key(tokens, end + 1) === ':'))
-  const initialPosition = following && (!calendar || initialClock)
+  const initialPosition = following && (!calendar || initialClock || clockChain)
   const thinking = ask && (is(key(tokens, end), grammar.nameThinking) || is(key(tokens, end), 'personPredicate'))
   const full = end > nameStart + 1
   const possession = found.possessive && (ask || !!phrase(tokens, end, grammar.celebration))
@@ -257,6 +283,7 @@ function nameContext(
     !!phrase(tokens, end, grammar.celebration) ||
     Array.from({ length: index }, (_, a) => a).some((a) => phrase(tokens, a, grammar.celebration) === index)
   const acceptable =
+    clockChain ||
     full ||
     possession ||
     celebrated ||
@@ -281,7 +308,7 @@ function nameContext(
     possession,
     role: !!role,
   })
-  return { acceptable, blocked, calendar, longerTemporal }
+  return { acceptable, blocked: blocked && !clockChain, calendar, longerTemporal }
 }
 interface NamePosition {
   full: boolean

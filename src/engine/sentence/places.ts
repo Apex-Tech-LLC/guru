@@ -11,6 +11,13 @@ const capital = (text: string) => /^\p{Lu}/u.test(text)
 const number = (w: Word[], i: number) => /^\d+$/.test(key(w, i))
 
 export function timeBoundary(w: Word[], i: number): boolean {
+  if (['workEnd', 'weekEnd', 'monthEnd'].some((group) => phrase(w, i, group))) return true
+  const beginning = phrase(w, i, 'periodStart')
+  if (
+    beginning &&
+    (lookup(w, beginning, dictionary('calendarUnits')) || lookup(w, beginning, grammar.english.directions))
+  )
+    return true
   if (lookup(w, i, dictionary('seasons')) || lookup(w, i, dictionary('partFrames'))) return true
   if (lookup(w, i, dictionary('repeats')) || phrase(w, i, grammar.every)) return true
   if (phrase(w, i, grammar.weekFrom) || (is(key(w, i), grammar.article) && timeBoundary(w, i + 1))) return true

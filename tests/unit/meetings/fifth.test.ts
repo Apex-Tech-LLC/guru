@@ -389,7 +389,7 @@ const rules: [string, Example[]][] = [
       { text: 'pay rent on the first in the morning', day: '2027-02-01', part: 'morning', title: 'pay rent' },
       { text: 'review on the twenty-first of February 2028', day: '2028-02-21', title: 'review' },
       { text: 'interview the first candidate', day: null, title: 'interview the first candidate' },
-      { text: 'send Dana the deck by end of day', day: null, clock: '17:00', title: 'send Dana the deck' },
+      { text: 'send Dana the deck by end of day', day: null, clock: '16:30', title: 'send Dana the deck' },
       { text: 'prepone the review to Friday at 4pm', day: '2027-01-08', clock: '16:00', title: 'prepone the review' },
       { text: 'shift the review to tomorrow at 10am', day: '2027-01-08', clock: '10:00', title: 'shift the review' },
       {
@@ -403,7 +403,7 @@ const rules: [string, Example[]][] = [
       { text: 'họp mùng 4 tháng giêng', day: '2027-02-09' },
       { text: 'file invoice on the seventh of March', day: '2027-03-07', title: 'file invoice' },
       { text: 'take notes on the first floor tomorrow', day: '2027-01-08', title: 'take notes on the first floor' },
-      { text: 'email Priya by end of day tomorrow', day: '2027-01-08', clock: '17:00', title: 'email Priya' },
+      { text: 'email Priya by end of day tomorrow', day: '2027-01-08', clock: '16:30', title: 'email Priya' },
       { text: 'prepone checkup to tomorrow at 4pm', day: '2027-01-08', clock: '16:00', title: 'prepone checkup' },
       { text: 'shift call to Friday noon', day: '2027-01-08', clock: '12:00', title: 'shift call' },
       {
