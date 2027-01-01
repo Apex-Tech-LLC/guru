@@ -206,6 +206,12 @@ a.g-row:hover,button.g-row:hover{background:linear-gradient(var(--wash),var(--wa
 .g-steps p{padding-top:.125rem;line-height:1.4}
 .g-steps b{display:block;font-weight:600;line-height:1.3}
 .g-steps p span{display:block;font-size:.9375rem;color:var(--text-2)}
+/* How the note of a morning will look */
+.g-bell{display:flex;align-items:flex-start;gap:.75rem;margin-bottom:1.5rem;padding:.875rem 1rem;border-radius:1.125rem;background:var(--paper);box-shadow:var(--lift);font-size:.9375rem;line-height:1.4;overflow-wrap:anywhere}
+p+.g-bell{margin-top:1.25rem}
+.g-bell p{flex:1}
+.g-bell b{display:block;font-weight:600}
+.g-bell>span:last-child{font-size:.8125rem;color:var(--text-2);white-space:nowrap}
 /* What a backup holds, what a week held, a report to copy */
 .g-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;margin:1rem 0}
 .g-counts li{display:grid;justify-items:center;gap:.125rem;padding:.75rem .125rem;border-radius:.75rem;background:var(--paper);font-size:.875rem;line-height:1.25;text-align:center}

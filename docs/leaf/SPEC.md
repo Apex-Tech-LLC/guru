@@ -846,7 +846,7 @@ GURU answers in the voice face straight on the canvas, the user's words stand in
 - The names of the AI models stand in one list in `src/services/aiProvider.ts`, best first. When a key is saved in the `ai` sheet, GURU asks them one after the other and keeps the first that answers with this key; when that one is switched off some day, it does so again by itself. With a free Google key the sheet says that Google may use what is sent to improve its products.
 - Somebody in danger, or thinking of hurting themselves, gets one calm fixed answer that leads to a person, never a reading and never an AI text.
 
-### 6.7 Welcome (`gatehome, gatehome:code, gate, w1, w1:blank, w2, find, found, payoff, w4, w5, w6, w6:push, lunarborn, papers`)
+### 6.7 Welcome (`gatehome, gatehome:code, gate, w1, w1:blank, w2, find, found, payoff, w4, w5, w6, w6:push, w6:done, lunarborn, papers`)
 
 As drawn: the gate, then six steps with Back. Safari does not pass an invite on to the home screen, so `gatehome` shows the code of an invite link with "Copy" (`gatehome:code`). Every step but the first can be skipped. The step and everything typed survive a reload (a draft).
 
@@ -855,7 +855,7 @@ As drawn: the gate, then six steps with Back. Safari does not pass an invite on 
 3. **What GURU sees** (`selfReading`, `dayReading`): the leaf of the day you were born says `line`. Under it today with your next good time, then what drives you, what calms you and how people meet you.
 4. **Where you are now, your waking hours and your workdays.** Cities are suggested from the device's time zone, never filled in by themselves.
 5. **The first person**, or sample people, or later.
-6. **A note every morning**, by what this device can do (7.9): the calendar file, the browser's own note, or a real message from a connected server.
+6. **A note every morning**, by what this device can do (7.9): the calendar file, the browser's own note, or a real message from a connected server. When the calendar file is out the page stays and says how it gets into the calendar (`w6:done`).
 
 The button of step 5 or 6 also asks the browser to keep the data (`keepStorage`). Then Today, with the tear. Me opens the same steps with `?edit`, and "Save" leads back there.
 
@@ -879,12 +879,12 @@ Result: "You were most likely born between 7:10 and 8:50 am.", the next best gue
 Every question shows how many there are at most, what is left so far as a strip of 24 hours, and "Stop here, use my birthday only".
 Content: 12 signs × 3 Rising questions (first impression, how you enter a room, what people get wrong about you), 12 × 2 Moon questions.
 
-### 6.9 Me (`me, me:push, me:safari`)
+### 6.9 Me (`me, me:push, me:safari, calout` and its versions `open, again, done, ios, doneios, google, donegoogle, computer`)
 
 1. A compact header: the small leaf of the day you were born, your name, date, time and city, Edit.
 2. **Is GURU right about you?** (`record`): the line, the last 14 days as circles under short weekday names with a legend, and what changed because of your answers. A tap on a day opens `rate`. Under it **What has worked** (`recap`), or one sentence that says what is still missing.
 3. **Your chart** (`selfReading`): three rows in plain words, each with its source in small text, and "Show the chart". The sheet (`chart`, `tuvi`, `tuvi0`, `bazi`, `places`) has four tabs: Western, Tử Vi, BaZi, Places (the chart as it would look in another city). The three slow planets are folded under "Three you share with people your age". In `astro` mode the wheel stands in the section itself.
-4. **Mornings and calendar**: only what this device can do (7.9), the 30-day calendar file, which calendar "Add to calendar" uses, and importing a calendar.
+4. **Mornings and calendar**: only what this device can do (7.9), the 30-day calendar file (`calout`, 7.8), which calendar "Add to calendar" uses, and importing a calendar.
 5. **Settings**: first, while GURU is not installed and nothing warns below, "Put GURU on your home screen" "It opens like an app" (on a computer "Install GURU on this computer"), which opens the `install` sheet; then where you are now, hours you are up, work, dates to remember, light or dark, clock, the Vietnamese lunar calendar, astrology terms.
 6. **Your data**: "Save a backup", restore (`restore`), the last backup and the changes since, sample people, "Delete everything" (`delall`). Where the browser deletes (`keepNote()`) the home-screen note comes first. When GURU kept older data (6.1, Space), one row says so and lets you save or delete it.
 7. Folded: **Advanced** (AI answers, your own server with email sign-in, its alerts and calendar feed) and **About GURU** (version, what GURU is and is not, privacy in three sentences, credits: the fonts, GeoNames, celestine, and a report to copy when something is wrong).
@@ -893,7 +893,7 @@ A row that opens something has a chevron, a yes-or-no row has a switch.
 
 ### 6.10 Small sheets that are not drawn
 
-Made from the parts, in the style of the drawn ones, with one job each: where you are now, hours you are up, work days and hours, look, clock, explain things in, which calendar app, AI answers, your own server, the 30-day calendar file with its switches, all dates to remember, a note, a follow-up, rating a day, a chapter's answer, what else Ask can do.
+Made from the parts, in the style of the drawn ones, with one job each: where you are now, hours you are up, work days and hours, look, clock, explain things in, which calendar app, AI answers, your own server, all dates to remember, a note, a follow-up, rating a day, a chapter's answer, what else Ask can do.
 
 ### 6.11 Every sheet, its file and its owner
 
@@ -932,7 +932,7 @@ Settings += clock: 'auto'|'12'|'24'; waking: [number, number]; workdays: number[
             backup?: { at: string; rev: number }; seen: Record<string, string>        // one-time hints and prompts -> when.
             // 'opened': the first time GURU was opened, 'curve': the hint on the first leaf, 'home-note', 'home-screen', 'thirty-note', 'backup-note': when "Not now" was said to that note on Today (6.1), 'thirty-days': the last 30-day calendar file
 type MorningKind = 'brief'|'window'|'prep'|'birthday'|'follow-up'|'date'
-// defaults: clock 'auto', waking [7, 22], workdays [1,2,3,4,5] (0 = Sunday), workHours [9, 17], calendarApp 'ask', remindBefore 30, morning off with all kinds
+// defaults: clock 'auto', waking [7, 22], workdays [1,2,3,4,5] (0 = Sunday), workHours [9, 17], calendarApp 'ask', remindBefore 30, morning off with every kind but `window`
 Profile += paperBirthDate?: string; discovery?: { at: string; confidence: string }
            chapters?: Record<string, string>         // answers to the questions of Life, by the chapter's first age. Package G adds this to the types and to the store's repair step
 BirthData += zone?: string                    // time zone used when the birth place is not known. Saved once, never read from the device again
@@ -1079,7 +1079,8 @@ export function calendarItems(input: PlanInput): CalendarItem[]
 
 The first "Add to calendar" asks once: "Google Calendar" or "Apple, Outlook or another" (`src/lib/addTo.ts`, 6.1). A file or a link is not proof, so never say "Added". Say "Google Calendar is open. Save the event there." or "Calendar file ready. Open it to add the event."; on an iPhone "Saved to Files? Open it there to add the event."
 Google's link cannot carry a reminder, so with Google it also says "Google reminds you the way you set it there."
-The 30-day file is a picture of today's plan, not a live link: say so, with import steps for iPhone, Android and computer, and offer it again when 25 days have passed. A calendar keeps what an older file brought, so the next file begins the day after the last one ends, and GURU never says that a new file replaces the old one.
+The 30-day file (`calout`) is a picture of today's plan, not a live link: say so, with the steps for this device, and offer it again when 25 days have passed. It holds 30 mornings: from today while the hour the person wakes is still ahead, else from tomorrow, and while an older file still runs from the day after its last one. A calendar keeps what an older file brought, so GURU never says that a new file replaces the old one.
+What is over, cancelled, overdue or made up (sample people) stays out. The title of a morning names the best hour, because a reminder shows only its title; so the best time as an event of its own starts switched off. Every event is private (`CLASS:PRIVATE`) and takes no time (`TRANSP:TRANSPARENT`): a calendar is often shared at work.
 
 **On an iPhone** the share sheet offers no calendar for a file. What works is "Save to Files", then the file in the Files app, "Add All" and a calendar ([iOS 26 and 18](https://www.text-2-ics.com/blog/add-ics-file-to-iphone-calendar)). The words say this before the share sheet opens, because GURU cannot speak while it is there.
 
@@ -1089,7 +1090,7 @@ Three ways, the best one this device can do, and the others are not shown at all
 
 | Way | Where | What the row says |
 |---|---|---|
-| `push` | a connected server (6.9, Advanced) | "7 am, on this phone" |
+| `push` | a connected server (6.9, Advanced) | "From your GURU server, on this phone" |
 | `browser` | GURU installed in Chrome or Edge | "Each morning, when your browser wakes up" |
 | `calendar` | everywhere, and the only one on an iPhone without a server | the 30-day file (7.8) |
 
@@ -1097,6 +1098,7 @@ Three ways, the best one this device can do, and the others are not shown at all
 // src/pwa/mornings.ts
 export type MorningWay = 'push' | 'browser' | 'calendar'
 export function useMorningWay(): MorningWay
+export function useMorningsOn(): boolean          // notes come to this device by that way: switched on, allowed by the browser and, with a server, this device is known there
 export function morningsBlocked(): boolean       // the way is not `calendar` and the browser forbids notes: only the person can allow them again
 export function turnOnMornings(): Promise<{ ok: true } | { ok: false; why: 'denied' | 'failed' }>      // from a button
 export function turnOffMornings(): Promise<void>
@@ -1109,6 +1111,8 @@ export function thirtyDays(data: AppData, now: Date, o: { kinds: MorningKind[]; 
 
 Each time GURU opens it saves the next 14 mornings (kind of day, headline, best window) to the Cache API. On an installed app in Chrome or Edge with notifications allowed, a periodic background sync shows the note for that date, once a day.
 The browser picks the moment, so the text also fits at noon. It is asked for every 12 hours, not every 24: with 24, one event at night would make it miss every morning after it. The note for a date comes once, between midnight and 6 pm of that day. Before the hour the person wakes it is silent and lies there when they get up. On a day when GURU was already opened there is none.
+The server sends its own note at its own hour and knows nothing of the meetings on this phone, so GURU promises neither an hour nor a note before a meeting there.
+When the way changes while mornings are on and the browser already allows notes (a server was connected, or left), GURU moves to the new way by itself and ends the old one.
 The app badge shows follow-ups due today where the browser supports it.
 
 ### 7.10 Cities (`scripts/make-cities.mjs`, `public/data/cities.json`, `src/engine/places.ts`)

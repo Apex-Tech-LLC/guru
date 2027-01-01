@@ -6,7 +6,7 @@
 //   extra    headings the app shows although the drawing leaves them out
 import { Buffer } from 'node:buffer'
 
-const today = '#/today', start = { user: null, beta: { unlocked: true, onboarded: false } }
+const today = '#/today', thirty = '#/me?sheet=calendar-out', start = { user: null, beta: { unlocked: true, onboarded: false } }
 const born = (day, month, year) => [['type', 'Day', day], ['pick', 'Month', month], ['type', 'Year', year]]
 const sam = [['type', 'What should GURU call you?', 'Sam'], ...born('14', 'March', '1990')]
 const nobody = d => { d.profile.name = ''; delete d.profile.birth; Object.assign(d, { people: [], meetings: [], goals: [], dates: [], pulses: [], reviews: [] }) }
@@ -44,11 +44,13 @@ export const STATES = {
   /* Welcome. What is saved already stands in the steps, so they can be opened one by one */
   gate: { at: '', user: null }, gatehome: { at: '', user: null, ios: 'iphone' }, 'gatehome:code': { at: '', user: null, ios: 'iphone', invite: 'LOTUS-7' },
   'w1:blank': { at: '#/welcome/1', ...start }, w1: { at: '#/welcome/1', ...start, act: sam },
-  w2: { at: '#/welcome/2', beta: start.beta, act: [['tap', 'Roughly'], ['tap', 'Morning']] }, payoff: { at: '#/welcome/3', beta: start.beta }, w4: { at: '#/welcome/4', beta: start.beta, user: d => { delete d.profile.currentPlace } }, w5: { at: '#/welcome/5', beta: start.beta }, w6: { at: '#/welcome/6', beta: start.beta },
+  w2: { at: '#/welcome/2', beta: start.beta, act: [['tap', 'Roughly'], ['tap', 'Morning']] }, payoff: { at: '#/welcome/3', beta: start.beta }, w4: { at: '#/welcome/4', beta: start.beta, user: d => { delete d.profile.currentPlace } }, w5: { at: '#/welcome/5', beta: start.beta }, w6: { at: '#/welcome/6', beta: start.beta }, 'w6:done': { at: '#/welcome/6', beta: start.beta, act: [['tap', 'Put them in my calendar']] },
   lunarborn: { at: '#/welcome/1?sheet=lunar-birthday', ...start, act: [['type', 'Day', '18'], ['pick', 'Lunar month', 'Tháng 2'], ['pick', 'Lunar year', 'Canh Ngọ, 1990']] },
   papers: { at: '#/welcome/1?sheet=two-birthdays', beta: start.beta, user: d => { d.profile.paperBirthDate = '1990-01-01' } },
   /* Ask, Me and the charts */
   asknew: { at: '#/ask' }, me: { at: '#/me' }, chart: { at: '#/me?sheet=chart' }, tuvi: { at: '#/me?sheet=chart&tab=tuvi' }, bazi: { at: '#/me?sheet=chart&tab=bazi' }, places: { at: '#/me?sheet=chart&tab=places' },
+  calout: { at: thirty }, 'calout:open': { at: thirty, act: [['tap', 'Choose what goes in']] }, 'calout:ios': { at: thirty, ios: 'iphone' }, 'calout:done': { at: thirty, act: [['tap', 'Make the file']] },
+  'calout:again': { at: thirty, user: d => { d.settings.seen['thirty-days'] = '2026-12-11' } },
   delall: { at: '#/me?sheet=delete-all' }, install: { at: '#/me?sheet=install', ios: 'iphone', beta: { unlocked: true, onboarded: true, code: 'LOTUS-7' } },
   broke: { at:'#/welcome/1', beta:start.beta, broken:'**/Welcome-*.js' },
   undo: { at:'#/people/minh', act:[['tap','Delete Minh']] },
