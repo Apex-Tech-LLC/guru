@@ -28,3 +28,10 @@ describe('reading and repair', () => {
     expect(s.getItem(DATA_KEY)).toBe(text)
   })
 })
+
+
+it('starts calendar files without a separate best time and preserves all six stored choices', () => {
+  expect(emptyData().settings.morning.kinds).toEqual(['brief', 'prep', 'birthday', 'follow-up', 'date'])
+  const data = emptyData(); data.settings.morning.kinds = ['brief', 'window', 'prep', 'birthday', 'follow-up', 'date']
+  expect(normalise(data).settings.morning.kinds).toEqual(data.settings.morning.kinds)
+})
