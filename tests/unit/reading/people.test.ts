@@ -261,6 +261,16 @@ describe('people before a conversation', () => {
     expect(personReading(data, 'p', now)!.signs.missing).toBe('Add the birth time and city to see how James comes across.')
   })
 
+  it('asks for what is missing once, in the place of the traits or beside the fact', () => {
+    const data = sampleData(SAMPLE_BIRTH), cusp = { ...SAMPLE_BIRTH, date: '1990-04-20', time: undefined, place: undefined }
+    for (const birth of [undefined, { monthDay: '01-13' }, { monthDay: '04-20' }, { ...SAMPLE_BIRTH, time: undefined }, cusp]) {
+      data.people = [person({ name: 'James', role: 'boss', birth })]
+      const page = personReading(data, 'p', now)!, asks = page.facts.filter(f => f.sub === page.signs.missing).length
+      expect(page.facts.some(f => f.tag === 'Not known')).toBe(true)
+      expect(asks).toBe(page.rows.length ? 1 : 0)
+    }
+  })
+
   it('uses the closer aspect once when the same pair theme has easy and hard links', () => {
     const data = sample(), p = data.people[0], page = personReading(data, p.id, now)!
     const all = [...page.pair.easy, ...page.pair.hard]

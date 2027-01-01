@@ -7,11 +7,16 @@ const bestLine = (d, long) => d.best ? `<span class="g-fact">${sw('best')}Best $
 const MONTHS = 'January February March April May June July August September October November December'.split(' ')
 
 const weekRow = d => `<a class="g-wd" href="#"${d.when === 'today' ? ' aria-current="date"' : ''}><i class="g-cell is-day" data-l="${d.level}"><b>${d.numeral}</b>${d.lunar ? `<small>${d.lunar}</small>` : ''}</i><span class="g-wd-t"><span class="g-wd-h"><b>${d.title}</b><span>${d.kind}</span></span><span class="g-voice is-s">${d.line}</span>${bestLine(d)}${marks(d.marks)}</span></a>`
+/* The days that are over shrink into one row, so a week that has begun shows today first */
+const dayLabel = iso => G.month.days.find(d => d.date === iso).label.split('. ').slice(0, 2).join('. ')
+const weekWas = days => days.length ? `<div class="g-was" role="group" aria-label="Earlier this week">${days.map(d => `<a class="g-cell is-date" href="#" data-when="past" data-l="${d.level}" aria-label="${esc(dayLabel(d.date))}"><b>${d.numeral}</b><small>${d.weekday.slice(0, 3)}</small></a>`).join('')}</div>` : ''
 const wrote = last => `${last.when} you wrote: “${last.text}”`
 /* On the last day of the week and the day after it, GURU asks how it was (variant open). On other days it only shows what you wrote */
 S.week = ({ v } = {}) => ({ day: 'thu', html: plan('Week', `
 <p class="g-voice g-lede">${G.week.line}</p>${range(G.week.title, 'The week before', 'The next week')}
-<div class="g-rows g-week">${G.week.days.map(weekRow).join('')}</div>`, `
+${weekWas(G.week.days.filter(d => d.when === 'past'))}
+<div class="g-rows g-week">${G.week.days.filter(d => d.when !== 'past').map(weekRow).join('')}</div>
+<div class="g-btns g-foot">${link('See next week')}</div>`, `
 ${goalsOf('Goals this week', 'week', { c: 'is-first' })}
 ${v === 'open' ? sec('Look back on the week', `<p class="g-sub">Three short answers. ${wrote(G.review.last)}</p><div class="g-btns g-foot">${btn('Answer now', 'is-quiet is-small')}</div>`) : sec('You wrote', `<p class="g-voice is-s">“${G.review.last.text}”</p><p class="g-sub">${G.review.last.when}</p>`)}`) })
 

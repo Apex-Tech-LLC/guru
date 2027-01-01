@@ -227,9 +227,10 @@ export function personReading(data: AppData, personId: string, now: Date): Perso
   const facts: FactRow[] = []
   const fact = (id: string, title: string, sub: string, tier: Tier) => facts.push({ id, title, sub, tier, tag: TAGS[tier] })
   if (date) fact('birthday', r.f.day(date, { year: !!p.birth?.date }), `Birthday${p.birthSource?.trim() ? `. ${p.birthSource}` : ''}`, p.birth?.dateTier ?? 'estimated')
-  else fact('birthday', 'Birthday', missing!, 'not_public')
-  if (date && !p.birth?.date) fact('year', 'Birth year', missing!, 'not_public')
-  if (p.birth?.date && missing) fact('time', 'Birth time', missing, 'not_public')
+  else fact('birthday', 'Birthday', PEOPLE_WORDS.dayMonth, 'not_public')
+  // A page without traits already asks for the missing piece in their place. Then the row says what works without it.
+  if (date && !p.birth?.date) fact('year', 'Birth year', traits.length ? missing! : PEOPLE_WORDS.noYear, 'not_public')
+  if (p.birth?.date && missing) fact('time', 'Birth time', traits.length ? missing : PEOPLE_WORDS.noTime, 'not_public')
   if (p.birth?.time && signs.rising) fact('time', r.f.time(parseIsoDate(p.birth.date!, ...p.birth.time.split(':').map(Number) as [number, number])), 'Birth time', p.birth.timeTier ?? 'estimated')
   if (p.birth?.place) fact('place', p.birth.place.name, 'Birth city', p.birth.placeTier ?? 'estimated')
   for (const key of ['sun', 'moon', 'rising'] as const) if (signs[key]) fact(key, `${key === 'rising' ? 'Rising' : cap(key)} in ${signs[key]!.sign.name}`, 'From the birth details', signs[key]!.tier)

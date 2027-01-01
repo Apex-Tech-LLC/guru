@@ -14,6 +14,9 @@
 .g-cell.is-day b{left:.5rem;top:.5rem;font:700 1.625rem/.8 var(--f-num);letter-spacing:-.01em}
 .g-cell.is-day small{right:.5rem;bottom:.5rem}
 .g-wd[aria-current] .g-cell{outline:2.5px solid var(--accent);outline-offset:2.5px}
+/* The days of this week that are over, as wide as the cells of the days below */
+.g-was{display:flex;gap:.3125rem;margin:.25rem 0 .5rem}
+.g-was>.g-cell{flex:0 1 3.25rem}
 /* A month of cells. What is behind you is pale, what is ahead is full ink */
 .g-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.25rem;margin:0 -.25rem}
 .g-month-w{display:grid;place-items:center;height:1.75rem;font-size:.8125rem;font-weight:600;color:var(--text-2)}
