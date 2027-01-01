@@ -345,39 +345,48 @@ export function createStore(storage: Storage | undefined = browserStorage()) {
             throw new Error('Storage unavailable');
         return storage.getItem(key);
     };
-    const verifiedWrite = (key: string, text: string) => {
+    const verifiedWrite = (key: string, text: string, reclaim = true) => {
         try {
             if (!storage) throw new Error('Storage unavailable');
             const previous = storage.getItem(key);
-            try { storage.setItem(key, text); }
-            catch (error) {
-                if (writeWhy(error) !== 'full') throw error;
-                const readable = (raw: string) => {
-                    try {
-                        const value = JSON.parse(raw);
-                        const candidate = value && typeof value === 'object' && !('version' in value) ? value.data ?? value : value;
-                        const result = classify(JSON.stringify(candidate));
-                        return result.kind === 'fine';
-                    } catch { return false; }
-                };
-                let written = false;
-                for (const copy of expendableCopies(storage, readable)) {
-                    if (copy.key === key) continue;
-                    storage.removeItem(copy.key);
-                    try { storage.setItem(key, text); written = true; break; }
-                    catch (next) { if (writeWhy(next) !== 'full') throw next; }
-                }
-                if (!written) throw error;
-            }
+            const removed = new Map<string,string>();
             try {
+                try { storage.setItem(key, text); }
+                catch (error) {
+                    if (!reclaim || writeWhy(error) !== 'full') throw error;
+                    const readable = (raw: string) => {
+                        try {
+                            const value = JSON.parse(raw);
+                            const candidate = value && typeof value === 'object' && !('version' in value) ? value.data ?? value : value;
+                            const result = classify(JSON.stringify(candidate));
+                            return result.kind === 'fine';
+                        } catch { return false; }
+                    };
+                    let written = false;
+                    for (const copy of expendableCopies(storage, readable)) {
+                        if (copy.key === key) continue;
+                        const raw = storage.getItem(copy.key);
+                        if (raw === null) continue;
+                        removed.set(copy.key, raw);
+                        storage.removeItem(copy.key);
+                        try { storage.setItem(key, text); written = true; break; }
+                        catch (next) { if (writeWhy(next) !== 'full') throw next; }
+                    }
+                    if (!written) throw error;
+                }
                 const saved = storage.getItem(key);
                 if (saved !== text) throw new Error('Storage did not keep this write');
                 return saved;
             } catch (error) {
                 try {
-                    if (previous === null) storage.removeItem(key);
-                    else storage.setItem(key, previous);
+                    if (storage.getItem(key) !== previous) {
+                        if (previous === null) storage.removeItem(key);
+                        else storage.setItem(key, previous);
+                    }
                 } catch { /* Saved memory and recovery text remain available if storage also blocks rollback. */ }
+                for (const [copyKey, raw] of removed) {
+                    try { storage.setItem(copyKey, raw); } catch { /* A browser that blocks storage can also block rollback. */ }
+                }
                 throw error;
             }
         } catch (error) {
@@ -629,7 +638,7 @@ export function createStore(storage: Storage | undefined = browserStorage()) {
         if (health.write === 'ok') return;
         const key = 'guru.write-probe';
         try {
-            verifiedWrite(key, '1');
+            verifiedWrite(key, '1', false);
             storage!.removeItem(key);
             if (read(key) !== null) throw new Error('Storage did not remove the probe');
             healthSet({write:'ok'});

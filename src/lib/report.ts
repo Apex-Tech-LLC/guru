@@ -23,8 +23,8 @@ export interface ReportContext {
   userAgent: string
   standalone: boolean
   online: boolean
+  assetsUrl: string
 }
-const codeFiles = new Set(['index','App','Boundary','Halt','Recovery', ...Object.values(screens), ...Object.keys(sheets).map(name => name.split('-').map(word => word[0].toUpperCase()+word.slice(1)).join('')+'Sheet')])
 const kinds = new Set(['Error','TypeError','ReferenceError','SyntaxError','RangeError','URIError','EvalError','AggregateError','DOMException','PartLoadError'])
 const identifier = '[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*'
 const harmless = [
@@ -35,6 +35,11 @@ const harmless = [
   /^Can't find variable: [A-Za-z_$][\w$]*$/,
   /^can't access property "[A-Za-z_$][\w$]*", [A-Za-z_$][\w$]* is (?:null|undefined)$/,
   /^(?:too much recursion|Maximum call stack size exceeded)$/,
+  /^(?:Invalid time value|Invalid array length|Assignment to constant variable\.|Cannot convert undefined or null to object|A part of GURU did not load\.)$/,
+  new RegExp(`^${identifier} is not iterable$`),
+  /^Cannot access '[A-Za-z_$][\w$]*' before initialization$/,
+  /^Cannot destructure property '[A-Za-z_$][\w$]*' of '[A-Za-z_$][\w$]*' as it is (?:undefined|null)\.$/,
+  /^(?:Failed to execute 'removeChild' on 'Node': )?The node to be removed is not a child of this node\.$/,
   /^Minified React error #\d+(?:; visit https:\/\/(?:react.dev\/errors\/\d+|reactjs.org\/docs\/error-decoder.html)[^\s]* for the full message or use the non-minified dev environment for full errors and additional helpful warnings\.)?$/,
 ]
 function values(data: unknown, seen = new Set<object>()): string[] {
@@ -44,22 +49,32 @@ function values(data: unknown, seen = new Set<object>()): string[] {
   return Object.values(data).flatMap(value => values(value, seen))
 }
 function conflicts(text: string, data: unknown): boolean {
-  const saved = values(data)
-  return (text.toLowerCase().match(/[\p{L}\p{N}_$]{3,}/gu) ?? []).some(word => saved.some(value => value.includes(word)))
+  const saved = new Set(values(data).flatMap(value => value.match(/[\p{L}\p{N}_$]+/gu) ?? []))
+  return (text.toLowerCase().match(/[\p{L}\p{N}_$]{3,}/gu) ?? []).some(word => saved.has(word))
 }
-function parts(error: unknown, data: unknown): { kind: string; message: string; places: string[] } {
+type ErrorParts = { kind: string; message: string; places: string[] }
+function codePlace(address: string, assetsUrl: string): string | undefined {
+  try {
+    const url = new URL(address), assets = new URL(assetsUrl)
+    if (url.origin !== assets.origin || url.search || url.hash || !url.pathname.startsWith(assets.pathname)) return
+    const file = url.pathname.slice(assets.pathname.length)
+    if (/^[A-Za-z0-9_-]+\.js$/.test(file)) return file
+  } catch { /* Inline code and foreign addresses are not app scripts. */ }
+}
+function parts(error: unknown, details: ReportContext): ErrorParts {
   try {
     const value = error as {name?: unknown; message?: unknown; stack?: unknown} | undefined
     const kind = typeof value?.name === 'string' && kinds.has(value.name) ? value.name : 'Error'
     const message = typeof value?.message === 'string' ? value.message : ''
-    const known = harmless.some(form => form.test(message)) && !conflicts(message, data)
+    const known = harmless.some(form => form.test(message)) && !conflicts(message, details.data)
     // React's link can have arguments containing user data, so keep just its number.
     const safe = known ? message.startsWith('Minified React error') ? message.match(/^Minified React error #\d+/)![0] : message : ''
     const places: string[] = []
-    if (typeof value?.stack === 'string') for (const line of value.stack.split('\n').slice(1)) {
-      if (/extension:|moz-extension|chrome-extension/i.test(line)) continue
-      const match = /(?:^|[\/ (])(([A-Za-z][A-Za-z0-9]*)(?:-[A-Za-z0-9_-]{8})?\.(?:js|tsx?)):(\d+):(\d+)(?:\)|$)/.exec(line.trim())
-      if (match && codeFiles.has(match[2]) && !conflicts(match[1], data)) places.push(`${match[1]}:${match[3]}:${match[4]}`)
+    if (typeof value?.stack === 'string') for (const line of value.stack.split('\n')) {
+      if (/extension:|moz-extension|chrome-extension|\beval\b/i.test(line)) continue
+      const match = /(?:^|[\s(@])(https?:\/\/[^\s()]+):(\d+):(\d+)(?:\)|$)/.exec(line.trim())
+      const file = match && codePlace(match[1], details.assetsUrl)
+      if (file) places.push(`${file}:${match![2]}:${match![3]}`)
       if (places.length === 3) break
     }
     return {kind, message:safe, places}
@@ -73,28 +88,33 @@ function context(): ReportContext {
     data = [getData(), getBeta(), original, openDrafts()]; storage = getStorage()
   } catch { /* A report must also work around the whole app. */ }
   return {data, storage, userAgent:typeof navigator === 'undefined' ? '' : navigator.userAgent,
-    standalone:typeof window !== 'undefined' && isStandalone(), online:typeof navigator === 'undefined' || navigator.onLine}
+    standalone:typeof window !== 'undefined' && isStandalone(), online:typeof navigator === 'undefined' || navigator.onLine,
+    assetsUrl:typeof location === 'undefined' ? '' : new URL('assets/', new URL(import.meta.env.BASE_URL, location.href)).href}
 }
 const LAST = 'guru.last-error'
-let last: unknown
-function previous(): unknown {
+let last: ErrorParts | undefined
+function previous(): ErrorParts {
   if (last) return last
-  try { const raw = sessionStorage.getItem(LAST); return raw ? JSON.parse(raw) : undefined } catch { return undefined }
+  try {
+    const value = JSON.parse(sessionStorage.getItem(LAST) ?? 'null')
+    if (value && kinds.has(value.kind) && typeof value.message === 'string' && Array.isArray(value.places) && value.places.every((place: unknown) => typeof place === 'string' && /^[A-Za-z0-9_-]+\.js:\d+:\d+$/.test(place))) return value
+  } catch { /* An older or blocked session has no remembered report. */ }
+  return {kind:'Error',message:'',places:[]}
 }
 /** Five lines, with no address or raw route. Passing a context makes this a pure formatter. */
 export function reportText(where: string, error?: unknown, details: ReportContext = context()): string {
-  const safe = parts(error ?? previous(), details.data)
+  const safe = error === undefined ? previous() : parts(error, details)
+  const message = harmless.some(form => form.test(safe.message)) && !conflicts(safe.message, details.data) ? safe.message : ''
   return [
     `GURU ${__APP_VERSION__}, build ${__BUILD_ID__}, ${__BUILD_DATE__}`,
     reportPlace(where),
-    safe.message ? `${safe.kind}: ${safe.message}` : safe.kind,
-    safe.places.join(', ') || 'No code location',
+    message ? `${safe.kind}: ${message}` : safe.kind,
+    safe.places.slice(0,3).join(', ') || 'No code location',
     `${deviceLabel(details.userAgent)}; ${details.standalone ? 'home screen' : 'browser tab'}; ${details.online ? 'online' : 'offline'}; storage ${details.storage.read}, ${details.storage.write}, ${details.storage.bytes} bytes`,
   ].join('\n')
 }
 export function rememberError(error: unknown): void {
-  const safe = parts(error, context().data)
-  last = {name:safe.kind,message:safe.message,stack:'Error\n' + safe.places.join('\n')}
+  last = parts(error, context())
   try { sessionStorage.setItem(LAST, JSON.stringify(last)) } catch { /* The in-memory report still works. */ }
 }
 export function startReports(): void {

@@ -50,7 +50,7 @@ export function App({ invite = null }: { invite?: string | null }) {
     const Gate = screens.gate.component
     content = inviteState === 'checking' ? <Loading /> : <Gate invite={inviteState === 'wrong' ? invite : null} />
   } else if (!beta.onboarded && route.name !== 'welcome') content = <Loading />
-  else if (route.name === 'welcome') content = <Screen route={route} />
+  else if (route.name === 'welcome') { const Welcome = screens.welcome.component; content = <Screen route={route} component={Welcome} /> }
   const step = content !== undefined, covered = !!sheet && (beta.unlocked || recovery)
   return <div className="g-app">
     <BaseInk top={step || route.name === 'today' ? 'ink' : 'paper'} />

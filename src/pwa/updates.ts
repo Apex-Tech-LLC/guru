@@ -65,7 +65,7 @@ export function reloadToUpdate(): void {
 export async function findNewerAndReload(): Promise<void> {
   if (requested) return
   flushDrafts()
-  try { sessionStorage.setItem('guru.newer-looked', '1') } catch { /* A blocked session still permits a plain reload. */ }
+  try { sessionStorage.setItem('guru.newer-looked', __BUILD_ID__) } catch { /* A blocked session still permits a plain reload. */ }
   if (!('serviceWorker' in navigator)) { reload(); return }
   let timeout: ReturnType<typeof setTimeout> | undefined
   const cleanups: (() => void)[] = []

@@ -20,8 +20,42 @@ const broken = t => {
 async function withApp(options, check) { const t=await open({userAgent:PHONE,...options}); try { await check(t) } finally { await t.close() } }
 const waitSaved = (t, text) => t.page.waitForFunction(text => localStorage.getItem('guru.data.v2')?.includes(text),text)
 const keyboard = async (t, name) => { const button=t.page.getByRole('button',{name,exact:true});await button.focus();await t.page.keyboard.press('Enter') }
+const loadErrors = t => {
+  for(let i=t.errors.length-1;i>=0;i--)if (/^(?:request: .*\/(?:People|Welcome)-[^/]+\.js$|console: Failed to load resource: net::ERR_FAILED$|console: PartLoadError: A part of GURU did not load\.(?:\n|$))/.test(t.errors[i]))t.errors.splice(i,1)
+}
+async function strong(t, selector, expected, buttons) {
+  const foot=t.page.locator(selector)
+  const actions=await foot.locator('button').evaluateAll(nodes=>nodes.map(node=>({text:node.textContent.trim(),strong:node.classList.contains('g-btn')&&!node.classList.contains('is-quiet')})))
+  assert.deepEqual(actions.map(action=>action.text),buttons)
+  assert.deepEqual(actions.filter(action=>action.strong).map(action=>action.text),[expected])
+}
 
 export const checks = {
+  async screenLoadFailure() {
+    for (const name of ['People','Welcome']) for (const way of name === 'People' ? ['tabs','reload'] : ['reload']) {
+      const file=`**/${name}-*.js`
+      await withApp({block:file,at:name==='People'?'#/people':'#/welcome/1',...(name==='Welcome'?{beta:{unlocked:true,onboarded:false}}:{})},async t=>{
+        await t.page.getByRole('heading',{name:'Reload to continue',exact:true}).waitFor()
+        await t.page.getByText('A part of GURU did not load. What you saved is still here.',{exact:true}).waitFor()
+        assert.equal(await t.page.getByRole('navigation',{name:'Main'}).count(),name==='People'?1:0)
+        await strong(t,name==='People'?'.g-halt-foot':'.g-step-f','Reload',['Reload'])
+        // Include the idle preloader; a failed render must then stop requesting its file.
+        await t.page.evaluate(()=>new Promise(resolve=>setTimeout(resolve,350)))
+        const before=t.blockedRequests;assert.ok(before>0&&before<=3,'a bounded initial load and preload')
+        await t.page.evaluate(()=>new Promise(resolve=>setTimeout(resolve,350)))
+        assert.equal(t.blockedRequests,before,'the failed page stops asking for its file')
+        loadErrors(t);await t.audit('failed '+name+' load')
+        await t.context.unroute(file)
+        if(way==='tabs') {
+          await t.page.getByRole('link',{name:/Today$/}).click()
+          await t.page.getByRole('heading',{name:'Today',exact:true}).waitFor()
+          await t.page.getByRole('link',{name:'People',exact:true}).click()
+        } else await keyboard(t,'Reload')
+        await t.page.getByRole('heading',{name:name==='People'?'People':`Nice to meet you, ${sample.profile.name.split(/\s+/)[0]}.`,exact:true}).waitFor()
+        loadErrors(t);await t.audit('retried '+name+' load')
+      })
+    }
+  },
   async twoTabsUpdate() {
     const web=await serveApp({versioned:true})
     try {
@@ -112,13 +146,15 @@ export const checks = {
         await t.page.getByText('A fresh start. The old file is kept on this phone.',{exact:true}).waitFor()
         assert.equal(await t.page.locator('.g-toast').getByRole('button',{name:'Undo'}).count(),0)
       })
-      await withApp({width,data:newer},async t=>{
+      await withApp({width,data:newer,session:{'guru.newer-looked':'previous-build'}},async t=>{
         await t.page.getByRole('heading',{name:'This was saved by a newer GURU.'}).waitFor()
+        await t.page.getByText('Reload to get the newest version. What you saved stays where it is.',{exact:true}).waitFor()
         const text=await backup(t,'Save a backup first')
         assert.ok(!text.includes('private-key')&&!text.includes('private-token'))
         assert.equal(JSON.parse(text).version,99);assert.deepEqual(await t.stored(),JSON.parse(newer))
         await keyboard(t,'Reload')
         await t.page.getByText('GURU looked for a newer version and found none. Try again later. Your data stays here.',{exact:true}).waitFor({timeout:15000})
+        assert.match(await t.page.evaluate(()=>sessionStorage.getItem('guru.newer-looked')),/^[a-f0-9]{7,}$/)
         await t.context.setOffline(true);await t.page.evaluate(()=>dispatchEvent(new Event('offline')))
         await t.page.getByText('You are offline. GURU needs the internet once to get the newest version.',{exact:true}).waitFor()
       })
@@ -182,10 +218,12 @@ export const checks = {
         const text=await t.page.locator('.g-report').innerText();assert.equal(text.split('\n').length,5)
         for(const value of ['Sam','1990-03-14','A test page failed'])assert.ok(!text.includes(value))
         await t.page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:text=>{window.__copiedReport=text;return Promise.resolve()}}}))
-        await keyboard(t,'Copy');assert.equal(await t.page.evaluate(()=>window.__copiedReport),text)
+        await keyboard(t,'Copy');await t.page.getByRole('button',{name:'Copied.',exact:true}).waitFor();assert.equal(await t.page.evaluate(()=>window.__copiedReport),text)
+        broken(t);await t.audit('copied crash report')
         await t.page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:()=>Promise.reject(new Error('Denied'))}}))
-        await keyboard(t,'Copy');await t.page.getByText('Copy it from here.',{exact:true}).waitFor()
+        await keyboard(t,'Copied.');await t.page.getByText('Copy it from here.',{exact:true}).waitFor()
         assert.equal(await t.page.evaluate(()=>getSelection().toString()),text)
+        await t.audit('selected crash report')
         broken(t)
         if(name==='Gate')return
         if(name==='Welcome') {
@@ -219,6 +257,53 @@ export const checks = {
       await t.page.getByText('Tell us what happened',{exact:true}).click();assert.ok((await t.page.locator('.g-report').innerText()).includes('GURU'))
     })
   },
+  async crashActions() {
+    for (const [label,options,expected,buttons] of [
+      ['page normal',{},'Reload',['Reload','Go to Today','Save a backup']],
+      ['page full',{storage:'full'},'Save a backup',['Save a backup','Go to Today','Reload']],
+      ['page repeated',{session:{'guru.broke.people':'1'}},'Save a backup',['Save a backup','Go to Today','Reload']],
+      ['sheet normal',{sheet:true},'Reload',['Reload','Close']],
+      ['sheet full',{sheet:true,storage:'full'},'Save a backup',['Save a backup','Reload']],
+      ['sheet repeated',{sheet:true,session:{'guru.broke.why':'1'}},'Save a backup',['Save a backup','Close']],
+    ]) {
+      const {sheet,...rest}=options, data=structuredClone(sample);delete data.settings.seen.opened
+      await withApp({data,...rest,at:sheet?'#/today?sheet=why':'#/people',broken:sheet?'**/WhySheet-*.js':'**/People-*.js'},async t=>{
+        await t.page.getByRole('heading',{name:sheet?'Something broke here.':'Something broke on this screen.',exact:true}).waitFor()
+        await strong(t,sheet?'.g-sheet-f':'.g-halt-foot',expected,buttons)
+        if(label==='sheet repeated')await t.page.getByText('It broke again. Save a backup. The rest of GURU still works.',{exact:true}).waitFor()
+        if(!sheet&&expected==='Save a backup')assert.ok((await t.page.locator('.g-halt-foot').getByRole('button',{name:expected,exact:true}).getAttribute('class')).includes('is-wide'))
+        broken(t);await t.audit(label)
+        if(sheet) { await t.page.getByRole('button',{name:'Close',exact:true}).first().click();await dialog(t).waitFor({state:'detached'}) }
+      })
+    }
+    await withApp({session:{__guru_break_app:'1'}},async t=>{
+      await t.page.getByRole('heading',{name:'Something broke on this screen.',exact:true}).waitFor()
+      assert.equal(await t.page.locator('.g-app').count(),1)
+      assert.equal(JSON.parse(await backup(t,'Save a backup')).data.profile.name,sample.profile.name)
+      await t.page.getByText('Your backup is in your downloads.',{exact:true}).waitFor()
+      assert.equal(await t.page.locator('.g-toast').count(),1)
+      broken(t);await t.audit('outer crash backup feedback')
+    })
+    await withApp({data:unread},async t=>{
+      // A parser error whose message cannot be read breaks Recovery itself, inside App.
+      await t.page.addInitScript(raw=>{
+        const parse=JSON.parse
+        JSON.parse=function(text,...args) {
+          if(text===raw) {
+            const error=new Error()
+            Object.defineProperty(error,'message',{get(){throw new Error('A test page failed')}})
+            throw error
+          }
+          return parse(text,...args)
+        }
+      },unread)
+      await t.page.reload()
+      await t.page.getByRole('heading',{name:'Something broke on this screen.',exact:true}).waitFor()
+      assert.equal(await t.page.locator('.g-app').count(),1)
+      assert.equal(await t.stored(),unread)
+      broken(t);await t.audit('recovery crash inside App')
+    })
+  },
   async safetyWithLittleAndMuch() {
     const crowded=structuredClone(sample)
     crowded.people=Array.from({length:30},(_,i)=>({...structuredClone(sample.people[i%sample.people.length]),id:'crowded-'+i,name:i%2?'Nguyễn Thị Bích Ngọc':'A'.repeat(90)}))
@@ -234,9 +319,10 @@ export const checks = {
   },
   async outsideReport() {
     await withApp({},async t=>{
-      await t.page.evaluate(()=>dispatchEvent(new ErrorEvent('error',{message:'secret note about Sam',error:new TypeError('secret note about Sam'),filename:'index.js'})))
+      await t.page.evaluate(()=>{const error=new TypeError('secret note about Sam');error.stack='TypeError: secret note about Sam\n at x ('+document.querySelector('script[type=module]').src+':12:34)';dispatchEvent(new ErrorEvent('error',{message:error.message,error,filename:'index.js'}))})
       const value=await t.page.evaluate(()=>sessionStorage.getItem('guru.last-error'))
       assert.ok(!value.includes('Sam')&&!value.includes('secret note'))
+      assert.equal(JSON.parse(value).places.length,1);assert.equal('stack' in JSON.parse(value),false)
       await t.page.reload();assert.equal(await t.page.evaluate(()=>sessionStorage.getItem('guru.last-error')),value)
       await t.page.evaluate(()=>{
         dispatchEvent(new ErrorEvent('error',{message:'ResizeObserver loop limit exceeded'}))

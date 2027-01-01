@@ -1,4 +1,4 @@
-import { Suspense, useLayoutEffect, type MouseEvent } from 'react'
+import { Suspense, useLayoutEffect, type ComponentType, type MouseEvent } from 'react'
 import { Tabs, Wave } from '../parts'
 import { goTo, hrefOf, subscribeRouteChange, useMovement, type Route, type Tab } from '../router'
 import { screens } from './screens'
@@ -15,7 +15,7 @@ subscribeRouteChange((before, _after, movement) => {
   positions.set(movement.from, window.scrollY)
   tabPositions.set(hrefOf(before), window.scrollY)
 })
-export function Screen({ route }: { route: Route }) {
+export function Screen({ route, component: Page }: { route: Route; component: ComponentType<any> }) {
   const page = hrefOf(route), movement = useMovement()
   useLayoutEffect(() => {
     const y = movement.kind === 'new' ? 0 : movement.kind === 'replace'
@@ -24,17 +24,11 @@ export function Screen({ route }: { route: Route }) {
     window.scrollTo(0, y)
     if (!document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected) document.querySelector<HTMLElement>('.g-main')?.focus({ preventScroll: true })
   }, [page, movement])
-  switch (route.name) {
-    case 'today': { const Screen = screens.today.component; return <Screen route={route} /> }
-    case 'plan': { const Screen = screens.plan.component; return <Screen route={route} /> }
-    case 'people': { const Screen = screens.people.component; return <Screen route={route} /> }
-    case 'ask': { const Screen = screens.ask.component; return <Screen route={route} /> }
-    case 'me': { const Screen = screens.me.component; return <Screen route={route} /> }
-    case 'welcome': { const Screen = screens.welcome.component; return <Screen route={route} /> }
-  }
+  return <Page route={route} />
 }
 export const Loading = () => <div className="g-loading" role="status" aria-label="Loading"><Wave /></div>
 export default function Frame({ route, number, covered }: { route: Exclude<Route, { name: 'welcome' }>; number: number; covered: boolean }) {
+  const Page = screens[route.name].component
   if (route.name === 'plan' || route.name === 'people') remembered[route.name] = route
   const hrefs = Object.fromEntries(Object.entries(starts).map(([name, start]) => [name, hrefOf(name === route.name ? start : name === 'plan' || name === 'people' ? remembered[name] : start)])) as Record<Tab, string>
   const tabClick = (event: MouseEvent) => {
@@ -50,7 +44,7 @@ export default function Frame({ route, number, covered }: { route: Exclude<Route
   return <div className="g-shell" inert={covered} onClick={tabClick}>
     <Tabs current={route.name} number={number} hrefs={hrefs} />
     <main className="g-main" tabIndex={-1}>
-      <Boundary name={route.name} key={route.name} at={hrefOf(route)}><Suspense fallback={<Loading />}><Screen route={route} /></Suspense></Boundary>
+      <Boundary name={route.name} key={route.name} at={hrefOf(route)}><Suspense fallback={<Loading />}><Screen route={route} component={Page} /></Suspense></Boundary>
     </main>
   </div>
 }

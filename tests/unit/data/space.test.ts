@@ -37,6 +37,19 @@ describe('a phone full of GURU copies', () => {
     expect(store.commit(d=>{d.profile.name='Still a draft'})).toMatchObject({ok:false,why:'full'})
     expect([...s.values]).toEqual(before);expect(store.getData().profile.name).toBe('')
   })
+  it('puts every copy back byte for byte when giving them back still cannot save the edit', () => {
+    const s=new SizedStorage();s.values.set(DATA_KEY,raw())
+    for (const [kind,at] of [['backup',1],['recovery',2],['import',3]] as const) {
+      const data=emptyData();data.profile.name=kind
+      s.values.set(`guru.${kind}.${at}.1`,JSON.stringify(data,null,at))
+    }
+    const store=createStore(s), before=new Map(s.values);s.capacity=s.used
+    expect(store.commit(d=>{d.profile.name='x'.repeat(s.used+100)})).toMatchObject({ok:false,why:'full'})
+    expect(s.removed).toEqual(['guru.import.3.1','guru.backup.1.1','guru.recovery.2.1'])
+    expect(s.values).toEqual(before);expect(store.getData().profile.name).toBe('')
+    s.removed=[];store.probe()
+    expect(s.removed).toEqual([]);expect(s.values).toEqual(before);expect(store.getHealth().write).toBe('full')
+  })
   it('keeps identical text once and removes only the new copy after a failed recovery', () => {
     const s=new MemoryStorage(), store=createStore(s)
     const first=store.preserve(raw(),'import')

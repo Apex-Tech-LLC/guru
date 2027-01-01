@@ -39,7 +39,7 @@ export async function open(o = {}) {
       if (choice) localStorage.setItem('guru.theme', JSON.stringify(choice))
       localStorage.setItem('__guru_check_seed', '1')
     }
-    for (const [key, value] of Object.entries(session ?? {})) sessionStorage.setItem(key, value)
+    for (const [key, value] of Object.entries(session ?? {})) if (sessionStorage.getItem(key) === null) sessionStorage.setItem(key, value)
     if (storage) {
       window.__guruStorageMode = storage
       const set = Storage.prototype.setItem, get = Storage.prototype.getItem
@@ -61,9 +61,9 @@ export async function open(o = {}) {
       Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 })
     }
   }, { data, beta: o.beta, choice: o.choice, ios: o.ios, storage:o.storage, session:o.session })
-  let blocked
+  let blocked, blockedRequests = 0
   const failure = new Promise(resolve => { blocked = resolve })
-  if (o.block) await ctx.route(o.block, async route => { await route.abort('failed'); blocked() })
+  if (o.block) await ctx.route(o.block, async route => { if (!route.request().serviceWorker()) blockedRequests++; await route.abort('failed'); blocked() })
   if (o.broken) await ctx.route(o.broken, route => route.fulfill({ contentType: 'text/javascript', body: 'export default function Broken(){throw new Error("A test page failed")}' }))
   const page = await ctx.newPage(), errors = []
   page.setDefaultTimeout(5000)
@@ -84,7 +84,7 @@ export async function open(o = {}) {
     await ctx.setOffline(true)
   }
   const t = {
-    page, context: ctx, errors, blocked: failure,
+    page, context: ctx, errors, blocked: failure, get blockedRequests() { return blockedRequests },
     async tab(at = '#/today') {
       const next = await ctx.newPage(), errors = []
       next.setDefaultTimeout(8000)

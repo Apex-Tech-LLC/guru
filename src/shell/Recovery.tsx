@@ -19,7 +19,7 @@ export function unreadReason(raw: string): string {
       : 'A part in the middle of the saved file is damaged.'
   }
 }
-function looked(): boolean { try { return sessionStorage.getItem('guru.newer-looked') === '1' } catch { return false } }
+function looked(): boolean { try { return sessionStorage.getItem('guru.newer-looked') === __BUILD_ID__ } catch { return false } }
 export default function Recovery({ kind }: { kind: 'unread' | 'newer' }) {
   const [hasLooked] = useState(looked)
   const [busy, setBusy] = useState(false), [failure, setFailure] = useState(''), online = useOnline()
