@@ -15,9 +15,15 @@ interface Draft { text: string; when: When; date: string | null }
 const CHOICES: { value: When; label: string }[] = [{ value: 'tomorrow', label: 'Tomorrow' }, { value: 'monday', label: 'Monday' }, { value: 'week', label: 'In a week' }, { value: 'pick', label: 'Pick a date' }, { value: 'none', label: 'No date' }]
 
 /** The day each quick choice means, counted from today. */
-export function dayFor(when: 'tomorrow' | 'monday' | 'week', now: Date): string {
+function dayFor(when: 'tomorrow' | 'monday' | 'week', now: Date): string {
   const today = startOfDay(now), ahead = when === 'tomorrow' ? 1 : when === 'week' ? 7 : (8 - today.getDay()) % 7 || 7
   return isoDate(addDays(today, ahead))
+}
+
+/** A quick choice is worked out when it is saved, so a form left open overnight still means what the words say. */
+function dueOf(draft: Draft, now: Date): string | undefined {
+  if (draft.when === 'none') return undefined
+  return draft.when === 'pick' ? draft.date ?? undefined : dayFor(draft.when, now)
 }
 
 function Editor({ first, saved, close }: { first: Person | undefined; saved: FollowUp | undefined; close(): void }) {
@@ -34,7 +40,7 @@ function Editor({ first, saved, close }: { first: Person | undefined; saved: Fol
     if (!person) return focusField(inDialog(), 'button')
     if (noText) return focusField(inDialog(), 'input')
     if (noDate || wrong) return focusField(inDialog(), '[aria-label="Day"]')
-    const due = draft.when === 'none' ? undefined : draft.date ?? undefined
+    const due = dueOf(draft, readNow())
     if (saved) {
       const patch = { ...(draft.text !== saved.text ? { text: draft.text } : {}), ...(due !== saved.due ? { due } : {}) }
       if (!Object.keys(patch).length) { clear(); close(); return }
@@ -43,7 +49,7 @@ function Editor({ first, saved, close }: { first: Person | undefined; saved: Fol
     clear(); close()
   }
   const remove = () => { if (person && saved && tell(deleteFollowUp(person.id, saved.id), 'Follow-up deleted.')) { clear(); close() } }
-  const choose = (when: When) => set({ when, date: when === 'none' ? null : when === 'pick' ? draft.date : dayFor(when, readNow()) })
+  const choose = (when: When) => set({ when, date: when === 'pick' ? draft.date : null })
 
   return <Sheet title="A follow-up" onClose={close} foot={<>
     <Button wide onClick={save}>Save</Button>

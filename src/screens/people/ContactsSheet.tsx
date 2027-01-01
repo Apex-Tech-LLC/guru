@@ -15,7 +15,7 @@ import { ROLES } from './form'
 import { Problem, focusField, inDialog } from './support'
 
 const WORK: Role[] = ['boss', 'coworker', 'report', 'client', 'investor']
-const SMALL = 50, SEARCH = 20
+const FEW = 5, SEARCH = 20
 const HELP = { ios: 'On an iPhone or iPad: open Contacts, touch and hold a list, tap Export, then Save to Files. Choose that file here.',
   android: 'On Android: open Contacts, choose Fix and manage or Settings, then Export, and save a .vcf file. Choose that file here.',
   computer: 'On a computer: export your contacts as a vCard (.vcf) file from Google Contacts, Apple Contacts or Outlook. Choose that file here.' }
@@ -24,12 +24,11 @@ const listOf = (items: string[]) => items.length < 2 ? items[0] ?? '' : `${items
 const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`
 const only = (draft: PersonDraft, keys: string[]): PersonDraft => ({ name: draft.name, ...Object.fromEntries(keys.filter(k => k in draft).map(k => [k, draft[k as keyof PersonDraft]])) })
 
-/** What is ticked. New people need a role before they can be added. */
+/** What is ticked. New people need a role before they can be added, so only a few start ticked; people already in GURU who only get something new always do. */
 interface Choices { added: { chosen: boolean; role: Role | '' }[]; changed: boolean[]; replace: boolean[] }
-const startWith = (plan: PeoplePlan): Choices => {
-  const all = plan.added.length + plan.changed.length + plan.questions.length <= SMALL
-  return { added: plan.added.map(() => ({ chosen: all, role: '' })), changed: plan.changed.map(() => all), replace: plan.questions.map(() => false) }
-}
+const startWith = (plan: PeoplePlan): Choices => ({
+  added: plan.added.map(() => ({ chosen: plan.added.length <= FEW, role: '' })), changed: plan.changed.map(() => true), replace: plan.questions.map(() => false),
+})
 const countOf = (c: Choices) => c.added.filter(a => a.chosen).length + c.changed.filter(Boolean).length + c.replace.filter(Boolean).length
 function picksOf(plan: PeoplePlan, c: Choices, data: AppData) {
   return [
@@ -43,18 +42,23 @@ function picksOf(plan: PeoplePlan, c: Choices, data: AppData) {
 function Start({ onPlan }: { onPlan(plan: PeoplePlan | null): void }) {
   const data = useApp(), file = useRef<HTMLInputElement>(null)
   const [problem, setProblem] = useState<string | null>(null), [busy, setBusy] = useState(false)
+  const picker = canPickContacts()
   const help = isIos() ? HELP.ios : /Android/i.test(navigator.userAgent) ? HELP.android : HELP.computer
   async function run(read: () => Promise<PeoplePlan | null>) {
     setBusy(true); setProblem(null)
     try { onPlan(await read()) } catch { setProblem('GURU could not read that. Choose a .vcf file, or export the contacts again.') }
     setBusy(false)
   }
+  const choose = <Button icon="save" kind={picker ? 'quiet' : undefined} busy={busy} onClick={() => file.current?.click()}>Choose a file</Button>
   return <>
-    <p className="g-voice is-s">{help}</p>
-    <div className="g-btns">
-      <Button icon="save" busy={busy} onClick={() => file.current?.click()}>Choose a file</Button>
-      {canPickContacts() && <Button kind="quiet" icon="people" busy={busy} onClick={() => void run(() => pickContacts(data.people))}>Choose from this phone</Button>}
-    </div>
+    {picker ? <>
+      <p className="g-voice is-s">The phone’s picker gives names, phone numbers and email addresses. Birthdays come only with a file.</p>
+      <div className="g-btns"><Button icon="people" busy={busy} onClick={() => void run(() => pickContacts(data.people))}>Choose from this phone</Button></div>
+      <Fold title="From a file instead"><p className="g-voice is-s">{help}</p><div className="g-btns">{choose}</div></Fold>
+    </> : <>
+      <p className="g-voice is-s">{help}</p>
+      <div className="g-btns">{choose}</div>
+    </>}
     <input ref={file} type="file" hidden accept=".vcf,text/vcard,text/x-vcard" aria-label="Contacts file" onChange={e => {
       const chosen = e.target.files?.[0]; e.target.value = ''
       if (!chosen) return

@@ -246,6 +246,99 @@ export const checks = {
     })
   },
 
+  async draftsPerName() {
+    await withApp({}, async t => {
+      await t.go('#/people?sheet=person')
+      await sheet(t).getByLabel('Name').fill('Kim')
+      await sheet(t).getByRole('button', { name: 'Coworker', exact: true }).click()
+      await sheet(t).getByText(/^More/).click()
+      await sheet(t).getByLabel('Phone').fill('0901 111 222')
+      await t.page.keyboard.press('Escape')
+      await sheet(t).waitFor({ state: 'detached' })
+      await t.go('#/people?sheet=person&name=Tom')
+      assert.equal(await sheet(t).getByLabel('Name').inputValue(), 'Tom')
+      assert.equal(await sheet(t).getByRole('button', { name: 'Coworker', exact: true }).getAttribute('aria-pressed'), 'false', 'Kim’s role is not Tom’s')
+      await sheet(t).getByText(/^More/).click()
+      assert.equal(await sheet(t).getByLabel('Phone').inputValue(), '')
+      await t.page.keyboard.press('Escape')
+      await sheet(t).waitFor({ state: 'detached' })
+      await t.go('#/people?sheet=person')
+      assert.equal(await sheet(t).getByLabel('Name').inputValue(), 'Kim')
+      assert.equal(await sheet(t).getByRole('button', { name: 'Coworker', exact: true }).getAttribute('aria-pressed'), 'true')
+      assert.equal(await sheet(t).getByLabel('Phone').inputValue(), '0901 111 222')
+    })
+  },
+
+  async noteSaveButton() {
+    await withApp({}, async t => {
+      await t.go('#/people/linh')
+      const main = t.page.locator('.g-main'), line = t.page.getByLabel('New note')
+      assert.equal(await line.getAttribute('enterkeyhint'), 'done')
+      assert.equal(await main.getByRole('button', { name: 'Save', exact: true }).count(), 0)
+      const gap = async () => (await line.boundingBox()).y - (await main.locator('h1').boundingBox()).y, before = await gap()
+      await line.fill('Bring the tea')
+      await main.getByRole('button', { name: 'Save', exact: true }).waitFor()
+      assert.equal(await gap(), before, 'nothing above the field moves')
+      await main.getByRole('button', { name: 'Save', exact: true }).click()
+      await toast(t, 'Note saved.')
+      assert.ok((await saved(t, 'linh')).notes.some(n => n.text === 'Bring the tea'))
+      assert.equal(await line.inputValue(), '')
+      assert.equal(await main.getByRole('button', { name: 'Save', exact: true }).count(), 0)
+    })
+  },
+
+  async contactsTicks() {
+    const file = n => Array.from({ length: n }, (_, i) => card('Newcomer ' + String.fromCharCode(65 + i), ['EMAIL:n' + i + '@example.com'])).concat(card('Minh Tran', ['EMAIL:minh.new@example.com'])).join('\r\n')
+    for (const [n, ticked] of [[5, 5], [6, 0]]) await withApp({}, async t => {
+      await t.go('#/people?sheet=contacts')
+      await sheet(t).getByLabel('Contacts file').setInputFiles({ name: 'people.vcf', mimeType: 'text/vcard', buffer: Buffer.from(file(n)) })
+      await sheet(t).getByText('Newcomer A').first().waitFor()
+      assert.equal(await sheet(t).getByRole('checkbox', { name: /^Add Newcomer/ }).evaluateAll(all => all.filter(c => c.checked || c.getAttribute('aria-checked') === 'true').length), ticked)
+      assert.ok(await sheet(t).getByRole('checkbox', { name: 'Update Minh Tran' }).isChecked(), 'a known person who only gets something new stays ticked')
+      await sheet(t).getByRole('combobox', { name: 'Who is Newcomer B to you?' }).selectOption({ label: 'Friend' })
+      assert.ok(await sheet(t).getByRole('checkbox', { name: 'Add Newcomer B' }).isChecked(), 'choosing a role ticks the person')
+    })
+  },
+
+  async contactsPicker() {
+    await withApp({}, async t => {
+      await t.page.evaluate(() => Object.defineProperty(navigator, 'contacts', { configurable: true, value: { select: async () => [{ name: ['Bao Le'], tel: ['0901 555 666'], email: [] }] } }))
+      await t.go('#/people?sheet=contacts')
+      const buttons = await sheet(t).getByRole('button').allInnerTexts()
+      assert.equal(buttons.find(b => /Choose/.test(b)), 'Choose from this phone', 'the phone’s picker comes first')
+      assert.ok(/birthdays come only with a file/i.test(await sheet(t).innerText()))
+      assert.equal(await sheet(t).getByRole('button', { name: 'Choose a file' }).isVisible(), false, 'the file way waits in a fold')
+      await sheet(t).getByText('From a file instead').click()
+      await sheet(t).getByRole('button', { name: 'Choose a file' }).waitFor({ state: 'visible' })
+      await sheet(t).getByRole('button', { name: 'Choose from this phone' }).click()
+      await sheet(t).getByText('Bao Le').first().waitFor()
+    })
+  },
+
+  async followUpQuickDayIsWorkedOutAtSave() {
+    await withApp({}, async t => {
+      await t.go('#/people/dana?sheet=follow-up&with=dana')
+      await sheet(t).getByLabel('What needs doing?').fill('Send the deck')
+      await sheet(t).getByRole('button', { name: 'Tomorrow', exact: true }).click()
+      await t.move('2027-01-08T10:00:00-08:00')
+      await sheet(t).getByRole('button', { name: 'Save' }).click()
+      await sheet(t).waitFor({ state: 'detached' })
+      assert.equal((await saved(t, 'dana')).followUps.find(f => f.text === 'Send the deck').due, '2027-01-09', 'tomorrow means the day after the day it was saved')
+    })
+  },
+
+  async pagesWithoutFullBirthdays() {
+    const data = structuredClone(sample)
+    data.people.push({ id: 'kim', name: 'Kim Ngo', role: 'coworker', circle: 'active', manual: [], notes: [], followUps: [], createdAt: '2027-01-07T22:08:00.000Z' })
+    for (const width of [390, 1280]) await withApp({ width, data }, async t => {
+      for (const [id, why] of [['kim', 'no birthday'], ['minh', 'day and month only']]) {
+        await t.go('#/people/' + id)
+        await t.page.locator('.g-main').getByText(id === 'kim' ? 'Kim Ngo' : 'Minh Tran').first().waitFor()
+        await t.audit(`${width} ${why}`)
+      }
+    })
+  },
+
   async wideWithKeyboard() {
     await withApp({ width: 1280 }, async t => {
       await t.go('#/people')

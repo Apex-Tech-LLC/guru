@@ -89,8 +89,9 @@ function Notes({ r, id, name }: { r: PersonReading; id: string; name: string }) 
   const [line, setLine, clear] = useDraft(`note-line:${id}`, '')
   const save = () => { if (line.trim() && tell(addNote(id, line), 'Note saved.')) clear() }
   return <Section title="Notes">
-    <div className="g-addline"><TextInput aria-label="New note" placeholder={`Write a note about ${name}`} value={line} onChange={e => setLine(e.target.value)}
+    <div className="g-addline"><TextInput aria-label="New note" placeholder={`Write a note about ${name}`} enterKeyHint="done" value={line} onChange={e => setLine(e.target.value)}
       onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); save() } }} /></div>
+    {line.trim() && <div className="g-btns g-foot"><Button kind="quiet" size="s" onClick={save}>Save</Button></div>}
     <div className="g-rows">{r.notes.map(n => <button type="button" className="g-notes" key={n.id} onClick={() => openSheet('note', n.id, { with: id })}>
       <span className="g-note-text">{n.text}</span><span className="g-sub">{n.when}</span></button>)}</div>
   </Section>

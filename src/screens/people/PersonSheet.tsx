@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Button, Chip, DateField, DraftNote, Field, Fold, Form, Group, PlaceField, Select, Sheet, TextArea, TextInput, TimeField } from '../../parts'
 import type { Person } from '../../types'
 import { addPerson, updatePerson } from '../../state/actions'
 import { useDraft } from '../../state/drafts'
 import { useApp } from '../../state/store'
 import { goTo, readRoute } from '../../router'
+import { fold } from '../../engine/places'
 import { readNow, useNow } from '../../lib/now'
 import { tell } from '../../lib/tell'
 import type { SheetProps } from '../../lib/sheet'
@@ -17,13 +18,14 @@ const filled = (f: PersonForm) => !!(f.time || f.place || f.org || f.title || f.
 function Editor({ person, values, close }: { person: Person | undefined; values: Record<string, string>; close(): void }) {
   const data = useApp(), now = useNow()
   const [opened] = useState(() => formOf(person, values.name?.trim() ?? ''))
-  const [draft, setForm, clear, left] = useDraft<PersonForm>(person ? `person:${person.id}` : 'person:new', opened)
+  // Each name has its own draft, so an interrupted Kim never turns up in the form for Tom.
+  const [key] = useState(() => person ? `person:${person.id}` : opened.name ? `person:new:${fold(opened.name)}` : 'person:new')
+  const [draft, setForm, clear, left] = useDraft<PersonForm>(key, opened)
   const form: PersonForm = { ...opened, ...draft }
   const [tried, setTried] = useState(false), [wrong, setWrong] = useState<string | null>(null)
   const role = useRef<HTMLDivElement>(null)
   const set = (patch: Partial<PersonForm>) => setForm({ ...form, ...patch })
 
-  useEffect(() => { if (!person && values.name?.trim() && form.name !== values.name.trim()) set({ name: values.name.trim() }) }, [values.name])
   useLayoutEffect(() => {
     const selector = FIELDS[values.field ?? '']
     if (selector) focusField(document.querySelector('[role="dialog"]'), selector)
