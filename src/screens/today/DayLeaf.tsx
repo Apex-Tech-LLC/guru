@@ -45,7 +45,7 @@ export default function DayLeaf({ reading: r, now, settings, draws, tear, onPrev
         onRead={at => { setRead(at); if (at) onRead() }} />
       <div className="g-today-foot">
         <div className={`g-next ${read ? 'g-next-size' : ''}`} aria-hidden={read ? true : undefined} inert={!!read}>
-          {r.foot && <><Swatch kind={r.foot.window.kind} /><div className="g-next-t"><b>{r.foot.title}</b>{r.foot.text}</div><IconButton icon="add" label="Add to calendar" onClick={() => addWindow(r.foot!.window, footReading)} /></>}
+          {r.foot && <><Swatch kind={r.foot.window.kind} /><div className="g-next-t"><b>{r.foot.title}</b>{r.foot.text}</div><IconButton icon="add" label={`Add to calendar, ${f.range(r.foot.window.start, r.foot.window.end)}`} onClick={() => addWindow(r.foot!.window, footReading)} /></>}
         </div>
         {r.windows.map(w => <div key={w.id} className="g-next g-next-size" aria-hidden="true" inert><span className="g-sw" /><div className="g-next-t"><b>{f.time(w.peak)}</b>{w.kind === 'careful' ? `Careful. ${w.title}` : `${words[w.kind]} for ${w.title}`}</div></div>)}
         {read && <div className="g-next g-next-reading"><Swatch kind={read.window?.kind ?? 'even'} /><div className="g-next-t"><b>{f.time(read.time)}</b>{read.window ? read.window.kind === 'careful' ? `Careful. ${read.window.title}` : `${words[read.window.kind]} for ${read.window.title}` : 'An ordinary hour'}</div></div>}

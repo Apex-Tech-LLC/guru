@@ -32,7 +32,7 @@ export default function RateSheet({ id, close }: SheetProps) {
     const patch = formPatch(initial, value)
     const result = saveCheckIn({ date: key, rating: value.rating, ...('note' in patch ? { note: value.note } : {}), said: reading.quality ?? undefined })
     if (!result.ok) { tell(result, ''); return }
-    clear(); close(); navigator.vibrate?.(8); tell(result, 'Saved')
+    clear(); close(); navigator.vibrate?.(8); tell(result, 'Saved.')
   }
   return <Sheet title={`Did ${word} match?`} onClose={close} foot={<Button wide onClick={future ? close : save}>{future ? 'Close' : 'Save'}</Button>}>
     {future ? <p>That day is still ahead.</p> : <>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties } from 'react'
 import { Leaf, Note, LinkButton } from '../../parts'
 import { addDays, isoDate, parseIsoDate } from '../../engine/dates'
 import { dayKey } from '../../engine/sky'
@@ -51,6 +51,9 @@ export default function Today({ route }: ScreenProps<'today'>) {
   const candidate = model.check ?? (answered?.check.date === (shownNow.getHours() < 12 ? isoDate(addDays(shownNow, -1)) : isoDate(shownNow)) ? answered.check : null)
   const list = orderOf({ now: shownNow, reading, next: model.next, meetings: model.meetings, check: candidate,
     debrief: !!model.debrief, reach: !!model.reach, goals: !!model.goals.length, dates: !!model.dates.length, lunar: !!model.lunar, already: model.already })
+  const right = list.filter(section => section !== 'advice')
+  const column = right.find(section => ['reach', 'goals', 'dates', 'lunar'].includes(section))
+  const startsColumn = column && right.indexOf(column) > 0 ? column : null
   useInk(dayKey(parseIsoDate(date)), { top: 'ink' })
 
   useEffect(() => {
@@ -134,13 +137,13 @@ export default function Today({ route }: ScreenProps<'today'>) {
     <div className="g-view">
       <HomeNote />
       {data.profile.sampleBirth && <div className="g-sec"><Note action={<LinkButton href="#/welcome/1">Use my birthday</LinkButton>}>This is the day of a made-up person.</Note></div>}
-      {list.map(section => <Sections key={section} section={section} data={data} reading={reading} now={shownNow} model={model} check={candidate} rating={answered?.check.date === candidate?.date ? answered?.rating ?? '' : ''} onRate={rating => {
+      {list.map(section => { const Wrap = section === startsColumn ? 'div' : Fragment; return <Wrap key={section} {...(section === startsColumn ? { className: 'g-today-column' } : {})}><Sections section={section} data={data} reading={reading} now={shownNow} model={model} check={candidate} rating={answered?.check.date === candidate?.date ? answered?.rating ?? '' : ''} onRate={rating => {
         if (!candidate) return
         const fresh = readNow()
         if (candidate.date > isoDate(fresh)) return
         const result = saveCheckIn({ date: candidate.date, rating, said: candidate.said })
         if (result.ok) { setAnswered({ check: candidate, rating }); navigator.vibrate?.(8) } else tell(result, '')
-      }} />)}
+      }} /></Wrap> })}
     </div>
   </div>
 }

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { Icon } from './icons'
 import { Check, Switch } from './choices'
 
@@ -9,7 +9,7 @@ export interface RowProps {
   end?: ReactNode
   action?: ReactNode
   href?: string
-  onClick?(): void
+  onClick?(event: MouseEvent<HTMLElement>): void
   top?: boolean
 }
 export function Rows({ children }: { children: ReactNode }) {

@@ -282,3 +282,7 @@ button.g-notes{display:block;width:100%;text-align:left}
 .g-more[open]>summary .g-ic{transform:rotate(180deg)}
 @media (prefers-reduced-motion:reduce){.g-wave path{animation:none!important}.g-app *,.g-veil,.g-sheet,.g-toast{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media (forced-colors:active){.g-btn,.g-chip,.g-card,.g-cell,.g-mini,.g-mark,.g-switch{border:1px solid}}
+
+.g-goal-title{text-align:left;min-height:2.75rem;overflow-wrap:anywhere}
+.g-goal-title>span{display:flex;align-items:center;flex-wrap:wrap;gap:.25rem}
+.g-goal{padding:.625rem 0}

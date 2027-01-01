@@ -58,12 +58,24 @@ describe('the sections someone sees when opening a day', () => {
   })
   it('keeps existing people and plans useful without a birthday', () => {
     const i = facts(); i.reading = { date: '2027-01-07', basis: 'none', next: null, windows: [] }; i.check = null; i.already = true
-    expect(orderOf(i)).toEqual(['next', 'debrief', 'tomorrow', 'reach', 'goals', 'dates', 'lunar', 'already'])
+    expect(orderOf(i)).toEqual(['already', 'next', 'debrief', 'tomorrow', 'reach', 'goals', 'dates', 'lunar'])
   })
   it('shows the next steps when nothing has been saved', () => {
     const i = facts(); i.reading = { date: '2027-01-07', basis: 'none', next: null, windows: [] }; i.next = null
     i.check = null; i.debrief = i.reach = i.goals = i.dates = i.lunar = false; i.already = true
-    expect(orderOf(i)).toEqual(['tomorrow', 'already'])
+    expect(orderOf(i)).toEqual(['already', 'tomorrow'])
+  })
+  it.each([7, 14, 20])('puts useful first steps directly below the blank leaf at %i', hour => {
+    const i = facts(hour); i.reading = { date: '2027-01-07', basis: 'none', next: null, windows: [] }; i.already = true
+    expect(orderOf(i)[0]).toBe('already')
+    i.meetings = [{ id: 'next', start: time(hour, 59), end: time(hour + 2), state: 'ahead' }]
+    expect(orderOf(i).slice(0, 2)).toEqual(['next', 'already'])
+    i.meetings = [{ id: 'next', start: time(hour - 1), end: time(hour + 1), state: 'now' }]
+    expect(orderOf(i).slice(0, 2)).toEqual(['next', 'already'])
+    i.meetings = [{ id: 'next', start: time(hour + 2), end: time(hour + 3), state: 'ahead' }]
+    expect(orderOf(i)[0]).toBe('already')
+    i.already = false
+    expect(orderOf(i)).not.toContain('already')
   })
   it('omits every empty section and a question already answered on a previous opening', () => {
     const i = facts(20); i.reading.next = null; i.next = null; i.check = null

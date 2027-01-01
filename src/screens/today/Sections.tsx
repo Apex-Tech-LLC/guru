@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Answers, Button, Card, Check, DoSkip, Dots, Icon, IconButton, KindTag, LinkButton, MiniLeaf, OpenRow, PersonMark, Row, Rows, Section, Swatch, words } from '../../parts'
+import { Answers, Button, Card, DoSkip, Icon, IconButton, KindTag, LinkButton, MiniLeaf, OpenRow, PersonMark, Row, Rows, Section, Swatch, words } from '../../parts'
 import { lunarDay, tomorrowOf, type DayReading } from '../../reading/day'
 import { meetingRows, nextUp, someoneToReach, toDebrief, type MeetingRow } from '../../reading/people'
 import { datesAhead, goalRows } from '../../reading/plan'
@@ -14,8 +14,9 @@ import { openSheet } from '../../lib/sheet'
 import { growLeaf } from '../../lib/transition'
 import { readNow } from '../../lib/now'
 import { goTo } from '../../router'
-import { completeGoal, hasSample, hideUntil, loadSampleAt, restoreGoal, tickGoal } from '../../state/actions'
+import { hasSample, hideUntil, loadSampleAt } from '../../state/actions'
 import { tell } from '../../lib/tell'
+import GoalRow from '../plan/GoalRow'
 
 export const ratings = [
   { value: 'spot_on', label: 'Spot on', shape: 3 },
@@ -53,7 +54,7 @@ export type TodaySections = ReturnType<typeof sectionsFor>
 
 function GoDay({ date, title, sub, day, number }: { date: string; title: string; sub: string | null; day: DayReading['key']; number: number }) {
   return <OpenRow lead={<MiniLeaf day={day} number={number} size="s" />} title={title} sub={sub}
-    onClick={() => growLeaf(document.activeElement?.querySelector('.g-mini') ?? null, () => goTo({ name: 'today', date }))} />
+    onClick={event => growLeaf(event.currentTarget.querySelector('.g-mini'), () => goTo({ name: 'today', date }))} />
 }
 function Meeting({ row: m }: { row: MeetingRow }) {
   return <OpenRow lead={m.faces[0] ? <PersonMark face={m.faces[0]} /> : <Icon name="clock" />} title={m.title} sub={m.with ? `${m.time}, with ${m.with}` : m.time} onClick={() => openSheet('prep', m.id)} />
@@ -69,7 +70,7 @@ export default function Sections({ section, data, reading: r, now, model: m, che
     const at = parseIsoDate(date, 0, data.settings.workHours[0] * 60)
     openSheet('meeting', null, { at: at.toISOString() })
   }
-  const tomorrowRow = m.tomorrow && <GoDay date={m.tomorrow.date} day={m.tomorrow.key} number={m.tomorrow.numeral} title="Tomorrow" sub={m.tomorrow.sub} />
+  const tomorrowRow = m.tomorrow && <GoDay date={m.tomorrow.date} day={m.tomorrow.key} number={m.tomorrow.numeral} title={r.basis === 'none' ? formatOf(data.settings).day(parseIsoDate(m.tomorrow.date), { weekday: true }) : 'Tomorrow'} sub={m.tomorrow.sub} />
   const where = r.basis !== 'none' && !herePlace(data.profile, now) && <OpenRow lead={<Icon name="pin" />} title="Where are you now?" sub="Your hours get sharper." onClick={() => openSheet('where')} />
   let content: ReactNode
   switch (section) {
@@ -87,25 +88,19 @@ export default function Sections({ section, data, reading: r, now, model: m, che
     case 'check': return check && <Section title={`Did ${check.when} match?`}><Answers label={`Did ${check.when} match?`} value={rating} options={[...ratings]} onChange={v => onRate(v as PulseRating)} />{rating && <p className="g-sub g-after">{record(data, now).line} <LinkButton onClick={() => openSheet('rate', check.date)}>Add a note</LinkButton></p>}</Section>
     case 'advice': return <div className="g-today-advice"><DoSkip do={r.do} skip={r.skip} /></div>
     case 'hours': return <div className="g-hours"><Section title={today ? 'Hours left today' : 'Hours'} end={<LinkButton onClick={() => openSheet('why', r.date)}>Why these</LinkButton>}><Rows>
-      {r.windows.filter(w => !today || w.end > now).map(w => <Row key={w.id} lead={<Swatch kind={w.kind} />} title={w.when} sub={w.kind === 'careful' ? `Careful. ${w.title}` : `${words[w.kind]} for ${w.title}`} action={canAdd && w.kind !== 'careful' ? <IconButton icon="add" label="Add to calendar" onClick={() => addWindow(w, r)} /> : null} />)}
+      {r.windows.filter(w => !today || w.end > now).map(w => <Row key={w.id} lead={<Swatch kind={w.kind} />} title={w.when} sub={w.kind === 'careful' ? `Careful. ${w.title}` : `${words[w.kind]} for ${w.title}`} action={canAdd && w.kind !== 'careful' ? <IconButton icon="add" label={`Add to calendar, ${w.when}`} onClick={() => addWindow(w, r)} /> : null} />)}
       {today && where}{today && tomorrowRow}
     </Rows></Section></div>
     case 'tomorrow': return m.tomorrow && <Section title="Tomorrow" end={<IconButton icon="plus" label="Add a meeting" onClick={() => {
       const start = m.tomorrow!.window?.start
       if (start) openSheet('meeting', null, { at: start.toISOString() }); else addMeeting(m.tomorrow!.date)
     }} />}>
-      <p className="g-voice is-s g-under-h">{m.tomorrow.line}</p><Rows>{where}{tomorrowRow}{m.tomorrowMeetings.slice(0, 1).map(row => <Meeting key={row.id} row={row} />)}</Rows>
+      <p className="g-voice is-s g-under-h">{m.tomorrow.line}</p><Rows>{where}{tomorrowRow}{m.tomorrowMeetings.slice(0, 3).map(row => <Meeting key={row.id} row={row} />)}{m.tomorrowMeetings.length > 3 && <OpenRow title={`${m.tomorrowMeetings.length - 3} more meetings`} onClick={() => goTo({ name: 'today', date: m.tomorrow!.date })} />}</Rows>
     </Section>
-    case 'that-day': return <Section title="That day"><Rows>{m.meetings.map(row => <Meeting key={row.id} row={row} />)}{canAdd && <div className="g-row"><IconButton icon="plus" label="Add a meeting" kind="wash" onClick={() => addMeeting()} /><span className="g-row-t"><b>Add a meeting</b></span></div>}</Rows></Section>
+    case 'that-day': return <Section title="That day"><Rows>{m.meetings.map(row => <Meeting key={row.id} row={row} />)}{canAdd && <Row lead={<span className="g-ib is-wash" aria-hidden="true"><Icon name="plus" /></span>} title="Add a meeting" onClick={() => addMeeting()} />}</Rows></Section>
     case 'reach': return m.reach && <Section title="Someone to reach"><div className="g-reach"><OpenRow lead={<PersonMark face={m.reach} />} title={m.reach.name} sub={m.reach.line} href={`#/people/${encodeURIComponent(m.reach.id)}`} />{m.reach.note && <p className="g-voice is-s">{m.reach.note}</p>}<div className="g-btns"><Button kind="quiet" size="s" icon="text" onClick={() => openSheet('reach', m.reach!.id)}>Write to {m.reach.first}</Button><LinkButton onClick={() => tell(hideUntil(m.reach!.id, isoDate(addDays(readNow(), 7))), `${m.reach!.first} comes back in a week.`)}>Not now</LinkButton></div></div></Section>
-    case 'goals': return <Section title="Goals this week" end={<IconButton icon="plus" label="Add a goal" onClick={() => openSheet('goal', null, { for: 'week' })} />}><Rows>{m.goals.map(g => {
-      const raw = data.goals.find(x => x.id === g.id)!, habit = !!raw.perWeek, checked = habit ? !!raw.ticks?.includes(isoDate(now)) : g.done
-      return <div className="g-row" key={g.id}><Check label={g.title} on={checked} onChange={on => {
-        const result = habit ? tickGoal(g.id, isoDate(readNow()), on) : on ? completeGoal(g.id) : restoreGoal(g.id)
-        if (tell(result, on ? habit ? 'Today is counted.' : 'Goal finished.' : habit ? 'Today is cleared.' : 'Goal restored.') && on) navigator.vibrate?.(8)
-      }} /><button type="button" className="g-row-t g-goal-title" onClick={() => openSheet('goal', g.id)}><b>{g.title}</b>{g.times && <span><Dots done={g.times.done} of={g.times.of} />{' '}{g.times.text}</span>}</button></div>
-    })}</Rows></Section>
-    case 'dates': return <Section title="Dates"><Rows>{m.dates.map(d => <Row key={d.id} lead={<MiniLeaf day={d.key} number={d.numeral} size="s" />} title={d.title} sub={d.sub} href={d.personId ? `#/people/${encodeURIComponent(d.personId)}` : undefined} onClick={d.personId ? undefined : () => growLeaf(document.activeElement?.querySelector('.g-mini') ?? null, () => goTo({ name: 'today', date: d.date }))} end={d.personId ? <Icon name="right" small className="g-chev" /> : null} />)}</Rows></Section>
+    case 'goals': return <Section title="Goals this week" end={<IconButton icon="plus" label="Add a goal" onClick={() => openSheet('goal', null, { for: 'week' })} />}><Rows>{m.goals.map(g => <GoalRow key={g.id} row={g} goal={data.goals.find(x => x.id === g.id)!} now={now} />)}</Rows></Section>
+    case 'dates': return <Section title="Dates"><Rows>{m.dates.map(d => <Row key={d.id} lead={<MiniLeaf day={d.key} number={d.numeral} size="s" />} title={d.title} sub={d.sub} href={d.personId ? `#/people/${encodeURIComponent(d.personId)}` : undefined} onClick={d.personId ? undefined : event => growLeaf(event.currentTarget.querySelector('.g-mini'), () => goTo({ name: 'today', date: d.date }))} end={d.personId ? <Icon name="right" small className="g-chev" /> : null} />)}</Rows></Section>
     case 'lunar': return m.lunar && <Section title="Lunar day"><p className="g-under-h">{m.lunar.title}</p>{!!m.lunar.hours.length && <ul className="g-lot">{m.lunar.hours.map(h => <li key={h.when}><b>{h.when}</b><span>{h.name}</span></li>)}</ul>}<p className="g-sub g-foot">Good hours in the almanac. They are the same for everyone.</p></Section>
     case 'already':
       content = <Rows>{!data.people.length && <OpenRow lead={<Icon name="people" />} title="Add someone you deal with this week" sub="Name and role are enough" onClick={() => openSheet('person')} />}{!data.meetings.some(x => !x.cancelled) && <OpenRow lead={<Icon name="clock" />} title="Add a meeting" sub="Type it the way you would say it" onClick={() => addMeeting()} />}{!hasSample(data) && <OpenRow lead={<Icon name="star" />} title="Look around with sample people" sub="One tap removes them again" onClick={() => tell(loadSampleAt(readNow()), 'Sample people are here.')} />}</Rows>

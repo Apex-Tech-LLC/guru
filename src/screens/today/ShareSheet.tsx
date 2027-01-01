@@ -42,7 +42,7 @@ export default function ShareSheet({ id, close }: SheetProps) {
   }
   const save = () => {
     if (!file) { toast(error || 'The picture is being prepared. Try again in a moment.'); return }
-    void saveFile(file.name, file, file.type, { share: false }).then(result => { if (result === 'failed') toast('The picture could not be saved. Try again.') })
+    void saveFile(file.name, file, file.type, { share: false }).then(result => { if (result === 'downloaded') toast('The picture is in your downloads.'); else if (result === 'failed') toast('The picture could not be saved. Try again.') })
   }
   return <Sheet title="Share this day" onClose={close} foot={<div className="g-btns is-fill">
     {file ? <>

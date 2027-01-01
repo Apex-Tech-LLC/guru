@@ -31,18 +31,22 @@ export function orderOf(i: OrderInput): TodaySection[] {
   const urgent = i.meetings.some(m => m.state !== 'past' && m.end > now && +m.start - +now <= 3600000)
   const check = !!i.check && (i.check.when === 'yesterday' ? now.getHours() < 12 : evening)
   const hours = r.windows.some(w => w.end > now)
+  const already = i.already ? ['already' as const] : []
   if (evening) return [
+    ...(!urgent ? already : []),
     ...(nextToday || urgent ? ['next' as const] : []),
+    ...(urgent ? already : []),
     ...(check ? ['check' as const] : []),
     ...(i.debrief ? ['debrief' as const] : []),
     'tomorrow',
     ...(i.goals ? ['goals' as const] : []),
     ...(i.reach ? ['reach' as const] : []),
     ...(r.basis !== 'none' ? ['advice' as const] : []),
-    ...(i.already ? ['already' as const] : []),
   ]
   return [
+    ...(!urgent ? already : []),
     ...(i.next || r.basis !== 'none' || urgent ? ['next' as const] : []),
+    ...(urgent ? already : []),
     ...(check ? ['check' as const] : []),
     ...(i.debrief ? ['debrief' as const] : []),
     ...(r.basis !== 'none' ? ['advice' as const] : []),
@@ -51,6 +55,5 @@ export function orderOf(i: OrderInput): TodaySection[] {
     ...(i.goals ? ['goals' as const] : []),
     ...(i.dates ? ['dates' as const] : []),
     ...(i.lunar ? ['lunar' as const] : []),
-    ...(i.already ? ['already' as const] : []),
   ]
 }

@@ -37,6 +37,35 @@ export const checks = {
       await cdp.detach()
     } finally { await close(t) }
   },
+  async datesGrow() {
+    const data = sample(); data.people = []; data.dates = [9, 10].map(day => ({ id: `day-${day}`, title: `Date ${day}`, calendar: 'solar', month: 1, day, createdAt: '2027-01-01T12:00:00Z' }))
+    const t = await open({ data, motion: true }), p = t.page
+    try {
+      await p.locator('.g-tear').waitFor({ state: 'detached' })
+      await p.evaluate(() => {
+        document.addEventListener('mousedown', event => event.preventDefault(), true)
+        document.startViewTransition = update => {
+          window.__grown = document.querySelector('[data-leaf-transition]')?.textContent
+          window.__growFocus = document.activeElement?.getAttribute('aria-label')
+          const done = Promise.resolve().then(update)
+          return { ready: done, updateCallbackDone: done, finished: done }
+        }
+      })
+      await p.getByRole('button', { name: 'The next day', exact: true }).focus()
+      await section(p, 'Dates').getByRole('button', { name: /Date 10/ }).tap()
+      await dateIs(p, '2027-01-10')
+      assert.equal(await p.evaluate(() => window.__grown), '10')
+      assert.equal(await p.evaluate(() => window.__growFocus), 'The next day')
+      await p.goBack(); await dateIs(p, '2027-01-07')
+      await p.getByRole('button', { name: 'The next day', exact: true }).focus()
+      await p.getByRole('button', { name: /^Tomorrow/ }).tap()
+      await dateIs(p, '2027-01-08')
+      assert.equal(await p.evaluate(() => window.__grown), '8')
+      // The title of the add row is part of the tap target.
+      await section(p, 'That day').getByRole('button', { name: 'Add a meeting', exact: true }).getByText('Add a meeting', { exact: true }).tap()
+      await match(p, 'sheet=meeting'); assert.ok(new URLSearchParams(p.url().split('?')[1]).get('at').startsWith('2027-01-08'))
+    } finally { await close(t) }
+  },
   async tear() {
     const t = await open({ motion: true }), p = t.page
     try {
@@ -77,6 +106,7 @@ export const checks = {
       await p.getByLabel('Anything to remember?', { exact: true }).fill('The afternoon was useful.')
       await p.getByRole('button', { name: 'Save', exact: true }).click()
       assert.equal((await t.stored()).pulses.find(x => x.date === '2027-01-07' && !x.meetingId).note, 'The afternoon was useful.')
+      await p.getByText('Saved.', { exact: true }).waitFor()
       await question.waitFor(); await p.reload(); await dateIs(p, '2027-01-07')
       assert.equal(await section(p, 'Did today match?').count(), 0)
     } finally { await close(t) }
@@ -98,7 +128,18 @@ export const checks = {
       assert.equal(before, false)
       await habit.focus(); await p.keyboard.press('Space'); assert.equal(await habit.getAttribute('aria-checked'), String(!before))
       assert.equal((await t.stored()).goals.find(x => x.title === 'Walk after lunch').ticks.includes('2027-01-07'), !before)
+      await p.getByText('Counted for today.', { exact: true }).waitFor()
       await habit.click(); assert.equal(await habit.getAttribute('aria-checked'), String(before))
+      await p.getByText('Not counted for today.', { exact: true }).waitFor()
+      const goal = data.goals.find(g => g.horizon === 'week' && !g.perWeek && g.status === 'active')
+      const done = p.getByRole('checkbox', { name: goal.title, exact: true })
+      await done.click(); await p.getByText('Goal finished.', { exact: true }).waitFor()
+      await done.click(); await p.getByText('Goal brought back.', { exact: true }).waitFor()
+      // Keep the drawn day frozen while the tap crosses midnight.
+      await p.clock.setFixedTime(new Date('2027-01-08T00:01:00-08:00'))
+      await habit.click()
+      assert.ok((await t.stored()).goals.find(g => g.id === weekly.id).ticks.includes('2027-01-08'))
+      assert.ok(!(await t.stored()).goals.find(g => g.id === weekly.id).ticks.includes('2027-01-07'))
     } finally { await close(t) }
   },
   async firstAndBlank() {
@@ -110,13 +151,15 @@ export const checks = {
       assert.ok((await t.stored()).settings.seen.curve)
       await p.getByText('Touch the curve to read any hour.', { exact: true }).waitFor({ state: 'detached' })
       await t.call('goTo', { name: 'today', date: '2027-01-06' }); await dateIs(p, '2027-01-06')
-      assert.equal(await p.locator('.g-main').getByRole('button', { name: 'Add to calendar', exact: true }).count(), 0)
+      assert.equal(await p.locator('.g-main').getByRole('button', { name: /^Add to calendar, / }).count(), 0)
       assert.equal(await section(p, 'Someone to reach').count(), 0)
     } finally { await close(t) }
     const blank = sample(); delete blank.profile.birth; blank.people = []; blank.meetings = []; blank.goals = []; blank.dates = []
     const b = await open({ data: blank, width: 320 })
     try {
       assert.equal(await b.page.getByRole('slider').count(), 0)
+      assert.equal((await b.page.locator('.g-main .g-sec-h h2').allTextContents())[0], 'What you can do already')
+      await section(b.page, 'Tomorrow').getByRole('button', { name: 'Friday, January 8', exact: true }).waitFor()
       await b.audit('blank')
       await b.call('openSheet', 'why'); await b.page.getByText('With your birthday GURU can say why a day is strong or quiet.', { exact: true }).waitFor()
       await b.page.getByRole('dialog').getByRole('button', { name: 'Add your birthday', exact: true }).click(); await match(b.page, '^#/welcome/1$')
@@ -139,6 +182,7 @@ export const checks = {
       assert.doesNotMatch(await picture.getAttribute('aria-label'), /curve/)
       const download = p.waitForEvent('download'); await p.getByRole('button', { name: 'Save', exact: true }).click()
       assert.equal((await download).suggestedFilename(), 'guru-2027-01-07.png')
+      await p.getByText('The picture is in your downloads.', { exact: true }).waitFor()
       await p.evaluate(() => {
         window.__shared = null
         navigator.canShare = () => true
@@ -183,7 +227,7 @@ export const checks = {
     const t = await open({ data, now: '2027-01-07T20:12:00-08:00' }), p = t.page
     try {
       await p.evaluate(() => { navigator.canShare = () => false })
-      await p.locator('.g-leaf>.g-page').getByRole('button', { name: 'Add to calendar', exact: true }).click()
+      await p.locator('.g-leaf>.g-page').getByRole('button', { name: /^Add to calendar, / }).click()
       await p.getByRole('dialog', { name: 'Which calendar app?' }).waitFor()
       const download = p.waitForEvent('download'); await p.getByRole('button', { name: 'Apple, Outlook or another', exact: true }).click()
       const stream = await (await download).createReadStream(), chunks = []
@@ -201,7 +245,7 @@ export const checks = {
     } finally { await close(t) }
   },
   async audits() {
-    for (const width of [320, 390, 768, 1280]) for (const theme of ['light', 'dark']) {
+    for (const width of [320, 390, 768, 1080, 1280]) for (const theme of ['light', 'dark']) {
       const t = await open({ width, theme }), p = t.page
       try {
         await t.audit(`today-${width}-${theme}`)
@@ -209,9 +253,38 @@ export const checks = {
           await t.call('openSheet', name, 'gone'); await p.getByRole('dialog').waitFor(); await t.audit(`${name}-${width}-${theme}`)
           await p.getByRole('button', { name: 'Close', exact: true }).first().click(); await p.getByRole('dialog').waitFor({ state: 'detached' })
         }
-        await t.call('goTo', { name: 'today', date: '2027-01-11' }); await dateIs(p, '2027-01-11'); await t.audit(`other-${width}-${theme}`)
+        await t.call('goTo', { name: 'today', date: '2027-01-08' }); await dateIs(p, '2027-01-08'); await t.audit(`other-${width}-${theme}`)
+        const buttons = p.getByRole('button', { name: /^Add to calendar, / })
+        for (const label of await buttons.evaluateAll(items => items.map(el => el.ariaLabel))) assert.match(label, /^Add to calendar, \d/)
+        if (width >= 1080) {
+          await t.call('goTo', { name: 'today', date: null }); await dateIs(p, '2027-01-07')
+          const reach = section(p, 'Someone to reach'), left = (await reach.boundingBox()).x
+          const first = (await section(p, 'Next up').boundingBox()).x
+          assert.ok(left > first + 100)
+          await p.evaluate(() => {
+            const oldValue = localStorage.getItem('guru.data.v2'), data = JSON.parse(oldValue); data.settings.lunar = false; data.rev++
+            const newValue = JSON.stringify(data); localStorage.setItem('guru.data.v2', newValue)
+            dispatchEvent(new StorageEvent('storage', { key: 'guru.data.v2', oldValue, newValue }))
+          })
+          await section(p, 'Lunar day').waitFor({ state: 'detached' })
+          assert.equal((await reach.boundingBox()).x, left)
+        }
       } finally { await close(t) }
     }
+  },
+  async tomorrowMeetings() {
+    const data = sample(), template = data.meetings[0]
+    data.meetings = Array.from({ length: 5 }, (_, n) => ({ ...template, id: `tomorrow-${n}`, title: `Tomorrow meeting ${n + 1}`, start: `2027-01-08T${String(9 + n).padStart(2, '0')}:00:00-08:00` }))
+    const t = await open({ data, now: '2027-01-07T20:12:00-08:00' }), p = t.page
+    try {
+      const tomorrow = section(p, 'Tomorrow')
+      assert.equal(await tomorrow.getByRole('button', { name: /Tomorrow meeting/ }).count(), 3)
+      await tomorrow.getByRole('button', { name: /Tomorrow meeting 3/ }).click()
+      await match(p, 'sheet=prep'); assert.equal(new URLSearchParams(p.url().split('?')[1]).get('sheet'), 'prep:tomorrow-2'); await t.call('closeSheet'); await p.getByRole('dialog').waitFor({ state: 'detached' })
+      await tomorrow.getByRole('button', { name: '2 more meetings', exact: false }).click()
+      await dateIs(p, '2027-01-08')
+      assert.equal(await section(p, 'That day').getByRole('button', { name: /Tomorrow meeting/ }).count(), 5)
+    } finally { await close(t) }
   },
   async longAndEvening() {
     const data = sample(), first = data.people[0], meeting = data.meetings[0]
