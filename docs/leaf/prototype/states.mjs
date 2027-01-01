@@ -36,7 +36,7 @@ export const STATES = {
   /* Meetings */
   prep: { at: today + '?sheet=prep:m1' }, prep2: { at: today + '?sheet=prep:m2' },
   debrief: { at: today + '?sheet=debrief:yesterday&said=well', act: [['type', 'Anything to remember?', 'Priya wants the new numbers as one table.'], ['type', 'Something to do next?', 'Send Priya the table'], ['tap', 'Monday']] },
-  addmeeting: { at: today + '?sheet=meeting', act: [['type', 'Say it the way you would write it to a friend', 'Budget review with Minh tomorrow 2:30pm for 30 min']] },
+  addmeeting: { at: today + '?sheet=meeting', now: '2027-01-07T14:08:00-08:00', act: [['type', 'Say it the way you would write it to a friend', 'Budget review with Minh tomorrow 2:30pm for 30 min']] },
   importcal: { at: today + '?sheet=calendar-in', user: linked, act: [['file', 'work-calendar.ics', Buffer.from(calendar)], ['tap', 'Dentist']] },
   /* Welcome. What is saved already stands in the steps, so they can be opened one by one */
   gate: { at: '', user: null }, gatehome: { at: '', user: null, ios: 'iphone' }, 'gatehome:code': { at: '', user: null, ios: 'iphone', invite: 'LOTUS-7' },
