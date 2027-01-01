@@ -45,9 +45,9 @@
 .g-cyc[open] summary .g-chev{transform:rotate(180deg)}
 .g-cyc-s{margin:.5rem 0 .625rem}
 /* A closed period still shows its swell */
-.g-cyc:not([open]){padding-bottom:.875rem}
+details.g-cyc:not([open]){padding-bottom:.875rem}
 .g-cyc::details-content{content-visibility:visible;block-size:auto}
-.g-cyc:not([open])>p{display:none}
+details.g-cyc:not([open])>p{display:none}
 /* A life */
 .g-life{margin:1.25rem calc(var(--side)*-1) 0}
 .g-life .g-num{font-size:clamp(5rem,30cqi,8rem)}
@@ -75,3 +75,38 @@
 .g-pickrow .g-voice{margin-top:.25rem}
 .g-pickrow .g-btns{margin-top:.75rem}
 .g-pickrow>.g-chev{align-self:center;color:var(--edge)}
+
+/* Calendar rows preserve seven columns and one focus stop. */
+.g-month-row{display:contents}
+.g-range{flex-wrap:nowrap}
+.g-range .g-h{min-width:0;overflow-wrap:anywhere}
+.g-range .g-ib{flex:none}
+.g-range .g-link{font-size:.8125rem;flex-shrink:0}
+.g-wd[data-when="past"] .g-wd-t{color:var(--text-2)}
+.g-cell:not([data-l])::before{display:none}
+.g-mark-link{width:100%;min-height:2.75rem;text-align:left;color:inherit}
+.g-mark-link:hover{text-decoration:underline}
+.g-plan-empty{display:grid;justify-items:start;gap:.75rem;margin-top:1.25rem}
+.g-goal-title{text-align:left;min-height:2.75rem;overflow-wrap:anywhere}
+.g-goal-title>span{display:flex;align-items:center;flex-wrap:wrap;gap:.25rem}
+.g-plan-check{display:flex;align-items:center;gap:.625rem}
+.g-plan-check .g-check{flex:none}
+.g-pickrow-choice{display:grid;text-align:left;width:100%;min-height:2.75rem;overflow-wrap:anywhere}
+.g-pickrow-choice .g-voice{margin-top:.25rem}
+.g-year{min-height:132px;touch-action:pan-y}
+.g-legend-y{min-height:2.75rem;align-items:center}
+.g-year:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.g-cyc:has(>details:not([open])){padding-bottom:.875rem}
+.g-cyc:has(>details:not([open]))>p{display:none}
+.g-cyc summary .g-row-t{min-width:0}
+.g-cyc summary .g-chev{flex:none}
+.g-cyc details[open] summary .g-chev{transform:rotate(180deg)}
+.g-life-frame{min-height:30rem}
+.g-chapter-answer{white-space:pre-wrap;overflow-wrap:anywhere}
+.g-range .g-link{max-width:7rem}
+@media(min-width:1080px){.g-pick{margin-top:1.5rem}}
+
+.g-goal{padding:.625rem 0}
+.g-year-lede{min-height:3.4375rem}
+
+.g-week .g-fact,.g-pick .g-fact{overflow-wrap:anywhere}

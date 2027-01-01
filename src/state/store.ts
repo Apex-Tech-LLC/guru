@@ -162,7 +162,7 @@ export function normalise(value: unknown): AppData {
     };
     const when = (v: unknown) => validMoment(v) ? v : '1970-01-01T00:00:00.000Z';
     const profile = {
-        ...p, name: str(p.name), birth: birth(p.birth, migration), currentPlace: place(p.currentPlace), paperBirthDate: validDay(p.paperBirthDate) ? p.paperBirthDate : undefined, sampleBirth: typeof p.sampleBirth === 'boolean' ? p.sampleBirth && p.birth?.date === SAMPLE_BIRTH.date : undefined
+        ...p, chapters: p.chapters === undefined ? undefined : Object.fromEntries(Object.entries(object(p.chapters)).filter(([key, value]) => /^(?:0|7|14|21|28|35|42|49|56|63|70|77|84)$/.test(key) && typeof value === 'string' && value.trim())), name: str(p.name), birth: birth(p.birth, migration), currentPlace: place(p.currentPlace), paperBirthDate: validDay(p.paperBirthDate) ? p.paperBirthDate : undefined, sampleBirth: typeof p.sampleBirth === 'boolean' ? p.sampleBirth && p.birth?.date === SAMPLE_BIRTH.date : undefined
     }, morning = object(s.morning);
     const settings: Settings = {
         ...e.settings, ...s, readingStyle: choice(s.readingStyle, ['plain', 'astro'], 'plain'), tradition: choice(s.tradition, ['western', 'tuvi', 'bazi', 'combined'], 'western'),
