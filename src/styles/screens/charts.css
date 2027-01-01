@@ -19,7 +19,7 @@
 .g-wheel text.w-p.is-big{fill:#fff;font-size:.75rem;font-weight:700}
 .w-asp{fill:none;stroke:var(--accent);stroke-width:1.5}
 .w-asp.is-easy{stroke-opacity:.7}
-.w-asp.is-tense{stroke-dasharray:4 4;stroke-opacity:.9}
+.w-asp.is-hard{stroke-dasharray:4 4;stroke-opacity:.9}
 .g-chart-in{margin-top:1.25rem;max-width:30rem}
 .g-chart-in+.g-form{padding-top:1.25rem}
 .g-chart-no{padding-top:2rem}
@@ -34,6 +34,7 @@
 .g-pal.is-later{box-shadow:inset 0 0 0 2px var(--accent)}
 .g-pal-mid{grid-area:2/2/4/4;display:grid;align-content:center;justify-items:center;gap:.1875rem;padding:.5rem;text-align:center;font-size:.875rem;line-height:1.35}
 .g-pal-mid b{font:700 1.875rem/1.1 var(--f-num);letter-spacing:-.01em;color:var(--accent)}
+.g-pal-mid small{font-size:.8125rem;color:var(--text-2)}
 /* Four pillars, each an upper and a lower sign */
 .g-pillars{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.375rem;margin:1.25rem 0 .75rem;max-width:28rem}
 .g-pillar{display:grid;gap:.25rem;text-align:center}

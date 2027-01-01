@@ -17,6 +17,9 @@ const people = own(samplePeople(now)).map(p => ({ ...p, createdAt: start, ...(re
 people.find(p => p.id === 'priya').notes[0].text = 'Takes over the data work from next week.'
 const meetings = own(sampleMeetings(now))
 meetings.find(m => m.id === 'm1').goal = 'A yes to the new launch date.'
+// Enough talks with one person for "What has worked" to say something about them.
+for (const [i, [month, day, hour, said, outcome]] of [[12, 29, 10, 'good', 'well'], [12, 15, 14, 'even', 'well'], [12, 1, 10, 'best', 'mixed']].entries())
+  meetings.push({ id: `review-${i}`, title: 'Data review', start: at(2026, month, day, hour), minutes: 30, attendeeIds: ['priya'], outcome, said, debriefAt: at(2026, month, day, 18) })
 const goal = (id, horizon, title, rest = {}) => ({ id, title, horizon, status: 'active', createdAt: at(2027, 1, 3, 21), ticks: [], ...rest })
 
 const user = {

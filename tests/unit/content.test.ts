@@ -9,6 +9,7 @@ import { FOLLOW_UP_MESSAGES, MEETING_TOPICS, OPENERS_BY_ELEMENT, PREP_DO, PREP_S
 import { GLOSSARY, DAY_NAME } from '../../src/content/terms'
 import { WHY_DAY, WHY_HOUR } from '../../src/content/why'
 import { TURNING, YEAR } from '../../src/content/turning'
+import { PLANET_LINES, SLOW_LINES } from '../../src/content/charts'
 import { hasRomanceWording, withPronouns } from '../../src/engine/framing'
 import { pick } from '../../src/content/pick'
 
@@ -31,7 +32,7 @@ const plain = [
   ...copy({ OPENERS_BY_ELEMENT, PREP_DO, PREP_SKIP, MESSAGES, FOLLOW_UP_MESSAGES }, 'prep'),
   ...copy(MEETING_TOPICS.flatMap(topic => topic.lines), 'prep.topics'),
   ...copy(TIMING, 'timing'), ...copy({ WHY_DAY, WHY_HOUR }, 'why'),
-  ...copy({ TURNING, YEAR }, 'turning'),
+  ...copy({ TURNING, YEAR }, 'turning'), ...copy({ PLANET_LINES, SLOW_LINES }, 'charts'),
 ]
 const all = [...plain, ...copy({ GLOSSARY, DAY_NAME }, 'terms')]
 const kinds = ['strong', 'steady', 'slow'] as const
@@ -99,6 +100,7 @@ describe('copy used by the daily leaf, people and prep', () => {
     expect(CHAPTERS).toHaveLength(13)
     expect(Object.keys(SIGN).sort()).toEqual([...signs].sort())
     for (const sign of signs) expect(Object.keys(SIGN[sign]).sort()).toEqual(['sunLine', 'moonLine', 'risingLine', 'drives', 'settles', 'meets'].sort())
+    for (const lines of Object.values(PLANET_LINES)) expect(Object.keys(lines).sort()).toEqual([...signs].sort())
     expect(Object.keys(TRAITS).sort()).toEqual([...situations].sort())
     for (const situation of situations) expect(Object.keys(TRAITS[situation]).sort()).toEqual([...signs].sort())
     expect(Object.keys(PAIR).sort()).toEqual([...points.filter((x) => x !== 'Midheaven'), 'Saturn'].sort())

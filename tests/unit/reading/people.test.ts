@@ -12,7 +12,7 @@ import type { PairPoint } from '../../../src/content/people'
 import { clockAtPlace } from '../../../src/engine/sky'
 import { verifyMatch } from '../../../src/engine/verify'
 import { normalise } from '../../../src/state/store'
-import { peopleRows, personReading, prepFor, reachFor, searchPeople, someoneToReach } from '../../../src/reading/people'
+import { meetingRows, peopleRows, personReading, prepFor, reachFor, searchPeople, someoneToReach } from '../../../src/reading/people'
 import { checkText, sampleData } from './check'
 import { withDeviceZone } from '../../fixtures/leaf/chart'
 
@@ -142,6 +142,15 @@ describe('people before a conversation', () => {
     const later = person({ id: 'a', name: 'Ana', followUps: [{ id: 'a-f', text: 'Send the number', due: '2027-01-06', createdAt: now.toISOString() }] })
     data.people = [later, earlier]; data.meetings = []
     expect(peopleRows(data, now).map(p => p.id)).toEqual(['z', 'a'])
+  })
+
+  it('says whom a meeting is with only when neither its title nor the page has said it', () => {
+    const data = sampleData(SAMPLE_BIRTH)
+    data.people = [person({ id: 'dana', name: 'Dana Whitfield', role: 'boss' }), person({ id: 'minh', name: 'Minh Tran', role: 'client' }), person({ id: 'an', name: 'An Le', role: 'coworker' })]
+    data.meetings = ['One to one with Dana', 'Pricing call', 'Plan for DANA’s team'].map((title, i) => ({ id: `m${i}`, title, start: new Date(2027, 0, 8, 9 + i).toISOString(), minutes: 30, attendeeIds: i ? ['dana', 'minh', 'an'] : ['dana'] }))
+    expect(meetingRows(data, '2027-01-08', now).map(m => m.with)).toEqual([null, 'Dana, Minh and An', 'Minh and An'])
+    expect(meetingRows(data, '2027-01-08', now).map(m => m.time)).toEqual(['9\u00a0to\u00a09:30\u00a0am', '10\u00a0to\u00a010:30\u00a0am', '11\u00a0to\u00a011:30\u00a0am'])
+    expect(personReading(data, 'minh', now)!.next!.with).toBe('Dana and An')
   })
 
   it('offers private shared times in both evenings and days off and invalidates when settings or a place change', () => {

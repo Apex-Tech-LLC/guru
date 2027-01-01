@@ -344,7 +344,7 @@ export const MOVES: Record<Target, { lean: Line[]; ease: Line[] }> = {
       { id: 'lean-jupiter-01', text: 'Ask for twice the time you think you need.', when: 'work' },
       { id: 'lean-jupiter-02', text: 'Propose the bigger version.', when: 'work' },
       { id: 'lean-jupiter-03', text: 'Introduce two people who should meet.', when: 'work' },
-      { id: 'words-d82df5552b8d0096', text: 'Apply, even if you are not sure.', when: 'work' },
+      { id: 'words-d82df5552b8d0096', text: 'Apply for it, even if you are not sure.', when: 'work' },
       { id: 'words-eff83db48c05124b', text: 'Offer to teach what you know.', when: 'work' },
       { id: 'words-6e3c5dac29aee31a', text: 'Look up the price of that trip.', when: 'home' },
       { id: 'words-c04aa2e4739bba95', text: 'Borrow a book on something new.', when: 'home' },
