@@ -22,7 +22,7 @@ const linked = d => { for (const [id, start] of [['m3', '2027-01-11T18:30:00.000
 
 export const STATES = {
   /* Today */
-  today: { at: today, extra: ['Lunar day'] }, lunarday: { at: today }, other: { at: '#/today/2027-01-11' }, blank: { at: today, user: nobody },
+  today: { at: today, extra: ['Lunar day'] }, lunarday: { at: today }, other: { at: '#/today/2027-01-11' }, blank: { at: today, user: nobody, extra: ['Tomorrow', 'Lunar day'] },
   evening: { at: today, now: '2027-01-07T20:12:00-08:00', act: [['tap', 'Spot on']], extra: ['Lunar day'] },
   why: { at: today + '?sheet=why' }, share: { at: today + '?sheet=share' },
   /* Plan. The current week folds past days into the row of small cells.

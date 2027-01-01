@@ -77,8 +77,6 @@ details.g-cyc:not([open])>p{display:none}
 .g-mark-link{width:100%;min-height:2.75rem;text-align:left;color:inherit;padding-block:max(0px,calc((2.75rem - 1lh)/2));margin-block:min(0px,calc((1lh - 2.75rem)/2))}
 .g-mark-link:hover{text-decoration:underline}
 .g-plan-empty{display:grid;justify-items:start;gap:.75rem;margin-top:1.25rem}
-.g-goal-title{text-align:left;min-height:2.75rem;overflow-wrap:anywhere}
-.g-goal-title>span{display:flex;align-items:center;flex-wrap:wrap;gap:.25rem}
 .g-plan-check{display:flex;align-items:center;gap:.625rem}
 .g-plan-check .g-check{flex:none}
 .g-pickrow-choice{display:grid;text-align:left;width:100%;min-height:2.75rem;overflow-wrap:anywhere}
@@ -96,7 +94,6 @@ details.g-cyc:not([open])>p{display:none}
 .g-range .g-link{max-width:7rem}
 @media(min-width:1080px){.g-pick{margin-top:1.5rem}}
 
-.g-goal{padding:.625rem 0}
 .g-year-lede{min-height:3.4375rem}
 
 .g-week .g-fact,.g-pick .g-fact{overflow-wrap:anywhere}

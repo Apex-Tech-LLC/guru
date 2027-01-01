@@ -1,11 +1,11 @@
 export type FileResult = 'shared' | 'downloaded' | 'cancelled' | 'failed'
 
-export async function saveFile(name: string, content: string | Blob, type: string): Promise<FileResult> {
+export async function saveFile(name: string, content: string | Blob, type: string, options: { share?: boolean } = {}): Promise<FileResult> {
   let url: string | undefined, link: HTMLAnchorElement | undefined, handed = false
   try {
     const file = new File([content], name, { type })
     try {
-      if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare?.({ files: [file] })) {
+      if (options.share !== false && typeof navigator !== 'undefined' && navigator.share && navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file] })
         return 'shared'
       }
