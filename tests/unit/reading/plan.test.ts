@@ -10,6 +10,7 @@ import { addDays, isoDate } from '../../../src/engine/dates'
 import { lunarToSolar } from '../../../src/engine/lunar'
 import * as dayEngine from '../../../src/engine/day'
 import * as tideEngine from '../../../src/engine/tide'
+import * as dateEngine from '../../../src/engine/finddate'
 import { checkText, sampleData } from './check'
 
 describe('planning from the same day leaf', () => {
@@ -105,6 +106,22 @@ describe('planning from the same day leaf', () => {
     expect(picks).toHaveLength(3); expect(new Set(picks.map(p => p.date)).size).toBe(3); expect(new Set(picks.map(p => p.text)).size).toBe(3)
     expect(picks.map(p => p.fit)).toEqual(picks.map(p => p.fit).sort((a, b) => b - a))
     for (const p of picks) { expect(p.text).not.toMatch(/name|deleted/); expect(p.window === null || p.window.start >= now).toBe(true) }
+  })
+
+  it('does not call an above-average steady date a strong day', () => {
+    const data = sampleData(), now = new Date(2027, 0, 7)
+    const find = vi.spyOn(dateEngine, 'findDates').mockReturnValue(Array.from({ length: 3 }, (_, i) => ({
+      date: isoDate(addDays(now, i * 2)), index: { date: isoDate(addDays(now, i * 2)), quality: 'steady', score: 55, parts: [] },
+      fit: 60 - i, window: null, retrograde: false, reasons: [{ body: ['Venus', 'Mercury', 'Jupiter'][i], value: 10 }, { body: 'Day', value: 5 }],
+    })))
+    try {
+      const picks = datePicks(data, { purpose: 'ask', days: 14 }, now)
+      expect(picks).toHaveLength(3)
+      for (const p of picks) {
+        expect(p.sub).toBe('Steady day'); expect(p.text).not.toContain('Your whole day is strong')
+        expect(p.text).toContain('though the day itself is ordinary'); checkText(p.text)
+      }
+    } finally { find.mockRestore() }
   })
 
   it('counts repeating goals by the regional week and uses one time', () => {

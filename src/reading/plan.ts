@@ -253,10 +253,10 @@ export function goalRows(data: AppData, horizon: Horizon, now: Date): GoalRow[] 
   }).sort((a, b) => Number(a.done) - Number(b.done))
 }
 
-function reasonText(reason: DateReason, day: Date, person: Person | undefined): string | null {
+function reasonText(reason: DateReason, day: Date, quality: Quality, person: Person | undefined): string | null {
   const side = reason.value >= 0 ? 'up' : 'down'
   if (Object.hasOwn(WHY_DAY, reason.body)) return WHY_DAY[reason.body as keyof typeof WHY_DAY][side]
-  if (reason.body === 'Day') return WHY_DATE.Day[side]
+  if (reason.body === 'Day') return WHY_DATE.Day[quality === 'strong' ? 'up' : 'down']
   if (reason.body === 'Phase') return WHY_DATE.Phase[moonPhase(atHour(day, 12)).waxing ? 'growing' : 'shrinking']
   if (reason.body === 'Person' && person) return personText(WHY_DATE.Person[side].replaceAll('{name}', firstName(person)), person)
   if (reason.body === 'Check') return WHY_DATE.Check.down
@@ -275,7 +275,9 @@ export function datePicks(data: AppData, ask: { purpose: Purpose; personId?: str
   return picks.map(p => {
     const day = parseIsoDate(p.date), reasons = [...p.reasons]
     if (p.retrograde && ['sign', 'launch', 'travel'].includes(ask.purpose)) reasons.push({ body: 'Check', value: -1 })
-    const pairs = reasons.map(reason => ({ text: reasonText(reason, day, person), value: reason.value })).filter((x): x is { text: string; value: number } => !!x.text)
+    const pairs = reasons.map(reason => ({ text: reasonText(reason, day, p.index.quality, person),
+      value: reason.body === 'Day' && p.index.quality !== 'strong' ? -Math.max(1, Math.abs(reason.value)) : reason.value }))
+      .filter((x): x is { text: string; value: number } => !!x.text)
     let text: string | null = null
     const sentences = (a: typeof pairs[number], b?: typeof pairs[number]) => !b ? `${a.text}.` : b.value < 0 && a.value >= 0
       ? `${a.text}, though ${b.text.charAt(0).toLowerCase() + b.text.slice(1)}.` : `${a.text}. ${b.text}.`
