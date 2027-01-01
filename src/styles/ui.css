@@ -219,6 +219,12 @@ a.g-row:hover,button.g-row:hover{background:linear-gradient(var(--wash),var(--wa
 [data-kb] .g-sheet-f{padding-bottom:.75rem}
 @keyframes g-up{from{transform:translateY(2.5rem);opacity:0}}
 @keyframes g-fade{from{opacity:0}}
+.g-sheet:focus{outline:none}
+.g-sheet-h{touch-action:pan-x}
+.g-sheet.g-sheet-pull{animation:none;transform:translateY(var(--pull,0px))}
+.g-sheet.g-sheet-away{animation:none;transform:translateY(110vh);transition:transform .2s ease-in}
+.g-sheet-out{pointer-events:none;animation:g-sheet-out .15s both!important}
+@keyframes g-sheet-out{to{opacity:0;transform:translateY(1rem)}}
 @media (min-width:700px){
   .g-sheet{inset:calc(100dvh - var(--kb,0px) - var(--see,100dvh)/2) auto auto 50%;width:min(34rem,calc(100vw - 4rem));max-height:min(46rem,calc(var(--see,100dvh) - 4rem));translate:-50% -50%;border-radius:1.5rem;box-shadow:0 24px 80px rgb(0 0 0/.34)}
   .g-sheet-h::before{display:none}
