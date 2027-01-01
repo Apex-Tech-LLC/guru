@@ -11,7 +11,7 @@ import { useDraft } from '../../state/drafts'
 import { hoursOf, hourRead } from '../../reading/day'
 import { peopleRows } from '../../reading/people'
 import { addDays, hhmm, isoDate, parseIsoDate } from '../../engine/dates'
-import { readSentence, type Sentence } from '../../engine/sentence'
+import { asTitle, readSentence, type Sentence } from '../../engine/sentence'
 import { ROLE_LABEL } from '../../engine/framing'
 import type { Meeting, Role } from '../../types'
 import { Tide } from '../../parts/Tide'
@@ -53,7 +53,7 @@ function MeetingForm({ close, id, values, meeting }: SheetProps & { meeting?: Me
     if (!typed || !draft.line) return
     const timer = setTimeout(() => {
       const parsed = parser(latest.current.line), current = latest.current
-      const fields = { title: parsed.title, attendeeIds: parsed.attendeeIds, date: isoDate(parsed.start), time: hhmm(parsed.start), minutes: String(parsed.minutes), place: parsed.place }
+      const fields = { title: asTitle(parsed.title, current.line), attendeeIds: parsed.attendeeIds, date: isoDate(parsed.start), time: hhmm(parsed.start), minutes: String(parsed.minutes), place: parsed.place }
       setRead(parsed)
       set({ ...current, ...Object.fromEntries(Object.entries(fields).filter(([key]) => !current.manual.includes(key))) })
     }, 240)

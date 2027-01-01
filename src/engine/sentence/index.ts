@@ -33,6 +33,7 @@ import {
   type Busy,
   type Clock,
 } from './hour'
+export { asTitle } from './title'
 export interface SentenceInput {
   now: Date
   people: Person[]

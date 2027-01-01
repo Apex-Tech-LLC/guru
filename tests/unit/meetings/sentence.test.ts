@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { readSentence, type SentenceInput } from '../../../src/engine/sentence'
+import { asTitle, readSentence, type SentenceInput } from '../../../src/engine/sentence'
 import { hhmm, isoDate } from '../../../src/engine/dates'
 
 const now = new Date(2027, 0, 7, 14, 8)
@@ -633,3 +633,14 @@ it.each(['Review at half', 'Review at first floor', 'Call at a cafe', 'Meet on t
     })
   },
 )
+
+it.each([
+  ['Tomorrow 3pm kickoff with Dana', 'Kickoff'],
+  ['3h chiều mai họp với Minh', 'Họp'],
+  ['Friday 2pm iPhone repair', 'iPhone repair'],
+  ['tomorrow 3pm kickoff with Dana', 'kickoff'],
+  ['Lunch with Dana tomorrow', 'Lunch'],
+  ['Tomorrow 3pm', ''],
+])('gives the title the capital the line began with: %s', (line, title) => {
+  expect(asTitle(readSentence(line, truthInput).title, line)).toBe(title)
+})

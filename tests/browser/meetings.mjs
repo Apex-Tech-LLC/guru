@@ -71,6 +71,8 @@ export const checks={
     const entries=[
       ['Budget review with Minh tomorrow 2:30pm for 30 min','Budget review','2027-01-08','14:30',30,''],
       ['lunch w dana fri noon','lunch','2027-01-08','12:00',30,''],
+      ['Tomorrow 3pm kickoff with Dana','Kickoff','2027-01-08','15:00',30,'',['dana']],
+      ['3h chiều mai họp với Minh','Họp','2027-01-08','15:00',30,'',['minh']],
       ['Call May tomorrow at 3pm','Call May','2027-01-08','15:00',30,'',['may']],
       ['Q1 review Thu, Jan 14 at ten thirty','Q1 review','2027-01-14','10:30',30,''],
       ['Call with Priya tomorrow 10:30a on Zoom','Call','2027-01-08','10:30',30,'Zoom'],

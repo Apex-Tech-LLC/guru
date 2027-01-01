@@ -2,6 +2,12 @@ import * as grammar from './words'
 import { terms, dictionary } from './words'
 import { key, piece, cleanup, type Word, type Piece } from './pieces'
 const isJoinPrompt = (word: string) => dictionary('with').includes(word)
+/** The line's first letter was a capital, and what stood there has left the title: the title takes the capital over. */
+export function asTitle(title: string, line: string): string {
+  const first = title.split(/\s/, 1)[0]
+  const typedSmall = /^\p{Ll}/u.test(line.trim()) || first !== first.toLowerCase()
+  return typedSmall ? title : title.charAt(0).toUpperCase() + title.slice(1)
+}
 export function rest(
   text: string,
   w: Word[],

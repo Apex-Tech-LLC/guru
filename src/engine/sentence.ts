@@ -1,2 +1,2 @@
-export { readSentence, readWhen, wordOwners } from './sentence/index'
+export { asTitle, readSentence, readWhen, wordOwners } from './sentence/index'
 export type { Sentence, SentenceInput, When } from './sentence/index'
