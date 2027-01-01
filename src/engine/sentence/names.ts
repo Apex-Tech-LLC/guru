@@ -345,6 +345,7 @@ function nameBlocked(state: NameRead, index: number, found: ReturnType<typeof na
   const nativeContact = bootstrap && nativePrompts.has(tokens[index - 1]?.raw ?? '')
   const calendarName = lookup(tokens, nameStart, weekdays)
   const blocked =
+    (!full && !contact && !!phrase(tokens, index, 'few') && !!lookup(tokens, end, dictionary('calendarUnits'))) ||
     (!full && countedUnit(tokens, index - 1)) ||
     (!full &&
       !contact &&

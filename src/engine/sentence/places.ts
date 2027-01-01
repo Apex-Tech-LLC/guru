@@ -11,7 +11,7 @@ const capital = (text: string) => /^\p{Lu}/u.test(text)
 const number = (w: Word[], i: number) => /^\d+$/.test(key(w, i))
 
 export function timeBoundary(w: Word[], i: number): boolean {
-  if (['workEnd', 'weekEnd', 'monthEnd'].some((group) => phrase(w, i, group))) return true
+  if (['workEnd', 'weekEnd', 'monthEnd', 'pastCount', 'withinCount'].some((group) => phrase(w, i, group))) return true
   const beginning = phrase(w, i, 'periodStart')
   if (
     beginning &&
@@ -207,7 +207,7 @@ export function readPlaces(w: Word[], guards: Piece[] = []): Piece<string>[] {
       i++
       continue
     }
-    if (!placeWords.includes(key(w, i))) continue
+    if (!placeWords.includes(key(w, i)) || phrase(w, i, 'ordinaryPlaces')) continue
     const place = candidate(w, i)
     if (place) {
       found.push(place)

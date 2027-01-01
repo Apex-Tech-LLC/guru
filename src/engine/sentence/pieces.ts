@@ -196,20 +196,35 @@ export function select(pieces: Piece[], guards: Piece[] = []): Piece[] {
   }
   return used
 }
+export function moveContext(w: Word[], end: number): boolean {
+  for (let i = 0; i < end; i++) if (phrase(w, i, 'moveVerb') && !phrase(w, i, 'ordinaryMoves')) return true
+  return false
+}
+export function moveToAt(w: Word[], i: number): boolean {
+  const word = w[i]
+  if (!word || !moveContext(w, i) || !grammar.terms('moveTo').some((term) => fold(term) === word.folded))
+    return false
+  if (!grammar.vietnamese.parts[word.key] && !grammar.terms('literalPart').includes(word.raw)) return true
+  if (word.raw !== word.folded || is(key(w, i - 1), grammar.rangeStart)) return false
+  const weekdayBefore = lookup(w, i - 2, grammar.weekdays)?.end === i
+  const afterClock =
+    is(key(w, i - 1), grammar.clockUnits) ||
+    is(key(w, i - 1), grammar.am) ||
+    is(key(w, i - 1), grammar.pm) ||
+    (/^\d+$/.test(key(w, i - 1)) && !weekdayBefore && !['/', '-'].includes(key(w, i - 2)))
+  return !afterClock || /^\d+$/.test(key(w, i + 1)) || !!grammar.parts[key(w, i + 1)]
+}
 export function prefix(
   w: Word[],
   a: number,
   choices = [
     ...terms(grammar.dateMarkers),
-    ...terms(grammar.clockMarkers).filter((term) => !is(term, 'queryAfter') && !is(term, grammar.queryCurrent)),
+    ...terms(grammar.clockMarkers).filter(
+      (term) => !is(term, 'queryAfter') && !is(term, grammar.queryCurrent),
+    ),
   ],
 ): number {
-  if (
-    a > 0 &&
-    grammar.terms('moveTo').some((term) => fold(term) === w[a - 1].folded) &&
-    w.slice(0, a - 1).some((_, n) => phrase(w, n, 'moveVerb'))
-  )
-    return a - 1
+  if (a > 0 && moveToAt(w, a - 1)) return a - 1
   if (a > 1 && is(key(w, a - 2), 'queryHeads')) return a
   if (a > 1 && phrase(w, a - 2, 'titleLinks') === a) return a
   if (
@@ -235,13 +250,9 @@ export { rest } from './title'
 function literalPart(w: Word[], i: number): boolean {
   const word = w[i]
   if (is(word.raw, 'firstPerson')) return true
-  if (word.raw === word.folded && is(word.raw, 'literalPart') && w.some((word) => word.raw !== word.folded)) return true
-  if (
-    is(word.raw, 'moveTo') &&
-    !is(key(w, i - 1), grammar.clockUnits) &&
-    w.slice(0, i).some((_, n) => phrase(w, n, 'moveVerb'))
-  )
+  if (word.raw === word.folded && is(word.raw, 'literalPart') && w.some((word) => word.raw !== word.folded))
     return true
+  if (moveToAt(w, i)) return true
   if (
     word.raw === word.folded &&
     w[i - 1] &&

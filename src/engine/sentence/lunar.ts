@@ -61,6 +61,15 @@ function lunarPhrase(w: Word[], i: number): LunarPhrase | null {
     }
   const prefix = phrase(w, i, 'lunarPrefix')
   const first = start || full || prefix || i
+  if (
+    !start &&
+    !full &&
+    !prefix &&
+    Array.from({ length: i + 1 }, (_, a) => a).some((a) =>
+      ['weekAfter', 'dayAfter', 'dayBefore', 'weekendAfter'].some((group) => phrase(w, a, group) === i + 1),
+    )
+  )
+    return null
   const n = full ? 15 : num(w, first)
   if (n === null) return null
   let end = full || first + 1,

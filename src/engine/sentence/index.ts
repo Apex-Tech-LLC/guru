@@ -4,6 +4,7 @@ import { addDays, isoDate } from '../dates'
 import { dictionary, parts, weekdays, meals, is, partDays, pluralBase } from './words'
 import {
   key,
+  moveToAt,
   lookup,
   match,
   phrase,
@@ -154,7 +155,7 @@ function readParts(
       possessive ??
       (i >= 2 && phrase(w, i - 2, grammar.partPrefix) === i
         ? i - 2
-        : is(prev, grammar.clockMarkers) || is(prev, grammar.current) || !!phrase(w, i - 1, 'clockHead')
+        : is(prev, grammar.clockMarkers) || moveToAt(w, i - 1) || is(prev, grammar.current) || !!phrase(w, i - 1, 'clockHead')
           ? i - 1
           : i)
     const a = guards.some((p) => overlaps(p, { a: prefixStart, b: i })) ? i : prefixStart
@@ -209,6 +210,8 @@ function temporalEnd(w: Word[], a: number): number {
   const head =
     phrase(w, a, grammar.article) || phrase(w, a, grammar.dateDay) || lookup(w, a, grammar.english.directions)?.end
   if (head && temporalEnd(w, head) > head) return temporalEnd(w, head)
+  const beforePart = lookup(w, a, parts)
+  if (beforePart && temporalEnd(w, beforePart.end) > beforePart.end) return temporalEnd(w, beforePart.end)
   const month = lookup(w, a, grammar.months)
   const day = lookup(w, a, weekdays) || lookup(w, a, dictionary('relative'))
   let end = month?.end ?? day?.end ?? a
@@ -237,13 +240,13 @@ function temporalEnd(w: Word[], a: number): number {
   return temporalClockEnd(w, clockAt) > clockAt ? temporalClockEnd(w, clockAt) : end
 }
 function movedTimes(w: Word[]): Piece[] {
-  const moving = w.findIndex((_, i) => !!phrase(w, i, 'moveVerb'))
+  const moving = w.findIndex((_, i) => !!phrase(w, i, 'moveVerb') && !phrase(w, i, 'ordinaryMoves'))
   if (moving < 0) return []
   for (let i = moving + 1; i < w.length; i++) {
     const from = phrase(w, i, grammar.rangeStart)
     if (from) {
       for (let j = from + 1; j < w.length; j++) {
-        const target = phrase(w, j, 'moveTo')
+        const target = moveToAt(w, j) ? phrase(w, j, 'moveTo') || j + 1 : 0
         if (target && temporalEnd(w, target) > target && temporalEnd(w, from) > from)
           return [piece('join', i, j, null, confidence.certain)]
       }
