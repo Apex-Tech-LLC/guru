@@ -4,8 +4,10 @@
 //   user     changes Sam's saved data, null: nothing is saved yet            beta, ios, invite, installPrompt   as in tests/browser/harness.mjs
 //   act      what somebody does on the way, in order: type (label, text), pick (label, option), tap (words or label), file (name, content)
 //   broken   an address pattern: the part of the app behind it throws, so the crash page can be looked at
+//   system   the look is the phone's own, not chosen (the drawing of Me says "Like my phone")
 //   extra    headings the app shows although the drawing leaves them out
 import { Buffer } from 'node:buffer'
+import { readFileSync } from 'node:fs'
 
 const today = '#/today', thirty = '#/me?sheet=calendar-out', start = { user: null, beta: { unlocked: true, onboarded: false } }
 const born = (day, month, year) => [['type', 'Day', day], ['pick', 'Month', month], ['type', 'Year', year]]
@@ -21,6 +23,13 @@ const calendar = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Example//EN\r\n' +
   + event('m3', 'Investor update', '20270111T190000Z', '20270111T193000Z') + event('m2', 'Pricing call', '20270109T010000Z', '20270109T014500Z')
   + [11, 18, 25, 28].map(n => event('day-' + n, 'Office closed', `202701${n}`, `202701${n + 1}`)).join('') + 'END:VCALENDAR\r\n'
 const linked = d => { for (const [id, start] of [['m3', '2027-01-11T18:30:00.000Z'], ['m2', '2027-01-08T23:00:00.000Z']]) { const m = d.meetings.find(x => x.id === id); m.source = { calendar: '', uid: id, seen: { title: m.title, start, minutes: m.minutes } } } }
+
+/* A backup file of someone else's made-up data: 6 people, 16 meetings, 7 goals and 9 rated days, saved on 3 January 2027, 9:12 pm in Los Angeles */
+const backupFile = () => {
+  const user = JSON.parse(readFileSync(new URL('./user.json', import.meta.url), 'utf8'))
+  const data = { ...user, meetings: user.meetings.slice(0, 16), goals: user.goals.slice(0, 7), pulses: user.pulses.slice(0, 9) }
+  return Buffer.from(JSON.stringify({ app: 'guru', exported: '2027-01-04T05:12:00.000Z', data, drafts: [] }))
+}
 
 const INSTAGRAM = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/23F84 Instagram 444.0.0.31.65 (iPhone18,3; iOS 26_5_2; en_US; en; scale=3.00; 1206x2622; IABMV/1; 1047335181) NW/7 Safari/604.1'
 const ZALO = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Zalo iOS/625 ZaloTheme/light ZaloLanguage/vn'
@@ -57,10 +66,11 @@ export const STATES = {
   lunarborn: { at: '#/welcome/1?sheet=lunar-birthday', ...start, act: [['type', 'Day', '18'], ['pick', 'Lunar month', 'Tháng 2'], ['pick', 'Lunar year', 'Canh Ngọ, 1990']] },
   papers: { at: '#/welcome/1?sheet=two-birthdays', beta: start.beta, user: d => { d.profile.paperBirthDate = '1990-01-01' } },
   /* Ask, Me and the charts */
-  asknew: { at: '#/ask' }, me: { at: '#/me' }, chart: { at: '#/me?sheet=chart' }, tuvi: { at: '#/me?sheet=chart&tab=tuvi' }, bazi: { at: '#/me?sheet=chart&tab=bazi' }, places: { at: '#/me?sheet=chart&tab=places' },
+  asknew: { at: '#/ask' }, me: { at: '#/me', system: true }, chart: { at: '#/me?sheet=chart' }, tuvi: { at: '#/me?sheet=chart&tab=tuvi' }, bazi: { at: '#/me?sheet=chart&tab=bazi' }, places: { at: '#/me?sheet=chart&tab=places' },
   calout: { at: thirty }, 'calout:open': { at: thirty, act: [['tap', 'Choose what goes in']] }, 'calout:ios': { at: thirty, ios: 'iphone' }, 'calout:done': { at: thirty, act: [['tap', 'Make the file']] },
   'calout:again': { at: thirty, user: d => { d.settings.seen['thirty-days'] = '2026-12-11' } },
-  delall: { at: '#/me?sheet=delete-all' }, install: { at: '#/me?sheet=install', ios: 'iphone', beta: { unlocked: true, onboarded: true, code: 'LOTUS-7' } },
+  'me:safari': { at: '#/me', ios: 'iphone', system: true }, restore: { at: '#/me?sheet=restore', system: true, act: [['file', 'guru-backup.json', backupFile()]] },
+  delall: { at: '#/me?sheet=delete-all', system: true }, install: { at: '#/me?sheet=install', ios: 'iphone', beta: { unlocked: true, onboarded: true, code: 'LOTUS-7' } },
   broke: { at:'#/welcome/1', beta:start.beta, broken:'**/Welcome-*.js' },
   undo: { at:'#/people/minh', act:[['tap','Delete Minh']] },
   update: { at:'#/plan/week', update:true },

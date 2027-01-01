@@ -89,7 +89,7 @@ async function built(state, { t, w, h, scale }, said) {
   let data = state.user === null ? null : typeof state.user === 'string' ? state.user : structuredClone(sam)
   if (typeof state.user === 'function') state.user(data)
   // The drawings write 7 January, count twelve hours and begin the week on Sunday. India is the region that does all three.
-  const { page: p, errors } = await openApp({ width: w, height: h, scale, theme: t, choice: t, data, storage:state.storage, beta: state.beta, ios: state.ios, invite: state.invite, installPrompt: state.installPrompt, broken: state.broken, now: state.now, at: state.at, locale: 'en-IN', userAgent: state.userAgent ?? (state.ios ? IPHONE : PHONE) })
+  const { page: p, errors } = await openApp({ width: w, height: h, scale, theme: t, choice: state.system ? undefined : t, data, storage:state.storage, beta: state.beta, ios: state.ios, invite: state.invite, installPrompt: state.installPrompt, broken: state.broken, now: state.now, at: state.at, locale: 'en-IN', userAgent: state.userAgent ?? (state.ios ? IPHONE : PHONE) })
   if (state.update) {
     await p.evaluate(async () => { await navigator.serviceWorker.ready })
     await p.reload(); await p.waitForFunction(() => !!navigator.serviceWorker.controller)
