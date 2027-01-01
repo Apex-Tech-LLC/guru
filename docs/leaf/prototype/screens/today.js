@@ -2,7 +2,7 @@
    G holds what src/reading says about Sam's day, under the same names the app uses */
 const footOf = d => d.foot && { k: d.foot.window.kind, time: d.foot.title, text: d.foot.text, add: true }
 const upcoming = (m, order) => sec('Next up', `<div class="g-card g-up"><div class="g-up-top"><div><p class="g-sub">${cap(m.until)}</p><p class="g-h">${m.title}</p><p>${m.when}</p></div>${m.blocks[0].face ? mark(m.blocks[0].face) : ''}</div>
-${kindtag(m.hour.kind, m.hour.label)}<p class="g-voice is-s">${m.hour.text}</p>${btn('Open prep', 'is-wide')}</div>`, { order })
+${kindtag(m.hour.kind, m.hour.label)}<p class="g-voice is-s">${m.hour.text}</p>${btn('Open prep', 'is-wide')}</div>`, { order, end: ib('plus', 'Add a meeting') })
 const hourRow = w => row({ lead: sw(w.kind), title: w.when, sub: w.kind === 'careful' ? `Careful. ${w.title}` : `${WORD[w.kind]} for ${w.title}`, end: w.kind === 'careful' ? '' : ib('add', 'Add to calendar') })
 const reach = (p, order) => sec('Someone to reach', `<div class="g-reach">${row({ lead: mark(p), title: p.name, sub: p.line, end: chev, tag: 'a' })}${p.note ? `<p class="g-voice is-s">${p.note}</p>` : ''}<div class="g-btns">${btn('Write to ' + p.first, 'is-quiet is-small', 'text')}<button class="g-link">Not now</button></div></div>`, { order })
 const went = (m, order) => sec('How did it go?', `<p class="g-row-t g-under-h"><b>${m.title}</b><span>${m.when}${m.with ? `, with ${m.with}` : ''}</span></p>${answers(['Well', 'Mixed', 'Hard'], ['best', 'even', 'careful'])}`, { order })
@@ -31,7 +31,7 @@ S.evening = () => {
   return { day: d.key, html: page(d, { now: 1212 }, `
 ${matched('today', 1, G.rated, 0)}
 ${went(G.debriefEve, 2)}
-${sec('Tomorrow', `<p class="g-voice is-s g-under-h">${G.tomorrow.line}</p>${rows([tomorrowRow(G.tomorrow), ...G.friday.map(meetingRow)])}`, { order: 3 })}
+${sec('Tomorrow', `<p class="g-voice is-s g-under-h">${G.tomorrow.line}</p>${rows([tomorrowRow(G.tomorrow), ...G.friday.map(meetingRow)])}`, { order: 3, end: ib('plus', 'Add a meeting') })}
 ${goalsOf('Goals this week', 'week', { order: 5 })}
 ${reach(G.reach, 6)}`, 7) }
 }
