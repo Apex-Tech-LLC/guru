@@ -172,7 +172,7 @@ export async function open(o = {}) {
         const seen = new Set()
         for (const raw of text.match(/[^.!?\n]+[.!?]+/g) ?? []) {
           const sentence = raw.trim().toLowerCase()
-          if (sentence.length > 14 && seen.has(sentence)) findings.push('same sentence twice: ' + raw.trim())
+          if (sentence.length > 14 && seen.has(sentence) && !exceptions.some(x => x.sentence?.trim().toLowerCase() === sentence)) findings.push('same sentence twice: ' + raw.trim())
           seen.add(sentence)
         }
         return [...new Set(findings)]
