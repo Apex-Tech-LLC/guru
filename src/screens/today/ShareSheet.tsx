@@ -45,8 +45,10 @@ export default function ShareSheet({ id, close }: SheetProps) {
     void saveFile(file.name, file, file.type, { share: false }).then(result => { if (result === 'failed') toast('The picture could not be saved. Try again.') })
   }
   return <Sheet title="Share this day" onClose={close} foot={<div className="g-btns is-fill">
-    {(canShare || isIos()) && <Button icon="share" onClick={share}>Share</Button>}
-    {!isIos() && <Button kind={canShare ? 'quiet' : 'ink'} icon="save" onClick={save}>Save</Button>}
+    {file ? <>
+      {(canShare || isIos()) && <Button icon="share" onClick={share}>Share</Button>}
+      {!isIos() && <Button kind={canShare ? 'quiet' : 'ink'} icon="save" onClick={save}>Save</Button>}
+    </> : error ? <Button onClick={close}>Close</Button> : <p className="g-sub g-picture-wait" role="status">The picture is being prepared.</p>}
   </div>}>
     <div className="g-pic-in"><canvas className="g-day-picture" ref={canvas} data-day={reading.key} role="img" aria-label={pictureWords(reading, hours)} width="1080" height="1350" /><span ref={previous} data-day={dayOffset(key, -1)} hidden /></div>
     <Rows><SwitchRow title="Show my good hours" on={hours} onChange={setHours} /></Rows>
