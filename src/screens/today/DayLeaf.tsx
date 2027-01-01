@@ -49,7 +49,7 @@ export default function DayLeaf({ reading: r, now, settings, draws, tear, onPrev
         {r.windows.map(w => <div key={w.id} className="g-next g-next-size" aria-hidden="true" inert><span className="g-sw" /><div className="g-next-t"><b>{f.time(w.peak)}</b>{w.kind === 'careful' ? `Careful. ${w.title}` : `${words[w.kind]} for ${w.title}`}</div></div>)}
         {read && <div className="g-next g-next-reading"><Swatch kind={read.window?.kind ?? 'even'} /><div className="g-next-t"><b>{f.time(read.time)}</b>{read.window ? read.window.kind === 'careful' ? `Careful. ${read.window.title}` : `${words[read.window.kind]} for ${read.window.title}` : 'An ordinary hour'}</div></div>}
       </div>
-      {!settings.seen.curve && settings.seen.opened?.slice(0, 10) === isoDate(now) && <p className="g-curve-hint">Touch the curve to read any hour.</p>}
+      {!settings.seen.curve && settings.seen.opened && isoDate(new Date(settings.seen.opened)) === isoDate(now) && <p className="g-curve-hint">Touch the curve to read any hour.</p>}
     </> : <div className="g-ask-in"><Button kind="white" wide onClick={() => { location.hash = '#/welcome/1' }}>Add your birthday</Button><p>Then the hours, the people and the plans here are about you.</p></div>}
   </>
   const page = useMemo(() => leafPage(r, body), [r, settings, read, draws, now, footReading])

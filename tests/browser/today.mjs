@@ -102,8 +102,8 @@ export const checks = {
     } finally { await close(t) }
   },
   async firstAndBlank() {
-    const data = sample(); delete data.settings.seen.curve; data.settings.seen.opened = '2027-01-07T07:00:00-08:00'
-    const t = await open({ data }), p = t.page
+    const data = sample(); delete data.settings.seen.curve; data.settings.seen.opened = '2027-01-08T04:00:00.000Z'
+    const t = await open({ data, now: '2027-01-07T20:12:00-08:00' }), p = t.page
     try {
       await p.getByText('Touch the curve to read any hour.', { exact: true }).waitFor()
       await p.getByRole('slider').focus(); await p.keyboard.press('ArrowRight')
