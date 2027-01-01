@@ -832,13 +832,14 @@ export function useBeta(): BetaState {
     }, getBeta, getBeta);
 }
 export function eraseData(): Saved {
-    const drafts = openDrafts(), result = store.erase(beta.unlocked);
+    const drafts = openDrafts(), entered = beta, result = store.erase(beta.unlocked);
     if (!result.ok) return result;
     forgetDrafts(); beta = {unlocked: beta.unlocked}; betaListeners.forEach(l=>l());
     const undo = result.undo;
     return {...result,undo:()=>{
         const existing=new Set(openDrafts().map(d=>d.key)), restored=undo?.()??failure('invalid');
         if(!restored.ok)return restored;
+        setBeta(entered);
         const restoredDrafts=restoreDrafts(drafts.filter(d=>!existing.has(d.key)));
         return restoredDrafts.ok?restored:restoredDrafts;
     }};
@@ -893,11 +894,14 @@ export function importJson(text: string): AppData {
 export interface BackupPreview {
     data: AppData;
     drafts?: ReturnType<typeof openDrafts>;
+    /** When the file was made, if it says so. */
+    exported?: string;
 }
 export function previewBackup(text: string): BackupPreview {
-    const j = JSON.parse(text);
+    // First: it says in plain words what is wrong with a file that is no backup.
+    const data = importJson(text), file = JSON.parse(text);
     return {
-        data: importJson(text), drafts: j.drafts
+        data, drafts: file.drafts, exported: Number.isNaN(Date.parse(file.exported)) ? undefined : file.exported
     };
 }
 export function restoreBackup(preview: BackupPreview | AppData): Saved {

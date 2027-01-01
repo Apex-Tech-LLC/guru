@@ -26,7 +26,6 @@ export const sheets = {
   'work': lazyPart(() => import('../screens/me/WorkSheet')),
   'look': lazyPart(() => import('../screens/me/LookSheet')),
   'clock': lazyPart(() => import('../screens/me/ClockSheet')),
-  'words': lazyPart(() => import('../screens/me/WordsSheet')),
   'restore': lazyPart(() => import('../screens/me/RestoreSheet')),
   'delete-all': lazyPart(() => import('../screens/me/DeleteAllSheet')),
   'ai': lazyPart(() => import('../screens/me/AiSheet')),

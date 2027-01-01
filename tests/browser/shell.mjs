@@ -5,7 +5,7 @@ import { open } from './harness.mjs'
 const sample = JSON.parse(readFileSync(new URL('../../docs/leaf/prototype/user.json', import.meta.url), 'utf8'))
 const person = sample.people[0].id
 const routes = ['#/today', '#/today/2027-01-08', '#/plan/week', '#/plan/month', '#/plan/year', '#/plan/life', '#/plan/week/2027-01-14', '#/plan/month/2027-02', '#/plan/year/2028', '#/people', '#/people/' + encodeURIComponent(person), '#/ask', '#/ask?about=' + encodeURIComponent(person), '#/me', ...[1, 2, 3, 4, 5, 6, 'find'].map(step => '#/welcome/' + step), '#/welcome/1?edit']
-const names = ['why', 'share', 'rate', 'find-day', 'date', 'dates', 'goal', 'review', 'chapter', 'person', 'contacts', 'reach', 'note', 'follow-up', 'meeting', 'prep', 'debrief', 'calendar-in', 'lunar-birthday', 'two-birthdays', 'where', 'hours', 'work', 'look', 'clock', 'words', 'restore', 'delete-all', 'ai', 'server', 'chart', 'calendar-out', 'ask-more', 'calendar-app', 'install']
+const names = ['why', 'share', 'rate', 'find-day', 'date', 'dates', 'goal', 'review', 'chapter', 'person', 'contacts', 'reach', 'note', 'follow-up', 'meeting', 'prep', 'debrief', 'calendar-in', 'lunar-birthday', 'two-birthdays', 'where', 'hours', 'work', 'look', 'clock', 'restore', 'delete-all', 'ai', 'server', 'chart', 'calendar-out', 'ask-more', 'calendar-app', 'install']
 const waitRoute = (t, name) => t.page.waitForFunction(name => window.__guruShell.readRoute().name === name, name)
 const dialog = t => t.page.getByRole('dialog')
 const waitSheet = (t, name) => t.page.waitForFunction(name => window.__guruShell.readSheet()?.name === name && !!document.querySelector('[role="dialog"]'), name)

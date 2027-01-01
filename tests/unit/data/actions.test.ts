@@ -64,6 +64,16 @@ describe('data workflows',()=>{
   })
 })
 
+it('says in plain words what is wrong with a chosen file, and when a real backup was made',async()=>{
+  const {store}=await setup(),made=Date.now()
+  for(const wrong of ['','BEGIN:VCARD','{"data":'])expect(()=>store.previewBackup(wrong)).toThrow('This file cannot be read; choose a GURU backup.')
+  for(const wrong of ['null','7','[]','{}','{"data":null}'])expect(()=>store.previewBackup(wrong)).toThrow('Choose a GURU backup to restore.')
+  expect(()=>store.previewBackup(JSON.stringify({data:{...store.emptyData(),version:3}}))).toThrow('This backup needs a newer GURU; update the app before restoring it.')
+  const own=store.previewBackup(store.exportJson());expect(Date.parse(own.exported!)).toBeGreaterThanOrEqual(made);expect(own.drafts).toEqual([])
+  // A kept copy is the plain data, and an edited file may hold any words.
+  expect(store.previewBackup(JSON.stringify(store.emptyData())).exported).toBeUndefined()
+  expect(store.previewBackup(JSON.stringify({exported:'last week',data:store.emptyData()})).exported).toBeUndefined()
+})
 // A repaired import keeps the supplied file as well as the previous saved data.
 it('preserves damaged imported text before saving repaired rows', async () => {
   const {store}=await setup()
@@ -89,8 +99,10 @@ it('undoes imported drafts while keeping words typed after the restore',async()=
 })
 it('can undo an erase while preserving a person added afterwards',async()=>{
   const {store,actions:a}=await setup(),d=await import('../../../src/state/drafts')
+  const entered={unlocked:true,at:'2026-03-01T12:00:00Z',onboarded:true,code:'LOTUS-7'};store.setBeta(entered)
   a.addPerson(fakePerson('before'));d.writeDraft('edit',{text:'Before erase'});d.flushDrafts()
-  const saved=await a.deleteEverything();a.addPerson(fakePerson('later'));expect(saved.ok&&saved.undo?.().ok).toBe(true)
+  const saved=await a.deleteEverything();expect(store.getBeta()).toEqual({unlocked:true})
+  a.addPerson(fakePerson('later'));expect(saved.ok&&saved.undo?.().ok).toBe(true);expect(store.getBeta()).toEqual(entered)
   expect(store.getData().people.map(p=>p.id)).toEqual(['before','later']);expect(d.openDrafts()).toContainEqual({key:'edit',value:{text:'Before erase'}})
 })
 it('refuses invalid birth and form fields while keeping the last saved data',async()=>{

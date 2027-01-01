@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { saveFile } from '../../../src/lib/file'
+import { fileTypes, saveFile } from '../../../src/lib/file'
 
 let link: { href: string; download: string; click: ReturnType<typeof vi.fn>; remove: ReturnType<typeof vi.fn> }
 beforeEach(() => {
@@ -75,5 +75,17 @@ describe('one way to hand out a file', () => {
     const share = vi.fn().mockResolvedValue(undefined)
     vi.stubGlobal('navigator', { userAgent, platform: 'Linux armv81', canShare: () => true, share })
     expect(await saveFile('backup.json', '{}', 'application/json')).toBe('shared')
+  })
+})
+describe('which files can be chosen', () => {
+  const types = '.json,application/json', on = (userAgent: string, platform: string, maxTouchPoints = 0) => { vi.stubGlobal('navigator', { userAgent, platform, maxTouchPoints }); return fileTypes(types) }
+  it('also takes the type every file has on an iPhone and an iPad, where a real backup would be grey', () => {
+    expect(on('Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1', 'iPhone', 5)).toBe(`${types},application/octet-stream`)
+    expect(on('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15', 'MacIntel', 5)).toBe(`${types},application/octet-stream`)
+  })
+  it('leaves every file open on Android and keeps the plain list on a computer', () => {
+    expect(on('Mozilla/5.0 (Linux; Android 16; Pixel 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36', 'Linux armv81', 5)).toBeUndefined()
+    expect(on('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15', 'MacIntel')).toBe(types)
+    expect(on('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36', 'Win32')).toBe(types)
   })
 })

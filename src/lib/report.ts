@@ -7,7 +7,7 @@ const screens: Record<string, string> = {today:'Today', plan:'Plan', people:'Peo
 const sheets: Record<string, string> = {
   why:'Why this day', share:'Share this day', rate:'Rate this day', 'find-day':'Find a day', date:'Date', dates:'Dates', goal:'Goal', review:'Review', chapter:'Chapter',
   person:'Person', contacts:'Contacts', reach:'Reach out', note:'Note', 'follow-up':'Follow-up', meeting:'Meeting', prep:'Meeting preparation', debrief:'After a meeting', 'calendar-in':'Import a calendar',
-  'lunar-birthday':'Lunar birthday', 'two-birthdays':'Two birthdays', where:'Where you are', hours:'Waking hours', work:'Work hours', look:'Appearance', clock:'Clock', words:'Reading style', restore:'Restore a backup', 'delete-all':'Delete everything', ai:'AI', server:'Server', chart:'Charts', 'calendar-out':'Calendar', 'ask-more':'Ask options', 'calendar-app':'Calendar app', install:'Home screen',
+  'lunar-birthday':'Lunar birthday', 'two-birthdays':'Two birthdays', where:'Where you are', hours:'Waking hours', work:'Work hours', look:'Appearance', clock:'Clock', restore:'Restore a backup', 'delete-all':'Delete everything', ai:'AI', server:'Server', chart:'Charts', 'calendar-out':'Calendar', 'ask-more':'Ask options', 'calendar-app':'Calendar app', install:'Home screen',
 }
 export function reportPlace(where: string): string {
   const value = where.replace(/^#\//, ''), [path, query = ''] = value.split('?'), [name, id] = path.split('/')

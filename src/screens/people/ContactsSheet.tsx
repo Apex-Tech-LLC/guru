@@ -7,6 +7,7 @@ import { applyPeople } from '../../state/actions'
 import { useApp } from '../../state/store'
 import { formatOf } from '../../lib/format'
 import { isIos } from '../../lib/device'
+import { fileTypes } from '../../lib/file'
 import { tell } from '../../lib/tell'
 import type { SheetProps } from '../../lib/sheet'
 import { canPickContacts, pickContacts } from '../../services/contacts'
@@ -60,7 +61,7 @@ function Start({ onPlan }: { onPlan(plan: PeoplePlan | null): void }) {
       <p className="g-voice is-s">{help}</p>
       <div className="g-btns">{choose}</div>
     </>}
-    <input ref={file} type="file" hidden accept=".vcf,text/vcard,text/x-vcard" aria-label="Contacts file" onChange={e => {
+    <input ref={file} type="file" hidden accept={fileTypes('.vcf,text/vcard,text/x-vcard')} aria-label="Contacts file" onChange={e => {
       const chosen = e.target.files?.[0]; e.target.value = ''
       if (!chosen) return
       if (chosen.size > 50e6) setProblem('This file is very large. Export the contacts again without photos.')

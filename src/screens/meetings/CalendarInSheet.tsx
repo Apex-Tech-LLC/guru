@@ -4,6 +4,7 @@ import type { SheetProps } from '../../lib/sheet'
 import { useApp } from '../../state/store'
 import { useDraft } from '../../state/drafts'
 import { addDate, applyCalendar } from '../../state/actions'
+import { fileTypes } from '../../lib/file'
 import { tell } from '../../lib/tell'
 import { readNow } from '../../lib/now'
 import { formatOf } from '../../lib/format'
@@ -42,7 +43,7 @@ export default function CalendarInSheet({ close }: SheetProps) {
       setFiles(next); await preview(next[0])
     } catch (error) { if (token === request.current) { setBusy(false); setError(error instanceof Error ? error.message : 'GURU could not read this file. Choose a calendar file.') } }
   }
-  const chooser = <label className="g-meeting-file">Choose the file<input type="file" aria-label="Choose the file" accept=".ics,.zip,text/calendar,application/zip" onChange={pickFile} /></label>
+  const chooser = <label className="g-meeting-file">Choose the file<input type="file" aria-label="Choose the file" accept={fileTypes('.ics,.zip,text/calendar,application/zip')} onChange={pickFile} /></label>
   const calendarChips = files.length > 1 && <div className="g-meeting-files"><Chips label="Which calendar?" value={chosen} options={files.map(f => ({value:f.name,label:f.name.replace(/\.ics$/i,'').split('/').pop()!}))} onChange={names => { const file = files.find(f => f.name === names[0]); if (file) void preview(file) }} /></div>
   return plan ? <CalendarPreview key={chosen} plan={plan} close={close} chooser={chooser} calendars={calendarChips} /> : <Sheet title="From your calendar" onClose={close} foot={<Button wide onClick={close}>Close</Button>}>
     <p className="g-sub">Bring the next 30 days from your calendar into GURU. You choose what to keep before anything is saved.</p>

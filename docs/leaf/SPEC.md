@@ -744,6 +744,8 @@ it, and the tabs step aside on a phone. No `interactive-widget` in the viewport 
 
 **Space.** GURU keeps what it replaces (`src/state/copies.ts`): the text of an imported file, what stood here before a restore, and a text it had to repair or could not read. When a write fails because the browser is full, the store gives those copies back, imported files first, then the oldest, and tries once more; only then the banner comes. A text that could not be read is given back only after it was saved as a file. Me lists the copies, to save or delete them.
 
+**Choosing a file.** `fileTypes(types)` (`src/lib/file.ts`) is what every file field asks for. Phones go by the type they recorded for a file, not by its name, and grey out the rest, a real backup too ([an iPad app](https://github.com/amaze-labs/IPMaze/commit/db76ca1bed5995c0bdfa159c58bc1c2de748d60c), [an Android app](https://github.com/SimonSchubert/Kai/pull/589)). So an iPhone also gets the type every file has, Android gets no list at all, and a computer gets the plain list. Whoever reads the file says in plain words when it is the wrong one.
+
 **Toasts.** One at a time: 8 seconds with Undo, 4 without, and not while the pointer or the focus is on it. Deleting never asks first and always offers Undo; only "Delete everything" asks.
 
 **Updates.** A new version waits behind a toast (`update`) that stays until it is closed and comes back at the next start. Only the tab where "Reload" was pressed reloads; the others save their drafts and keep their toast. That another tab has switched over is known from `controllerchange`; from then on "Reload" in every other tab is a plain reload. GURU looks for a new version when it starts, and on the shared clock while it is visible when the last look is more than an hour ago, never with a timer of its own.
@@ -894,7 +896,7 @@ A row that opens something has a chevron, a yes-or-no row has a switch.
 
 ### 6.10 Small sheets that are not drawn
 
-Made from the parts, in the style of the drawn ones, with one job each: where you are now, hours you are up, work days and hours, look, clock, explain things in, which calendar app, AI answers, your own server, all dates to remember, a note, a follow-up, rating a day, a chapter's answer, what else Ask can do.
+Made from the parts, in the style of the drawn ones, with one job each: where you are now, hours you are up, work days and hours, look, clock, which calendar app, AI answers, your own server, all dates to remember, a note, a follow-up, rating a day, a chapter's answer, what else Ask can do.
 
 ### 6.11 Every sheet, its file and its owner
 
@@ -905,7 +907,7 @@ Made from the parts, in the style of the drawn ones, with one job each: where yo
 | `person` (add and edit), `contacts`, `reach`, `note`, `follow-up` | `src/screens/people/` | H1 |
 | `meeting` (add and edit), `prep`, `debrief`, `calendar-in` | `src/screens/meetings/` | H2 |
 | `lunar-birthday`, `two-birthdays` | `src/screens/welcome/` | I1 |
-| `where`, `hours`, `work`, `look`, `clock`, `words`, `restore`, `delete-all`, `server` | `src/screens/me/` | I2 |
+| `where`, `hours`, `work`, `look`, `clock`, `restore`, `delete-all`, `server` | `src/screens/me/` | I2 |
 | `ai` | `src/screens/me/` | J |
 | `chart` | `src/screens/charts/` | I3 |
 | `calendar-out` | `src/screens/mornings/` | I4 |
@@ -988,7 +990,9 @@ export function keepStorage(): Promise<'yes'|'no'|'unknown'>       // navigator.
 
 When a write fails, memory stays at the last saved state, the form stays open with what was typed, and a banner says "GURU can't save right now.", the reason, and "Save a backup" (which includes the open drafts). The screen says "Saved" only after `ok: true`.
 
-**Undo** reverses its own change on the newest data, including references (a deleted person goes back into their meetings), and touches nothing else.
+**Undo** reverses its own change on the newest data, including references (a deleted person goes back into their meetings), and touches nothing else. After "Delete everything" it also brings back that Welcome is done.
+
+**A backup** is looked at before it is restored: `previewBackup(text)` gives its data, its drafts and `exported`, the moment it was made, or throws the sentence that says what is wrong with the file.
 
 ### 7.3 Drafts
 
