@@ -4,15 +4,16 @@ import { deviceWord, isIos, isStandalone } from '../../lib/device'
 import { focusField, focusMissing } from '../../lib/focus'
 import { openSheet, type SheetProps } from '../../lib/sheet'
 import { tell } from '../../lib/tell'
-import { turnOffMornings, useMorningWay } from '../../pwa/mornings'
+import { turnOffMornings, useMorningsOn, useMorningWay } from '../../pwa/mornings'
 import { RemoteAdapter, resolveServerUrl, type Envelope } from '../../services/apiAdapter'
+import { cleanCode } from '../../services/signInCode'
 import { updateSettings } from '../../state/actions'
 import { useApp } from '../../state/store'
 import CopyCard from '../../shell/CopyCard'
 import { MorningSwitch } from './Mornings'
 import { Problem, Said, inDialog, saveOnEnter } from './common'
 import { devicesText, testText } from './say'
-import { BAD_ADDRESS, cleanCode, hostOf, originOf, validCode, validEmail } from './server'
+import { BAD_ADDRESS, hostOf, originOf, validCode, validEmail } from './server'
 
 const EXPIRED = 'Your sign-in has run out. Sign in again.'
 
@@ -90,10 +91,14 @@ function SignIn({ url, expired, onSignedIn }: { url: string; expired: boolean; o
 
 interface Feed { enabled: boolean; link: string | null }
 function Connected({ url, token, onExpired }: { url: string; token: string; onExpired(): void }) {
-  const way = useMorningWay(), device = deviceWord()
+  const way = useMorningWay(), on = useMorningsOn(), was = useRef(on), device = deviceWord()
   const [devices, setDevices] = useState(0), [test, setTest] = useState<string | null>(null), [feed, setFeed] = useState<Feed | null>(null), [feedSaid, setFeedSaid] = useState<string | null>(null), [problem, setProblem] = useState<string | null>(null)
   const { busy, run } = useCalls(onExpired), api = new RemoteAdapter(url, token)
   useEffect(() => {
+    const left = was.current && !on
+    was.current = on
+    // The server may still be hearing that this device has left, so its own count would come too early
+    if (left) { setDevices(n => Math.max(0, n - 1)); return }
     let live = true
     void new RemoteAdapter(url, token).pushStatus().then(answer => {
       if (!live) return
@@ -101,7 +106,7 @@ function Connected({ url, token, onExpired }: { url: string; token: string; onEx
       else if (answer.error.code === 'unauthorized') onExpired()
     })
     return () => { live = false }
-  }, [url, token])
+  }, [url, token, on])
   const feedCall = (name: string, enable: boolean, rotate?: boolean) => {
     setProblem(null); setFeedSaid(null)
     void run(name, () => api.setCalendarFeed(enable, rotate), data => {

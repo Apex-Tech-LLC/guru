@@ -12,8 +12,6 @@ export function originOf(typed: string): string | null {
   } catch { return null }
 }
 export const validEmail = (text: string) => /^\S+@\S+\.\S+$/.test(text.trim())
-/** Digits only, so a pasted "123 456" or an autofilled code works. */
-export const cleanCode = (text: string) => text.replace(/\D/g, '').slice(0, 8)
 export const validCode = (text: string) => /^\d{6,8}$/.test(text)
 export function hostOf(address: string): string {
   try { return new URL(address).host } catch { return address }

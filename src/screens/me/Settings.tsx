@@ -25,8 +25,8 @@ export default function Settings() {
     <OpenRow title="Hours you are up" sub={hoursSub(s)} onClick={() => openSheet('hours')} />
     <OpenRow title="Work" sub={workSub(s)} onClick={() => openSheet('work')} />
     <OpenRow title="Dates to remember" sub={datesSub(data.dates)} onClick={() => openSheet('dates')} />
-    <OpenRow title="Light or dark" sub={lookSub(look)} onClick={() => openSheet('look')} />
-    <OpenRow title="Clock" sub={clockSub(s.clock)} onClick={() => openSheet('clock')} />
+    <OpenRow title="Light or dark" sub={lookSub(look, device)} onClick={() => openSheet('look')} />
+    <OpenRow title="Clock" sub={clockSub(s.clock, device)} onClick={() => openSheet('clock')} />
     <SwitchRow title="Vietnamese lunar calendar" on={s.lunar} onChange={lunar => switched({ lunar })} />
     <SwitchRow title="Show astrology terms" on={s.readingStyle === 'astro'} onChange={on => switched({ readingStyle: on ? 'astro' : 'plain' })} />
   </Rows></Section>

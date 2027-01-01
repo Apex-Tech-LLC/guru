@@ -2,7 +2,7 @@ import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { MorningRow } from '../../../src/screens/me/Mornings'
-import { cleanCode, hostOf, originOf, validCode, validEmail } from '../../../src/screens/me/server'
+import { hostOf, originOf, validCode, validEmail } from '../../../src/screens/me/server'
 import { installRow, staysText } from '../../../src/screens/me/say'
 import type { Device } from '../../../src/screens/me/say'
 
@@ -67,9 +67,7 @@ describe('what the server sheet checks before it sends', () => {
     expect(validEmail('sam@example')).toBe(false)
     expect(validEmail('sam example@x.com')).toBe(false)
   })
-  it('keeps the digits of a code, at most eight, and wants six to eight', () => {
-    expect(cleanCode('123 456')).toBe('123456')
-    expect(cleanCode('12-34-56-78-90')).toBe('12345678')
+  it('wants six to eight digits', () => {
     expect(validCode('123456')).toBe(true)
     expect(validCode('12345')).toBe(false)
     expect(validCode('123456789')).toBe(false)

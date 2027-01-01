@@ -50,8 +50,10 @@ export function datesSub(dates: Pick<KeepDate, 'calendar'>[]): string {
   return `${n} ${n === 1 ? 'date' : 'dates'}${lunar ? `, ${lunar} of them lunar` : ''}`
 }
 
-export const lookSub = (choice: ThemeChoice) => choice === 'light' ? 'Light' : choice === 'dark' ? 'Dark' : 'Like my phone'
-export const clockSub = (clock: Settings['clock']) => clock === '12' ? '12 hours' : clock === '24' ? '24 hours' : 'Like my phone'
+/** Look and clock follow the device until something else is chosen. */
+export const likeMine = (device: Device) => `Like my ${device}`
+export const lookSub = (choice: ThemeChoice, device: Device) => choice === 'light' ? 'Light' : choice === 'dark' ? 'Dark' : likeMine(device)
+export const clockSub = (clock: Settings['clock'], device: Device) => clock === '12' ? '12 hours' : clock === '24' ? '24 hours' : likeMine(device)
 export const calendarAppSub = (app: Settings['calendarApp']) => app === 'google' ? 'Google Calendar' : app === 'file' ? 'Apple, Outlook or another' : 'Asks you the first time'
 export const aiSub = (ai: Settings['ai']) => ai ? `On, with ${ai.kind === 'gemini' ? 'Gemini' : 'OpenAI'}` : 'Off. Ask works without it'
 export const serverSub = ({ serverUrl, serverToken }: Pick<Settings, 'serverUrl' | 'serverToken'>) => !serverUrl ? 'Not connected' : serverToken ? 'Signed in' : 'Sign in to finish'

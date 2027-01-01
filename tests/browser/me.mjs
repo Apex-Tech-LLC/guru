@@ -35,6 +35,26 @@ const backupText = (over = {}, exported = '2027-01-04T05:12:00.000Z') => {
 }
 /** Reaches Me from Today, so that Back has somewhere to go */
 const viaToday = async t => { await t.go('#/today'); await t.page.getByRole('link', { name: 'Me', exact: true }).click(); await t.page.waitForFunction(() => location.hash === '#/me') }
+/** A Safari tab on an iPhone knows neither of the two that notes need; only the app on its home screen does */
+async function withoutNotes(t) {
+  await t.page.addInitScript(() => { delete window.PushManager; delete window.Notification })
+  await t.page.reload(); await t.page.locator('.g-app h1').waitFor()
+}
+/** A browser that can take notes from a server, without asking a real push service. `answer` is what the person says when the browser asks */
+async function withNotes(t, answer = 'granted') {
+  await t.page.addInitScript(answer => {
+    let permission = 'default', taken = null
+    Object.defineProperty(Notification, 'permission', { configurable: true, get: () => permission })
+    Notification.requestPermission = async () => permission = answer
+    PushManager.prototype.getSubscription = async () => taken
+    PushManager.prototype.subscribe = async () => taken = {
+      endpoint: 'https://push.example.com/this-device', unsubscribe: async () => { taken = null; return true },
+      toJSON: () => ({ endpoint: 'https://push.example.com/this-device', keys: { p256dh: 'p', auth: 'a' } }),
+    }
+  }, answer)
+  await t.page.reload(); await t.page.locator('.g-app h1').waitFor()
+}
+const sentence = (d, words) => d.getByText(words, { exact: true }).waitFor()
 /** The made-up server answers 400 and 401 on purpose. The browser reports those, and nothing else may be reported. */
 const answeredOnPurpose = t => { const found = t.errors.splice(0); assert.ok(found.every(text => /HTTP 40[01]|Failed to load resource/.test(text)), found.join(' | ')) }
 const HOST = 'https://guru.example.com'
@@ -56,6 +76,7 @@ async function madeUpServer(t, state = {}) {
     if (path.endsWith('/request-otp')) return state.noEmail ? answer(route, {}, 400) : answer(route, { otpId: 'otp-1' })
     if (path.endsWith('/auth-with-otp')) return body.password === '123456' ? answer(route, { token: 'TOKEN-1', record: { email: 'sam@example.com' } }) : answer(route, {}, 400)
     if (path === '/app/push' && request.method() === 'GET') return state.expired ? answer(route, null, 401) : answer(route, { ok: true, data: { vapid_public_key: 'key', subscribed: true, devices: state.devices ?? 2 } })
+    if (path === '/app/push' && body.action !== 'test') { state.devices = (state.devices ?? 2) + (body.action === 'subscribe' ? 1 : -1); return answer(route, { ok: true, data: { subscribed: body.action === 'subscribe', devices: state.devices } }) }
     if (path === '/app/push') return state.expired ? answer(route, null, 401) : answer(route, { ok: true, data: { sent: state.sent ?? 2, failed: state.failed ?? 1 } })
     return answer(route, null, 404)
   })
@@ -84,8 +105,9 @@ export const checks = {
       assert.equal(await sub(t, 'Hours you are up'), '7 am to 10 pm')
       assert.equal(await sub(t, 'Work'), 'Monday to Friday, 9 am to 5 pm')
       assert.equal(await sub(t, 'Dates to remember'), '3 dates, 1 of them lunar')
-      assert.equal(await sub(t, 'Light or dark'), 'Like my phone')
-      assert.equal(await sub(t, 'Clock'), 'Like my phone')
+      const mine = `Like my ${width < 700 ? 'phone' : 'computer'}`
+      assert.equal(await sub(t, 'Light or dark'), mine)
+      assert.equal(await sub(t, 'Clock'), mine)
       await t.page.getByText('Advanced', { exact: true }).click()
       assert.equal(await sub(t, 'AI answers'), 'Off. Ask works without it')
       assert.equal(await sub(t, 'Your own GURU server'), 'Not connected')
@@ -266,8 +288,17 @@ export const checks = {
       const saved = await settings(t)
       assert.equal(saved.lunar, false); assert.equal(saved.readingStyle, 'astro')
       assert.equal(await t.page.locator('.g-toast').count(), 0, 'a switch needs no toast')
-      await t.page.locator('.g-me-wheel').waitFor()
+      await t.page.locator('.g-me-wheel svg').waitFor()
       await t.audit('astrology terms on')
+    })
+  },
+  async wheelThatDoesNotLoad() {
+    await withApp({ block: /\/Wheel-[^/]*\.js/, data: changed(data => { data.settings.readingStyle = 'astro' }) }, async t => {
+      await t.blocked; await t.page.getByRole('button', { name: 'Show the chart', exact: true }).waitFor()
+      await t.page.locator('.g-me-wheel').waitFor({ state: 'detached' })
+      assert.equal(words(await t.page.locator('h1').innerText()), 'Sam', 'the rest of Me stays')
+      await t.page.getByRole('heading', { name: 'Your data' }).waitFor()
+      const found = t.errors.splice(0); assert.ok(found.every(text => /Wheel|Failed to (load resource|fetch)|did not load/.test(text)), found.join(' | '))
     })
   },
   async backupAndKeptCopies() {
@@ -581,6 +612,7 @@ export const checks = {
   async serverSignInAndConnected() {
     for (const [width, agent] of [[390, iphone], [1280, windows]]) await withApp({ width, userAgent: agent, ios: width < 700 ? 'iphone' : undefined, data: changed(data => { data.settings.serverUrl = HOST }) }, async t => {
       const server = await madeUpServer(t)
+      if (width < 700) await withoutNotes(t); else await withNotes(t)
       assert.equal(await (async () => { await t.page.getByText('Advanced', { exact: true }).click(); return sub(t, 'Your own GURU server') })(), 'Sign in to finish')
       const d = await sheetOf(t, 'Your own GURU server')
       await d.getByText('Connected to guru.example.com.', { exact: true }).waitFor()
@@ -609,8 +641,18 @@ export const checks = {
         await t.page.waitForFunction(() => location.hash.includes('sheet=install'))
         await t.page.keyboard.press('Escape'); await sheetGone(t)
         await sheetOf(t, 'Your own GURU server')
-      } else await d.getByText('This browser cannot show notes from a server.', { exact: true }).waitFor()
-      assert.equal(await d.getByRole('switch', { name: 'A note every morning' }).count(), 0, 'the switch stays away while this browser has no way to show notes')
+        assert.equal(await d.getByRole('switch').count(), 0, 'the switch stays away while this browser has no way to show notes')
+      } else {
+        // The same switch stands on Me and in the sheet. The count of devices follows it
+        const note = d.getByRole('switch', { name: 'A note every morning' })
+        await sentence(d, 'From your GURU server, on this computer')
+        assert.equal(await note.getAttribute('aria-checked'), 'false')
+        await note.click(); await toast(t, 'Mornings are on.'); await sentence(d, 'Notes go to 3 devices.')
+        assert.equal(await note.getAttribute('aria-checked'), 'true'); assert.equal((await settings(t)).morning.on, true)
+        await note.click(); await toast(t, 'Mornings are off.'); await sentence(d, 'Notes go to 2 devices.')
+        assert.equal(await note.getAttribute('aria-checked'), 'false'); assert.equal((await settings(t)).morning.on, false)
+        assert.deepEqual(server.calls.filter(call => call.body?.endpoint || call.body?.subscription).map(call => call.body.action), ['subscribe', 'unsubscribe'])
+      }
       await press(d, 'Send a test note')
       await d.getByText('The test note went out to 2 devices. 1 could not be reached.', { exact: true }).waitFor()
       await t.audit('signed in at ' + width)
@@ -630,6 +672,24 @@ export const checks = {
       await press(d, 'Sign out'); await toast(t, `You are signed out. GURU still works on this ${width < 700 ? 'phone' : 'computer'}.`)
       assert.equal((await settings(t)).serverToken, undefined); assert.equal((await settings(t)).serverUrl, HOST)
       await d.getByLabel('Your email').waitFor()
+    })
+  },
+  async serverNotesBlockedOrNotKnown() {
+    await withApp({ data: signedIn() }, async t => {
+      await madeUpServer(t); await withNotes(t, 'denied')
+      const note = t.page.getByRole('switch', { name: 'A note every morning' })
+      await note.click(); await toast(t, 'Mornings stay off.')
+      assert.equal(await sub(t, 'A note every morning'), 'Your browser blocks notes from GURU. Allow them in its settings.')
+      assert.equal(await note.getAttribute('aria-checked'), 'false'); assert.equal((await settings(t)).morning.on, false)
+      await t.audit('notes are blocked')
+    })
+    await withApp({ width: 1280, data: signedIn() }, async t => {
+      await madeUpServer(t); await withoutNotes(t)
+      assert.equal(await t.page.getByRole('switch', { name: 'A note every morning' }).count(), 0)
+      const d = await serverSheet(t)
+      await sentence(d, 'This browser cannot show notes from a server.')
+      assert.equal(await d.getByRole('button', { name: 'Show me how' }).count(), 0)
+      await t.audit('a browser without notes at 1280')
     })
   },
   async serverLinkShownOnceAndFailures() {

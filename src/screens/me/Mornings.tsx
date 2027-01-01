@@ -29,7 +29,8 @@ export function useMorningSwitch() {
     if (want) {
       turnOnMornings().catch((): Awaited<ReturnType<typeof turnOnMornings>> => ({ ok: false, why: 'failed' })).then(result => {
         if (result.ok) saved(true)
-        else toast(result.message || 'GURU could not turn mornings on. Try again.')
+        // The row itself says that the browser blocks them, so trying again is not what helps
+        else toast(result.why === 'denied' ? 'Mornings stay off.' : result.message || 'GURU could not turn mornings on. Try again.')
       }).finally(() => setAsked(null))
     } else turnOffMornings().catch(() => {}).then(() => saved(false)).finally(() => setAsked(null))
   }

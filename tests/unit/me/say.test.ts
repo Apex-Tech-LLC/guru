@@ -58,8 +58,8 @@ describe('dates, look, clock and the small rows', () => {
     expect(datesSub([])).toBe('None yet')
   })
   it('names look, clock, calendar, AI and server', () => {
-    expect((['system', 'light', 'dark'] as const).map(lookSub)).toEqual(['Like my phone', 'Light', 'Dark'])
-    expect((['auto', '12', '24'] as const).map(clockSub)).toEqual(['Like my phone', '12 hours', '24 hours'])
+    expect((['system', 'light', 'dark'] as const).map(look => lookSub(look, 'phone'))).toEqual(['Like my phone', 'Light', 'Dark'])
+    expect((['auto', '12', '24'] as const).map(clock => clockSub(clock, 'computer'))).toEqual(['Like my computer', '12 hours', '24 hours'])
     expect((['google', 'file', 'ask'] as const).map(calendarAppSub)).toEqual(['Google Calendar', 'Apple, Outlook or another', 'Asks you the first time'])
     expect(aiSub(undefined)).toBe('Off. Ask works without it')
     expect(aiSub({ kind: 'gemini', key: 'k' } as never)).toBe('On, with Gemini')
