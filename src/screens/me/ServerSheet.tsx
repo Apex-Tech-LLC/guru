@@ -133,7 +133,7 @@ function Connected({ url, token, onExpired }: { url: string; token: string; onEx
         <Button kind="quiet" size="s" busy={busy === 'off'} onClick={() => feedCall('off', false)}>Turn off</Button>
       </> : <Button kind="quiet" size="s" busy={busy === 'make'} onClick={() => feedCall('make', true)}>Make a link</Button>}
     </div>
-    {feed?.enabled && <p className="g-sub">New link: the old one stops working.</p>}
+    {feed?.enabled && <p className="g-sub g-foot">New link: the old one stops working.</p>}
     {problem && <Problem>{problem}</Problem>}
   </>
 }

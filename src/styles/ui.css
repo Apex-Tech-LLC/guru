@@ -222,7 +222,7 @@ p+.g-bell{margin-top:1.25rem}
 /* A form: one field under the other, chips belong to the field above them */
 .g-form{display:grid;grid-template-columns:minmax(0,1fr);gap:1.375rem;padding-top:.5rem}
 .g-form+.g-form{padding-top:1.375rem}
-.g-sheet-b>p+.g-form{padding-top:1.25rem}
+.g-sheet-b p+.g-form{padding-top:1.25rem}
 .g-field>.g-chips,.g-field>.g-seg,.g-field>.g-answers{margin-top:.25rem}
 
 /* Sheet. While the keyboard is up, <html> carries data-kb, --kb (how much of the bottom it covers) and --see (the height that is left) */

@@ -5,7 +5,7 @@ import { useNow } from '../../lib/now'
 import { goTo, type ScreenProps } from '../../router'
 import { useApp } from '../../state/store'
 import About from './About'
-import Chart, { AddBirthday } from './Chart'
+import Chart from './Chart'
 import Mornings from './Mornings'
 import { Record, Worked } from './Record'
 import Settings from './Settings'
@@ -18,7 +18,7 @@ function Head({ data, self }: { data: AppData; self: ReturnType<typeof selfReadi
     <MiniLeaf day={self?.key ?? 'blank'} number={self?.numeral ?? null} size="l" />
     <div>
       <h1 className="g-title">{name.trim() ? name : 'Me'}</h1>
-      {self ? <p className="g-sub">{self.born}</p> : <><p className="g-sub">GURU does not know your birthday yet.</p><AddBirthday /></>}
+      <p className="g-sub">{self ? self.born : 'GURU does not know your birthday yet.'}</p>
       {self && discovery && <p className="g-sub">The time is GURU’s guess from your answers.</p>}
     </div>
     {self && !sampleBirth && <IconButton kind="wash" icon="edit" label="Edit your birth details" onClick={() => goTo({ name: 'welcome', step: 1, edit: true })} />}
