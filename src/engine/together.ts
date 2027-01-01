@@ -1,0 +1,54 @@
+import type { NatalChart } from './astro'
+import { addDays, isoDate } from './dates'
+import { clockAtPlace, type LatLon } from './sky'
+import type { Tuning } from './track'
+import { dayTide } from './tide'
+
+export interface SharedWindow { start: Date; end: Date; level: number; mine: number; theirs: number }
+interface PersonTiming { chart: NatalChart | null; place?: LatLon | null; hours?: [number, number] }
+
+export function sharedTimes(me: PersonTiming, them: PersonTiming, from: Date, days: number,
+  opts: { hours: [number, number]; weekdays: number[]; tune?: Tuning }): SharedWindow[] {
+  if (!me.chart || !them.chart || opts.hours[1] <= opts.hours[0]) return []
+  const candidates: SharedWindow[] = []
+  for (let i = 0; i < Math.max(0, Math.floor(days)); i++) {
+    const day = addDays(from, i)
+    if (!opts.weekdays.includes(day.getDay())) continue
+    const options = { from: opts.hours[0], to: opts.hours[1] }
+    const mine = dayTide(me.chart, day, me.place ?? undefined, { ...options, tune: opts.tune })
+    const theirs = dayTide(them.chart, day, them.place ?? undefined, options)
+    for (let j = 0; j < mine.points.length; j++) {
+      const first = mine.points[j], endTime = first.t + Math.min(60, (opts.hours[1] - opts.hours[0]) * 60) * 60000
+      const start = new Date(first.t), end = new Date(endTime)
+      if (start < from || endTime > mine.points[mine.points.length - 1].t || endTime - first.t < 1800000) continue
+      const a = mine.points.filter(p => p.t >= first.t && p.t <= endTime)
+      const b = theirs.points.filter(p => p.t >= first.t && p.t <= endTime)
+      if (them.place?.tz) {
+        const hours = them.hours ?? [8, 21]
+        if ([...a.map(p => p.t), endTime].some(t => {
+          const minute = clockAtPlace(new Date(t), them.place!).minute
+          return minute < hours[0] * 60 || minute > hours[1] * 60
+        })) continue
+      }
+      if (!a.length || !b.length) continue
+      const mineLevel = a.reduce((sum, p) => sum + p.level, 0) / a.length
+      const theirLevel = b.reduce((sum, p) => sum + p.level, 0) / b.length
+      candidates.push({ start, end, mine: mineLevel, theirs: theirLevel,
+        level: .6 * Math.min(mineLevel, theirLevel) + .4 * (mineLevel + theirLevel) / 2 })
+    }
+  }
+  candidates.sort((a, b) => b.level - a.level || a.start.getTime() - b.start.getTime())
+  const result: SharedWindow[] = [], dates = new Set<string>()
+  for (const candidate of candidates) {
+    const day = isoDate(candidate.start)
+    if (dates.has(day)) continue
+    result.push(candidate); dates.add(day)
+    if (result.length === 3) return result
+  }
+  for (const candidate of candidates) {
+    if (result.some(w => candidate.start < w.end && candidate.end > w.start)) continue
+    result.push(candidate)
+    if (result.length === 3) break
+  }
+  return result
+}
