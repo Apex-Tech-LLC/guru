@@ -52,17 +52,17 @@ describe('the daily content shuffle', () => {
     }
   })
 
-  it('shares the screen exclusion set and never silently returns a duplicate', () => {
+  it('avoids used lines until exhausted, then repeats the next line of the walk', () => {
     const pool = OPENERS.steady
     const original = structuredClone(pool)
     const used = new Set<string>()
     const chosen = pool.map(() => pick(pool, 'screen', 42, { used }))
     expect(new Set(chosen.map((x) => x.id)).size).toBe(pool.length)
     for (const line of chosen) expect(used.has(line.id)).toBe(true)
-    expect(() => pick(pool, 'screen', 42, { used })).toThrow(RangeError)
+    expect(pick(pool, 'screen', 42, { used })).toEqual(pick(pool, 'screen', 42))
     expect(pool).toEqual(original)
     const anotherPool = [{ id: 'different-id', text: chosen[0].text }]
-    expect(() => pick(anotherPool, 'screen', 42, { used })).toThrow(RangeError)
+    expect(pick(anotherPool, 'screen', 42, { used })).toEqual(anotherPool[0])
   })
 
   it('walks Try another through the same lap without needing mutable state', () => {
@@ -73,12 +73,13 @@ describe('the daily content shuffle', () => {
     expect(pick(pool, 'try another', Number.MAX_SAFE_INTEGER, { skip: Number.MAX_SAFE_INTEGER })).toBeDefined()
   })
 
-  it('reports empty contexts and invalid counters without changing the used set', () => {
+  it('falls back from an empty context and rejects only an empty pool or broken counter', () => {
     const used = new Set<string>(['kept'])
     expect(() => pick([], 'x', 0, { used })).toThrow(RangeError)
-    expect(() => pick([{ id: 'work-only', text: 'Read the handover.', when: 'work' }], 'x', 0, { when: 'home', used })).toThrow(RangeError)
     for (const day of [NaN, Infinity, 1.5]) expect(() => pick(OPENERS.slow, 'x', day, { used })).toThrow(RangeError)
     for (const skip of [-1, 1.5, Infinity]) expect(() => pick(OPENERS.slow, 'x', 0, { skip, used })).toThrow(RangeError)
     expect(used).toEqual(new Set(['kept']))
+    const workOnly: Line[] = [{ id: 'work-only', text: 'Read the handover.', when: 'work' }]
+    expect(pick(workOnly, 'x', 0, { when: 'home', used })).toEqual(workOnly[0])
   })
 })

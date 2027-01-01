@@ -5,18 +5,18 @@ import { addDays } from '../../../src/engine/dates'
 describe('the dates and times a reader sees', () => {
   it('keeps English names, regional order and week start, and the chosen clock', () => {
     const d = new Date(2027, 0, 17, 15, 50), us = formatOf({ clock: 'auto' }, 'en-US'), de = formatOf({ clock: 'auto' }, 'de-DE')
-    expect([us.day(d), us.weekStart, us.time(d)]).toEqual(['January 17', 0, '3:50 pm'])
+    expect([us.day(d), us.weekStart, us.time(d)]).toEqual(['January 17', 0, '3:50 pm'])
     expect([de.day(d), de.weekStart, de.time(d)]).toEqual(['17 January', 1, '15:50'])
     expect(formatOf({ clock: '24' }, 'en-US').time(d)).toBe('15:50')
-    expect(formatOf({ clock: '12' }, 'de-DE').time(d)).toBe('3:50 pm')
-    expect(us.day(d, { weekday: true, year: true })).toBe('Sunday, January 17 2027')
+    expect(formatOf({ clock: '12' }, 'de-DE').time(d)).toBe('3:50 pm')
+    expect(us.day(d, { weekday: true, year: true })).toBe('Sunday, January 17, 2027')
     expect(formatOf({ clock: '12' }, 'en-US')).toBe(formatOf({ clock: '12' }, 'en-US'))
   })
   it('joins only the shared am or pm and handles noon, midnight and minutes', () => {
     const f = formatOf({ clock: '12' }, 'en-GB'), d = (h: number, m = 0) => new Date(2027, 0, 17, h, m)
-    expect(f.range(d(15), d(15, 50))).toBe('3 to 3:50 pm')
-    expect(f.range(d(11, 20), d(12, 40))).toBe('11:20 am to 12:40 pm')
-    expect(f.range(d(23), d(24, 20))).toBe('11 pm to 12:20 am')
+    expect(f.range(d(15), d(15, 50))).toBe('3 to 3:50 pm')
+    expect(f.range(d(11, 20), d(12, 40))).toBe('11:20 am to 12:40 pm')
+    expect(f.range(d(23), d(24, 20))).toBe('11 pm to 12:20 am')
     expect(formatOf({ clock: '24' }).range(d(14, 20), d(15, 30))).toBe('14:20 to 15:30')
   })
   it('counts calendar days through month, year, leap day and clock changes', () => {
@@ -32,5 +32,16 @@ describe('the dates and times a reader sees', () => {
     expect(f.countdown(new Date(2027, 0, 17, 14, 1), now)).toBe('in 1 min')
     expect(f.countdown(now, now)).toBeNull()
     expect(f.countdown(addDays(now, 1), now)).toBeNull()
+    expect(f.countdown(new Date(now.getTime() + 86400000 - 1000), now)).toBeNull()
+  })
+
+  it('keeps cached formatters immutable and year commas in month-first dates', () => {
+    const us = formatOf({ clock: '12' }, 'en-US'), de = formatOf({ clock: '12' }, 'de-DE'), day = new Date(1979, 0, 8, 15)
+    expect(us.day(day, { year: true })).toBe('January 8, 1979')
+    expect(de.day(day, { year: true })).toBe('8 January 1979')
+    expect(Object.isFrozen(us)).toBe(true)
+    expect(() => { us.time = () => 'broken' }).toThrow(TypeError)
+    expect(us.time(day)).toBe('3\u00a0pm')
+    expect(us.range(new Date(1979, 0, 8, 11, 20), day)).toBe('11:20\u00a0am to 3\u00a0pm')
   })
 })

@@ -2,6 +2,16 @@ import type { Line } from './day'
 export type TurningKind = 'new-moon' | 'full-moon' | 'season' | 'check-start' | 'check-end' | 'sun-eclipse' | 'moon-eclipse'
 export type YearTone = 'open' | 'test' | 'mixed' | 'quiet'
 
+export const HOLIDAYS: { month: number; day: number; title: string; text: string }[] = [
+  { month: 1, day: 1, title: 'Tết, the lunar new year', text: 'A new lunar year starts. Clear small debts and old messages before it.' },
+  { month: 1, day: 15, title: 'Rằm tháng Giêng', text: 'The first full moon of the lunar year. Many families go to the temple.' },
+  { month: 3, day: 10, title: 'Giỗ Tổ Hùng Vương', text: "Hùng Kings' Day, a public holiday in Vietnam. Offices there are closed." },
+  { month: 5, day: 5, title: 'Tết Đoan Ngọ', text: 'Families eat fruit and sticky rice wine early in the morning.' },
+  { month: 7, day: 15, title: 'Vu Lan', text: 'A day to thank your parents, or to remember them.' },
+  { month: 8, day: 15, title: 'Trung Thu', text: 'The Mid-Autumn moon. A good evening to be with children.' },
+  { month: 12, day: 23, title: 'Ông Công Ông Táo', text: "The kitchen gods' day, a week before Tết. Clean the kitchen and cook something good." },
+]
+
 export const TURNING: Record<TurningKind, { title: string; lines: Line[] }> = {
   'new-moon': {
     title: 'A small beginning',

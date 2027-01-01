@@ -1,7 +1,7 @@
 import type { AppData } from '../types'
 import type { NatalChart } from '../engine/astro'
 import type { DayIndex, Part } from '../engine/day'
-import { addDays } from '../engine/dates'
+import { addDays, startOfDay } from '../engine/dates'
 import { myChart, herePlace } from '../engine/profile'
 import type { DayKey, LatLon } from '../engine/sky'
 import { tuning, type Tuning } from '../engine/track'
@@ -22,11 +22,22 @@ export interface Reader {
 
 export function readerOf(data: AppData, now: Date): Reader {
   const chart = myChart(data.profile)
+  const tunes = new Map<number, Tuning>()
   return { data, now, chart, basis: chart ? chart.hasTime ? 'full' : 'date' : 'none',
     place: herePlace(data.profile, now) ?? null, f: formatOf(data.settings),
     astro: data.settings.readingStyle === 'astro', seed: data.profile.birth?.date ?? 'guru',
-    // A check-in made this morning about yesterday must not rewrite today's leaf.
-    tuneFor: day => chart ? tuning(chart, data.pulses, addDays(day, -1)) : {},
+    // Freeze a leaf's evidence before the previous day begins, including corrections.
+    tuneFor: day => {
+      const date = Math.min(dayNumber(day), dayNumber(now) + 2)
+      let tune = tunes.get(date)
+      if (!tune) {
+        const before = addDays(startOfDay(now), date - dayNumber(now) - 1)
+        const recorded = data.pulses.filter(p => new Date(p.at) < before && new Date(p.at) <= now)
+        tune = chart ? tuning(chart, recorded, before) : {}
+        tunes.set(date, tune)
+      }
+      return tune
+    },
   }
 }
 

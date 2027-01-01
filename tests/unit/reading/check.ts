@@ -1,13 +1,14 @@
 import { expect } from 'vitest'
 import type { AppData, BirthData } from '../../../src/types'
 
-export const BANNED = /\b(energ(?:y|ies)|vibes?|universe|cosmic|align|journey|embrace|navigate|unlock|harness|manifest|elevate|empower|tapestry|delve|destiny|fate|doom|curse|consider)\b|lean into|hold space|show up as|remember that|perfect time to|now is the time|trust the process|bad luck|[!—]/i
+export const BANNED = /\b(energ(?:y|ies)|vibes?|universe|cosmic|align|journey|embrace|navigate|unlock|harness|manifest|elevate|empower|tapestry|delve|destiny|fate|doom|curse|consider|ballpark|bandwidth|asks|pitch)\b|lean into|hold space|show up as|remember that|perfect time to|now is the time|trust the process|bad luck|bring receipts|big swing|low.hanging|circle back|touch base|move the needle|on the same page|double down|bite the bullet|piece of cake|sit still|walk around|[!—]/i
 export const ASTROLOGY = /\b(planets?|signs?|houses?|aspects?|transits?|retrograde|chart|ruler|Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto|Ascendant|Midheaven|Aries|Taurus|Gemini|Cancer|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces)\b/i
 
 /** Check finished visible copy, not raw dates, IDs, data fields or optional nulls. */
 export function checkText(text: string, astro = false): void {
   expect(text.trim(), 'a visible text field is not empty').not.toBe('')
   expect(text).not.toMatch(BANNED)
+  expect(text, 'Keep am and pm with their number').not.toMatch(/\d (?:am|pm)\b/i)
   expect(text).not.toMatch(/undefined|NaN|\bnull\b|\{[^}]+\}| {2}|\.\.|\b1 (days|meetings|times|hours)\b|\bon today\b|\b(am|pm) \1\b/i)
   if (!astro) expect(text).not.toMatch(ASTROLOGY)
 }

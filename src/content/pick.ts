@@ -6,7 +6,8 @@ import type { Line, When } from './day'
  * Omitted `when` means generic copy only; work/home opt in to that context.
  * Share `used` for a screen. It records IDs and text to cover overlapping pools.
  * `skip` advances within the same shuffle, for example for Try another.
- * An exhausted screen or an empty eligible pool throws rather than repeats.
+ * An empty context falls back to the whole pool. An exhausted screen repeats
+ * the next line of the walk; only an empty pool or a broken counter throws.
  */
 export function pick(
   pool: Line[],
@@ -19,10 +20,9 @@ export function pick(
     throw new RangeError('pick needs an integer day number and a non-negative integer skip')
   }
   const when = opts.when ?? 'any'
-  const eligible = pool
-    .filter((line) => !line.when || line.when === 'any' || line.when === when)
-    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-  if (!eligible.length) throw new RangeError('No content fits this day context')
+  if (!pool.length) throw new RangeError('No content in this pool')
+  const fitting = pool.filter((line) => !line.when || line.when === 'any' || line.when === when)
+  const eligible = [...(fitting.length ? fitting : pool)].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
 
   let state = 2166136261
   for (let i = 0; i < seed.length; i++) {
@@ -47,5 +47,8 @@ export function pick(
     opts.used?.add(line.text)
     return line
   }
-  throw new RangeError('No unused content remains for this screen')
+  const line = eligible[start]
+  opts.used?.add(line.id)
+  opts.used?.add(line.text)
+  return line
 }
