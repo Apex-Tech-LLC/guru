@@ -53,7 +53,7 @@ export const STATES = {
   gateapp: { at: '', user: null, ios: 'iphone', userAgent: INSTAGRAM, invite: 'LOTUS-7' }, 'gateapp:open': { at: '', user: null, ios: 'iphone', userAgent: ZALO, invite: 'LOTUS-7' }, 'gateapp:android': { at: '', user: null, userAgent: FACEBOOK, invite: 'LOTUS-7' },
   gate: { at: '', user: null }, gatehome: { at: '', user: null, ios: 'iphone' }, 'gatehome:code': { at: '', user: null, ios: 'iphone', invite: 'LOTUS-7' },
   'w1:blank': { at: '#/welcome/1', ...start }, w1: { at: '#/welcome/1', ...start, act: sam },
-  w2: { at: '#/welcome/2', beta: start.beta, act: [['tap', 'Roughly'], ['tap', 'Morning']] }, payoff: { at: '#/welcome/3', beta: start.beta }, w4: { at: '#/welcome/4', beta: start.beta, user: d => { delete d.profile.currentPlace } }, w5: { at: '#/welcome/5', beta: start.beta }, w6: { at: '#/welcome/6', beta: start.beta }, 'w6:done': { at: '#/welcome/6', beta: start.beta, act: [['tap', 'Put them in my calendar']] },
+  w2: { at: '#/welcome/2', beta: start.beta, act: [['tap', 'Roughly'], ['tap', 'Morning']] }, payoff: { at: '#/welcome/3', beta: start.beta }, w4: { at: '#/welcome/4', beta: start.beta, user: d => { delete d.profile.currentPlace } }, w5: { at: '#/welcome/5', beta: start.beta }, w6: { at: '#/welcome/6', beta: start.beta }, 'w6:done': { at: '#/welcome/6', beta: start.beta, user: d => { d.settings.seen['thirty-days'] = '2027-01-08' } },
   lunarborn: { at: '#/welcome/1?sheet=lunar-birthday', ...start, act: [['type', 'Day', '18'], ['pick', 'Lunar month', 'Tháng 2'], ['pick', 'Lunar year', 'Canh Ngọ, 1990']] },
   papers: { at: '#/welcome/1?sheet=two-birthdays', beta: start.beta, user: d => { d.profile.paperBirthDate = '1990-01-01' } },
   /* Ask, Me and the charts */

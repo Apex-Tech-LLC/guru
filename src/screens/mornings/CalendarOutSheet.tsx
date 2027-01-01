@@ -19,7 +19,7 @@ export default function CalendarOutSheet({ close }: SheetProps) {
   const [initial] = useState(() => ({ kinds: data.settings.morning.kinds, minutes: nearestReminder(data.settings.remindBefore), from: start.chosen }))
   const [form, set, clear, left] = useDraft('calendar-out', initial)
   const [made, setMade] = useState(false), [again, setAgain] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState(''), [empty, setEmpty] = useState(false)
-  const ready = useMemo(() => prepareThirtyDays(data, now, form.from), [data, now, form.from])
+  const ready = useMemo(() => prepareThirtyDays(data, now, form.from, form.minutes), [data, now, form.from, form.minutes])
   const rows = calendarChoiceRows(ready, form.minutes)
   const sentence = useRef<HTMLParagraphElement>(null), choices = useRef<HTMLDivElement>(null)
   const device = calendarDevice(isIos(), deviceWord(), data.settings.calendarApp), birth = !!data.profile.birth?.date && !data.profile.sampleBirth
@@ -49,7 +49,7 @@ export default function CalendarOutSheet({ close }: SheetProps) {
       {start.question && !again && <Form><Group label="When should it start?" hint={start.hint + (form.from === start.first ? ' Did you add the last file? Delete its events first, or they stand there twice.' : '')}><div className="g-chips"><Chip on={form.from === start.after} onClick={() => set({ ...form, from: start.after })}>{start.afterLabel}</Chip><Chip on={form.from === start.first} onClick={() => set({ ...form, from: start.first })}>{start.firstLabel}</Chip></div></Group></Form>}
       <p className={start.question && !again ? 'g-foot' : undefined}>{calendarSummary(ready, form.kinds, data)}</p>
       {!birth && <p className="g-foot">Add your birthday to get mornings with your best hours. <LinkButton href="#/welcome/1">Add your birthday</LinkButton></p>}
-      <div ref={choices}><Fold title="Choose what goes in" open={empty}>{left && !again && <DraftNote onStartOver={clear} />}<Rows>{morningKinds.map((kind, i) => !birth && (kind === 'brief' || kind === 'window') ? null : <SwitchRow key={kind} title={labels[i]} sub={rows[kind]} on={form.kinds.includes(kind)} onChange={on => { setEmpty(false); set({ ...form, kinds: on ? [...form.kinds, kind] : form.kinds.filter(k => k !== kind) }) }} />)}</Rows>
+      <div ref={choices}><Fold title="Choose what goes in" open={empty}>{left && !again && <DraftNote onStartOver={clear} />}<Rows>{morningKinds.map((kind, i) => !birth && (kind === 'brief' || kind === 'window') ? null : <SwitchRow key={kind} title={labels[i]} sub={rows[kind]} on={form.kinds.includes(kind)} onChange={on => { setEmpty(false); setError(''); set({ ...form, kinds: on ? [...form.kinds, kind] : form.kinds.filter(k => k !== kind) }) }} />)}</Rows>
       {(form.kinds.includes('prep') || form.kinds.includes('window')) && <Form><Group label="How long before?"><div className="g-chips">{[10, 30, 60].map(minutes => <Chip key={minutes} on={form.minutes === minutes} onClick={() => set({ ...form, minutes })}>{minutes === 60 ? '1 hour' : `${minutes} minutes`}</Chip>)}</div></Group></Form>}</Fold></div>
       <Section title="How it gets into your calendar"><CalendarSteps device={device} /></Section>
     </>}

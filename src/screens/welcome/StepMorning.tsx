@@ -33,6 +33,7 @@ export default function StepMorning({ route, day, next, back }: StepProps) {
   const reading = welcomeMorningReading(data, way, ready)
   useStepPage(day, 6)
   useLayoutEffect(() => { heading.current?.focus({ preventScroll: true }) }, [way, done])
+  const leaveBack = () => { void keepStorage(); back() }
   const finish = () => { void keepStorage(); clear(); finishWelcome() }
   const start = async () => {
     if (busy) return
@@ -59,7 +60,7 @@ export default function StepMorning({ route, day, next, back }: StepProps) {
   }
   const foot = !birth ? <><Button wide size="l" onClick={() => { void keepStorage(); location.hash = '#/welcome/1' }}>Add your birthday</Button><LinkButton className="g-stop" onClick={finish}>No thanks</LinkButton></> : done ? <><Button wide size="l" onClick={finish}>Done</Button><LinkButton className="g-stop" onClick={() => setAgain(true)}>Make the file again</LinkButton></> : <>
     {error && <p className="g-error">{error}</p>}<Button size="l" wide busy={busy} onClick={() => { void start() }}>{way === 'calendar' ? 'Put them in my calendar' : 'Yes, every morning'}</Button>{way === 'calendar' && device === 'ios' && <p className="g-sub g-mid">Then choose “Save to Files”.</p>}<LinkButton className="g-stop" onClick={finish}>No thanks</LinkButton></>
-  return <StepPage day={day} top={done ? <StepBar step={6} onBack={back} /> : <StepTop step={6} edit={route.edit} back={back} next={() => { void keepStorage(); next() }} />} foot={foot}>
+  return <StepPage day={day} top={done || !birth ? <StepBar step={6} onBack={leaveBack} /> : <StepTop step={6} edit={route.edit} back={leaveBack} next={() => { void keepStorage(); next() }} />} foot={foot}>
     <h1 className="g-ask-h" tabIndex={-1} ref={heading}>{done && birth ? 'Your mornings are in one file.' : 'Want a note every morning?'}</h1>
     {!birth ? <p className="g-sub">Add your birthday to get mornings with your best hours.</p> : done ? <><p className="g-sub">Two steps bring them into your calendar.</p><CalendarSteps device={device} out /></> : <>
       <p className="g-sub">{reading.intro}</p>

@@ -75,6 +75,7 @@ export const checks = {
     await using({ ...welcome, data: noBirth }, async t => {
       assert.equal(await t.page.locator('.g-bell').count(), 0)
       assert.equal(await t.page.getByRole('button', { name: 'Put them in my calendar', exact: true }).count(), 0)
+      assert.equal(await t.page.getByRole('button', { name: 'Skip', exact: true }).count(), 0)
       await t.audit('welcome without birthday')
     })
   },
@@ -189,9 +190,12 @@ export const checks = {
         await c.put(new URL('mornings', scope), new Response(JSON.stringify({ wake: 7, days: [{ date: today, title: 'Steady day', late: 'Steady day', until: null, body: 'Finish the draft.', badge: 0 }] })))
         await c.delete(new URL('last-shown', scope))
       }, today)
+      await worker.evaluate(() => { self.__morningEvent = new Promise(resolve => self.addEventListener('periodicsync', event => { const done = (async () => { await morningWork; resolve() })(); event.waitUntil(done) }, { once: true })) })
       await client.send('ServiceWorker.dispatchPeriodicSyncEvent', { origin: new URL(t.page.url()).origin, registrationId: registration.registrationId, tag: 'guru-mornings' })
+      await worker.evaluate(() => self.__morningEvent)
       const notes = await worker.evaluate(async () => (await self.registration.getNotifications({ tag: 'guru-morning' })).map(n => { const title = n.title; n.close(); return title }))
-      assert.deepEqual(notes, ['Steady day'])
+      const state = await worker.evaluate(async () => ({ time: String(new Date()), clients: (await self.clients.matchAll({ type: 'window' })).map(c => ({ url: c.url, visible: c.visibilityState })), last: await (await (await caches.open('guru-mornings')).match(new URL('last-shown', self.registration.scope)))?.text() }))
+      assert.deepEqual(notes, ['Steady day'], JSON.stringify(state))
       await other.close(); await client.detach()
     })
   },

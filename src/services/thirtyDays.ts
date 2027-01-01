@@ -12,7 +12,7 @@ import { calendarFile, type CalendarItem } from './calendarOut'
 export const morningKinds: MorningKind[] = ['brief', 'window', 'prep', 'birthday', 'follow-up', 'date']
 export interface MorningPreview { day: DayReading; title: string; body: string; time: string }
 export interface ThirtyDays {
-  first: string; last: string; preview: MorningPreview | null
+  first: string; last: string; remindBefore: number; now: number; preview: MorningPreview | null
   items: { kind: MorningKind; item: CalendarItem }[]
   counts: Record<MorningKind, number>
   rows: Record<MorningKind, string>
@@ -54,7 +54,7 @@ export function calendarSummary(plan: ThirtyDays, kinds: MorningKind[], data: Ap
 }
 
 /** Calculate all six kinds once; choices only filter this snapshot. */
-export function prepareThirtyDays(data: AppData, now: Date, from = firstMorning(data, now)): ThirtyDays {
+export function prepareThirtyDays(data: AppData, now: Date, from = firstMorning(data, now), remindBefore = data.settings.remindBefore): ThirtyDays {
   const own = { ...data, people: data.people.filter(p => !p.sample), meetings: data.meetings.filter(m => !m.sample && !m.cancelled), dates: data.dates.filter(d => !d.sample) }
   const hasBirth = !!data.profile.birth?.date && !data.profile.sampleBirth, first = parseIsoDate(from, 0), last = isoDate(addDays(first, 29)), f = formatOf(data.settings)
   const days = hasBirth ? Array.from({ length: 30 }, (_, i) => dayReading(own, addDays(first, i), now)) : []
@@ -69,7 +69,7 @@ export function prepareThirtyDays(data: AppData, now: Date, from = firstMorning(
     const best = day.windows.find(w => w.kind === 'best')
     return { date: day.date, kind: morningTitle(day), say: day.say, best: best ? { start: best.start, end: best.end, what: best.title } : undefined }
   }), wake: data.settings.waking[0], meetings: meetings.map(m => ({ ...m, start: new Date(m.start), line: prepFor(own, m.id, now)?.blocks[0]?.openers[0] })),
-  dates, kinds: morningKinds, remindBefore: 30, link }).filter(item => item.allDay ? isoDate(item.start) >= isoDate(now) : item.end > now)
+  dates, kinds: morningKinds, remindBefore, link }).filter(item => item.allDay ? isoDate(item.start) >= isoDate(now) : item.end > now)
   const items = all.map(item => ({ kind: morningKinds.find(k => item.uid.startsWith(k + '-'))!, item }))
   const counts = Object.fromEntries(morningKinds.map(k => [k, items.filter(i => i.kind === k).length])) as ThirtyDays['counts']
   const rows = Object.fromEntries(morningKinds.map(k => {
@@ -82,15 +82,15 @@ export function prepareThirtyDays(data: AppData, now: Date, from = firstMorning(
       : count === 1 ? `${date?.name ?? item!.title}, ${when}` : `${count} in these 30 days`]
   })) as ThirtyDays['rows']
   const day = days[0], wake = new Date(first); wake.setMinutes(Math.round(data.settings.waking[0] * 60))
-  return { first: from, last, items, counts, rows, preview: day ? { day, title: morningTitle(day), body: day.say, time: f.time(wake) } : null }
+  return { first: from, last, remindBefore, now: +now, items, counts, rows, preview: day ? { day, title: morningTitle(day), body: day.say, time: f.time(wake) } : null }
 }
-export function selectedItems(plan: ThirtyDays, kinds: MorningKind[], remindBefore: number): CalendarItem[] {
+export function selectedItems(plan: ThirtyDays, kinds: MorningKind[], remindBefore: number, now = new Date(plan.now)): CalendarItem[] {
   return plan.items.filter(i => kinds.includes(i.kind)).map(({ kind, item }) => {
     if (kind === 'window') return { ...item, alarms: [remindBefore] }
     if (kind !== 'prep') return item
-    const start = new Date(+item.start + (30 - remindBefore) * 60000)
+    const start = new Date(+item.start + (plan.remindBefore - remindBefore) * 60000)
     return { ...item, start, end: new Date(+start + Math.min(10, remindBefore || 10) * 60000) }
-  })
+  }).filter(item => item.allDay ? isoDate(item.start) >= isoDate(now) : item.end > now)
 }
 export function calendarChoiceRows(plan: ThirtyDays, minutes: number): Record<MorningKind, string> {
   return { ...plan.rows, prep: plan.counts.prep ? `${plan.rows.prep}, ${reminderLine(minutes)}` : plan.rows.prep }
@@ -99,7 +99,7 @@ export function reminderLine(minutes: number): string { return `${minutes} minut
 
 /** No await before calendarFile: iOS requires the original tap's activation. */
 export async function thirtyDays(data: AppData, now: Date, o: { kinds: MorningKind[]; remindBefore: number; from?: string }, ready?: ThirtyDays): Promise<{ result: 'shared' | 'downloaded' | 'cancelled' | 'failed'; count: number }> {
-  const plan = ready ?? prepareThirtyDays(data, now, o.from), items = selectedItems(plan, o.kinds, o.remindBefore)
+  const plan = ready ?? prepareThirtyDays(data, now, o.from, o.remindBefore), items = selectedItems(plan, o.kinds, o.remindBefore, now)
   if (!items.length) return { result: 'failed', count: 0 }
   const result = await calendarFile(items, 'guru-30-days')
   if (result === 'shared' || result === 'downloaded') commit(d => { d.settings.seen['thirty-days'] = plan.first }, { undo: false })

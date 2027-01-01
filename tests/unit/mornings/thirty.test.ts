@@ -84,3 +84,13 @@ it('saves the file date only after delivery, and never changes the device-note s
   }
   expect(getData().settings.morning.on).toBe(on)
 })
+
+it('filters preparation by the chosen lead time when today’s earlier reminder is already over', () => {
+  data.meetings = [{ ...data.meetings[0], id: 'soon', start: '2027-01-07T07:05:00-08:00', minutes: 30 }]
+  const at = new Date('2027-01-07T06:55:00-08:00')
+  expect(prepareThirtyDays(data, at, undefined, 30).counts.prep).toBe(0)
+  const ready = prepareThirtyDays(data, at, undefined, 10)
+  expect(ready.counts.prep).toBe(1)
+  expect(selectedItems(ready, ['prep'], 10)[0].start).toEqual(at)
+  expect(selectedItems(ready, ['prep'], 10, new Date('2027-01-07T07:06:00-08:00'))).toEqual([])
+})

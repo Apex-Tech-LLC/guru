@@ -89,9 +89,13 @@ it('refreshes capabilities at foreground and writes no cache while saved data is
   m.startMornings(); await m.refreshMornings()
   status.state = 'granted'; window.dispatchEvent(new Event('focus')); await m.refreshMornings()
   expect(idle.length).toBe(1)
-  localStorage.setItem(s.DATA_KEY, '{broken'); window.dispatchEvent(new Event('storage'))
-  // A fresh store exposes the unreadable saved record without repairing it.
-  expect(s.createStore(localStorage).getHealth().read).toBe('unreadable')
+  s.commit(d => { d.settings.morning.on = true }); await m.reconcileMornings()
+  const before = new Map(entries), registrations = reg.periodicSync.register.mock.calls.length
+  localStorage.setItem(s.DATA_KEY, '{broken'); window.dispatchEvent(Object.assign(new Event('storage'), { key: s.DATA_KEY }))
+  expect(s.getStorage().read).toBe('unreadable')
+  await m.reconcileMornings()
+  expect(entries).toEqual(before); expect(reg.periodicSync.register.mock.calls.length).toBe(registrations)
+  expect(localStorage.getItem(s.DATA_KEY)).toBe('{broken')
 })
 it('forgets safely in Node where no worker, cache, notification or badge exists', async () => {
   vi.unstubAllGlobals()
