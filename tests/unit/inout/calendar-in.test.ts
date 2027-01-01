@@ -99,7 +99,7 @@ END:VTIMEZONE`
     const file = (seq: number, modified: string, title: string, calendar = '') => cal(vevent(`UID:one\nSEQUENCE:${seq}\nLAST-MODIFIED:${modified}\nDTSTART:20261102T090000Z\nDTEND:20261102T100000Z\nSUMMARY:${title}\nLOCATION:Room B`))
       .replace('X-WR-CALNAME:Made up team\r\n', calendar ? `X-WR-CALNAME:${calendar}\r\n` : '')
     const first = await readCalendar(file(1, '20261101T000000Z', 'Draft review'), opts())
-    expect(first.added[0].source.calendar).toMatch(/^calendar-/)
+    expect(first.added[0].source.calendar).toBe('')
     const saved = save(first.added)
     const newer = await readCalendar(file(1, '20261102T000000Z', 'Renamed review'), opts(saved))
     expect(newer.changed[0].fields).toEqual(['title'])

@@ -9,7 +9,7 @@ type Property = InstanceType<typeof ICAL.Property>
 type Time = InstanceType<typeof ICAL.Time>
 type Duration = InstanceType<typeof ICAL.Duration>
 type DateProperty = { time: Time; property: Property }
-type Moment = { iso: string; ms: number; unknown?: string }
+type Moment = { iso: string; ms: number; date?: string; unknown?: string }
 type ImportedMeeting = Meeting & { place?: string; source?: CalendarEntry['source'] & { seen: Pick<CalendarEntry, MeetingField> }; cancelled?: boolean }
 const FIELDS: MeetingField[] = ['title', 'start', 'minutes', 'place']
 const WINDOWS: Record<string, string> = {
@@ -33,14 +33,8 @@ function compareRevision(a?: string, b?: string): number {
   if (Number(as) !== Number(bs)) return Number(as) - Number(bs)
   return ad && bd ? ad.localeCompare(bd) : 0
 }
-function hash(s: string): string {
-  let h = 2166136261
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619)
-  return (h >>> 0).toString(36)
-}
-const sourceKey = (s: CalendarEntry['source']) => JSON.stringify([unnamed(s.calendar) ? '' : s.calendar, s.uid, s.occurrence ?? ''])
-const unnamed = (s: string) => /^calendar-[a-z0-9]+$/.test(s)
-const wallMs = (t: Time) => Date.UTC(t.year, t.month - 1, t.day, t.hour, t.minute, t.second)
+const sourceKey = (s: CalendarEntry['source']) => JSON.stringify([s.calendar, s.uid, s.occurrence ?? ''])
+const wallMs = (t: Time) => Date.UTC(t.year, t.month - 1, t.day, t.isDate ? 0 : t.hour, t.isDate ? 0 : t.minute, t.isDate ? 0 : t.second)
 
 /** Preview only. The caller decides which rows to save. The range is [from, to). */
 export async function readCalendar(text: string, opts: { file: string; from: Date; to: Date; zone: string; meetings: Meeting[] }): Promise<CalendarPlan> {
@@ -63,20 +57,46 @@ export async function readCalendar(text: string, opts: { file: string; from: Dat
   const handled = new Set<string>(), cancelledIds = new Set<string>()
   let count = 0, limited = false, hasEvents = false
   const inRange = (ms: number) => ms >= +opts.from && ms < +opts.to
+  let localClock: Intl.DateTimeFormat | undefined
+  try { localClock = new Intl.DateTimeFormat('en', { timeZone: opts.zone, year: 'numeric', month: '2-digit', day: '2-digit' }) } catch { /* no local-day guesses with an unknown clock */ }
+  function localDay(ms: number): string | undefined {
+    if (!localClock || !Number.isFinite(ms)) return undefined
+    const parts = localClock.formatToParts(new Date(ms))
+    return ['year', 'month', 'day'].map(key => parts.find(p => p.type === key)!.value).join('-')
+  }
+  function boundaryDay(date: Date): string {
+    let offset = 0
+    try { offset = zoneOffsetAt(opts.zone, +date) * 3600000 } catch { /* use the UTC range for an unknown clock */ }
+    const wall = new Date(+date + offset)
+    const day = Date.UTC(wall.getUTCFullYear(), wall.getUTCMonth(), wall.getUTCDate())
+    // DATE values stay dates. Round the range boundaries up to calendar days:
+    // a partial final day still contains that day's all-day entry.
+    return new Date(day + (+wall > day ? 86400000 : 0)).toISOString().slice(0, 10)
+  }
+  const dateFrom = boundaryDay(opts.from), dateTo = boundaryDay(opts.to)
+  const withinPreview = (at: Moment) => at.date ? at.date >= dateFrom && at.date < dateTo : inRange(at.ms)
+  function occurrenceMs(iso: string): number {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return Date.parse(iso)
+    const [year, month, day] = iso.split('-').map(Number)
+    return Date.UTC(year, month - 1, day)
+  }
   function findOld(source: CalendarEntry['source']): ImportedMeeting | undefined {
-    return existing.get(sourceKey(source)) ?? (unnamed(source.calendar) ? meetings.find(m => m.source && unnamed(m.source.calendar) && m.source.uid === source.uid && m.source.occurrence === source.occurrence) : undefined)
+    return existing.get(sourceKey(source))
   }
   function reserve(): boolean { if (count >= 400) { limited = true; return false }; count++; return true }
   function cancel(old: ImportedMeeting, stamp?: string) {
-    if (old.cancelled || cancelledIds.has(old.id)) return
+    if (old.cancelled || cancelledIds.has(old.id) || !(Date.parse(old.start) >= +opts.from)) return
     if (compareRevision(stamp, old.source?.stamp) < 0) { skip(old.title, old.start, 'This file is older than the one you imported before.'); return }
-    if (reserve()) { cancelledIds.add(old.id); plan.cancelled.push({ id: old.id, title: old.title, start: old.start }) }
+    // Explicit cancellations name saved records, not new preview rows. They are
+    // not bounded by the preview end or by its 400-row expansion limit.
+    cancelledIds.add(old.id); plan.cancelled.push({ id: old.id, title: old.title, start: old.start })
   }
   for (const root of roots) {
-    const calendar = value(root, 'x-wr-calname') || value(root, 'name') || `calendar-${hash(value(root, 'prodid') + '\n' + value(root, 'x-wr-calname'))}`
-    const ownCalendar = (m: ImportedMeeting, uid: string) => m.source?.uid === uid && (m.source.calendar === calendar || (unnamed(calendar) && unnamed(m.source.calendar)))
+    const calendar = value(root, 'x-wr-calname') || value(root, 'name') || ''
+    const ownCalendar = (m: ImportedMeeting, uid: string) => m.source?.uid === uid && m.source.calendar === calendar
     const isCancelled = (c: Component) => value(c, 'status').toUpperCase() === 'CANCELLED' || value(root, 'method').toUpperCase() === 'CANCEL'
     const offsetCache = new Map<string, number | undefined>()
+    let uncertainClock = false, savedSeries: ImportedMeeting[] = []
     function offsetForWall(zone: string, wall: number): number | undefined {
       const key = `${zone}/${wall}`
       if (offsetCache.has(key)) return offsetCache.get(key)
@@ -91,6 +111,9 @@ export async function readCalendar(text: string, opts: { file: string; from: Dat
     // UNTIL's UTC marker wins; a floating UNTIL uses the DTSTART clock per RFC 5545.
     function moment(date: DateProperty): Moment {
       const { time: t, property } = date, wall = wallMs(t)
+      // DATE is an ordinal calendar day, never midnight in a time zone. The
+      // numeric value below is only for day arithmetic and ordering.
+      if (t.isDate) return { iso: t.toString(), date: t.toString(), ms: wall }
       if (t.zone?.tzid === 'UTC') return { iso: new Date(wall).toISOString(), ms: wall }
       const raw = String(property.getParameter('tzid') ?? '')
       const zone = raw ? root.getTimeZoneByID(raw) : undefined
@@ -106,7 +129,7 @@ export async function readCalendar(text: string, opts: { file: string; from: Dat
         return { iso: new Date(ms).toISOString(), ms }
       }
       const offset = offsetForWall(WINDOWS[raw] ?? (raw || opts.zone), wall)
-      if (offset === undefined) return { iso: t.toString().replace(/Z$/, ''), ms: wall, unknown: raw || opts.zone }
+      if (offset === undefined) { uncertainClock = true; return { iso: t.toString().replace(/Z$/, ''), ms: wall, unknown: raw || opts.zone } }
       const ms = wall - offset * 3600000
       return { iso: new Date(ms).toISOString(), ms }
     }
@@ -115,6 +138,11 @@ export async function readCalendar(text: string, opts: { file: string; from: Dat
       return property ? { property, time: property.getFirstValue() as Time } : undefined
     }
     function atInstant(ms: number, reference: DateProperty): DateProperty {
+      if (reference.time.isDate) {
+        const time = I.Time.fromJSDate(new Date(ms), true)
+        time.isDate = true; time.zone = I.Timezone.localTimezone
+        return { time, property: reference.property }
+      }
       const raw = String(reference.property.getParameter('tzid') ?? '')
       let offset = 0
       if (reference.time.zone?.tzid !== 'UTC') {
@@ -138,6 +166,7 @@ export async function readCalendar(text: string, opts: { file: string; from: Dat
       const time = start.time.clone(), sign = duration.isNegative ? -1 : 1
       time.day += sign * (duration.weeks * 7 + duration.days)
       const calendarEnd = moment({ time, property: start.property })
+      if (start.time.isDate) return calendarEnd
       const ms = calendarEnd.ms + sign * (duration.hours * 3600 + duration.minutes * 60 + duration.seconds) * 1000
       return { ...calendarEnd, ms, iso: calendarEnd.unknown ? atInstant(ms, start).time.toString().replace(/Z$/, '') : new Date(ms).toISOString() }
     }
@@ -157,6 +186,7 @@ export async function readCalendar(text: string, opts: { file: string; from: Dat
       if (explicit) return explicit
       if (event.duration) return durationEnd(start, event.duration)
       const at = moment(start), ms = at.ms + (event.exact ?? 0)
+      if (start.time.isDate) return moment(atInstant(ms, start))
       return { ...at, unknown: event.endUnknown ?? at.unknown, ms, iso: at.unknown ? atInstant(ms, start).time.toString().replace(/Z$/, '') : new Date(ms).toISOString() }
     }
     const groups = new Map<string, Component[]>()
@@ -167,19 +197,32 @@ export async function readCalendar(text: string, opts: { file: string; from: Dat
       const group = groups.get(uid) ?? []
       group.push(c); groups.set(uid, group)
     }
+    function previewEntry(entry: CalendarEntry, old?: ImportedMeeting, unknown?: string) {
+      const baseline = old?.source?.seen ?? old
+      const fields = FIELDS.filter(f => (entry[f] ?? '') !== (baseline?.[f] ?? ''))
+      const identityChanged = old && old.source?.occurrence !== entry.source.occurrence
+      if (old && !fields.length && !identityChanged) { skip(entry.title, entry.start, 'This event has no changes.'); return }
+      const older = old ? compareRevision(entry.source.stamp, old.source?.stamp) < 0 :
+        savedSeries.length > 0 && savedSeries.every(m => compareRevision(entry.source.stamp, m.source?.stamp) < 0)
+      if (older) { skip(entry.title, entry.start, 'This file is older than the one you imported before.'); return }
+      if (unknown) { plan.checkTime.push({ entry, zone: unknown }); return }
+      if (!old) { plan.added.push(entry); return }
+      const userChanged = FIELDS.some(f => (old[f] ?? '') !== (baseline?.[f] ?? ''))
+      ;(userChanged ? plan.conflicts : plan.changed).push({ id: old.id, entry, fields })
+    }
     function emit(event: EventData, original: DateProperty, recurring: boolean, start = event.start!, explicitEnd?: Moment) {
       const source: CalendarEntry['source'] = { calendar, uid: event.uid, occurrence: recurring ? moment(original).iso : undefined, stamp: event.stamp }
       const key = sourceKey(source)
       if (handled.has(key)) return
       handled.add(key)
       const old = findOld(source), at = moment(start), title = field(event, 'summary') || 'Untitled meeting'
-      if (!inRange(at.ms) && !(old && inRange(Date.parse(old.start)))) return
-      if (!reserve()) return
       if (isCancelled(event.c)) {
-        if (old) { count--; cancel(old, event.stamp) }
-        else skip(title, at.iso, 'This event was cancelled.')
+        if (old) cancel(old, event.stamp)
+        else if (withinPreview(at) && reserve()) skip(title, at.iso, 'This event was cancelled.')
         return
       }
+      if (!withinPreview(at) && !(old && inRange(Date.parse(old.start)))) return
+      if (!reserve()) return
       if (start.time.isDate) {
         if (event.c.hasProperty('x-apple-birthday') || /birthday/i.test(field(event, 'categories') + ' ' + title)) {
           const born = field(event, 'x-apple-birthday').match(/(\d{4})-?(\d{2})-?(\d{2})/)
@@ -193,24 +236,44 @@ export async function readCalendar(text: string, opts: { file: string; from: Dat
           const email = String(p.getFirstValue() ?? '').replace(/^mailto:/i, '')
           return { name: String(p.getParameter('cn') || email), email: email || undefined }
         }) }
-      // Preserve the stored identity when another unnamed export carries this UID.
-      if (old?.source) entry.source.calendar = old.source.calendar
-      const baseline = old?.source?.seen ?? old
-      const fields = FIELDS.filter(f => (entry[f] ?? '') !== (baseline?.[f] ?? ''))
-      if (old && !fields.length) { skip(title, at.iso, 'This event has no changes.'); return }
-      if (old && compareRevision(source.stamp, old.source?.stamp) < 0) { skip(title, at.iso, 'This file is older than the one you imported before.'); return }
-      if (at.unknown || end.unknown) { plan.checkTime.push({ entry, zone: (at.unknown ?? end.unknown)! }); return }
-      if (!old) { plan.added.push(entry); return }
-      const userChanged = FIELDS.some(f => (old[f] ?? '') !== (baseline?.[f] ?? ''))
-      ;(userChanged ? plan.conflicts : plan.changed).push({ id: old.id, entry, fields })
+      previewEntry(entry, old, at.unknown ?? end.unknown)
+    }
+    function reconcile(uid: string, stamp?: string) {
+      const missing = savedSeries.filter(m => !cancelledIds.has(m.id) && m.source && !handled.has(sourceKey(m.source)))
+      const added = plan.added.filter(e => e.source.calendar === calendar && e.source.uid === uid && inRange(Date.parse(e.start)))
+      const oldDays = new Map<string, ImportedMeeting[]>(), newDays = new Map<string, CalendarEntry[]>()
+      for (const m of missing) {
+        const day = localDay(Date.parse(m.start))
+        if (!day) return // Do not infer a replacement without the requested local clock.
+        oldDays.set(day, [...(oldDays.get(day) ?? []), m])
+      }
+      for (const entry of added) {
+        const day = localDay(Date.parse(entry.start))
+        if (!day) return
+        newDays.set(day, [...(newDays.get(day) ?? []), entry])
+      }
+      const reused = new Set<string>(), converted = new Set<CalendarEntry>()
+      for (const [day, olds] of oldDays) {
+        const entries = newDays.get(day) ?? []
+        // Exact original starts were matched first. Only a unique remaining
+        // pair can reuse an ID; multiple same-day meetings must not be guessed.
+        if (olds.length === 1 && entries.length === 1) {
+          reused.add(olds[0].id); converted.add(entries[0])
+          previewEntry(entries[0], olds[0])
+        }
+      }
+      plan.added = plan.added.filter(entry => !converted.has(entry))
+      for (const old of missing) if (!reused.has(old.id)) cancel(old, stamp)
     }
     for (const [uid, components] of groups) {
       try {
+        uncertainClock = false
+        savedSeries = meetings.filter(m => ownCalendar(m, uid) && !m.cancelled && inRange(Date.parse(m.start)))
         const masters = components.filter(c => !c.hasProperty('recurrence-id'))
         const master = masters.reduce<Component | undefined>((best, c) => !best || compareRevision(revision(c), revision(best)) >= 0 ? c : best, undefined)
         // A master cancellation is about the UID, not its current recurrence shape.
         if (master && isCancelled(master)) {
-          for (const old of meetings) if (ownCalendar(old, uid) && inRange(Date.parse(old.start))) cancel(old, revision(master))
+          for (const old of meetings) if (ownCalendar(old, uid)) cancel(old, revision(master))
           continue
         }
         const base = master ? eventData(master) : undefined
@@ -219,13 +282,22 @@ export async function readCalendar(text: string, opts: { file: string; from: Dat
           const ex = eventData(c, base), key = moment(ex.original!).iso, previous = exceptions.get(key)
           if (!previous || compareRevision(ex.stamp, previous.stamp) >= 0) exceptions.set(key, ex)
         }
+        const ranges = [...exceptions.values()].filter(ex => ex.range).sort((a, b) => moment(a.original!).ms - moment(b.original!).ms)
+        // A detached range cancellation also names saved occurrences beyond the
+        // preview. It can be the only event in a cancellation message.
+        for (const old of meetings) if (ownCalendar(old, uid) && old.source?.occurrence) {
+          const original = occurrenceMs(old.source.occurrence)
+          const range = ranges.findLast(ex => moment(ex.original!).ms <= original)
+          const direct = exceptions.get(old.source.occurrence)
+          if (range && isCancelled(range.c) && !(direct && !isCancelled(direct.c) && compareRevision(direct.stamp, range.stamp) >= 0)) cancel(old, range.stamp)
+        }
         // Moved-in detached occurrences may originate beyond the requested range.
         for (const ex of exceptions.values()) emit(ex, ex.original!, true)
         if (!base?.start) {
           if (base) skip(field(base, 'summary'), '', 'This event has no start time.')
           continue
         }
-        const recurring = master!.hasProperty('rrule') || master!.hasProperty('rdate')
+        const recurring = master!.hasProperty('rrule') || master!.hasProperty('rdate') || savedSeries.some(m => m.source?.occurrence !== undefined)
         if (!recurring) { emit(base, base.start, false); continue }
         const excludedTimes = new Set<string>(), excludedDays = new Set<string>()
         for (const property of master!.getAllProperties('exdate')) for (const time of property.getValues() as Time[]) {
@@ -236,12 +308,12 @@ export async function readCalendar(text: string, opts: { file: string; from: Dat
           const at = moment(date)
           return excludedTimes.has(at.iso) || excludedDays.has(atInstant(at.ms, base.start!).time.toString().slice(0, 10))
         }
-        for (const old of meetings) if (ownCalendar(old, uid) && old.source?.occurrence && inRange(Date.parse(old.start)) && !handled.has(sourceKey(old.source))) {
-          const instant = Date.parse(old.source.occurrence)
+        for (const old of meetings) if (ownCalendar(old, uid) && old.source?.occurrence && !handled.has(sourceKey(old.source))) {
+          const instant = occurrenceMs(old.source.occurrence)
           const day = atInstant(instant, base.start).time.toString().slice(0, 10)
           if (excludedTimes.has(old.source.occurrence) || excludedDays.has(day)) cancel(old, base.stamp)
         }
-        const ranges = [...exceptions.values()].filter(ex => ex.range).sort((a, b) => moment(a.original!).ms - moment(b.original!).ms)
+        if (limited) continue // Explicit removals above still run for later series.
         const shift = (ex: EventData) => wallMs(atInstant(moment(ex.start!).ms, base.start!).time) - wallMs(atInstant(moment(ex.original!).ms, base.start!).time)
         const lookAhead = Math.max(0, ...ranges.map(ex => -shift(ex)))
         function candidate(date: DateProperty, explicitEnd?: Moment) {
@@ -250,7 +322,8 @@ export async function readCalendar(text: string, opts: { file: string; from: Dat
           const range = ranges.findLast(ex => moment(ex.original!).ms <= at.ms)
           if (range) {
             const moved = atInstant(at.ms, base!.start!), time = moved.time.clone()
-            time.adjust(0, 0, 0, shift(range) / 1000)
+            if (time.isDate) time.adjust(Math.round(shift(range) / 86400000), 0, 0, 0)
+            else time.adjust(0, 0, 0, shift(range) / 1000)
             emit(range, date, true, { time, property: moved.property })
           } else emit(base!, date, true, date, explicitEnd)
         }
@@ -263,6 +336,7 @@ export async function readCalendar(text: string, opts: { file: string; from: Dat
           } else candidate({ time: item as Time, property })
           if (limited) break
         }
+        let complete = true
         for (const property of master!.getAllProperties('rrule')) {
           const rule = property.getFirstValue() as InstanceType<typeof I.Recur>
           const expanded = rule.clone(), until = expanded.until
@@ -274,17 +348,17 @@ export async function readCalendar(text: string, opts: { file: string; from: Dat
           while ((time = iterator.next()) && iterations++ < 100000) {
             const date = { time, property: base.start.property }, at = moment(date)
             if (until && (until.isDate ? atInstant(at.ms, base.start).time.toString().slice(0, 10) > until.toString() : at.ms > moment({ time: until, property: base.start.property }).ms)) break
-            if (at.ms >= +opts.to + lookAhead + (lookAhead ? 86400000 : 0)) break
+            const previewEnd = base.start.time.isDate ? occurrenceMs(dateTo) : +opts.to
+            if (at.ms >= previewEnd + lookAhead + (lookAhead ? 86400000 : 0)) break
             candidate(date)
             if (limited) break
           }
-          if (iterations >= 100000) skip(field(base, 'summary'), '', 'This repeat has too many dates to read. Export only the dates you need.')
+          if (iterations >= 100000) { complete = false; skip(field(base, 'summary'), '', 'This repeat has too many dates to read. Export only the dates you need.') }
           if (limited) break
         }
+        if (complete && !limited && count < 400 && !uncertainClock) reconcile(uid, base.stamp)
       } catch { skip(value(components[0], 'summary'), '', 'GURU could not read this event. Check its dates in your calendar.') }
-      if (limited) break
     }
-    if (limited) break
   }
   if (!hasEvents) skip(opts.file, '', 'This calendar has no events.')
   if (limited) skip(opts.file, '', 'Only the first 400 events are shown. Choose a shorter date range to see the rest.')
