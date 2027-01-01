@@ -9,6 +9,7 @@ export interface SearchResult<T> {
 }
 export function Search<T>({
   label,
+  listLabel,
   value,
   onChange,
   results,
@@ -18,6 +19,7 @@ export function Search<T>({
   empty,
 }: {
   label: string
+  listLabel: string
   value: string
   onChange(value: string): void
   results: SearchResult<T>[]
@@ -69,12 +71,7 @@ export function Search<T>({
         }}
       />
       {open ? (
-        <ul
-          className="g-hits"
-          id={`${id}-list`}
-          role="listbox"
-          aria-label={label === 'City' ? 'Cities' : 'People'}
-        >
+        <ul className="g-hits" id={`${id}-list`} role="listbox" aria-label={listLabel}>
           {results.map((r, i) => (
             <li
               role="option"

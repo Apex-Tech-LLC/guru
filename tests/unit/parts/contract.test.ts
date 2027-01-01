@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { createElement as h, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import * as P from '../../../src/parts'
 import { data, dayAt } from '../../../src/kit/data'
 import { readHTML, containsDrawing } from './html'
@@ -209,6 +209,13 @@ const cases: [string, string, ReactNode][] = [
   ['cell', call('cell', 2), h(P.Cell, { level: 2 })],
 ]
 describe('parts preserve the drawing contract', () => {
+  it('leaves announcements to the host when a toast is hosted', () => {
+    expect(
+      renderToStaticMarkup(h(P.ToastMessage, { text: 'Saved', announce: false })),
+    ).not.toContain('role=')
+    expect(renderToStaticMarkup(h(P.ToastMessage, { text: 'Saved' }))).toContain('role="status"')
+    expect(renderToStaticMarkup(h(P.ToastHost))).toContain('aria-live="polite"')
+  })
   for (const [name, html, part] of cases)
     it(name, () => containsDrawing(readHTML(html), readHTML(renderToStaticMarkup(part))))
   for (const name of Object.keys(drawing.ICONS as unknown as object))

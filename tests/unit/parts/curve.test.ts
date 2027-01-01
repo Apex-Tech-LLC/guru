@@ -1,9 +1,17 @@
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import type { AppData } from '../../../src/types'
+import { dayReading } from '../../../src/reading/day'
+import { Tide } from '../../../src/parts/Tide'
 import {
   curveDay,
   curveSVG,
+  curveSpan,
+  wallMinute,
+  windowAt,
   readingMinute,
   type CurveDay,
   type CurveOptions,
@@ -78,6 +86,58 @@ describe('reading the curve of the day', () => {
       expect(n % 10).toBe(0)
       expect(n).toBeGreaterThanOrEqual(420)
       expect(n).toBeLessThanOrEqual(1320)
+    }
+  })
+  it('uses the chosen clock in axis labels and window descriptions', () => {
+    const day = dayAt('2027-01-07')
+    const twelve = renderToStaticMarkup(createElement(Tide, { ...day, clock: '12' }))
+    const twentyFour = renderToStaticMarkup(createElement(Tide, { ...day, clock: '24' }))
+    expect(twelve).toContain('>9 am</text>')
+    expect(twelve).toContain('3 to 4:20')
+    expect(twentyFour).toContain('>09:00</text>')
+    expect(twentyFour).toContain('15:00 to 16:20')
+    expect(twentyFour).not.toMatch(/\b(am|pm)\b/)
+  })
+  it('draws real late windows through midnight and clips meetings and slots to the day', () => {
+    vi.stubEnv('TZ', 'America/Los_Angeles')
+    try {
+      const user = JSON.parse(
+        readFileSync(new URL('../../../docs/leaf/prototype/user.json', import.meta.url), 'utf8'),
+      ) as AppData
+      user.settings.waking = [7, 24]
+      for (const date of [2, 16, 18, 23]) {
+        const day = new Date(2027, 0, date, 12)
+        const read = dayReading(user, day, new Date(2027, 0, 1, 12))
+        const tide = read.tide!
+        const last = read.windows.find((w) => w.end.getDate() !== day.getDate())!
+        expect(last, `midnight window on January ${date}`).toBeDefined()
+        const drawn = curveDay(tide, read.windows, [
+          { start: new Date(2027, 0, date - 1, 23), end: new Date(2027, 0, date, 8) },
+          { start: new Date(2027, 0, date, 23), end: new Date(2027, 0, date + 1, 2) },
+        ])
+        expect(drawn.windows.find((w) => w.b === 1440)!.a).toBeLessThan(1440)
+        expect(drawn.meetings).toEqual([
+          { a: 420, b: 480 },
+          { a: 1380, b: 1440 },
+        ])
+        expect(
+          curveSpan(tide, new Date(2027, 0, date, 23), new Date(2027, 0, date + 1, 1)),
+        ).toEqual({ a: 1380, b: 1440 })
+        expect(wallMinute(last.end, tide.date)).toBe(1440)
+        expect(windowAt(tide, read.windows, 1430)).toBe(last)
+        expect(curveSVG(drawn)).not.toMatch(/NaN|Infinity/)
+      }
+      for (const [month, date] of [
+        [2, 14],
+        [10, 7],
+      ]) {
+        const iso = `2027-${String(month + 1).padStart(2, '0')}-${date.toString().padStart(2, '0')}`
+        expect(wallMinute(new Date(2027, month, date + 1), iso)).toBe(1440)
+        expect(wallMinute(new Date(2027, month, date - 1, 23), iso)).toBe(-60)
+        expect(wallMinute(new Date(2027, month, date, 3), iso)).toBe(180)
+      }
+    } finally {
+      vi.unstubAllEnvs()
     }
   })
 })

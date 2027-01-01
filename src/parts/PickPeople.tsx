@@ -5,6 +5,12 @@ import { Chip } from './choices'
 import { LinkButton } from './buttons'
 import { PersonMark } from './marks'
 import { Search } from './search'
+import { fold } from '../engine/places'
+
+export const peopleMatches = (people: Face[], query: string, chosen: string[]) =>
+  people.filter((p) => !chosen.includes(p.id) && fold(p.name).includes(fold(query)))
+export const pickPerson = (chosen: string[], id: string, multi = false) =>
+  chosen.includes(id) ? chosen.filter((value) => value !== id) : multi ? [...chosen, id] : [id]
 
 export function PickPeople({
   label,
@@ -38,13 +44,12 @@ export function PickPeople({
   }, [open, value])
   const pick = (id: string) => {
     focus.current = id
-    onChange(multi ? (value.includes(id) ? value.filter((v) => v !== id) : [...value, id]) : [id])
+    onChange(pickPerson(value, id, multi))
     setOpen(false)
     setQuery('')
   }
-  const options = people.filter((p) =>
-    p.name.toLocaleLowerCase().includes(query.toLocaleLowerCase()),
-  )
+  const options = peopleMatches(people, query, value)
+  const missing = peopleMatches(people, query, []).length === 0
   const visible = [
     ...people.slice(0, 3),
     ...people.filter((p) => value.includes(p.id) && !people.slice(0, 3).includes(p)),
@@ -70,6 +75,7 @@ export function PickPeople({
         {open && (
           <Search
             label="Name"
+            listLabel="People"
             value={query}
             onChange={setQuery}
             onChoose={(p) => pick(p.id)}
@@ -80,14 +86,16 @@ export function PickPeople({
               lead: <PersonMark face={p} size="s" />,
             }))}
             empty={
-              <>
-                <p className="g-hint">Nobody called “{query}” yet.</p>
-                {onAdd && (
-                  <LinkButton icon="plus" onClick={() => onAdd(query)}>
-                    Add {query}
-                  </LinkButton>
-                )}
-              </>
+              missing ? (
+                <>
+                  <p className="g-hint">Nobody called “{query}” yet.</p>
+                  {onAdd && (
+                    <LinkButton icon="plus" onClick={() => onAdd(query)}>
+                      Add {query}
+                    </LinkButton>
+                  )}
+                </>
+              ) : undefined
             }
           />
         )}

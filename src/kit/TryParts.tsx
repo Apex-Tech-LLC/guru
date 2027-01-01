@@ -12,7 +12,11 @@ export function TryParts() {
     [birthday, setBirthday] = useState<string | null>(null),
     [optional, setOptional] = useState<string | null>(null),
     [autofocus, setAutofocus] = useState(true),
-    [tears, setTears] = useState(0)
+    [tears, setTears] = useState(0),
+    [longSheet, setLongSheet] = useState(false),
+    [sheetChoice, setSheetChoice] = useState('First'),
+    [singlePerson, setSinglePerson] = useState<string[]>([]),
+    [clock, setClock] = useState<'auto' | '12' | '24'>('auto')
   const d = dayAt(data.today)
   return (
     <>
@@ -36,6 +40,26 @@ export function TryParts() {
               Open sheet without autofocus
             </P.Button>
             <P.Button onClick={() => setBirthday('2000-02-29')}>Set birthday from outside</P.Button>
+            <P.Button
+              onClick={() => {
+                setLongSheet(true)
+                setSheet(true)
+              }}
+            >
+              Open long sheet
+            </P.Button>
+            <P.Button
+              onClick={() =>
+                setCity({
+                  name: 'Springfield',
+                  lat: 42.10148,
+                  lon: -72.58981,
+                  tz: 'America/New_York',
+                })
+              }
+            >
+              Choose saved city
+            </P.Button>
             <P.Button
               onClick={() => P.toast('A version is ready.', { action: 'Reload', stay: true })}
             >
@@ -81,6 +105,21 @@ export function TryParts() {
                 multi
                 onAdd={(name) => P.toast(`Add ${name}`)}
               />
+              <P.PickPeople
+                label="One person"
+                people={data.people}
+                value={singlePerson}
+                onChange={setSinglePerson}
+              />
+              <P.PickPeople
+                label="Accented names"
+                people={[
+                  { id: 'nguyen', name: 'Nguyễn Kim', first: 'Kim', initials: 'NK', key: 'mon' },
+                  { id: 'dang', name: 'Đặng An', first: 'An', initials: 'ĐA', key: 'thu' },
+                ]}
+                value={singlePerson}
+                onChange={setSinglePerson}
+              />
             </P.Form>
           </P.Section>
           <DemoLeaf iso={data.today} onTurnDone={() => setTears((n) => n + 1)} />
@@ -95,13 +134,22 @@ export function TryParts() {
             onChange={(v) => setPeople([v])}
             options={['Week', 'Month', 'Year', 'Life'].map((label) => ({ label, value: label }))}
           />
-          <P.Tide {...d} paper />
-          <P.Tide {...d} paper />
+          <P.Segmented
+            label="Clock"
+            value={clock}
+            onChange={(v) => setClock(v as typeof clock)}
+            options={['auto', '12', '24'].map((value) => ({ value, label: value }))}
+          />
+          <P.Tide {...d} clock={clock} paper />
+          <P.Tide {...d} clock={clock} paper />
           {sheet &&
             createPortal(
               <P.Sheet
                 title="Try a sheet"
-                onClose={() => setSheet(false)}
+                onClose={() => {
+                  setSheet(false)
+                  setLongSheet(false)
+                }}
                 foot={
                   <P.Button wide onClick={() => P.toast('Above the sheet', { action: 'Undo' })}>
                     Toast above sheet
@@ -112,6 +160,26 @@ export function TryParts() {
                   <P.TextInput autoFocus={autofocus} />
                 </P.Field>
                 <P.PlaceField label="City in sheet" value={city} onChange={setCity} />
+                {longSheet && (
+                  <>
+                    <P.Field label="Sheet choice">
+                      <P.Select
+                        value={sheetChoice}
+                        onChange={(e) => setSheetChoice(e.target.value)}
+                      >
+                        {['First', 'Second', 'Third'].map((option) => (
+                          <option key={option}>{option}</option>
+                        ))}
+                      </P.Select>
+                    </P.Field>
+                    {Array.from({ length: 24 }, (_, i) => (
+                      <p
+                        key={i}
+                        className="g-voice"
+                      >{`A long sheet, line ${i + 1}. Scroll down, then close it.`}</p>
+                    ))}
+                  </>
+                )}
                 <P.Button onClick={() => setSheet(false)}>Done</P.Button>
               </P.Sheet>,
               document.querySelector('.g-app')!,

@@ -243,6 +243,7 @@ function SearchFields() {
       <P.Group label="City, while you type">
         <Search
           label="City"
+          listLabel="Cities"
           value={city}
           onChange={setCity}
           onChoose={(p) => {
@@ -260,6 +261,7 @@ function SearchFields() {
       <P.Group label="City, nothing found">
         <Search
           label="City"
+          listLabel="Cities"
           value={none}
           onChange={setNone}
           results={[]}
@@ -288,10 +290,10 @@ function SearchFields() {
           <div>
             <div className="g-two">
               <P.Field label="Latitude">
-                <P.TextInput defaultValue="16.58" inputMode="decimal" />
+                <P.TextInput defaultValue="16.58" />
               </P.Field>
               <P.Field label="Longitude">
-                <P.TextInput defaultValue="106.63" inputMode="decimal" />
+                <P.TextInput defaultValue="106.63" />
               </P.Field>
             </div>
             <p className="g-hint">
@@ -324,6 +326,7 @@ function SearchFields() {
         </div>
         <Search
           label="Name"
+          listLabel="People"
           value={person}
           onChange={setPerson}
           onChoose={() => setPerson('')}
@@ -341,6 +344,7 @@ function SearchFields() {
       <P.Group label="Someone who is not there yet">
         <Search
           label="Name"
+          listLabel="People"
           value={name}
           onChange={setName}
           results={[]}

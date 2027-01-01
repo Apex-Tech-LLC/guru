@@ -68,7 +68,7 @@ export const PLACES: Place[] = [
   { name: 'Auckland, New Zealand', lat: -36.8485, lon: 174.7633, tz: 'Pacific/Auckland' },
 ]
 
-function fold(s: string): string {
+export function fold(s: string): string {
   return s
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
@@ -165,11 +165,16 @@ export function loadCities(): Promise<'ready' | 'offline'> {
       for (const [name, admin, country, lat, lon, zoneIndex, population, local] of data.rows) {
         const names = [name, ...local].map(normalize)
         const builtin = original.find(b => Math.abs(b.hit.place.lat - lat) < 0.5 && Math.abs(b.hit.place.lon - lon) < 0.5 && b.names.some(n => names.includes(n) || n.startsWith(names[0] + ' ')))
-        if (builtin) { builtin.population = population; builtin.names.push(...names); continue }
         // GeoNames uses modern Vietnam's zone; the north needs Bangkok's clock history.
         const tz = country === 'VN' ? lat > 17 ? 'Asia/Bangkok' : 'Asia/Ho_Chi_Minh' : data.zones[zoneIndex]
         let nation: string
         try { nation = countries.of(country) ?? country } catch { nation = country }
+        if (builtin) {
+          builtin.population = population
+          builtin.names.push(...names)
+          builtin.hit = { place: builtin.hit.place, sub: [admin, nation].filter(Boolean).join(', ') }
+          continue
+        }
         next.push({ hit: { place: { name, lat, lon, tz }, sub: [admin, nation].filter(Boolean).join(', ') }, names, population })
       }
       const keys = prepare(next)
@@ -188,4 +193,48 @@ export function placesInZone(zone: string, limit = 6): PlaceHit[] {
 export function findPlace(name: string): Place | undefined {
   const t = fold(name)
   return PLACES.find((p) => fold(p.name) === t) ?? searchPlaces(name, 1)[0]?.place
+}
+
+export function subOf(place: Place): string {
+  const name = fold(place.name.split(',')[0].trim())
+  return index.find(({ hit }) => fold(hit.place.name) === name
+    && Math.abs(hit.place.lat - place.lat) <= .01
+    && Math.abs(hit.place.lon - place.lon) <= .01)?.hit.sub ?? ''
+}
+
+export function nearestPlace(lat: number, lon: number): PlaceHit | null {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null
+  const radians = Math.PI / 180
+  let best: PlaceHit | null = null, distance = Infinity
+  for (const { hit } of index) {
+    const a = Math.sin((hit.place.lat - lat) * radians / 2) ** 2
+      + Math.cos(lat * radians) * Math.cos(hit.place.lat * radians)
+      * Math.sin((hit.place.lon - lon) * radians / 2) ** 2
+    const km = 12742 * Math.asin(Math.sqrt(Math.min(1, a)))
+    if (km < distance) { best = hit; distance = km }
+  }
+  return best
+}
+
+export function readPosition(text: string): number[] {
+  const source = text.trim().replace(/[−–—]/g, '-')
+  const number = '[+-]?(?:\\d+(?:[.,]\\d+)?|[.,]\\d+)'
+  const token = new RegExp(`([NSEW])\\s*(${number})\\s*°?|(${number})\\s*°?\\s*([NSEW])?`, 'gi')
+  const points: { value: number; axis?: 'lat' | 'lon' }[] = []
+  let end = 0
+  for (const match of source.matchAll(token)) {
+    if (!/^[,;\s]*$/.test(source.slice(end, match.index))) return []
+    const direction = (match[1] ?? match[4])?.toUpperCase()
+    let value = Number((match[2] ?? match[3]).replace(',', '.'))
+    if (!Number.isFinite(value)) return []
+    if (direction) value = Math.abs(value) * ('SW'.includes(direction) ? -1 : 1)
+    points.push({ value, axis: direction ? ('NS'.includes(direction) ? 'lat' : 'lon') : undefined })
+    end = match.index! + match[0].length
+  }
+  if (!points.length || points.length > 2 || !/^[,;\s]*$/.test(source.slice(end))) return []
+  if (points.length === 2) {
+    if (points[0].axis && points[0].axis === points[1].axis) return []
+    if (points[0].axis === 'lon' || points[1].axis === 'lat') points.reverse()
+  }
+  return points.map(p => p.value)
 }

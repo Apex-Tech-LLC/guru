@@ -22,6 +22,7 @@ export function Sheet({
   )
   const drag = useRef<{ y: number; t: number; distance: number } | null>(null)
   const outside = useRef(false)
+  const removePullListeners = useRef<() => void>(() => {})
   close.current = onClose
 
   useLayoutEffect(() => {
@@ -55,6 +56,7 @@ export function Sheet({
   useLayoutEffect(() => {
     const el = node.current!
     return () => {
+      removePullListeners.current()
       if (pulled.current || matchMedia('(prefers-reduced-motion: reduce)').matches) return
       const copy = el.cloneNode(true) as HTMLElement
       copy.inert = true
@@ -63,6 +65,15 @@ export function Sheet({
       copy.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'))
       copy.classList.add('g-sheet-out')
       el.closest('.g-app')?.append(copy)
+      const body = el.querySelector('.g-sheet-b')
+      const copiedBody = copy.querySelector('.g-sheet-b')
+      if (body && copiedBody) copiedBody.scrollTop = body.scrollTop
+      const selects = el.querySelectorAll('select')
+      copy.querySelectorAll('select').forEach((select, i) => {
+        Array.from(select.options).forEach((option, j) => {
+          option.selected = selects[i].options[j].selected
+        })
+      })
       closing.add(copy)
       copy.addEventListener('animationend', (e) => {
         if (e.target !== copy) return
@@ -82,13 +93,17 @@ export function Sheet({
       pulled.current = true
       el.classList.remove('g-sheet-pull', 'g-sheet-settle')
       el.classList.add('g-sheet-away')
-      el.addEventListener(
-        'transitionend',
-        (e) => {
-          if (e.target === el) close.current()
-        },
-        { once: true },
-      )
+      const finish = (e: TransitionEvent) => {
+        if (e.target !== el) return
+        removePullListeners.current()
+        close.current()
+      }
+      removePullListeners.current = () => {
+        el.removeEventListener('transitionend', finish)
+        el.removeEventListener('transitioncancel', finish)
+      }
+      el.addEventListener('transitionend', finish)
+      el.addEventListener('transitioncancel', finish)
     } else {
       el.classList.add('g-sheet-settle')
       el.classList.remove('g-sheet-pull')

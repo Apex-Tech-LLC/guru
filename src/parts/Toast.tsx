@@ -34,6 +34,7 @@ export function ToastMessage({
   close = false,
   onAction,
   onClose,
+  announce = true,
   ...rest
 }: HTMLAttributes<HTMLDivElement> & {
   text: string
@@ -41,9 +42,10 @@ export function ToastMessage({
   close?: boolean
   onAction?(): void
   onClose?(): void
+  announce?: boolean
 }) {
   return (
-    <div {...rest} className="g-toast" role="status">
+    <div {...rest} className="g-toast" role={announce ? 'status' : undefined}>
       <span>{text}</span>
       {action && (
         <button type="button" onClick={onAction}>
@@ -107,6 +109,7 @@ export function ToastHost() {
     <div ref={host} className="g-toast-host" aria-live="polite" aria-atomic="true">
       {message && (
         <ToastMessage
+          announce={false}
           text={message.text}
           action={message.action}
           close={message.stay}

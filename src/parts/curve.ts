@@ -39,7 +39,28 @@ const clock = (m: number) => {
   const d = new Date(2000, 0, 1, 0, m)
   return format.time(d).replace(/\u00a0/g, ' ')
 }
-export const wallMinute = (d: Date) => d.getHours() * 60 + d.getMinutes()
+export const wallMinute = (d: Date, date?: string) => {
+  const origin = date
+    ? date.split('-').map(Number)
+    : [d.getFullYear(), d.getMonth() + 1, d.getDate()]
+  const days =
+    (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) -
+      Date.UTC(origin[0], origin[1] - 1, origin[2])) /
+    86400000
+  return days * 1440 + d.getHours() * 60 + d.getMinutes()
+}
+export function curveSpan(tide: Pick<Tide, 'date' | 'from' | 'to'>, start: Date, end: Date) {
+  const a = Math.max(tide.from * 60, wallMinute(start, tide.date))
+  const b = Math.min(tide.to * 60, wallMinute(end, tide.date))
+  return b >= a ? { a, b } : null
+}
+export function windowAt(tide: Pick<Tide, 'date'>, windows: WindowRow[], minute: number) {
+  return (
+    windows.find(
+      (w) => minute >= wallMinute(w.start, tide.date) && minute <= wallMinute(w.end, tide.date),
+    ) ?? null
+  )
+}
 export function readingMinute(m: number, from: number, to: number) {
   return Math.max(from, Math.min(to, Math.round(m / 10) * 10))
 }
@@ -57,13 +78,14 @@ export function curveDay(
           [tide.from * 60, tide.mean],
           [tide.to * 60, tide.mean],
         ],
-    windows: windows.map((w) => ({
-      a: wallMinute(w.start),
-      b: wallMinute(w.end),
-      kind: w.kind,
-      title: w.title,
-    })),
-    meetings: meetings.map((m) => ({ a: wallMinute(m.start), b: wallMinute(m.end) })),
+    windows: windows.flatMap((w) => {
+      const span = curveSpan(tide, w.start, w.end)
+      return span ? [{ ...span, kind: w.kind, title: w.title }] : []
+    }),
+    meetings: meetings.flatMap((m) => {
+      const span = curveSpan(tide, m.start, m.end)
+      return span ? [span] : []
+    }),
   }
 }
 export function curveSVG(

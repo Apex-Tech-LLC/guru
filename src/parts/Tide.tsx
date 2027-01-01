@@ -1,8 +1,9 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { Tide as TideData } from '../engine/tide'
 import type { WindowRow } from '../reading/day'
+import type { Settings } from '../types'
 import { formatOf } from '../lib/format'
-import { curveDay, curveSVG, readingMinute, wallMinute } from './curve'
+import { curveDay, curveSVG, curveSpan, windowAt, readingMinute, wallMinute } from './curve'
 import { Swatch, words } from './marks'
 
 export interface TideProps {
@@ -15,6 +16,7 @@ export interface TideProps {
   labels?: boolean
   paper?: boolean
   draws?: boolean
+  clock?: Settings['clock']
   onRead?(at: { time: Date; window: WindowRow | null } | null): void
 }
 export function Tide({
@@ -27,6 +29,7 @@ export function Tide({
   labels = true,
   paper = false,
   draws = false,
+  clock = 'auto',
   onRead,
 }: TideProps) {
   const el = useRef<HTMLDivElement>(null),
@@ -39,8 +42,9 @@ export function Tide({
     [minute, setMinute] = useState<number | null>(null),
     [drawing, setDrawing] = useState(draws)
   const measured = useRef<{ width: number; height: number; textScale: number } | null>(null)
-  const format = formatOf({ clock: 'auto' }),
+  const format = formatOf({ clock }),
     data = curveDay(tide, windows, meetings)
+  const nowMinute = now ? Math.max(data.from, Math.min(data.to, wallMinute(now, tide.date))) : null
   useEffect(() => {
     setDrawing(draws)
   }, [draws, tide.date])
@@ -73,7 +77,7 @@ export function Tide({
     time.setMinutes(m)
     return {
       time,
-      window: windows.find((w) => m >= wallMinute(w.start) && m <= wallMinute(w.end)) ?? null,
+      window: windowAt(tide, windows, m),
     }
   }
   const read = (m: number) => {
@@ -98,7 +102,7 @@ export function Tide({
       ref={el}
       className={`g-tide ${height === 'fill' ? 'is-fill' : ''}`}
       data-tide={tide.date}
-      data-now={now ? wallMinute(now) : ''}
+      data-now={nowMinute ?? ''}
       role="slider"
       tabIndex={0}
       aria-label={`The hours of ${new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(new Date(tide.date + 'T12:00'))}`}
@@ -156,8 +160,8 @@ export function Tide({
             textScale: size.textScale,
             formatTime: (m) => format.time(at(m).time).replace(/\u00a0/g, ' '),
             on: !paper,
-            now: now ? wallMinute(now) : null,
-            slot: slot ? { a: wallMinute(slot.start), b: wallMinute(slot.end) } : null,
+            now: nowMinute,
+            slot: slot ? curveSpan(tide, slot.start, slot.end) : null,
             labels,
             draws: drawing,
           }),
