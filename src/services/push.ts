@@ -1,4 +1,4 @@
-// Phone alerts (Web Push) in the browser. The server holds the sending key;
+// Notes from a GURU server (Web Push). The server holds the sending key;
 // this file only asks the browser for permission, subscribes this device and
 // hands the result to the live server through the adapter.
 import type { GuruApi, PushDevices, PushSubscriptionPayload, Envelope } from './apiAdapter'
@@ -19,11 +19,11 @@ export function urlBase64ToBytes(b64: string): Uint8Array<ArrayBuffer> {
 /** Keeps only the three pieces the server needs; throws if the browser left one out. */
 export function toPayload(json: { endpoint?: string; keys?: Record<string, string> }): PushSubscriptionPayload {
   const { endpoint, keys } = json
-  if (!endpoint || !keys?.p256dh || !keys?.auth) throw new Error('This browser did not give GURU a complete alert address.')
+  if (!endpoint || !keys?.p256dh || !keys?.auth) throw new Error('This browser did not give GURU a complete address for its notes.')
   return { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } }
 }
 
-/** A short name for this device, shown by the server next to its alert address. */
+/** A short name for this device, kept by the server next to its address. */
 export function deviceLabel(ua = typeof navigator === 'undefined' ? '' : navigator.userAgent): string {
   const os = /iPhone|iPad/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Device'
   const browser = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser'
@@ -38,20 +38,20 @@ export async function thisDeviceSubscription(): Promise<PushSubscription | null>
 
 type Result = { ok: true; data: PushDevices } | { ok: false; message: string }
 
-/** Turns phone alerts on for this device. Every failure comes back as a plain sentence. */
+/** Turns the server's notes on for this device. Every failure comes back as a plain sentence. */
 export async function enablePush(api: GuruApi): Promise<Result> {
-  if (!pushSupported()) return { ok: false, message: 'This browser cannot show phone alerts.' }
+  if (!pushSupported()) return { ok: false, message: 'This browser cannot show notes from a server.' }
   const status = await api.pushStatus()
   if (!status.ok) return { ok: false, message: status.error.message }
-  if (!status.data.vapid_public_key) return { ok: false, message: 'This server has not set up phone alerts yet.' }
+  if (!status.data.vapid_public_key) return { ok: false, message: 'Your server is not set up to send notes yet.' }
   const permission = await Notification.requestPermission()
-  if (permission !== 'granted') return { ok: false, message: 'Alerts are blocked for GURU. Allow notifications in your browser settings, then try again.' }
+  if (permission !== 'granted') return { ok: false, message: 'Your browser blocks notes from GURU. Allow them in its settings, then try again.' }
   let sub: PushSubscription
   try {
     const reg = await navigator.serviceWorker.ready
     sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToBytes(status.data.vapid_public_key) }))
   } catch {
-    return { ok: false, message: 'The browser could not set up alerts on this device. Open GURU from your Home Screen and try again.' }
+    return { ok: false, message: 'Your browser could not turn on notes from GURU. Open GURU from your home screen and try again.' }
   }
   let payload: PushSubscriptionPayload
   try {
@@ -69,13 +69,13 @@ export async function enablePush(api: GuruApi): Promise<Result> {
   return { ok: true, data: r.data }
 }
 
-/** Turns phone alerts off for this device only. */
+/** Turns the server's notes off for this device only. The device ends them first, so none arrives any more even when the server cannot be
+ *  reached: it drops an address that has ended the next time it sends. */
 export async function disablePush(api: GuruApi): Promise<Result> {
   const sub = await thisDeviceSubscription()
   if (!sub) return { ok: true, data: { subscribed: false, devices: 0 } }
   const endpoint = sub.endpoint
-  const r = await api.pushUnsubscribe(endpoint)
-  if (!r.ok) return { ok: false, message: r.error.message }
   await sub.unsubscribe().catch(() => false)
-  return { ok: true, data: r.data }
+  const r = await api.pushUnsubscribe(endpoint)
+  return r.ok ? { ok: true, data: r.data } : { ok: false, message: r.error.message }
 }

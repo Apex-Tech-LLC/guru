@@ -111,6 +111,8 @@ function fail<T>(code: string, message: string, extra: Partial<ApiError> = {}): 
 
 const NO_SERVER = 'This needs a live GURU server. Connect one in Me first.'
 const UNREACHABLE = 'Could not reach the GURU server. Check the address and your connection.'
+/** A computer that is switched off answers nothing at all, and a browser would wait minutes for it. */
+const WAIT_MS = 20_000
 
 export class LocalAdapter implements GuruApi {
   readonly kind = 'local' as const
@@ -245,6 +247,7 @@ export class RemoteAdapter implements GuruApi {
   private async call<T>(path: string, init: RequestInit = {}): Promise<Envelope<T>> {
     try {
       const res = await fetch(this.url(path), {
+        signal: AbortSignal.timeout(WAIT_MS),
         ...init,
         headers: {
           accept: 'application/json',
@@ -273,6 +276,7 @@ export class RemoteAdapter implements GuruApi {
         method: 'POST',
         headers: { accept: 'application/json', 'content-type': 'application/json' },
         body: JSON.stringify(body),
+        signal: AbortSignal.timeout(WAIT_MS),
       })
       const json = res.ok ? ((await res.json().catch(() => null)) as Record<string, unknown> | null) : null
       return { status: res.status, json }

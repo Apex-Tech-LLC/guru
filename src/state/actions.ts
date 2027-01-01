@@ -613,7 +613,7 @@ export async function deleteEverything(): Promise<Saved> {
         if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
             for (const registration of await navigator.serviceWorker.getRegistrations()) {
                 const subscription = await registration.pushManager?.getSubscription();
-                if (subscription && !await subscription.unsubscribe()) return failure('blocked', 'Turn off push alerts and try deleting again.');
+                if (subscription && !await subscription.unsubscribe()) return failure('blocked', 'GURU could not turn off its morning note. Try again.');
             }
         }
         await forgetMornings();

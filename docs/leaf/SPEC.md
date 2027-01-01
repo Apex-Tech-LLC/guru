@@ -884,13 +884,13 @@ Content: 12 signs × 3 Rising questions (first impression, how you enter a room,
 
 ### 6.9 Me (`me, me:push, me:safari, calout` and its versions `open, again, done, ios, doneios, google, donegoogle, computer`)
 
-1. A compact header: the small leaf of the day you were born, your name, date, time and city, Edit.
+1. A compact header: the small leaf of the day you were born, your name, date, time and city, Edit. Without a birthday a blank leaf and "Add your birthday", which leads to the first step of Welcome.
 2. **Is GURU right about you?** (`record`): the line, the last 14 days as circles under short weekday names with a legend, and what changed because of your answers. A tap on a day opens `rate`. Under it **What has worked** (`recap`), or one sentence that says what is still missing.
 3. **Your chart** (`selfReading`): three rows in plain words, each with its source in small text, and "Show the chart". The sheet (`chart`, `tuvi`, `tuvi0`, `bazi`, `places`) has four tabs: Western, Tử Vi, BaZi, Places (the chart as it would look in another city). The three slow planets are folded under "Three you share with people your age". In `astro` mode the wheel stands in the section itself. The wheel is drawn at its real width, from 280 to 448 px, so its letters keep their size: names 13 px, 12 below 320. A tap on a Tử Vi square leads to its text. Where the sheet is narrower than 17rem (large text) the twelve squares become a list and the pillars stand two by two.
 4. **Mornings and calendar**: only what this device can do (7.9), the 30-day calendar file (`calout`, 7.8), which calendar "Add to calendar" uses, and importing a calendar.
 5. **Settings**: first, while GURU is not installed and nothing warns below, "Put GURU on your home screen" "It opens like an app" (on a computer "Install GURU on this computer"), which opens the `install` sheet; then where you are now, hours you are up, work, dates to remember, light or dark, clock, the Vietnamese lunar calendar, astrology terms.
-6. **Your data**: "Save a backup", restore (`restore`), the last backup and the changes since, sample people, "Delete everything" (`delall`). Where the browser deletes (`keepNote()`) the home-screen note comes first. When GURU kept older data (6.1, Space), one row says so and lets you save or delete it.
-7. Folded: **Advanced** (AI answers, your own server with email sign-in, its alerts and calendar feed) and **About GURU** (version, what GURU is and is not, privacy in three sentences, credits: the fonts, GeoNames, celestine, and a report to copy when something is wrong).
+6. **Your data**: "Save a backup", restore (`restore`), the last backup and the changes since, sample people, "Delete everything" (`delall`). Where the browser deletes (`keepNote()`) the home-screen note comes first. Older data that GURU kept (6.1, Space) has a row each, to save or delete it.
+7. Folded: **Advanced** (AI answers, your own server with email sign-in, its morning note and its calendar link) and **About GURU** (version, what GURU is and is not, privacy in three sentences, credits: the fonts, GeoNames, celestine, and a report to copy when something is wrong).
 
 A row that opens something has a chevron, a yes-or-no row has a switch.
 
@@ -1186,7 +1186,7 @@ What a desktop browser cannot prove (Safari and the home screen on an iPhone, in
 
 ## 10. Keep
 
-Everything the old app could do must still be reachable: sample people, lunar converter, Tử Vi, BaZi, relocated chart, plain or astro wording, AI key, server sign-in, calendar feed, push alerts, export, import, install help, update prompt, offline.
+Everything the old app could do must still be reachable: sample people, lunar converter, Tử Vi, BaZi, relocated chart, plain or astro wording, AI key, server sign-in, the server's calendar link and its notes, export, import, install help, update prompt, offline.
 The old screens are gone from the branch. To read how one of them did something: `git show aed2b75:src/screens/Me.tsx` (also `Today, Plan, People, PersonDetail, Chat, SignIn, LiveServerCards` there, and `src/components/{AddToCalendar,EmailCodeForm,LunarConverter,MeetingSheet,PlaceField,Wheel}.tsx`).
 
 ## 11. Out of scope now

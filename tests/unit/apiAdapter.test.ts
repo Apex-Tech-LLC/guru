@@ -217,6 +217,20 @@ describe('local mode stays offline', () => {
   })
 })
 
+describe('a server that does not answer', () => {
+  it('is given up after a while instead of waiting for minutes', async () => {
+    const limit = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort())
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+      init.signal?.throwIfAborted()
+      return json({ ok: true, data: {} })
+    })
+    expect(await new RemoteAdapter(BASE, TOKEN).me()).toMatchObject({ ok: false, error: { code: 'unreachable' } })
+    expect(await new RemoteAdapter(BASE).requestCode('a@b.co')).toMatchObject({ ok: false, error: { code: 'unreachable' } })
+    expect(limit).toHaveBeenCalledTimes(2)
+    limit.mockRestore()
+  })
+})
+
 describe('resolveServerUrl', () => {
   it('joins a path onto the server and keeps a full link', () => {
     expect(resolveServerUrl(BASE, '/app/ics/ev1')).toBe(`${BASE}/app/ics/ev1`)
