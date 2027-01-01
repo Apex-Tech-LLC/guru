@@ -1,5 +1,5 @@
-import { Component, useRef, useState, type ReactNode } from 'react'
-import { Button, Fold, Sheet, ToastHost } from '../parts'
+import { Component, type ReactNode } from 'react'
+import { Button, Sheet, ToastHost } from '../parts'
 import { goTo } from '../router'
 import { saveBackupAndSay } from '../lib/backup'
 import { deviceWord } from '../lib/device'
@@ -9,20 +9,8 @@ import { getBeta, getStorage, setBeta } from '../state/store'
 import { SHEET_NAMES, type SheetName } from './sheets'
 import { PartLoadError } from './lazy'
 import Halt from './Halt'
+import Report from './Report'
 
-function Report({ text }: { text: string }) {
-  const node = useRef<HTMLPreElement>(null), [select, setSelect] = useState(false), [copied, setCopied] = useState(false)
-  const copy = async () => {
-    setCopied(false); setSelect(false)
-    try { await navigator.clipboard.writeText(text); setCopied(true) }
-    catch {
-      setSelect(true)
-      const range = document.createRange(); range.selectNodeContents(node.current!)
-      const selection = window.getSelection(); selection?.removeAllRanges(); selection?.addRange(range)
-    }
-  }
-  return <Fold title="Tell us what happened"><p className="g-sub">Copy this and send it to the person who invited you. It contains no names and no birthdays.</p><pre ref={node} className="g-sub g-code g-report" tabIndex={0}>{text}</pre><Button kind="quiet" size="s" icon="copy" onClick={() => { void copy() }}>{copied ? 'Copied.' : 'Copy'}</Button>{select && <p className="g-sub">Copy it from here.</p>}</Fold>
-}
 function Crash({name, at, error, again, whole}: {name:string; at:string; error:unknown; again:boolean; whole:boolean}) {
   const loading = error instanceof PartLoadError, sheet = !whole && SHEET_NAMES.includes(name as SheetName)
   let accepted = false, saving = false
@@ -44,7 +32,7 @@ function Crash({name, at, error, again, whole}: {name:string; at:string; error:u
     : loading || !accepted ? reload : <>
       {needsBackup ? backup : reload}<div className="g-btns is-fill g-halt-b"><Button kind="quiet" onClick={go}>{name === 'today' ? 'Go to Me' : 'Go to Today'}</Button>{needsBackup ? reload : backup}</div>
     </>
-  const report = <Report text={reportText(['app','gate','gatehome'].includes(name) ? name : at || name,error)} />
+  const report = <Report title="Tell us what happened" text={reportText(['app','gate','gatehome'].includes(name) ? name : at || name,error)} />
   if (sheet) return <Sheet title={title} onClose={closeSheet} foot={foot}><p className="g-voice is-s">{message}</p>{report}</Sheet>
   const body = <><p className="g-voice is-s">{message}</p>{report}</>
   const page = <Halt title={title} inside={!whole && name !== 'welcome' && name !== 'gate' && name !== 'gatehome'} foot={foot}>{body}</Halt>

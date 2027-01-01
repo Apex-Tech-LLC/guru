@@ -19,3 +19,13 @@
 .g-danger{color:var(--text)}
 .g-danger .g-ic{color:var(--text-2)}
 .g-last-s{border-top:1px solid var(--line);padding-top:.5rem}
+/* Your chart, the list of kept copies, links in the credits and the server sheet */
+.g-me-wheel{width:100%;max-width:28rem;aspect-ratio:1;margin:1.25rem auto .75rem}
+.g-missing{display:flex;align-items:center;min-height:2.75rem;margin-top:.5rem;text-align:left}
+.g-kept{margin-top:1rem;padding-top:.875rem;border-top:1px solid var(--line)}
+.g-kept .g-btns{margin-top:.625rem}
+.g-credits .g-credit{display:inline-flex;align-items:center;min-height:2.75rem;min-width:2.75rem;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:.2em}
+.g-code-in{letter-spacing:.18em;font-variant-numeric:tabular-nums}
+.g-feed .g-note b{overflow-wrap:anywhere}
+.g-server-way,.g-server-n{margin-top:1.25rem}
+.g-server-cal{margin-top:1.75rem}
