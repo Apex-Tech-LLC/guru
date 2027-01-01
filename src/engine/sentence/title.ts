@@ -86,7 +86,8 @@ function renderRest(text: string, w: Word[], removed: Set<number>, cleanJoins: b
     runs.push(text.slice(w[first].a, w[i].b))
     i++
   }
-  let value = runs.join(' ').trim()
-  if (cleanJoins) value = value.replace(/\s+([,;])/g, '$1')
-  return value
+  return runs.reduce((text, run, n) => {
+    const gap = n && !(cleanJoins && /^[,;]/.test(run)) ? ' ' : ''
+    return text + gap + run
+  }, '').trim()
 }

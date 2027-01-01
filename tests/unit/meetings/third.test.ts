@@ -119,3 +119,8 @@ it('ends a complete place at cho while keeping a place name that begins with Cho
     expect(r.attendeeIds, line).toEqual(line.includes('Dana') ? ['dana'] : [])
   }
 })
+
+it('preserves whitespace inside a surviving title run', () => {
+  const title = 'notes , drafts; keep w/ tags & 9A !!'
+  expect(readSentence(title + ' tomorrow 3pm', truthInput).title).toBe(title)
+})
