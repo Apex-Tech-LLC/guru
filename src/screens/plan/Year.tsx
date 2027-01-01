@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react'
-import { Icon, Section } from '../../parts'
+import { Icon, LinkButton, Section } from '../../parts'
 import { yearReading, type CycleRow } from '../../reading/plan'
 import { dayNumber, levelOf } from '../../reading/shared'
 import { addDays, isoDate, monthName, parseIsoDate } from '../../engine/dates'
@@ -133,7 +133,8 @@ export default function Year({ data, day, now, weekStart }: SpanProps) {
     id = useId().replaceAll(':', ''),
     [selected, select] = useState<{ year: number; i: number } | null>(null),
     [dragging, drag] = useState(false),
-    lastTap = useRef<number | null>(null)
+    lastTap = useRef<{ year: number; i: number } | null>(null),
+    pendingOpen = useRef<number | null>(null)
   const days =
       dayNumber(new Date(year + 1, 0, 1)) - dayNumber(new Date(year, 0, 1)),
     weeks = reading?.weeks ?? [],
@@ -234,6 +235,7 @@ export default function Year({ data, day, now, weekStart }: SpanProps) {
               if (next !== null) {
                 e.preventDefault()
                 select({ year, i: next })
+                lastTap.current = { year, i: next }
               } else if (e.key === 'Enter' && index !== null) {
                 e.preventDefault()
                 open(index)
@@ -242,20 +244,41 @@ export default function Year({ data, day, now, weekStart }: SpanProps) {
             onPointerDown={(e) => {
               if (!weeks.length) return
               const i = point(e.clientX)
-              if (lastTap.current === i) open(i)
+              if (
+                lastTap.current?.year === year &&
+                Math.abs(lastTap.current.i - i) <= 1
+              )
+                pendingOpen.current = lastTap.current.i
               else {
-                lastTap.current = i
+                pendingOpen.current = null
+                lastTap.current = { year, i }
                 select({ year, i })
                 drag(true)
                 e.currentTarget.setPointerCapture(e.pointerId)
               }
             }}
             onPointerMove={(e) => {
-              if ((dragging || e.pointerType === 'mouse') && weeks.length)
-                select({ year, i: point(e.clientX) })
+              if ((dragging || e.pointerType === 'mouse') && weeks.length) {
+                const i = point(e.clientX)
+                select({ year, i })
+                if (dragging) {
+                  lastTap.current = { year, i }
+                  pendingOpen.current = null
+                }
+              }
             }}
             onPointerUp={() => drag(false)}
-            onPointerCancel={() => drag(false)}
+            onPointerCancel={() => {
+              drag(false)
+              pendingOpen.current = null
+            }}
+            onClick={(e) => {
+              if (pendingOpen.current === null) return
+              e.preventDefault()
+              const i = pendingOpen.current
+              pendingOpen.current = null
+              open(i)
+            }}
           >
             <svg
               viewBox={`0 0 ${width} 132`}
@@ -300,9 +323,14 @@ export default function Year({ data, day, now, weekStart }: SpanProps) {
               )}
             </svg>
           </div>
-          <div className="g-legend g-legend-y">
+          <div className={`g-legend g-legend-y${chosen ? ' g-reading' : ''}`}>
             {chosen ? (
-              <span>{words}</span>
+              <>
+                <span>{words}</span>
+                <LinkButton onClick={() => open(index!)}>
+                  Open the week
+                </LinkButton>
+              </>
             ) : (
               <>
                 <span>

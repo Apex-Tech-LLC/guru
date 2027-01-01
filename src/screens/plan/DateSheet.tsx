@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import {
   Button,
   Check,
@@ -43,6 +43,7 @@ export const lunarMonths = [
   'Tháng 12 (Chạp)',
 ]
 export default function DateSheet({ id, values, close }: SheetProps) {
+  const leapId = useId()
   const data = useApp(),
     now = useNow(),
     [opened] = useState(() => data.dates.find((d) => d.id === id)),
@@ -209,11 +210,14 @@ export default function DateSheet({ id, values, close }: SheetProps) {
             {draft.calendar === 'lunar' && (
               <div className="g-plan-check">
                 <Check
+                  id={leapId}
                   label="It was a leap month (tháng nhuận)"
                   on={draft.leap}
                   onChange={(leap) => set({ ...draft, leap })}
                 />
-                <span>It was a leap month (tháng nhuận)</span>
+                <label htmlFor={leapId}>
+                  It was a leap month (tháng nhuận)
+                </label>
               </div>
             )}
           </Form>

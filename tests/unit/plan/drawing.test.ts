@@ -1,3 +1,7 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { Turnings } from '../../../src/screens/plan/helpers'
+import type { Turning } from '../../../src/reading/plan'
 import { describe, expect, it } from 'vitest'
 import { swell, yearCurve } from '../../../src/screens/plan/drawing'
 const numbers = (path: string) =>
@@ -44,4 +48,22 @@ describe('curves at their real width', () => {
       ).toBe(true)
     }
   })
+})
+
+it('keeps both dated events when their advice repeats', () => {
+  const rows: Turning[] = [14, 21].map((day) => ({
+    id: `event-${day}`,
+    kind: 'peak',
+    at: new Date(2027, 2, day),
+    date: `2027-03-${day}`,
+    key: 'sun',
+    numeral: day,
+    title: `An opening on ${day} March`,
+    text: 'Make one choice you can keep.',
+    sky: null,
+  }))
+  const html = renderToStaticMarkup(createElement(Turnings, { rows }))
+  expect(html).toContain('An opening on 14 March')
+  expect(html).toContain('An opening on 21 March')
+  expect(html.match(/Make one choice you can keep\./g)).toHaveLength(1)
 })

@@ -25,7 +25,7 @@ export const STATES = {
   today: { at: today, extra: ['Lunar day'] }, lunarday: { at: today }, other: { at: '#/today/2027-01-11' }, blank: { at: today, user: nobody },
   evening: { at: today, now: '2027-01-07T20:12:00-08:00', act: [['tap', 'Spot on']], extra: ['Lunar day'] },
   why: { at: today + '?sheet=why' }, share: { at: today + '?sheet=share' },
-  /* Plan. Calendar weeks follow the region; the old Thursday-to-Wednesday week drawing differs.
+  /* Plan. The current week folds past days into the row of small cells.
      The drawing week:open is a Thursday; the app asks only at the end of a week, so it has no partner.
      adddate also shows the leap-month check required by the Plan order. */
   week: { at: '#/plan/week' }, month: { at: '#/plan/month' }, year: { at: '#/plan/year' }, life: { at: '#/plan/life' }, findday: { at: '#/plan/week?sheet=find-day' },

@@ -87,7 +87,7 @@ details.g-cyc:not([open])>p{display:none}
 .g-range .g-link{font-size:.8125rem;flex-shrink:0}
 .g-wd[data-when="past"] .g-wd-t{color:var(--text-2)}
 .g-cell:not([data-l])::before{display:none}
-.g-mark-link{width:100%;min-height:2.75rem;text-align:left;color:inherit}
+.g-mark-link{width:100%;min-height:2.75rem;text-align:left;color:inherit;padding-block:max(0px,calc((2.75rem - 1lh)/2));margin-block:min(0px,calc((1lh - 2.75rem)/2))}
 .g-mark-link:hover{text-decoration:underline}
 .g-plan-empty{display:grid;justify-items:start;gap:.75rem;margin-top:1.25rem}
 .g-goal-title{text-align:left;min-height:2.75rem;overflow-wrap:anywhere}
@@ -113,3 +113,9 @@ details.g-cyc:not([open])>p{display:none}
 .g-year-lede{min-height:3.4375rem}
 
 .g-week .g-fact,.g-pick .g-fact{overflow-wrap:anywhere}
+
+.g-legend-y.g-reading{display:grid;grid-template-columns:minmax(0,1fr) minmax(44px,32%);gap:.5rem}
+.g-legend-y.g-reading>span{display:block}
+.g-legend-y .g-link{font-size:.8125rem;justify-self:end;text-align:right}
+.g-was{flex-wrap:wrap}
+.g-was>.g-cell{min-width:2.25rem}

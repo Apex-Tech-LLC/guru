@@ -158,21 +158,23 @@ export function Turnings({ rows }: { rows: Turning[] }) {
   const seen = new Set<string>()
   return (
     <Rows>
-      {rows
-        .filter((r) => {
-          if (seen.has(r.text)) return false
-          seen.add(r.text)
-          return true
-        })
-        .map((r) => (
+      {rows.map((r) => {
+        const repeated = seen.has(r.text)
+        seen.add(r.text)
+        return (
           <Row
             key={r.id}
             top
             lead={<Mini date={r.date} small />}
             title={r.title}
-            sub={`${r.sky ? `${r.sky}. ` : ''}${r.text}`}
+            sub={
+              repeated
+                ? r.sky || undefined
+                : `${r.sky ? `${r.sky}. ` : ''}${r.text}`
+            }
           />
-        ))}
+        )
+      })}
     </Rows>
   )
 }

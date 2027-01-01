@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { Bar, Button, Segmented } from '../../parts'
 import { goTo, type ScreenProps } from '../../router'
 import { openSheet } from '../../lib/sheet'
@@ -6,7 +5,7 @@ import { useNow } from '../../lib/now'
 import { formatOf } from '../../lib/format'
 import { useApp } from '../../state/store'
 import type { Horizon } from '../../types'
-import { changeSpan, spanAddress, spanDate } from './span'
+import { changeSpan, spanDate } from './span'
 import Week from './Week'
 import Month from './Month'
 import Year from './Year'
@@ -17,11 +16,7 @@ export default function Plan({ route }: ScreenProps<'plan'>) {
   const data = useApp(),
     now = useNow(),
     weekStart = formatOf(data.settings).weekStart
-  const day = spanDate(route.span, route.at, now, weekStart),
-    at = spanAddress(route.span, day, now, weekStart)
-  useEffect(() => {
-    if (route.at !== at) goTo({ ...route, at }, { replace: true })
-  }, [route.span, route.at, at])
+  const day = spanDate(route.span, route.at, now, weekStart)
   const props = { data, now, day, weekStart }
   return (
     <>

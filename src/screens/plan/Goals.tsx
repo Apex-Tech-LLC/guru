@@ -67,7 +67,9 @@ export default function Goals({
                   ? goal.perWeek
                     ? 'Counted for today'
                     : 'Goal finished'
-                  : 'Goal brought back',
+                  : goal.perWeek
+                    ? 'Not counted for today.'
+                    : 'Goal brought back',
               ) &&
               checked
             )
@@ -102,19 +104,10 @@ export default function Goals({
         />
       }
     >
-      {rows.length ? (
-        <>
-          <div className="g-rows">
-            {rows.filter((r) => !older(r.id)).map(row)}
-          </div>
-          {rows.some((r) => older(r.id)) && (
-            <Fold title="Done">
-              <div className="g-rows">
-                {rows.filter((r) => older(r.id)).map(row)}
-              </div>
-            </Fold>
-          )}
-        </>
+      {rows.some((r) => !older(r.id)) ? (
+        <div className="g-rows">
+          {rows.filter((r) => !older(r.id)).map(row)}
+        </div>
       ) : (
         <>
           <p className="g-sub">One thing you want to make time for.</p>
@@ -122,6 +115,13 @@ export default function Goals({
             Add a goal
           </LinkButton>
         </>
+      )}
+      {rows.some((r) => older(r.id)) && (
+        <Fold title="Done">
+          <div className="g-rows">
+            {rows.filter((r) => older(r.id)).map(row)}
+          </div>
+        </Fold>
       )}
     </Section>
   )

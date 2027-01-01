@@ -85,7 +85,7 @@ export default function Life({ data, now }: SpanProps) {
         ) : (
           <div
             className="g-life-frame"
-            aria-label="Reading your chapters"
+            aria-hidden="true"
             aria-busy="true"
           />
         )}
