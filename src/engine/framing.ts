@@ -89,7 +89,7 @@ export interface Section {
 /**
  * The hard guard. For a workplace person: drops any romance section, drops
  * any score, and replaces any line that slipped through with romance wording.
- * Every piece of person text passes through here before it is shown.
+ * Guard GURU's templates before inserting names or the user's own words.
  */
 export function guardSections(sections: Section[], framing: Framing): Section[] {
   if (framing !== 'workplace') {
@@ -129,4 +129,15 @@ export function pronouns(p?: Pronoun) {
     default:
       return { subj: 'they', obj: 'them', poss: 'their', Subj: 'They', Poss: 'Their', verbS: '' }
   }
+}
+
+export function withPronouns(text: string, pronoun?: Pronoun): string {
+  const p = pronouns(pronoun)
+  const words: Record<string, string> = { they: p.subj, They: p.Subj, them: p.obj, their: p.poss, Their: p.Poss }
+  const irregular: Record<string, string> = { have: 'has', are: 'is', were: 'was', do: 'does', "don't": "doesn't", "haven't": "hasn't", "aren't": "isn't" }
+  return text.replace(/\{(they|They|them|their|Their)(?: ([a-z]+(?:'[a-z]+)?))?\}/g, (_, slot: string, verb?: string) => {
+    if (!verb) return words[slot]
+    const singular = irregular[verb] ?? (/[^aeiou]y$/.test(verb) ? verb.slice(0, -1) + 'ies' : /(?:s|x|z|ch|sh|o)$/.test(verb) ? verb + 'es' : verb + 's')
+    return `${words[slot]} ${p.verbS ? singular : verb}`
+  })
 }

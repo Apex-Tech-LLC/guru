@@ -16,7 +16,7 @@ export interface SelfReading {
 
 export function selfReading(data: AppData): SelfReading | null {
   const birth = data.profile.birth
-  if (!birth?.date) return null
+  if (!birth?.date || birth.dateTier === 'not_public') return null
   const f = formatOf(data.settings), date = parseIsoDate(birth.date)
   const signs = personSigns({ birth }), rows: SelfReading['rows'] = []
   if (signs.sun) rows.push({ id: 'sun', title: 'What drives you', text: SIGN[signs.sun.sign.name].drives, source: `Sun in ${signs.sun.sign.name}` })

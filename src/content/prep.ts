@@ -70,10 +70,9 @@ export const MEETING_TOPICS: MeetingTopic[] = [
 export const PEOPLE_WORDS = {
   noContact: 'No contact noted yet',
   addBirthday: 'Add a birthday to see how to work with them',
-  noBirthday: 'Add a birthday to read more about this person.',
-  addYear: 'Add the birth year to read more about this person.',
-  addTime: 'Add the birth time and city to see how people meet them.',
-  followUp: 'An overdue follow-up needs your reply.',
+  noBirthday: 'Add a birthday to read more about {name}.',
+  addYear: 'Add the birth year to read more about {name}.',
+  addTime: 'Add the birth time and city to see how {name} comes across.',
   title: 'Meeting',
   ready: 'Ready to write when you are.',
   keep: '{name} is {role}, so GURU keeps this to work.',
@@ -90,17 +89,16 @@ export const TRAIT_TITLES: Record<Situation, string> = {
 export const PAIR_THEMES: Record<PairPoint, string> = {
   Sun: 'direction', Moon: 'rest', Mercury: 'talking', Venus: 'thanks', Mars: 'pace', Saturn: 'promises', Ascendant: 'first meetings',
 }
-export const PAIR_TITLES = { easy: 'Help with {theme}', hard: 'Care with {theme}' }
 export const FOLLOW_UP_MESSAGES: LensPool = {
   work: [
-    { id: 'follow-up-work-1', text: 'Hi {name}, I still have “{task}” on my list. Can we agree the next step?' },
-    { id: 'follow-up-work-2', text: 'Hello {name}, about “{task}”: what do you need from me first?' },
-    { id: 'follow-up-work-3', text: 'I wanted to follow up on “{task}”, {name}. Is there anything I should check with you?' },
+    { id: 'follow-up-work-1', text: 'Hi {name}, we still have one open point from last time. When is a good time to talk about it?' },
+    { id: 'follow-up-work-2', text: 'Hello {name}, I have not forgotten our open point. Can we finish it this week?' },
+    { id: 'follow-up-work-3', text: '{name}, can we close the open point between us? Ten minutes is enough.' },
   ],
   personal: [
-    { id: 'follow-up-personal-1', text: 'Hi {name}, I have not forgotten “{task}”. Can we talk about it?' },
-    { id: 'follow-up-personal-2', text: 'Hello {name}, about “{task}”: what would help you now?' },
-    { id: 'follow-up-personal-3', text: 'I still have “{task}” on my list, {name}. When could we talk?' },
+    { id: 'follow-up-personal-1', text: 'Hi {name}, I have not forgotten what we talked about. When can we talk again?' },
+    { id: 'follow-up-personal-2', text: 'Hi {name}, I still have our last talk in mind. Do you have time this week?' },
+    { id: 'follow-up-personal-3', text: '{name}, I said I would come back to you, so here I am. When can we talk?' },
   ],
 }
 
@@ -205,7 +203,7 @@ export const PREP_DO: Record<Element, LensPool> = {
       { id: 'prep-do-fire-work-03', text: 'Show a working example before the explanation.' },
       { id: 'prep-do-fire-work-04', text: 'Ask for the next decision while you are together.' },
       { id: 'prep-do-fire-work-05', text: 'Agree who starts the first task.' },
-      { id: 'words-40b6c2009c6ed57a', text: 'Stop talking once they have said yes.' },
+      { id: 'words-40b6c2009c6ed57a', text: 'Stop talking once {they have} said yes.' },
     ],
     personal: [
       { id: 'prep-do-fire-personal-01', text: 'Say what you want without a long introduction.' },
@@ -226,7 +224,7 @@ export const PREP_DO: Record<Element, LensPool> = {
       { id: 'prep-do-air-work-06', text: 'Send a short account of the agreed next step.' },
     ],
     personal: [
-      { id: 'prep-do-air-personal-01', text: 'Ask about the detail they last mentioned.' },
+      { id: 'prep-do-air-personal-01', text: 'Ask about the detail {they} last mentioned.' },
       { id: 'prep-do-air-personal-02', text: 'Share one thought rather than several links.' },
       { id: 'prep-do-air-personal-03', text: 'Stay with the answer before telling your story.' },
       { id: 'prep-do-air-personal-04', text: 'Check what you both mean by later.' },
@@ -245,7 +243,7 @@ export const PREP_DO: Record<Element, LensPool> = {
     ],
     personal: [
       { id: 'prep-do-water-personal-01', text: 'Find somewhere you can hear each other.' },
-      { id: 'prep-do-water-personal-02', text: 'Ask if they want advice before offering it.' },
+      { id: 'prep-do-water-personal-02', text: 'Ask if {they want} advice before offering it.' },
       { id: 'prep-do-water-personal-03', text: 'Say when you need a pause in the conversation.' },
       { id: 'prep-do-water-personal-04', text: 'Keep private news between the people involved.' },
       { id: 'prep-do-water-personal-05', text: 'Offer help with one practical task as well as company.' },
@@ -278,15 +276,15 @@ export const PREP_SKIP: Record<Element, LensPool> = {
       { id: 'prep-skip-fire-work-01', text: 'A long explanation before the actual request.' },
       { id: 'prep-skip-fire-work-02', text: 'Competing for the last word.' },
       { id: 'prep-skip-fire-work-03', text: 'Starting before anyone has agreed the goal.' },
-      { id: 'words-6e75162cd8a7ead9', text: 'Interrupting while they are still explaining.' },
+      { id: 'words-6e75162cd8a7ead9', text: 'Interrupting while {they are} still explaining.' },
       { id: 'prep-skip-fire-work-05', text: 'A second proposal before the first is settled.' },
       { id: 'prep-skip-fire-work-06', text: 'Turning a small objection into a contest.' },
     ],
     personal: [
       { id: 'prep-skip-fire-personal-01', text: 'A challenge when you meant an invitation.' },
       { id: 'prep-skip-fire-personal-02', text: 'Saying yes for both of you.' },
-      { id: 'prep-skip-fire-personal-03', text: 'Another plan before hearing their preference.' },
-      { id: 'prep-skip-fire-personal-04', text: 'Teasing about the part they find difficult.' },
+      { id: 'prep-skip-fire-personal-03', text: 'Another plan before hearing {their} preference.' },
+      { id: 'prep-skip-fire-personal-04', text: 'Teasing about the part {they find} difficult.' },
       { id: 'prep-skip-fire-personal-05', text: 'Keeping an argument going after a pause is asked for.' },
       { id: 'prep-skip-fire-personal-06', text: 'Rushing the goodbye to prove a point.' },
     ],
@@ -303,10 +301,10 @@ export const PREP_SKIP: Record<Element, LensPool> = {
     personal: [
       { id: 'prep-skip-air-personal-01', text: 'Checking the phone while someone answers.' },
       { id: 'prep-skip-air-personal-02', text: 'Debating the wording instead of hearing the request.' },
-      { id: 'prep-skip-air-personal-03', text: 'Three stories before they finish one.' },
+      { id: 'prep-skip-air-personal-03', text: 'Three stories before {they finish} one.' },
       { id: 'prep-skip-air-personal-04', text: 'Making every quiet moment into a question.' },
       { id: 'prep-skip-air-personal-05', text: 'Assuming a long conversation settled the date.' },
-      { id: 'prep-skip-air-personal-06', text: 'Sending more links when they asked for a call.' },
+      { id: 'prep-skip-air-personal-06', text: 'Sending more links when {they} asked for a call.' },
     ],
   },
   Water: {

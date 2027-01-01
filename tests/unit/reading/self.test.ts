@@ -11,8 +11,17 @@ describe('reading your own birth details', () => {
     expect(r.rows[0].source).toBe('Sun in Pisces')
     expect(r.rows[0].text).toContain('Kindness')
     r.rows.forEach(row => { checkText(row.title); checkText(row.text); checkText(row.source, true) })
-    expect(r.born).toContain('about 8:30 am'); expect(r.missing).toBeNull()
+    expect(r.born).toMatch(/about 8:30\s+am/); expect(r.missing).toBeNull()
     data.settings.clock = '24'; expect(selfReading(data)!.born).toContain('about 08:30')
+  })
+  it('withholds a hidden birthday and never infers Rising from a time with an unknown zone', () => {
+    const data = sampleData({ ...SAMPLE_BIRTH, dateTier: 'not_public' })
+    expect(selfReading(data)).toBeNull()
+    data.profile.birth = { ...SAMPLE_BIRTH, utcOffset: undefined, zone: undefined, place: { name: 'Unknown clock', lat: 10.8, lon: 106.7 } }
+    const reading = selfReading(data)!
+    expect(reading.rows.map(r => r.id)).not.toContain('rising')
+    expect(reading.born).not.toMatch(/8:30|08:30/)
+    expect(reading.missing).not.toBeNull()
   })
   it('has no reading without a birthday and never adds a rising row without a usable time and place', () => {
     const data = sampleData(); delete data.profile.birth; expect(selfReading(data)).toBeNull()

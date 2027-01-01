@@ -116,8 +116,13 @@ function span(v: unknown, fallback: [
 }
 function place(v: unknown) {
     const p = object(v);
+    let tz = typeof p.tz === 'string' ? p.tz : undefined;
+    if (tz) {
+        try { new Intl.DateTimeFormat('en', { timeZone: tz }); }
+        catch { tz = undefined; }
+    }
     return typeof p.name === 'string' && Number.isFinite(p.lat) && Math.abs(p.lat) <= 90 && Number.isFinite(p.lon) && Math.abs(p.lon) <= 180 ? {
-        ...p, tz: typeof p.tz === 'string' ? p.tz : undefined
+        ...p, tz
     } : undefined;
 }
 function birth(v: unknown, migration: boolean): any {

@@ -1,11 +1,12 @@
 import type { AppData, Place } from '../types'
-import { aspectBetween, type SignName } from '../engine/astro'
+import { aspectBetween, signOf, type SignName } from '../engine/astro'
 import { personChart, certainChart } from '../engine/synastry'
 import { baZi, tuVi, relocate, MAIN_STARS_PLAIN } from '../engine/eastern'
 import { ANIMALS_VI, BRANCHES_VI, STEMS_VI } from '../engine/lunar'
 import { SIGN } from '../content/signs'
 import { GLOSSARY } from '../content/terms'
-import { CHART_WORDS, ELEMENT_WORDS, HOUSE_ENDINGS, PALACE_NAMES, POINT_ABOUT } from '../content/charts'
+import { CHART_WORDS, ELEMENT_WORDS, HOUSE_LINES, PALACE_NAMES, PLACE_LINES, POINT_ABOUT } from '../content/charts'
+import { cap } from './shared'
 
 export interface WesternView {
   points: { id: string; lon: number; sign: SignName; mine: boolean }[]
@@ -40,7 +41,7 @@ export function westernView(data: AppData): WesternView | null {
       const c = SIGN[p.sign], name = p.name === 'Ascendant' ? 'Rising' : p.name
       const line = p.name === 'Sun' ? c.sunLine : p.name === 'Moon' ? c.moonLine : p.name === 'Ascendant' ? c.risingLine : GLOSSARY[p.sign]
       return { id: p.name, title: `${name} in ${p.sign}`, sub: POINT_ABOUT[p.name],
-        text: line + (p.house ? ` ${CHART_WORDS.house.replace('{area}', HOUSE_ENDINGS[p.house - 1])}` : ''),
+        text: line + (p.house ? ` ${HOUSE_LINES[p.house - 1]}` : ''),
         house: p.house ? `${p.house}${p.house === 1 ? 'st' : p.house === 2 ? 'nd' : p.house === 3 ? 'rd' : 'th'} house` : null }
     }),
   }
@@ -48,21 +49,21 @@ export function westernView(data: AppData): WesternView | null {
 
 export function tuviView(data: AppData): TuviView | null {
   const birth = data.profile.birth
-  if (!birth?.date || birth.timeTier === 'not_public') return null
+  if (!birth?.date || birth.dateTier === 'not_public' || birth.timeTier === 'not_public') return null
   const t = tuVi(birth.date, birth.time)
   if (!t) return null
   return { animal: t.animal, year: t.yearName,
     when: CHART_WORDS.lunar.replace('{day}', String(t.lunar.day)).replace('{month}', String(t.lunar.month))
       .replace('{leap}', t.lunar.leap ? CHART_WORDS.leap : '').replace('{cuc}', t.cuc).replace('{element}', t.napAm),
     palaces: t.palaces.map(p => ({ branch: p.branch, title: PALACE_NAMES[p.palace], name: p.palace, stars: p.stars, own: p.palace === 'Mệnh', later: p.isThan })),
-    rows: t.palaces.map(p => ({ id: `palace-${p.branch}`, title: PALACE_NAMES[p.palace], sub: p.palace,
-      text: p.stars.length ? CHART_WORDS.palace.replace('{stars}', p.stars.map(s => `${s} means ${MAIN_STARS_PLAIN[s]}`).join('; ')) : CHART_WORDS.borrowed })),
+    rows: t.palaces.map(p => ({ id: `palace-${p.branch}`, title: PALACE_NAMES[p.palace], sub: `${p.palace}: ${p.stars.length ? p.stars.join(', ') : 'no main star'}`,
+      text: p.stars.length ? `${cap(p.stars.map(s => MAIN_STARS_PLAIN[s]).join(', '))}.` : CHART_WORDS.borrowed.replace('{opposite}', () => PALACE_NAMES[t.palaces.find(other => other.branch === (p.branch + 6) % 12)!.palace]) })),
   }
 }
 
 export function baziView(data: AppData): BaziView | null {
   const birth = data.profile.birth, chart = personChart({ birth })
-  if (!birth?.date || !chart) return null
+  if (!birth?.date || birth.dateTier === 'not_public' || !chart) return null
   const time = birth.timeTier !== 'not_public' ? birth.time : undefined
   const z = baZi(birth.date, time, chart.utcOffset)
   return {
@@ -79,6 +80,7 @@ export function placeViews(data: AppData, extra?: Place): PlaceView[] {
   const birth = data.profile.birth, chart = personChart({ birth })
   if (!birth || !chart?.hasTime || !birth.place) return []
   const places = [birth.place, data.profile.currentPlace, extra].filter((p): p is Place => !!p)
+  const same = (a: Place, b?: Place) => !!b && a.lat === b.lat && a.lon === b.lon
   const seen = new Set<string>()
   return places.filter(p => {
     const key = `${p.lat},${p.lon}`
@@ -86,9 +88,9 @@ export function placeViews(data: AppData, extra?: Place): PlaceView[] {
     seen.add(key); return true
   }).map(p => {
     const r = relocate(chart.jd, p)
-    return { id: `place-${p.lat}-${p.lon}`, place: p.name,
-      text: CHART_WORDS.place.replace('{place}', p.name).replace('{meets}', SIGN[r.ascSign as SignName].meets.toLowerCase())
-        .replace('{work}', SIGN[r.mcSign as SignName].drives),
+    const born = same(p, birth.place), live = same(p, data.profile.currentPlace)
+    return { id: `place-${p.lat}-${p.lon}`, place: `${p.name}${born && live ? ', where you were born and live now' : born ? ', where you were born' : live ? ', where you live now' : ''}`,
+      text: `${PLACE_LINES.rising[signOf(r.asc).element]} ${PLACE_LINES.midheaven[signOf(r.mc).element]}`,
       source: `${r.ascSign} Rising, Midheaven in ${r.mcSign}` }
   })
 }

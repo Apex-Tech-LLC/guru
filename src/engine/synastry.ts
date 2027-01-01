@@ -7,13 +7,15 @@ import {
   birthInputFrom,
   bodyAt,
   jdFromDate,
+  knownOffset,
   natalChart,
   point,
   signOf,
   type NatalChart,
   type SignInfo,
 } from './astro'
-import { addDays, fullDate, isoDate, monthName, parseIsoDate, zoneOffsetForLocal } from './dates'
+import { addDays, fullDate, isoDate, monthName, parseIsoDate } from './dates'
+import { firstName, possessive } from './names'
 import { ROLE_LABEL, allowsCoupleView, allowsScore, framingFor, guardSections, pronouns, type Section } from './framing'
 import { weakestTier } from './tiers'
 
@@ -37,18 +39,16 @@ export function personChart(p: Pick<Person, 'birth'>): NatalChart | null {
 
 /** Unknown time covers the whole civil day, or every possible birth zone. */
 export function certainChart(chart: NatalChart, birth: Partial<BirthData>): NatalChart {
-  if (chart.hasTime && birth.timeTier !== 'not_public' && birth.place) return chart
+  const input = birthInputFrom(birth)!
+  if (chart.hasTime && birth.timeTier !== 'not_public' && birth.place && knownOffset(input) !== undefined) return chart
   const [y, m, d] = birth.date!.split('-').map(Number)
   const start = Date.UTC(y, m - 1, d)
-  const zone = birth.place ? birth.place.tz ?? birth.zone : undefined
-  const offset = (time: string, date: string) => zone ? zoneOffsetForLocal(zone, date, time) : undefined
-  const a = offset('00:00', birth.date!)
+  const a = knownOffset({ ...input, time: '00:00' })
   const next = addDays(parseIsoDate(birth.date!), 1)
   const nextIso = isoDate(next)
-  const b = offset('00:00', nextIso)
-  const manual = birth.place && birth.utcOffsetManual !== false ? birth.utcOffset : undefined
-  const from = new Date(start - (a ?? manual ?? 14) * 3600000)
-  const until = new Date(start + 86400000 - (b ?? manual ?? -12) * 3600000 - 1)
+  const b = knownOffset({ ...input, date: nextIso, time: '00:00' })
+  const from = new Date(start - (a ?? 14) * 3600000)
+  const until = new Date(start + 86400000 - (b ?? -12) * 3600000 - 1)
   const points = chart.points.filter(p => p.tier !== 'not_public' && p.name !== 'Ascendant' && p.name !== 'Midheaven')
     .filter(p => signOf(bodyAt(p.name, jdFromDate(from)).lon).name === p.sign && signOf(bodyAt(p.name, jdFromDate(until)).lon).name === p.sign)
     .map(({ house: _house, ...p }) => p)
@@ -146,7 +146,7 @@ export function howTheyTick(p: Person, style: ReadingStyle = 'plain'): string[] 
         : `Under stress, ${pronouns(p.pronoun).subj} ${s.moon.sign.moon.replace(/^needs/, pronouns(p.pronoun).verbS ? 'needs' : 'need')}.`,
     )
   if (s.sun) out.push(`Best way to tell ${pronouns(p.pronoun).obj} things: ${lower(s.sun.sign.comms)}`)
-  return unique(out)
+  return [...p.manual, ...unique(out.slice(p.manual.length)).filter(line => !p.manual.includes(line))]
 }
 
 /** The single line shown on a prep card. */
@@ -239,7 +239,7 @@ const ROMANCE_SECTION = (name: string): Section => ({
 export function reading(me: NatalChart | null, p: Person, style: ReadingStyle = 'plain'): Reading {
   const framing = framingFor(p.role)
   const pr = pronouns(p.pronoun)
-  const first = p.name.split(' ')[0]
+  const first = firstName(p.name)
   const theirChart = personChart(p)
   const theirs = personSigns(p, theirChart)
   const mySun = me ? signOf(point(me, 'Sun')!.lon) : undefined
@@ -263,7 +263,7 @@ export function reading(me: NatalChart | null, p: Person, style: ReadingStyle = 
   } else {
     sections.push({
       title: framing === 'workplace' ? 'How you work together' : 'How you get on',
-      text: `Add ${first}'s birthday to see how you fit. Until then GURU learns from your notes.`,
+      text: `Add {namePoss} birthday to see how you fit. Until then GURU learns from your notes.`,
       kind: framing === 'workplace' ? 'work' : 'personal',
     })
   }
@@ -299,7 +299,8 @@ export function reading(me: NatalChart | null, p: Person, style: ReadingStyle = 
   }
   if (framing === 'romantic') sections.push(ROMANCE_SECTION(first))
 
-  const guarded = guardSections(sections, framing)
+  const guarded = guardSections(sections, framing).map(section => ({ ...section,
+    text: section.text.replaceAll('{namePoss}', () => possessive(first)).replaceAll('{name}', () => first) }))
   const lensLabel = framing === 'workplace' ? 'Work advice only' : framing === 'family' ? 'Family' : framing === 'romantic' ? 'Partner' : 'Personal'
   const lensNote =
     framing === 'workplace'

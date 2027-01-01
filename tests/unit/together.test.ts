@@ -47,4 +47,20 @@ describe('planning time with another person', () => {
     }
   }))
 
+  it('checks the other person’s local weekday and hours, with a zone or longitude alone', () => withDeviceZone('America/Los_Angeles', () => {
+    const me = { chart: sampleChart(), place: losAngeles }, weekdays = [1, 2, 3, 4, 5]
+    for (const tz of ['Pacific/Auckland', undefined]) {
+      const them = { chart: natalChart({ date: '1991-02-17', utcOffset: 13 }), place: { lat: -36.85, lon: 174.76, tz }, hours: [8, 17] as [number, number], weekdays }
+      const windows = sharedTimes(me, them, new Date(2027, 0, 7, 12), 10, { hours: [9, 17], weekdays })
+      expect(windows.length).toBeGreaterThan(0)
+      for (const window of windows) for (let t = +window.start; t <= +window.end; t += 600000) {
+        const c = clockAtPlace(new Date(t), them.place)
+        expect(weekdays).toContain(new Date(Date.UTC(c.year, c.month - 1, c.day)).getUTCDay())
+        expect(c.minute).toBeGreaterThanOrEqual(480); expect(c.minute).toBeLessThanOrEqual(1020)
+      }
+      them.weekdays = []
+      expect(sharedTimes(me, them, new Date(2027, 0, 7, 12), 10, { hours: [9, 17], weekdays })).toEqual([])
+    }
+  }))
+
 })

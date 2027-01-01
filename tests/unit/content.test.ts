@@ -5,11 +5,11 @@ import { CYCLES } from '../../src/content/cycles'
 import { MILESTONES, CHAPTERS } from '../../src/content/milestones'
 import { SIGN } from '../../src/content/signs'
 import { TRAITS, TODAY_WITH, PAIR } from '../../src/content/people'
-import { OPENERS_BY_ELEMENT, PREP_DO, PREP_SKIP, MESSAGES, TIMING } from '../../src/content/prep'
+import { FOLLOW_UP_MESSAGES, MEETING_TOPICS, OPENERS_BY_ELEMENT, PREP_DO, PREP_SKIP, MESSAGES, TIMING } from '../../src/content/prep'
 import { GLOSSARY, DAY_NAME } from '../../src/content/terms'
 import { WHY_DAY, WHY_HOUR } from '../../src/content/why'
 import { TURNING, YEAR } from '../../src/content/turning'
-import { hasRomanceWording } from '../../src/engine/framing'
+import { hasRomanceWording, withPronouns } from '../../src/engine/framing'
 import { pick } from '../../src/content/pick'
 
 type Copy = { id: string; text: string; path: string }
@@ -28,7 +28,8 @@ const plain = [
   ...copy({ GOOD_FOR, CAREFUL }, 'windows'),
   ...copy(CYCLES, 'cycles'), ...copy({ MILESTONES, CHAPTERS }, 'life'),
   ...copy(SIGN, 'signs'), ...copy({ TRAITS, TODAY_WITH, PAIR }, 'people'),
-  ...copy({ OPENERS_BY_ELEMENT, PREP_DO, PREP_SKIP, MESSAGES }, 'prep'),
+  ...copy({ OPENERS_BY_ELEMENT, PREP_DO, PREP_SKIP, MESSAGES, FOLLOW_UP_MESSAGES }, 'prep'),
+  ...copy(MEETING_TOPICS.flatMap(topic => topic.lines), 'prep.topics'),
   ...copy(TIMING, 'timing'), ...copy({ WHY_DAY, WHY_HOUR }, 'why'),
   ...copy({ TURNING, YEAR }, 'turning'),
 ]
@@ -129,8 +130,59 @@ describe('copy used by the daily leaf, people and prep', () => {
       expect(texts.has(text), `duplicate text ${line.path}: ${line.text}`).toBe(false)
       texts.add(text)
       const placeholders = line.path.startsWith('turning.') ? /\{(?:from|until)\}/g : /\{name\}/g
-      expect(line.text.replace(placeholders, ''), line.path).not.toMatch(/[{}]/)
+      for (const pronoun of ['she', 'he', 'they'] as const) {
+        const text = line.path.startsWith('people.') || line.path.startsWith('prep.') ? withPronouns(line.text, pronoun) : line.text
+        expect(text.replace(placeholders, ''), `${line.path}: ${pronoun}`).not.toMatch(/[{}]/)
+      }
     }
+  })
+
+  it('uses the requested pronouns in every person-specific slot line', () => {
+    const cases: [string, string, string, string][] = [
+      [TRAITS.ask.Aries.personal, 'making her guess', 'making him guess', 'making them guess'],
+      [TRAITS.ask.Leo.personal, 'ask her in particular', 'ask him in particular', 'ask them in particular'],
+      [TRAITS['bad-news'].Aquarius.personal, 'telling her how', 'telling him how', 'telling them how'],
+      [TRAITS['bad-news'].Pisces.personal, 'if she wants company', 'if he wants company', 'if they want company'],
+      [TRAITS.quiet.Cancer.personal, 'whether she wants company', 'whether he wants company', 'whether they want company'],
+      [TRAITS.quiet.Aquarius.personal, 'she would find', 'he would find', 'they would find'],
+      [TRAITS.quiet.Pisces.personal, 'she can read when she feels ready', 'he can read when he feels ready', 'they can read when they feel ready'],
+      [TRAITS.disagree.Cancer.personal, 'why she did it', 'why he did it', 'why they did it'],
+      [TRAITS.disagree.Virgo.personal, 'she heard differently', 'he heard differently', 'they heard differently'],
+      [TRAITS.thanks.Taurus.personal, 'she can hold', 'he can hold', 'they can hold'],
+      [TRAITS.thanks.Aries.personal, 'she helped with', 'he helped with', 'they helped with'],
+      [TRAITS.thanks.Gemini.personal, 'after she helped', 'after he helped', 'after they helped'],
+      [TRAITS.thanks.Cancer.personal, 'things she does', 'things he does', 'things they do'],
+      [TRAITS.thanks.Scorpio.personal, 'she kept', 'he kept', 'they kept'],
+      [TRAITS.thanks.Sagittarius.work, 'her suggestion', 'his suggestion', 'their suggestion'],
+      [TRAITS.thanks.Sagittarius.personal, 'she recommended', 'he recommended', 'they recommended'],
+      [TRAITS.thanks.Capricorn.personal, 'she keeps putting off', 'he keeps putting off', 'they keep putting off'],
+      [TRAITS.thanks.Pisces.work, 'her help', 'his help', 'their help'],
+      [TRAITS.thanks.Pisces.personal, 'she listened', 'he listened', 'they listened'],
+      [TRAITS.cares.Aquarius.personal, 'her own way', 'his own way', 'their own way'],
+      [TRAITS.cares.Leo.personal, 'she made', 'he made', 'they made'],
+      [TRAITS.cares.Scorpio.personal, 'her private news', 'his private news', 'their private news'],
+      [TODAY_WITH.strong.work[4].text, 'let her choose', 'let him choose', 'let them choose'],
+      [TODAY_WITH.strong.personal[4].text, 'let her cook', 'let him cook', 'let them cook'],
+      [TODAY_WITH.strong.personal[9].text, 'before she asks', 'before he asks', 'before they ask'],
+      [TODAY_WITH.steady.work[0].text, 'before she has to ask', 'before he has to ask', 'before they have to ask'],
+      [TODAY_WITH.steady.personal[0].text, 'she last mentioned', 'he last mentioned', 'they last mentioned'],
+      [TODAY_WITH.steady.personal[6].text, 'her week', 'his week', 'their week'],
+      [PREP_DO.Fire.work[5].text, 'she has said yes', 'he has said yes', 'they have said yes'],
+      [PREP_DO.Air.personal[0].text, 'she last mentioned', 'he last mentioned', 'they last mentioned'],
+      [PREP_DO.Water.personal[1].text, 'if she wants advice', 'if he wants advice', 'if they want advice'],
+      [PREP_SKIP.Fire.work[3].text, 'she is still explaining', 'he is still explaining', 'they are still explaining'],
+      [PREP_SKIP.Fire.personal[2].text, 'her preference', 'his preference', 'their preference'],
+      [PREP_SKIP.Fire.personal[3].text, 'she finds difficult', 'he finds difficult', 'they find difficult'],
+      [PREP_SKIP.Air.personal[2].text, 'she finishes one', 'he finishes one', 'they finish one'],
+      [PREP_SKIP.Air.personal[5].text, 'she asked for a call', 'he asked for a call', 'they asked for a call'],
+    ]
+    expect(cases.map(([template]) => template).sort()).toEqual(plain.filter(line => /\{(?:they|them|their)(?: |\})/.test(line.text)).map(line => line.text).sort())
+    for (const [template, ...expected] of cases) for (const [i, pronoun] of (['she', 'he', 'they'] as const).entries()) {
+      const text = withPronouns(template, pronoun).replaceAll('{name}', () => 'Alex')
+      expect(text, `${pronoun}: ${template}`).toContain(expected[i]); expect(text).not.toMatch(/[{}]/)
+    }
+    expect(TRAITS.ask.Virgo.personal).toContain('remember them')
+    expect(PREP_SKIP.Earth.work[1].text).toContain('beside them')
   })
 
   it('keeps plain copy free of jargon, banned wording and forbidden punctuation', () => {

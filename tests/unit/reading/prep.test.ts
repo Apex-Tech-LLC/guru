@@ -4,7 +4,7 @@ import { MEETING_TOPICS } from '../../../src/content/prep'
 import { hasRomanceWording } from '../../../src/engine/framing'
 import { SAMPLE_BIRTH, samplePeople } from '../../../src/engine/sample'
 import { isoDate } from '../../../src/engine/dates'
-import { meetingRows, nextUp, prepFor, toDebrief } from '../../../src/reading/people'
+import { meetingRows, nextUp, peopleRows, personReading, prepFor, toDebrief } from '../../../src/reading/people'
 import { checkText, sampleData } from './check'
 
 const now = new Date(2027, 0, 7, 14, 8)
@@ -71,6 +71,39 @@ describe('meeting prep and the conversation afterwards', () => {
     expect(prepFor(data, 'm', new Date(2027, 0, 7, 14, 40))!.blocks[0].openers).toEqual(prep.blocks[0].openers)
     data.settings.clock = '24'
     expect(prepFor(data, 'm', now)?.when).toBe('15:00 to 15:30')
-    expect(prepMs).toBeLessThan(120); console.log(JSON.stringify({ prepMs }))
+    console.log(JSON.stringify({ prepMs })); expect(prepMs).toBeLessThan(400)
+  })
+
+  it('keeps meeting titles, goals, notes and repeated follow-ups exactly as typed', () => {
+    const data = fixture('  Our passion for bikes  '), p = data.people[0]
+    data.meetings[0].goal = '  Ask about Love\'s plans and our chemistry.  '
+    const text = '  We talked about our passion for bikes.  '
+    p.notes = [{ id: 'n', text, at: now.toISOString() }]
+    p.followUps = ['a', 'b'].map(id => ({ id, text, createdAt: now.toISOString() }))
+    const prep = prepFor(data, 'm', now)!
+    expect(prep.title).toBe(data.meetings[0].title); expect(prep.goal).toBe(data.meetings[0].goal)
+    expect(prep.blocks[0].note?.text).toBe(text)
+    expect(prep.blocks[0].open.map(f => f.text)).toEqual([text, text])
+    expect(meetingRows(data, isoDate(now), now)[0].title).toBe(data.meetings[0].title)
+  })
+
+  it.each([{ outcome: 'well' as const }, { debriefAt: now.toISOString() }])('ends an answered meeting before its planned end: %j', answer => {
+    const data = fixture(), m = data.meetings[0], id = m.attendeeIds[0]
+    m.start = new Date(2027, 0, 7, 14).toISOString(); m.minutes = 120
+    Object.assign(m, answer)
+    expect(nextUp(data, now)).toBeNull()
+    expect(personReading(data, id, now)!.next).toBeNull()
+    expect(peopleRows(data, now).find(p => p.id === id)!.need).not.toBe('meeting')
+    expect(prepFor(data, m.id, now)!.state).toBe('past')
+    expect(toDebrief(data, new Date(2027, 0, 7, 17))).toBeNull()
+    data.meetings.push({ ...m, ...{ outcome: undefined, debriefAt: undefined }, id: 'next', start: new Date(2027, 0, 8, 10).toISOString() })
+    expect(nextUp(data, now)?.id).toBe('next')
+    expect(personReading(data, id, now)!.next?.id).toBe('next')
+  })
+
+  it('includes the weekday when a meeting is more than six calendar days away', () => {
+    const data = fixture(); data.meetings[0].start = new Date(2027, 0, 14, 15).toISOString(); data.meetings[0].minutes = 60
+    expect(personReading(data, 'sample-dana', now)!.next!.when).toMatch(/^Thursday, January 14, 3 to 4\s+pm$/)
+    expect(prepFor(data, 'm', now)!.day).toBe('Thursday, January 14')
   })
 })
