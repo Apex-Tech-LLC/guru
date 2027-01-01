@@ -5,7 +5,7 @@ export function Sheet({title,onClose,foot,children}:{title:string;onClose():void
   const node=useRef<HTMLDivElement>(null), close=useRef(onClose), pulled=useRef(false)
   close.current=onClose
   useLayoutEffect(()=>{const el=node.current!;for(const old of closing){old.remove();closing.delete(old)};if(!el.contains(document.activeElement))el.focus({preventScroll:true})},[])
-  useEffect(()=>{const el=node.current!, before=document.activeElement;const key=(e:KeyboardEvent)=>{if(e.key==='Escape'&&!e.defaultPrevented&&!e.isComposing){e.preventDefault();close.current()}};document.addEventListener('keydown',key);return()=>{document.removeEventListener('keydown',key);if(before instanceof HTMLElement)before.focus({preventScroll:true})}},[])
+  useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==='Escape'&&!e.defaultPrevented&&!e.isComposing){e.preventDefault();close.current()}};document.addEventListener('keydown',key);return()=>{document.removeEventListener('keydown',key)}},[])
   const previous=useRef<Element|null>(typeof document==='undefined'?null:document.activeElement)
   useEffect(()=>()=>{if(previous.current instanceof HTMLElement)previous.current.focus({preventScroll:true})},[])
   useLayoutEffect(()=>{const el=node.current!;return()=>{if(pulled.current||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const copy=el.cloneNode(true) as HTMLElement;copy.inert=true;copy.setAttribute('aria-hidden','true');copy.removeAttribute('role');copy.classList.add('g-sheet-out');el.parentElement?.append(copy);closing.add(copy);copy.addEventListener('animationend',()=>{copy.remove();closing.delete(copy)},{once:true})}},[])
