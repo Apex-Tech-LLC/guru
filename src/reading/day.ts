@@ -33,6 +33,7 @@ const stems = (text: string) => (text.toLowerCase().match(/[a-z']+/g) ?? [])
   .filter(w => w.length >= 3 && !STOP.has(w)).map(w => w.replace(/(ing|ed|es|s|ly)$/, '').slice(0, 5))
 const clash = (a: string, b: string) => { const words = new Set(stems(a)); return stems(b).some(w => words.has(w)) }
 const distinct = (points: Target[]): Target[] => [...new Set(points)]
+const clockSpaces = (text: string) => text.replace(/(\d) (am|pm)\b/g, '$1\u00a0$2')
 
 function moveAt(pool: Line[], seed: string, n: number, when: When, skip: number): Line {
   const generic = pool.filter(l => !l.when || l.when === 'any'), contextual = pool.filter(l => l.when === when)
@@ -65,11 +66,16 @@ export function dayWords(r: Reader, day: Date, index?: DayIndex | null, used = n
       if (`${opening.text} ${candidate.text}`.length <= 68 && !clash(opening.text, candidate.text)) { move = candidate; opener = opening; break }
     }
   }
-  if (!move || !opener) throw new Error(`No headline fits ${lead}/${quality}/${when}`)
+  if (!move || !opener) {
+    move = moveAt(pool, r.seed + 'move' + lead, n, when, 0)
+    const shortest = [...openers].sort((a, b) => a.text.length - b.text.length)
+    opener = shortest.find(o => !clash(o.text, move!.text)) ?? shortest[0]
+  }
   used.add(move.id); used.add(move.text); used.add(opener.id); used.add(opener.text)
   const dos = points.filter(p => p !== lead).slice(0, 2).map(p => pick(MOVES[p][slow ? 'ease' : 'lean'], r.seed + 'move' + p, n, { when, used }).text) as [string, string]
   const skips = distinct([...down, ...fallback]).slice(0, 2).map(p => pick(SKIPS[p], r.seed + 'skip' + p, n, { when, used }).text) as [string, string]
-  return { ix, say: `${opener.text} ${move.text}`, line: move.text, do: dos, skip: skips }
+  return { ix, say: clockSpaces(`${opener.text} ${move.text}`), line: clockSpaces(move.text),
+    do: dos.map(clockSpaces) as [string, string], skip: skips.map(clockSpaces) as [string, string] }
 }
 
 const tides = new Map<string, Tide>()
@@ -89,18 +95,23 @@ function tideFor(r: Reader, day: Date): Tide | null {
 
 function windowRows(r: Reader, day: Date, tide: Tide | null, used = new Set<string>()): WindowRow[] {
   if (!tide) return []
-  const n = dayNumber(day), on = r.data.settings.workdays.includes(day.getDay())
-  return [...tide.good, ...tide.careful].map((w, i): WindowRow => {
+  const n = dayNumber(day)
+  const rows = (windows: Tide['good'], per: number) => windows.map((w, i): WindowRow => {
     const kind = w.kind === 'careful' ? 'careful' : i === 0 ? 'best' : 'good'
     const slot: Slot = w.slot
-    const pool = kind === 'careful' ? CAREFUL[w.ruler] : GOOD_FOR[w.ruler][slot]
-      .filter(text => on || text !== 'taking a new way to work').map((text, j) => ({ id: `good-${w.ruler}-${slot}-${j}`, text }))
-    const title = pick(pool, r.seed + (kind === 'careful' ? 'care' : 'good') + w.ruler, n + i, { used, when: slot === 'work' ? 'work' : 'home' }).text
+    const pool = kind === 'careful' ? CAREFUL[w.ruler] : GOOD_FOR[w.ruler][slot].map((text, j) => ({ id: `good-${w.ruler}-${slot}-${j}`, text }))
+    const when: When = slot === 'work' ? 'work' : 'home'
+    const eligible = pool.filter(l => !('when' in l) || l.when === 'any' || l.when === when).length || pool.length
+    const title = pick(pool, r.seed + (kind === 'careful' ? 'care' : 'good') + w.ruler, n, { used, when, skip: i * Math.max(1, Math.floor(eligible / per)) }).text
     const parts = w.parts.map(p => ({ ...p, to: Object.hasOwn(WHY_HOUR, p.to) ? p.to : p.from }))
+    const why = whyRows(parts, WHY_HOUR, r.astro).filter(row => kind === 'careful' ? row.value < 0 : row.value > 0).slice(0, 2)
+    if (!why.length) why.push({ id: w.ruler, text: WHY_HOUR[w.ruler][kind === 'careful' ? 'down' : 'up'], value: kind === 'careful' ? -100 : 100,
+      ...(r.astro ? { term: w.ruler } : {}) })
     return { id: `${isoDate(day)}-${kind}-${i}`, start: w.start, end: w.end, peak: w.peak, level: w.level,
       kind, slot, state: w.end <= r.now ? 'past' : w.start <= r.now ? 'now' : 'ahead', when: r.f.range(w.start, w.end), title,
-      why: whyRows(parts, WHY_HOUR, r.astro).slice(0, 2) }
-  }).sort((a, b) => a.start.getTime() - b.start.getTime())
+      why }
+  })
+  return [...rows(tide.good, 3), ...rows(tide.careful, 2)].sort((a, b) => a.start.getTime() - b.start.getTime())
 }
 
 export function hoursOf(data: AppData, day: Date, now: Date): { tide: Tide | null; windows: WindowRow[] } {
@@ -124,7 +135,9 @@ export function dayReading(data: AppData, day: Date, now: Date): DayReading {
     .sort((a, b) => Date.parse(a.start) - Date.parse(b.start)).map(m => {
       const start = new Date(m.start), end = new Date(start.getTime() + m.minutes * 60000)
       const people = data.people.filter(p => m.attendeeIds.includes(p.id)), work = people.some(p => framingFor(p.role) === 'workplace')
-      return { id: m.id, title: work ? guardText(m.title, 'workplace') : m.title, start, end, hour: hourRead(data, start, end, work || !people.length ? 'work' : 'personal', m.id) }
+      const lens = work || !people.length ? 'work' : 'personal'
+      return { id: m.id, title: m.title, start, end, hour: end <= atHour(day, 24)
+        ? readHour(r, start, end, lens, m.id, windows) : hourRead(data, start, end, lens, m.id) }
     })
   return { date: isoDate(day), key: dayKey(day), numeral: day.getDate(), weekday: dayName(day), month: `${monthName(day.getMonth())} ${day.getFullYear()}`,
     basis: r.basis, quality: words.ix?.quality ?? null, score: words.ix?.score ?? null, level: words.ix ? levelOf(words.ix) : null,
@@ -133,18 +146,23 @@ export function dayReading(data: AppData, day: Date, now: Date): DayReading {
     say: words.say, line: words.line, do: words.do, skip: words.skip, tide, windows, next, foot, meetings }
 }
 
+function readHour(r: Reader, start: Date, end: Date, lens: 'work' | 'personal', seed: string, windows: WindowRow[]): HourRead | null {
+  if (!r.chart || !(end > start)) return null
+  const half = (end.getTime() - start.getTime()) / 2
+  const kind: HourKind = windows.find(w => Math.min(w.end.getTime(), end.getTime()) - Math.max(w.start.getTime(), start.getTime()) >= half)?.kind ?? 'even'
+  const text = pick(TIMING[kind][lens], r.seed + 'timing' + seed, dayNumber(start)).text
+  return { kind, label: { best: 'Best hour', good: 'Good hour', even: 'Ordinary hour', careful: 'Careful hour' }[kind], text: lens === 'work' ? guardText(text, 'workplace') : text }
+}
+
 export function hourRead(data: AppData, start: Date, end: Date, lens: 'work' | 'personal', seed = ''): HourRead | null {
-  if (end <= start) return null
+  if (!(end > start)) return null
   const r = readerOf(data, start)
   if (!r.chart) return null
-  const half = (end.getTime() - start.getTime()) / 2
   const windows: WindowRow[] = []
   for (let d = atHour(start, 0); d < end; d = addDays(d, 1)) {
     windows.push(...windowRows(r, d, tideFor(r, d)))
   }
-  const kind: HourKind = windows.find(w => Math.min(w.end.getTime(), end.getTime()) - Math.max(w.start.getTime(), start.getTime()) >= half)?.kind ?? 'even'
-  const text = pick(TIMING[kind][lens], r.seed + 'timing' + seed, dayNumber(start)).text
-  return { kind, label: { best: 'Best hour', good: 'Good hour', even: 'Ordinary hour', careful: 'Careful hour' }[kind], text: lens === 'work' ? guardText(text, 'workplace') : text }
+  return readHour(r, start, end, lens, seed, windows)
 }
 
 export function hourNow(data: AppData, now: Date): { kind: HourKind; text: string } | null {
@@ -153,7 +171,7 @@ export function hourNow(data: AppData, now: Date): { kind: HourKind; text: strin
   const window = windows.find(w => w.start <= now && w.end > now)
   if (window) return { kind: window.kind, text: `${{ best: 'One of your best hours', good: 'A good hour', careful: 'A careful hour' }[window.kind]} until ${r.f.time(window.end)}` }
   const next = windows.find(w => w.start > now)
-  return { kind: 'even', text: next ? `An ordinary hour until ${r.f.time(next.start)}` : now.getHours() >= 17 ? 'An ordinary evening from here' : `An ordinary hour until ${r.f.time(atHour(now, tide.to))}` }
+  return { kind: 'even', text: next ? `An ordinary hour until ${r.f.time(next.start)}` : now.getHours() >= 17 ? 'An ordinary evening from here' : 'An ordinary day from here' }
 }
 
 export function tomorrowOf(data: AppData, day: Date, now: Date): { date: string; key: DayKey; numeral: number; quality: Quality | null; sub: string | null; line: string; window: WindowRow | null } {

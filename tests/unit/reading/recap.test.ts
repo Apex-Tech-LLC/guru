@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { askCheckIn, recap, record, reviewState } from '../../../src/reading/recap'
 import { addDays, isoDate } from '../../../src/engine/dates'
+import { readerOf } from '../../../src/reading/shared'
 import { checkText, sampleData } from './check'
 
 describe('checking what GURU actually said', () => {
@@ -27,7 +28,7 @@ describe('checking what GURU actually said', () => {
     const r = recap(data, now)
     expect(r.lines.find(l => l.id === 'careful-hours')).toMatchObject({ text: "Careful hours went as well as the others for you. You don't need to plan around them.", holds: false })
     expect(r.lines.filter(l => l.personId).map(l => l.personId)).toEqual(['boss', 'friend'])
-    expect(r.lines.find(l => l.personId === 'boss')?.text).toBe('Your meetings go best with Dana. 5 of 5 went well.')
+    expect(r.lines.find(l => l.personId === 'boss')?.text).toBe('Meetings with Dana mostly go well. 5 of 5 did.')
     r.lines.forEach(l => checkText(l.text))
   })
 
@@ -37,13 +38,10 @@ describe('checking what GURU actually said', () => {
     const r = record(data, now)
     expect(r.days).toHaveLength(14); expect(r.days.at(-1)?.date).toBe('2027-01-06')
     expect(r.line).toBe('GURU matched 4 of your last 5 days.')
-    expect(r.learned).toBeNull()
-    data.pulses.push({ id: 'sixth', date: isoDate(addDays(now, -6)), at: now.toISOString(), rating: 'spot_on', said: 'steady' })
-    expect(record(data, now).learned).not.toBeNull(); checkText(record(data, now).learned!)
+    expect(r.learned).not.toBeNull(); checkText(r.learned!)
     expect(recap(data, now).lines.find(l => l.id === 'strong-days')?.text).toBe('GURU was right about 4 of your last 5 strong days.')
     data.pulses[0].said = undefined
     expect(recap(data, now).lines.find(l => l.id === 'strong-days')).toBeUndefined()
-    data.pulses.pop()
     data.pulses.pop()
     expect(record(data, now).line).toBe('Rate 1 more day and GURU starts to adjust to you.')
   })
@@ -61,5 +59,63 @@ describe('checking what GURU actually said', () => {
     expect(reviewState(data, addDays(start, first)).open).toBe(true)
     delete data.profile.birth
     expect(askCheckIn(data, evening)).toBeNull()
+  })
+
+  it('shows the completed week on the next first day, including answers recorded that morning', () => {
+    const data = sampleData(), first = new Date(2027, 0, 3 + readerOf(sampleData(), new Date(2027, 0, 3)).f.weekStart, 9), now = addDays(first, 7)
+    for (let i = 0; i < 3; i++) data.meetings.push({ id: `${i}`, title: 'Catch up', start: addDays(first, i + 1).toISOString(), minutes: 30, attendeeIds: [], outcome: i < 2 ? 'well' : 'hard' })
+    data.meetings.push({ id: 'this-week', title: 'Today', start: new Date(now.getTime() - 3600000).toISOString(), minutes: 30, attendeeIds: [], outcome: 'well' })
+    data.goals.push({ id: 'g', title: 'Walk after lunch', horizon: 'week', status: 'active', perWeek: 3, ticks: [isoDate(addDays(first, 1)), isoDate(addDays(first, 3)), isoDate(now)], createdAt: first.toISOString() })
+    data.pulses.push({ id: 'last-week', date: isoDate(addDays(first, 2)), at: now.toISOString(), rating: 'spot_on', said: 'strong' },
+      { id: 'today', date: isoDate(now), at: now.toISOString(), rating: 'spot_on', said: 'strong' })
+    const review = reviewState(data, now)
+    expect(review.open).toBe(true); expect(review.from).toBe(isoDate(first))
+    expect(review.facts).toEqual(['3 meetings, 2 went well', 'Walk after lunch, 2 of 3 times', 'GURU matched 1 of 1 day'])
+    data.meetings.slice(0, 3).forEach(m => { m.outcome = 'hard' })
+    expect(reviewState(data, now).facts[0]).toBe('3 meetings')
+    data.reviews.push({ id: 'saved', kind: 'weekly', at: now.toISOString(), went_well: 'The talk', got_in_way: 'The rain', next_focus: 'The plan' })
+    expect(reviewState(data, now).open).toBe(false)
+    expect(reviewState(data, now).from).toBe(isoDate(first))
+    data.reviews[0].at = addDays(first, 5).toISOString()
+    const lastDay = addDays(first, 6)
+    expect(reviewState(data, lastDay).open).toBe(true)
+    data.reviews[0].at = lastDay.toISOString()
+    expect(reviewState(data, lastDay).open).toBe(false)
+    expect(reviewState(data, addDays(now, 1)).open).toBe(false)
+  })
+
+  it('lets a later correction without said replace an earlier claim', () => {
+    const data = sampleData(), now = new Date(2027, 0, 7, 18)
+    for (let i = 1; i <= 5; i++) data.pulses.push({ id: `${i}`, date: isoDate(addDays(now, -i)), at: addDays(now, -1).toISOString(), rating: 'spot_on', said: 'strong' })
+    expect(recap(data, now).lines.some(l => l.id === 'strong-days')).toBe(true)
+    data.pulses.push({ ...data.pulses[0], id: 'correction', at: now.toISOString(), rating: 'off', said: undefined })
+    expect(recap(data, now).lines.some(l => l.id === 'strong-days')).toBe(false)
+    expect(record(data, now).line).toBe('GURU matched 4 of your last 5 days.')
+  })
+
+  it('counts all rated days for learning and describes zero or one recent rating plainly', () => {
+    const data = sampleData(), now = new Date(2027, 0, 7, 18)
+    for (let i = 0; i < 5; i++) data.pulses.push({ id: `${i}`, date: isoDate(addDays(now, -30 - i)), at: addDays(now, -20).toISOString(), rating: 'spot_on' })
+    expect(record(data, now).line).toBe('No ratings in the last two weeks. Rate today and GURU keeps learning.')
+    data.pulses.push({ id: 'recent', date: isoDate(addDays(now, -1)), at: now.toISOString(), rating: 'spot_on' })
+    for (const [rating, word] of [['spot_on', 'matched'], ['mixed', 'partly matched'], ['off', 'missed']] as const) {
+      data.pulses.at(-1)!.rating = rating
+      expect(record(data, now).line).toBe(`GURU ${word} the one day you rated in the last two weeks.`)
+    }
+    data.pulses.splice(0, 2)
+    expect(record(data, now).line).toBe('Rate 1 more day and GURU starts to adjust to you.')
+  })
+
+  it('claims mostly good meetings only above half, with a nonblank literal name', () => {
+    const data = sampleData(), now = new Date(2027, 0, 7, 18)
+    data.people.push({ id: 'p', name: 'Love', role: 'coworker', circle: 'inner', notes: [], manual: [], followUps: [], createdAt: now.toISOString() })
+    for (let i = 0; i < 6; i++) data.meetings.push({ id: `${i}`, title: 'Catch up', start: addDays(now, -i - 1).toISOString(), minutes: 30, attendeeIds: ['p'], said: 'good', outcome: i < 3 ? 'well' : 'hard' })
+    expect(recap(data, now).lines.some(l => l.personId === 'p')).toBe(false)
+    data.meetings[3].outcome = 'well'
+    expect(recap(data, now).lines.find(l => l.personId === 'p')?.text).toBe('Meetings with Love mostly go well. 4 of 6 did.')
+    data.people[0].name = '$&'
+    expect(recap(data, now).lines.find(l => l.personId === 'p')?.text).toBe('Meetings with $& mostly go well. 4 of 6 did.')
+    data.people[0].name = '   '
+    expect(recap(data, now).lines.some(l => l.personId === 'p')).toBe(false)
   })
 })

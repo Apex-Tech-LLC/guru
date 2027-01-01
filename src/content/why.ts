@@ -25,10 +25,10 @@ export const WHY_HOUR: Record<Ruler, ReasonCopy> = {
 }
 
 export const WHY_DATE = {
-  Day: { up: 'Your whole day is strong', down: 'The day itself is ordinary' },
+  Day: { strong: 'Your whole day is strong', steady: 'The day itself is ordinary', slow: 'The day itself is slower' },
   Phase: { growing: 'The moon is growing, which suits a start', shrinking: 'The moon is getting smaller, which suits finishing' },
-  Person: { up: 'It is a good day for {name} too', down: 'It is a slower day for {name}' },
-  Check: { down: 'Read everything twice, mistakes slip in that week' },
+  Person: { up: 'It is a good day for {name}', both: 'It is a good day for {name} too', down: 'It is a slower day for {name}' },
+  Check: { down: 'Mistakes slip in more easily that week' },
 }
 
 export const LEARNED: Record<Ruler, string> = {
@@ -44,7 +44,7 @@ export const RECAP = {
   hours: '{n} of your {m} good meetings were in a best or good hour.',
   hour: 'Your good meeting was in a best or good hour.',
   hourOther: 'Your good meeting was in an ordinary or careful hour.',
-  person: 'Your meetings go best with {name}. {n} of {m} went well.',
+  person: 'Meetings with {name} mostly go well. {n} of {m} did.',
   careful: "Careful hours went as well as the others for you. You don't need to plan around them.",
   days: 'GURU was right about {n} of your last {m} strong days.',
   need: 'After 5 meetings with an answer, GURU can show what works for you. {k} to go.',

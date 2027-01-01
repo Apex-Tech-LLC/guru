@@ -28,12 +28,12 @@ export function formatOf(settings: Pick<Settings, 'clock'>, locale = Intl.DateTi
   const weekStart = (first === 7 ? 0 : first === 6 ? 6 : 1) as 0 | 1 | 6
   const digits = (d: Date) => hour12 ? `${d.getHours() % 12 || 12}${d.getMinutes() ? `:${pad(d.getMinutes())}` : ''}` : `${pad(d.getHours())}:${pad(d.getMinutes())}`
   const period = (d: Date) => d.getHours() < 12 ? 'am' : 'pm'
-  const time = (d: Date) => `${digits(d)}${hour12 ? ` ${period(d)}` : ''}`
+  const time = (d: Date) => `${digits(d)}${hour12 ? `\u00a0${period(d)}` : ''}`
   const day = (d: Date, o: { weekday?: boolean; year?: boolean } = {}) =>
-    `${o.weekday ? `${dayName(d)}, ` : ''}${dayFirst ? `${d.getDate()} ${monthName(d.getMonth())}` : `${monthName(d.getMonth())} ${d.getDate()}`}${o.year ? ` ${d.getFullYear()}` : ''}`
+    `${o.weekday ? `${dayName(d)}, ` : ''}${dayFirst ? `${d.getDate()} ${monthName(d.getMonth())}` : `${monthName(d.getMonth())} ${d.getDate()}`}${o.year ? `${dayFirst ? '' : ','} ${d.getFullYear()}` : ''}`
   const result: Format = {
     hour12, dayFirst, weekStart, time, day,
-    range: (a, b) => hour12 ? `${digits(a)}${period(a) === period(b) ? '' : ` ${period(a)}`} to ${time(b)}` : `${time(a)} to ${time(b)}`,
+    range: (a, b) => hour12 ? `${digits(a)}${period(a) === period(b) ? '' : `\u00a0${period(a)}`} to ${time(b)}` : `${time(a)} to ${time(b)}`,
     relative: (d, now) => {
       const n = calendarNumber(d) - calendarNumber(now)
       return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : n > 1 && n <= 6 ? `on ${dayName(d)}` : `on ${day(d, { year: d.getFullYear() !== now.getFullYear() })}`
@@ -42,9 +42,11 @@ export function formatOf(settings: Pick<Settings, 'clock'>, locale = Intl.DateTi
       const ms = d.getTime() - now.getTime()
       if (ms <= 0 || ms >= 86400000 || calendarNumber(d) - calendarNumber(now) > 1) return null
       const m = Math.ceil(ms / 60000)
+      if (m >= 1440) return null
       return m < 60 ? `in ${m} min` : `in ${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`
     },
   }
+  Object.freeze(result)
   cache.set(key, result)
   if (cache.size > 16) cache.delete(cache.keys().next().value!)
   return result
