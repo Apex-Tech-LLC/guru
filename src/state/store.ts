@@ -172,7 +172,7 @@ export function normalise(value: unknown): AppData {
     return {
         ...d, version: 2, rev: Number.isSafeInteger(d.rev) && d.rev >= 0 ? d.rev : 0, profile, settings,
         people: rows(d.people, x => ({
-            ...x, name: str(x.name).trim() ? str(x.name) : 'Someone', role: choice(x.role, ['boss', 'coworker', 'co-founder', 'client', 'investor', 'partner', 'dating', 'friend', 'family', 'other'], 'other'), circle: choice(x.circle, ['inner', 'active', 'everyone'], 'everyone'), birth: birth(x.birth, migration), lives: place(x.lives), lastContact: validMoment(x.lastContact) ? x.lastContact : undefined, quietUntil: validDay(x.quietUntil) ? x.quietUntil : undefined, manual: strings(x.manual), notes: rows(x.notes, n => ({
+            ...x, name: str(x.name).trim() ? str(x.name) : 'Someone', role: choice(x.role, ['boss', 'coworker', 'report', 'co-founder', 'client', 'investor', 'partner', 'dating', 'friend', 'family', 'other'], 'other'), circle: choice(x.circle, ['inner', 'active', 'everyone'], 'everyone'), birth: birth(x.birth, migration), lives: place(x.lives), lastContact: validMoment(x.lastContact) ? x.lastContact : undefined, quietUntil: validDay(x.quietUntil) ? x.quietUntil : undefined, manual: strings(x.manual), notes: rows(x.notes, n => ({
                 ...n, text: str(n.text), at: when(n.at)
             })), followUps: rows(x.followUps, f => ({
                 ...f, text: str(f.text), due: validDay(f.due) ? f.due : undefined, doneAt: validMoment(f.doneAt) ? f.doneAt : undefined, createdAt: when(f.createdAt)

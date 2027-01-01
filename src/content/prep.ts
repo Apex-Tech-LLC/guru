@@ -2,6 +2,87 @@ import type { Line } from './day'
 export type Element = 'Fire' | 'Earth' | 'Air' | 'Water'
 export interface LensPool { work: Line[]; personal: Line[] }
 
+export interface MeetingTopic { id: string; words: string[]; lines: (Line & { lens?: 'work' | 'personal' })[] }
+export const MEETING_TOPICS: MeetingTopic[] = [
+  { id: 'money', words: ['budget', 'pricing', 'price', 'quote', 'invoice', 'cost', 'salary', 'raise', 'ngân sách', 'báo giá', 'lương'], lines: [
+    { id: 'topic-money-1', text: '“Here is the total. Can we agree what it includes first?”' },
+    { id: 'topic-money-2', text: '“Which part of the cost worries you most?”' },
+    { id: 'topic-money-3', text: '“I would like us to leave with one number we both accept.”' },
+  ] },
+  { id: 'review', words: ['review', 'retro', 'quarter', 'results', 'feedback', 'appraisal', 'đánh giá'], lines: [
+    { id: 'topic-review-1', text: '“Can we begin with what worked, then the one thing to change?”' },
+    { id: 'topic-review-2', text: '“Which result matters most to you here?”' },
+    { id: 'topic-review-3', text: '“I would like to hear the hard part first.”' },
+  ] },
+  { id: 'interview', words: ['interview', 'hiring', 'candidate', 'phỏng vấn'], lines: [
+    { id: 'topic-interview-1', text: '“Thank you for making the time. How would you like to use it?”' },
+    { id: 'topic-interview-2', text: '“What would make this a useful talk for you?”' },
+    { id: 'topic-interview-3', text: '“May I ask a question of my own before we begin?”' },
+  ] },
+  { id: 'contract', words: ['contract', 'agreement', 'terms', 'lease', 'legal', 'hợp đồng'], lines: [
+    { id: 'topic-contract-1', text: '“Can we start with the points that are still open?”' },
+    { id: 'topic-contract-2', text: '“Can we read the dates and the amounts aloud first?”' },
+    { id: 'topic-contract-3', text: '“Which part of this would you change?”' },
+  ] },
+  { id: 'plan', words: ['planning', 'plan', 'kickoff', 'kick-off', 'roadmap', 'sprint', 'kế hoạch'], lines: [
+    { id: 'topic-plan-1', text: '“How will we know this is finished?”' },
+    { id: 'topic-plan-2', text: '“Who decides if we disagree?”' },
+    { id: 'topic-plan-3', text: '“Can we agree who does what before we talk about dates?”' },
+  ] },
+  { id: 'first', words: ['intro', 'introduction', 'discovery', 'first meeting', 'làm quen'], lines: [
+    { id: 'topic-first-1', text: '“I would like to know what you need before I tell you what we do.”' },
+    { id: 'topic-first-2', text: '“What made you say yes to this meeting?”' },
+    { id: 'topic-first-3', text: '“How do things work on your side today?”' },
+  ] },
+  { id: 'show', words: ['demo', 'presentation', 'pitch', 'trình bày'], lines: [
+    { id: 'topic-show-1', text: '“I will show it first and explain after. Is that all right?”' },
+    { id: 'topic-show-2', text: '“Stop me when something is not clear.”' },
+    { id: 'topic-show-3', text: '“Which part do you want to see first?”' },
+  ] },
+  { id: 'one-to-one', words: ['1:1', '1-1', 'one to one', 'one on one', 'check-in', 'catch up'], lines: [
+    { id: 'topic-one-to-one-1', text: '“What is the one thing you want me to finish first?”' },
+    { id: 'topic-one-to-one-2', text: '“Before my list, is there anything on yours?”' },
+    { id: 'topic-one-to-one-3', text: '“I have one question and two updates. Can I start with the question?”' },
+  ] },
+  { id: 'table', words: ['coffee', 'lunch', 'dinner', 'breakfast', 'drinks', 'tea', 'cà phê', 'cafe', 'ăn trưa', 'ăn tối'], lines: [
+    { id: 'topic-table-work', lens: 'work', text: '“No agenda from me today. How have you been?”' },
+    { id: 'topic-table-personal', lens: 'personal', text: '“What has been good since I last saw you?”' },
+    { id: 'topic-table-any', text: '“I have time today. No need to hurry.”' },
+  ] },
+  { id: 'doctor', words: ['doctor', 'dentist', 'clinic', 'hospital', 'checkup', 'bác sĩ', 'nha sĩ', 'khám'], lines: [
+    { id: 'topic-doctor-1', text: '“This is what I noticed, and when it started.”' },
+    { id: 'topic-doctor-2', text: '“What should I watch for, and when should I come back?”' },
+    { id: 'topic-doctor-3', text: '“Could you write that down for me?”' },
+  ] },
+  { id: 'school', words: ['school', 'teacher', 'parents', 'cô giáo', 'thầy giáo'], lines: [
+    { id: 'topic-school-1', text: '“What goes well, and where is help needed?”' },
+    { id: 'topic-school-2', text: '“What could we do at home?”' },
+    { id: 'topic-school-3', text: '“How will I hear from you if something changes?”' },
+  ] },
+  { id: 'office', words: ['bank', 'visa', 'immigration', 'tax', 'landlord', 'ngân hàng', 'thuế'], lines: [
+    { id: 'topic-office-1', text: '“Which papers do you still need from me?”' },
+    { id: 'topic-office-2', text: '“When will I hear from you, and how?”' },
+    { id: 'topic-office-3', text: '“Can I have that in writing?”' },
+  ] },
+]
+
+export const PEOPLE_WORDS = {
+  noContact: 'No contact noted yet',
+  addBirthday: 'Add a birthday to see how to work with them',
+  noBirthday: 'Add a birthday to read more about this person.',
+  addYear: 'Add the birth year to read more about this person.',
+  addTime: 'Add the birth time and city to see how people meet them.',
+  noSigns: 'Add the birth time and city to read more about this person.',
+  followUp: 'An overdue follow-up needs your reply.',
+  title: 'Meeting',
+  ready: 'Ready to write when you are.',
+  keep: '{name} is {role}, so GURU keeps this to work.',
+  selfMissing: 'Add your birth time to see how people meet you.',
+  selfCity: 'Add your birth city to see how people meet you.',
+  todayContact: 'You talked today',
+  yesterdayContact: 'You talked yesterday',
+}
+
 export const OPENERS_BY_ELEMENT: Record<Element, LensPool> = {
   Earth: {
     work: [

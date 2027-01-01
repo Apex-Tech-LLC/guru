@@ -4,6 +4,7 @@ import type { Framing, Pronoun, Role } from '../types'
 const FRAMING_BY_ROLE: Record<string, Framing> = {
   boss: 'workplace',
   coworker: 'workplace',
+  report: 'workplace',
   'co-founder': 'workplace',
   cofounder: 'workplace',
   client: 'workplace',
@@ -22,6 +23,7 @@ export function framingFor(role: string | undefined): Framing {
 export const ROLE_LABEL: Record<Role, string> = {
   boss: 'Boss',
   coworker: 'Coworker',
+  report: 'On your team',
   'co-founder': 'Co-founder',
   client: 'Client',
   investor: 'Investor',
@@ -32,7 +34,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   other: 'Someone you know',
 }
 
-export const WORK_ROLES: Role[] = ['boss', 'coworker', 'co-founder', 'client', 'investor']
+export const WORK_ROLES: Role[] = ['boss', 'coworker', 'report', 'co-founder', 'client', 'investor']
 export const PERSONAL_ROLES: Role[] = ['friend', 'family', 'partner', 'dating', 'other']
 
 /**
