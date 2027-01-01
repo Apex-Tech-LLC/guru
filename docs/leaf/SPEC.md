@@ -1090,7 +1090,7 @@ Three ways, the best one this device can do, and the others are not shown at all
 
 | Way | Where | What the row says |
 |---|---|---|
-| `push` | a connected server (6.9, Advanced) | "7 am, on this phone" |
+| `push` | a connected server (6.9, Advanced) | "From your GURU server, on this phone" |
 | `browser` | GURU installed in Chrome or Edge | "Each morning, when your browser wakes up" |
 | `calendar` | everywhere, and the only one on an iPhone without a server | the 30-day file (7.8) |
 
@@ -1098,6 +1098,7 @@ Three ways, the best one this device can do, and the others are not shown at all
 // src/pwa/mornings.ts
 export type MorningWay = 'push' | 'browser' | 'calendar'
 export function useMorningWay(): MorningWay
+export function useMorningsOn(): boolean          // notes come to this device by that way: switched on, allowed by the browser and, with a server, this device is known there
 export function morningsBlocked(): boolean       // the way is not `calendar` and the browser forbids notes: only the person can allow them again
 export function turnOnMornings(): Promise<{ ok: true } | { ok: false; why: 'denied' | 'failed' }>      // from a button
 export function turnOffMornings(): Promise<void>
@@ -1110,6 +1111,8 @@ export function thirtyDays(data: AppData, now: Date, o: { kinds: MorningKind[]; 
 
 Each time GURU opens it saves the next 14 mornings (kind of day, headline, best window) to the Cache API. On an installed app in Chrome or Edge with notifications allowed, a periodic background sync shows the note for that date, once a day.
 The browser picks the moment, so the text also fits at noon. It is asked for every 12 hours, not every 24: with 24, one event at night would make it miss every morning after it. The note for a date comes once, between midnight and 6 pm of that day. Before the hour the person wakes it is silent and lies there when they get up. On a day when GURU was already opened there is none.
+The server sends its own note at its own hour and knows nothing of the meetings on this phone, so GURU promises neither an hour nor a note before a meeting there.
+When the way changes while mornings are on and the browser already allows notes (a server was connected, or left), GURU moves to the new way by itself and ends the old one.
 The app badge shows follow-ups due today where the browser supports it.
 
 ### 7.10 Cities (`scripts/make-cities.mjs`, `public/data/cities.json`, `src/engine/places.ts`)

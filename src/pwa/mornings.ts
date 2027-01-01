@@ -1,6 +1,8 @@
 import type { AppData } from '../types'
 export type MorningWay = 'push' | 'browser' | 'calendar'
 export function useMorningWay(): MorningWay { return 'calendar' }
+/** Notes come to this device by the way it has now: switched on, allowed by the browser and, with a server, this device is known there. */
+export function useMorningsOn(): boolean { return false }
 /** The browser's own settings forbid notes, so only the person can allow them again. */
 export function morningsBlocked(): boolean { return false }
 export async function turnOnMornings(): Promise<{ ok: true } | { ok: false; why: 'denied' | 'failed' }> { return { ok: false, why: 'failed' } }
