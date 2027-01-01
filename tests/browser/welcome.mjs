@@ -192,12 +192,12 @@ export const checks = {
       assert.equal(await t.page.getByRole('progressbar').count(), 0)
       assert.equal(await t.page.getByRole('button', { name: 'Skip', exact: true }).count(), 0)
       await t.page.getByLabel('What should GURU call you?').fill('Sam')
-      await tap(t, 'Save'); await heading(t, 'Me')
+      await tap(t, 'Save'); await heading(t, 'Sam')
       assert.equal((await t.stored()).profile.name, 'Sam')
       await t.go('#/welcome/2?edit')
       await heading(t, 'What time were you born?')
       assert.equal(await t.page.getByRole('progressbar').count(), 0)
-      await tap(t, 'Back'); await heading(t, 'Me')
+      await tap(t, 'Back'); await heading(t, 'Sam')
     })
     await using(start, async t => {
       await tap(t, 'Look around first'); await t.page.getByRole('navigation', { name: 'Main' }).waitFor()
@@ -290,7 +290,7 @@ export const checks = {
     for (const clock of ['12', '24']) {
       const saved = structuredClone(foundData); saved.settings.clock = clock
       await using({ data: saved, at: '#/me' }, async t => {
-        await heading(t, 'Me')
+        await heading(t, 'Sam')
         await t.go('#/welcome/2?edit'); await heading(t, 'What time were you born?')
         const digits = time => {
           const [h, m] = time.split(':').map(Number)
@@ -306,7 +306,7 @@ export const checks = {
           assert.deepEqual((await t.stored()).profile.birth, saved.profile.birth, 'the earlier guess stays until there is a new one')
           await tap(t, 'Back'); await t.page.getByText(/^Most likely /).waitFor()
         } else {
-          await tap(t, 'Morning'); await tap(t, 'Save'); await heading(t, 'Me')
+          await tap(t, 'Morning'); await tap(t, 'Save'); await heading(t, 'Sam')
           assert.equal((await t.stored()).profile.birth.time, undefined)
           assert.equal((await t.stored()).profile.discovery, undefined)
         }

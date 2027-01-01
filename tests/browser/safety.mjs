@@ -314,7 +314,7 @@ export const checks = {
       broken(t);await t.audit('crash with little or much data')
       await t.page.getByText('Tell us what happened',{exact:true}).click();await t.audit('report with little or much data')
       await t.page.getByRole('link',{name:'Me',exact:true}).focus();await t.page.keyboard.press('Enter')
-      await t.page.getByRole('heading',{name:'Me',exact:true}).waitFor()
+      await t.page.getByRole('heading',{name:data.profile.name||'Me',exact:true}).waitFor()
     })
   },
   async outsideReport() {
