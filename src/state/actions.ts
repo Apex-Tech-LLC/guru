@@ -9,7 +9,7 @@ import { refreshInbox } from '../engine/inbox';
 import { SAMPLE_BIRTH, sampleMeetings, samplePeople, sampleExtras } from '../engine/sample';
 import { askAi } from '../services/aiProvider';
 import { forgetMornings } from '../pwa/mornings';
-import { commit, failure, rejectChange, getData, setData, normalise, validDay, validMoment, eraseData, type Saved } from './store';
+import { commit, failure, rejectChange, getData, setData, normalise, validDay, validHour, validMoment, eraseData, type Saved } from './store';
 import { writeDraft, dropDraft } from './drafts';
 export { restoreBackup } from './store';
 const nowIso = () => new Date().toISOString();
@@ -56,7 +56,7 @@ function checkBirth(birth: Patch<NonNullable<Person['birth']>> | undefined): voi
     if (!birth) return;
     day(birth.date);
     if (birth.monthDay !== undefined && !validDay(`2000-${birth.monthDay}`)) rejectChange('invalid', 'Enter a real day and month before saving.');
-    if (birth.time !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(birth.time)) rejectChange('invalid', 'Enter a real birth time before saving.');
+    if (birth.time !== undefined && !validHour(birth.time)) rejectChange('invalid', 'Enter a real birth time before saving.');
 }
 function targetPerson(d: AppData, id: string): Person {
     return find(d.people, id);
@@ -226,63 +226,73 @@ export function hideUntil(id: string, date: string): Saved {
         targetPerson(d, id).quietUntil = date;
     });
 }
-export function addNote(personId: string, value: string): Saved<string> {
+// A note or a reminder belongs to a person, or with `null` to the user alone.
+const notesOf = (d: AppData, personId: string | null): Note[] => personId === null ? d.notes : targetPerson(d, personId).notes;
+const followUpsOf = (d: AppData, personId: string | null): FollowUp[] => personId === null ? d.reminders : targetPerson(d, personId).followUps;
+function remove<T extends { id: string }>(items: T[], id: string): void {
+    items.splice(items.indexOf(find(items, id)), 1);
+}
+/** An hour counts only together with its day. */
+function checkDue(f: FollowUp): void {
+    day(f.due);
+    if (!f.due) delete f.at;
+    if (f.at !== undefined && !validHour(f.at)) rejectChange('invalid', 'Enter a real time and try saving again.');
+}
+/** `again`: the day on which the note comes back as a follow-up. */
+export function addNote(personId: string | null, value: string, again?: string): Saved<string> {
     return commit(d => {
-        const p = targetPerson(d, personId), id = uid('note');
-        p.notes.push({
-            id, at: nowIso(), text: text(value), kind: 'note'
+        const notes = notesOf(d, personId), id = uid('note'), words = text(value);
+        notes.push({
+            id, at: nowIso(), text: words, kind: 'note'
         });
+        if (again !== undefined) {
+            day(again);
+            followUpsOf(d, personId).push({
+                id: uid('follow'), text: words, due: again, createdAt: nowIso()
+            });
+        }
         return id;
     });
 }
-export function updateNote(personId: string, id: string, patch: Partial<Pick<Note, 'text'>>): Saved {
+export function updateNote(personId: string | null, id: string, patch: Partial<Pick<Note, 'text'>>): Saved {
     return commit(d => {
-        const n = find(targetPerson(d, personId).notes, id);
+        const n = find(notesOf(d, personId), id);
         if (patch.text !== undefined)
             n.text = text(patch.text);
     });
 }
 export const editNote = updateNote;
-export function deleteNote(personId: string, id: string): Saved {
-    return commit(d => {
-        const p = targetPerson(d, personId);
-        find(p.notes, id);
-        p.notes = p.notes.filter(x => x.id !== id);
-    });
+export function deleteNote(personId: string | null, id: string): Saved {
+    return commit(d => remove(notesOf(d, personId), id));
 }
-export function addFollowUp(personId: string, input: string | Pick<FollowUp, 'text' | 'due'>): Saved<string> {
+export function addFollowUp(personId: string | null, input: string | Pick<FollowUp, 'text' | 'due' | 'at'>): Saved<string> {
     return commit(d => {
-        const p = targetPerson(d, personId), f = typeof input === 'string' ? {
+        const followUps = followUpsOf(d, personId), f = typeof input === 'string' ? {
             text: input
-        } : input;
-        day(f.due);
-        const id = uid('follow');
-        p.followUps.push({
+        } : input, id = uid('follow'), next: FollowUp = {
             ...f, text: text(f.text), id, createdAt: nowIso()
-        });
+        };
+        checkDue(next);
+        followUps.push(next);
         return id;
     });
 }
-export function updateFollowUp(personId: string, id: string, patch: Partial<Pick<FollowUp, 'text' | 'due'>>): Saved {
+export function updateFollowUp(personId: string | null, id: string, patch: Partial<Pick<FollowUp, 'text' | 'due' | 'at'>>): Saved {
     return commit(d => {
-        const f = find(targetPerson(d, personId).followUps, id);
-        day(patch.due);
+        const f = find(followUpsOf(d, personId), id);
         Object.assign(f, patch, patch.text === undefined ? {} : {
             text: text(patch.text)
         });
+        checkDue(f);
     });
 }
 export const editFollowUp = updateFollowUp;
-export function deleteFollowUp(personId: string, id: string): Saved {
-    return commit(d => {
-        const p = targetPerson(d, personId);
-        find(p.followUps, id);
-        p.followUps = p.followUps.filter(f => f.id !== id);
-    });
+export function deleteFollowUp(personId: string | null, id: string): Saved {
+    return commit(d => remove(followUpsOf(d, personId), id));
 }
-export function tickFollowUp(personId: string, id: string, on = true): Saved {
+export function tickFollowUp(personId: string | null, id: string, on = true): Saved {
     return commit(d => {
-        find(targetPerson(d, personId).followUps, id).doneAt = on ? nowIso() : undefined;
+        find(followUpsOf(d, personId), id).doneAt = on ? nowIso() : undefined;
     });
 }
 function checkMeeting(d: AppData, m: Meeting): void {

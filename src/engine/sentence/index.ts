@@ -44,6 +44,8 @@ export interface SentenceInput {
   weekStart?: number
   busy?: Busy[]
   windows?: Busy[]
+  /** the question looks back: a weekday, a date or a month without a year is the last one */
+  back?: boolean
 }
 export interface Sentence {
   title: string
@@ -406,6 +408,14 @@ export function readWhen(text: string, input: SentenceInput): When {
     repeats: p.repeats,
     rest: p.title,
   }
+}
+/** Who a question is about. */
+export function readPeople(
+  text: string,
+  input: SentenceInput,
+): { ids: string[]; unknown: string[]; ambiguous: { name: string; ids: string[] }[] } {
+  const read = readSentence(text, input)
+  return { ids: read.attendeeIds, unknown: read.unknown, ambiguous: read.ambiguous }
 }
 export function wordOwners(
   text: string,

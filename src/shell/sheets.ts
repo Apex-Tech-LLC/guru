@@ -21,6 +21,7 @@ export const sheets = {
   'calendar-in': lazyPart(() => import('../screens/meetings/CalendarInSheet')),
   'lunar-birthday': lazyPart(() => import('../screens/welcome/LunarBirthdaySheet')),
   'two-birthdays': lazyPart(() => import('../screens/welcome/TwoBirthdaysSheet')),
+  'mine': lazyPart(() => import('../screens/me/MineSheet')),
   'where': lazyPart(() => import('../screens/me/WhereSheet')),
   'hours': lazyPart(() => import('../screens/me/HoursSheet')),
   'work': lazyPart(() => import('../screens/me/WorkSheet')),
