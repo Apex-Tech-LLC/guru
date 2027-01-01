@@ -1,16 +1,29 @@
 import type { Table } from './words'
 const aliases = <T>(groups: Record<string, T>): Record<string, T> =>
-  Object.fromEntries(
-    Object.entries(groups).flatMap(([keys, value]) => keys.split('|').map((key) => [key, value])),
-  )
+  Object.fromEntries(Object.entries(groups).flatMap(([keys, value]) => keys.split('|').map((key) => [key, value])))
 const list = (words: string): string[] => words.split('|')
 export const english: Table = {
   nameAliases: { mom: ['my mom', 'my mother'], mum: ['my mum'], mother: ['my mother', 'my mom'] },
   directions: aliases({ 'this|my|the|our': 0, 'next|coming': 1, 'last|past|previous|this past': -1 }),
-  calendarUnits: aliases({ 'day|days': 'day', 'week|weeks|wk': 'week', 'weekend|weekends|wknd': 'weekend', 'month|months': 'month', 'year|years': 'year', 'quarter|quarters': 'quarter' }),
+  calendarUnits: aliases({
+    'day|days': 'day',
+    'week|weeks|wk': 'week',
+    'weekend|weekends|wknd': 'weekend',
+    'month|months': 'month',
+    'year|years': 'year',
+    'quarter|quarters': 'quarter',
+  }),
   seasons: aliases({ spring: 3, summer: 6, 'fall|autumn': 9, winter: 12 }),
   holidays: aliases<[number, number, number?, number?]>({
-    christmas: [12,25], 'christmas eve': [12,24], "new year's day|new years day": [1,1], "new year's eve|new years eve": [12,31], "valentine's day|valentines day|valentine": [2,14], halloween: [10,31], thanksgiving: [11,0,4,4], "mother's day|mothers day": [5,0,0,2], "father's day|fathers day": [6,0,0,3],
+    christmas: [12, 25],
+    'christmas eve': [12, 24],
+    "new year's day|new years day": [1, 1],
+    "new year's eve|new years eve": [12, 31],
+    "valentine's day|valentines day|valentine": [2, 14],
+    halloween: [10, 31],
+    thanksgiving: [11, 0, 4, 4],
+    "mother's day|mothers day": [5, 0, 0, 2],
+    "father's day|fathers day": [6, 0, 0, 3],
   }),
   zones: {
     pt: 'America/Los_Angeles',
@@ -35,8 +48,20 @@ export const english: Table = {
   },
   syntax: {
     rangeKeep: ['or', 'to'],
-    openWords: list('an|at|to|on|in|do|go|no|so|me|he|be|my|by|buy|try|the|then|them|than|that|not|can|man|men|ten|pen|tin|tip|top|trip|chat|hot|long|song|son|sun|van|ban|pan|day|say|pay|may|sep|nap|map|quiet|quit|am|as|is|it|or|of|up|us|we|you|a|i|and|are|was|had|has|have|him|her|his|our|out|one|two|three|six|nine|thu|sat|mon|mai|sang|thu|tuan|thang|tu|nam|hai|ba|chi|anh|hoa|art|bill|mark|grace|june|will|rose|hope|joy|lot|bit|big|cat|cut|cot|cop|cap|cup|con|don|done|dan|den|dim|din|dam|dung|gang|get|got|gin|gum|gun|gut|ham|hang|hat|hit|hut|hen|hopes|hot|hub|hue|hum|hung|hut|kit|kin|lam|lap|lat|lay|let|lit|low|met|min|mix|mum|net|new|no|nut|pat|pet|pin|pit|pot|put|ran|rat|ray|rim|ring|rip|rob|rod|rot|rum|run|sap|set|sin|sit|sum|tab|tag|tan|tap|tax|tea|team|thy|tie|Tim|ton|tot|tow|toy|tub|tug|win|yen|yet|yip|yup'),
-    abbreviations: list('bv|nd|st|rd|th|cf|cty|gd|vs|ko|w|am|pm|a|p|h|g|m|t2|t3|t4|t5|t6|t7|cn|al|dl|hr|ct|pt|et|pst|ist'),
+    openWords: list(
+      'an|at|to|on|in|do|go|no|so|me|he|be|my|by|buy|try|the|then|them|than|that|not|can|man|men|ten|pen|tin' +
+        '|tip|top|trip|chat|hot|long|song|son|sun|van|ban|pan|day|say|pay|may|sep|nap|map|quiet|quit|am|as|is' +
+        '|it|or|of|up|us|we|you|a|i|and|are|was|had|has|have|him|her|his|our|out|one|two|three|six|nine|thu' +
+        '|sat|mon|mai|sang|thu|tuan|thang|tu|nam|hai|ba|chi|anh|hoa|art|bill|mark|grace|june|will|rose|hope' +
+        '|joy|lot|bit|big|cat|cut|cot|cop|cap|cup|con|don|done|dan|den|dim|din|dam|dung|gang|get|got|gin|gum' +
+        '|gun|gut|ham|hang|hat|hit|hut|hen|hopes|hot|hub|hue|hum|hung|hut|kit|kin|lam|lap|lat|lay|let|lit|low' +
+        '|met|min|mix|mum|net|new|no|nut|pat|pet|pin|pit|pot|put|ran|rat|ray|rim|ring|rip|rob|rod|rot|rum|run' +
+        '|sap|set|sin|sit|sum|tab|tag|tan|tap|tax|tea|team|thy|tie|Tim|ton|tot|tow|toy|tub|tug|win|yen|yet|yip' +
+        '|yup',
+    ),
+    abbreviations: list(
+      'bv|nd|st|rd|th|cf|cty|gd|vs|ko|w|am|pm|a|p|h|g|m|t2|t3|t4|t5|t6|t7|cn|al|dl|hr|ct|pt|et|pst|ist',
+    ),
     numberedNouns: list('apartment|apt|room|suite|gate|floor|flight|building|locker|terminal|oval|court|clause'),
     companyTail: list('rep|team|teams|crew|office|offices|folks|recruiter|guy|support|sales|agent|desk'),
     fixedWeekdays: list('black friday|good friday|cyber monday|ruby tuesday|tgi fridays|ash wednesday'),
@@ -47,7 +72,9 @@ export const english: Table = {
     standups: list('standup|stand-up|sync|appointment|appt|meeting|mtg'),
     placeContinuation: list('terminal|platform'),
     queryHeads: list('what|how|when|where|who|why'),
-    placeHeads: list('suite|house|home|office|depot|lobby|airport|station|church|gym|downtown|salon|seafood|management|train|oval|starbucks'),
+    placeHeads: list(
+      'suite|house|home|office|depot|lobby|airport|station|church|gym|downtown|salon|seafood|management|train|oval|starbucks',
+    ),
     placeJoins: list('with|w|and|for|about|flight'),
     callWords: list('call|phone|ring|facetime|text'),
     clockFrames: list('before lunch|after lunch|before work|after work'),
@@ -187,9 +214,19 @@ export const english: Table = {
     today: 0,
     tomorrow: 1,
     tmrw: 1,
-    tmr: 1, tmw: 1, tomo: 1, tmro: 1, '2moro': 1,
+    tmr: 1,
+    tmw: 1,
+    tomo: 1,
+    tmro: 1,
+    '2moro': 1,
     yesterday: -1,
-    tonight: 0, tonite: 0, '2nite': 0, "today's": 0, "tomorrow's": 1, 'the rest of the day': 0, 'later today': 0,
+    tonight: 0,
+    tonite: 0,
+    '2nite': 0,
+    "today's": 0,
+    "tomorrow's": 1,
+    'the rest of the day': 0,
+    'later today': 0,
   },
   parts: aliases({
     morning: 'morning',
