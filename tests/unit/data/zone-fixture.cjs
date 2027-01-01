@@ -1,0 +1,11 @@
+const fs=require('node:fs'),ts=require('typescript');
+require.extensions['.ts']=(module,file)=>module._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,file);
+const {birthInputFrom,natalChart}=require('../../../src/engine/astro.ts');
+const {herePlace}=require('../../../src/engine/profile.ts');
+const b={date:'1990-03-14',time:'08:30',dateTier:'verified',timeTier:'verified',placeTier:'verified',zone:'Asia/Ho_Chi_Minh'};
+const charts=[b,{...b,place:{name:'Made up location',lat:10.8,lon:106.7,tz:'Asia/Ho_Chi_Minh'}}].map(x=>natalChart(birthInputFrom(x)));
+const current={name:'Made up location',lat:10.8,lon:106.7,tz:'Asia/Ho_Chi_Minh'};
+const now=new Date('2026-03-08T12:00:00Z');
+const {addDays,daysBetween}=require('../../../src/engine/dates.ts');
+const spring=new Date(2026,2,8,0),fall=new Date(2026,10,1,0);
+console.log(JSON.stringify({charts,here:!!herePlace({name:'Ari',currentPlace:current},now),hours:[(addDays(spring,1)-spring)/3600000,(addDays(fall,1)-fall)/3600000],days:[daysBetween(spring,addDays(spring,1)),daysBetween(fall,addDays(fall,1))]}));

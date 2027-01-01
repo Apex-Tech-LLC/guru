@@ -1,6 +1,6 @@
 // Goals: at most three active at once in each span (week, month, year, life).
 import type { Goal, Horizon } from '../types'
-import { uid } from './dates'
+import { parseIsoDate, addDays, startOfDay, uid } from './dates'
 
 export const GOAL_LIMIT = 3
 
@@ -48,4 +48,14 @@ export function reopenGoal(goals: Goal[], id: string): Goal[] {
   if (!g) return goals
   if (!canAddGoal(goals, g.horizon)) throw new GoalLimitError(g.horizon)
   return goals.map((x) => (x.id === id ? { ...x, status: 'active', doneAt: undefined } : x))
+}
+
+/** Repeating goals count distinct calendar days in the chosen calendar week. */
+export function goalProgress(goal: Goal, now: Date, weekStart: number): { count: number; target: number; done: boolean; dates: string[] } {
+  const from = startOfDay(now)
+  from.setDate(from.getDate() - (from.getDay() - weekStart + 7) % 7)
+  const to = addDays(from, 7)
+  const dates = [...new Set(goal.ticks ?? [])].filter(d => { const date = parseIsoDate(d); return date >= from && date < to }).sort()
+  const target = goal.perWeek ?? 1
+  return { count: goal.perWeek ? dates.length : goal.status === 'done' ? 1 : 0, target, done: goal.perWeek ? dates.length >= target : goal.status === 'done', dates }
 }

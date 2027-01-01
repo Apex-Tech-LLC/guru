@@ -24,7 +24,7 @@ describe('planning time with another person', () => {
     const evening = sharedTimes(me, them, from, 7, { hours: [18, 22], weekdays: [0, 6] })
     expect(evening.length).toBeGreaterThan(0)
     expect(evening.every(w => [0, 6].includes(w.start.getDay()) && w.start.getHours() >= 18 && w.start >= from)).toBe(true)
-    const monthOnly: Person = { id: 'synthetic', name: 'Example', role: 'friend', circle: 'active', birth: { monthDay: '02-17' }, notes: [], manual: [], createdAt: '2027-01-01T00:00:00Z' }
+    const monthOnly: Person = { id: 'synthetic', name: 'Example', role: 'friend', circle: 'active', birth: { monthDay: '02-17' }, notes: [], manual: [], followUps: [], createdAt: '2027-01-01T00:00:00Z' }
     expect(sharedTimes(me, { chart: personChart(monthOnly), place: null }, from, 7, { hours: [9, 17], weekdays: [1] })).toEqual([])
     expect(sharedTimes(me, them, new Date(2027, 0, 1, 22), 1, { hours: [9, 17], weekdays: [5] })).toEqual([])
   })

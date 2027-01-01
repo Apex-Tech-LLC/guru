@@ -1,6 +1,6 @@
 // Grouping and reminders for the People tab.
-import type { Circle, Person } from '../types'
-import { addDays, daysBetween, startOfDay } from './dates'
+import type { AppData, Circle, Person } from '../types'
+import { isoDate, addDays, daysBetween, startOfDay } from './dates'
 
 export const CIRCLE_LABEL: Record<Circle, string> = {
   inner: 'Inner Circle',
@@ -33,8 +33,8 @@ export function daysToBirthday(p: Person, now = new Date()): number | null {
   const md = birthMonthDay(p)
   if (!md) return null
   const today = startOfDay(now)
-  let next = new Date(today.getFullYear(), md.m - 1, md.d)
-  if (next < today) next = new Date(today.getFullYear() + 1, md.m - 1, md.d)
+  let next = birthdayInYear(today.getFullYear(), md.m, md.d)
+  if (next < today) next = birthdayInYear(today.getFullYear() + 1, md.m, md.d)
   return daysBetween(today, next)
 }
 
@@ -50,7 +50,7 @@ export function groupPeople(people: Person[]): Record<Circle, Person[]> {
 }
 
 export function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
+  const parts = name.normalize('NFC').trim().split(/\s+/).filter(Boolean)
   return ((parts[0]?.[0] ?? '?') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
 }
 
@@ -63,4 +63,22 @@ export function birthdayWhen(n: number): string {
 export function nextBirthdayDate(p: Person, now = new Date()): Date | null {
   const n = daysToBirthday(p, now)
   return n === null ? null : addDays(startOfDay(now), n)
+}
+
+function birthdayInYear(year: number, month: number, day: number): Date {
+  return new Date(year, month - 1, Math.min(day, new Date(year, month, 0).getDate()))
+}
+export interface PersonNeed { person: Person; reason: 'meeting' | 'follow-up' | 'birthday' | 'cold' | null }
+/** Every person, ordered by the most immediate reason to reach them. */
+export function whoNeedsYou(data: AppData, now = new Date()): PersonNeed[] {
+  const today = isoDate(now)
+  const reason = (p: Person): PersonNeed['reason'] => {
+    if (data.meetings.some(m => !m.cancelled && m.attendeeIds.includes(p.id) && isoDate(new Date(m.start)) === today)) return 'meeting'
+    if (p.followUps.some(f => !f.doneAt && f.due && f.due < today)) return 'follow-up'
+    if (hasUpcomingBirthday(p, now, 14)) return 'birthday'
+    if (isGoingCold(p, now)) return 'cold'
+    return null
+  }
+  const order = { meeting: 0, 'follow-up': 1, birthday: 2, cold: 3, none: 4 }
+  return data.people.map(person => ({ person, reason: reason(person) })).sort((a,b) => order[a.reason ?? 'none'] - order[b.reason ?? 'none'] || a.person.name.localeCompare(b.person.name))
 }

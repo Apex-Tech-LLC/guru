@@ -52,12 +52,24 @@ export interface BirthData {
   /** Clock offset from UTC at birth, in hours. Worked out from place and date unless set by hand. */
   utcOffset?: number
   utcOffsetManual?: boolean
+  zone?: string
 }
 
 export interface Note {
   id: string
   at: string
   text: string
+  meetingId?: string
+  kind?: 'note' | 'debrief'
+}
+
+export interface FollowUp {
+  id: string
+  text: string
+  due?: string
+  createdAt: string
+  doneAt?: string
+  meetingId?: string
 }
 
 export interface Person {
@@ -69,7 +81,12 @@ export interface Person {
   title?: string
   circle: Circle
   birth?: Partial<BirthData> & { monthDay?: string }
+  lives?: Place
   birthSource?: string
+  phone?: string
+  email?: string
+  followUps: FollowUp[]
+  quietUntil?: string
   notes: Note[]
   /** "How they tick" lines the user wrote. Derived lines are added on top. */
   manual: string[]
@@ -85,6 +102,13 @@ export interface Meeting {
   start: string
   minutes: number
   attendeeIds: string[]
+  goal?: string
+  place?: string
+  outcome?: 'well' | 'mixed' | 'hard'
+  debriefAt?: string
+  said?: 'best' | 'good' | 'even' | 'careful'
+  cancelled?: boolean
+  source?: { calendar: string; uid: string; occurrence?: string; stamp?: string; seen: { title: string; start: string; minutes: number; place?: string } }
   sample?: boolean
 }
 
@@ -98,6 +122,9 @@ export interface Goal {
   status: 'active' | 'done' | 'archived'
   createdAt: string
   doneAt?: string
+  perWeek?: number
+  ticks?: string[]
+  sample?: boolean
 }
 
 export interface Review {
@@ -118,6 +145,20 @@ export interface Pulse {
   rating: PulseRating
   note?: string
   meetingId?: string
+  said?: 'strong' | 'steady' | 'slow'
+  sample?: boolean
+}
+
+export interface KeepDate {
+  id: string
+  title: string
+  personId?: string
+  calendar: 'solar' | 'lunar'
+  month: number
+  day: number
+  leap?: boolean
+  createdAt: string
+  sample?: boolean
 }
 
 export interface InboxAction {
@@ -158,7 +199,19 @@ export interface AiSettings {
   baseUrl?: string
 }
 
+export type MorningKind = 'brief' | 'window' | 'prep' | 'birthday' | 'follow-up' | 'date'
+
 export interface Settings {
+  clock: 'auto' | '12' | '24'
+  waking: [number, number]
+  workdays: number[]
+  workHours: [number, number]
+  lunar: boolean
+  calendarApp: 'ask' | 'google' | 'file'
+  remindBefore: number
+  morning: { on: boolean; kinds: MorningKind[] }
+  backup?: { at: string; rev: number }
+  seen: Record<string, string>
   readingStyle: ReadingStyle
   tradition: Tradition
   ai?: AiSettings
@@ -168,6 +221,8 @@ export interface Settings {
 
 export interface Profile {
   name: string
+  paperBirthDate?: string
+  discovery?: { at: string; confidence: string }
   email?: string
   gender?: 'female' | 'male'
   birth?: BirthData
@@ -176,10 +231,27 @@ export interface Profile {
   sampleBirth?: boolean
 }
 
-export interface ChatCard {
-  type: 'verify' | 'pick-date' | 'brief' | 'lunar' | 'person' | 'facts'
-  data: unknown
-}
+export type Purpose = 'ask' | 'hard-talk' | 'first-meeting' | 'sign' | 'launch' | 'travel' | 'together' | 'start' | 'finish'
+
+export type Draft =
+  | { kind: 'note'; personId: string; text: string }
+  | { kind: 'follow-up'; personId: string; text: string; due?: string }
+  | { kind: 'meeting'; title: string; start: string; minutes: number; personIds: string[]; names: string[] }
+  | { kind: 'goal'; horizon: Horizon; title: string }
+  | { kind: 'date'; title: string; calendar: 'solar' | 'lunar'; month: number; day: number; personId?: string }
+
+export type ChatCard =
+  | { type: 'day'; date: string }
+  | { type: 'window'; date: string; start: string; end: string }
+  | { type: 'dates'; purpose: Purpose; personId?: string; picks: { date: string; start?: string; end?: string }[] }
+  | { type: 'someone'; personId: string }
+  | { type: 'prep'; meetingId: string }
+  | { type: 'cycle'; cycleId: string; year: number }
+  | { type: 'goal-list'; horizon: Horizon }
+  | { type: 'moon-date'; date: string }
+  | { type: 'known'; personId?: string }
+  | { type: 'draft'; draft: Draft; state: 'open' | 'saved' | 'dropped'; savedId?: string }
+  | { type: 'verify' | 'pick-date' | 'brief' | 'lunar' | 'person' | 'facts'; data: unknown }
 
 export interface ChatMessage {
   id: string
@@ -193,7 +265,9 @@ export interface ChatMessage {
 }
 
 export interface AppData {
-  version: 1
+  version: 2
+  rev: number
+  dates: KeepDate[]
   profile: Profile
   settings: Settings
   people: Person[]
@@ -203,4 +277,47 @@ export interface AppData {
   pulses: Pulse[]
   inbox: InboxItem[]
   chat: ChatMessage[]
+}
+
+/** Objects carry only edited fields; arrays are replaced as a whole, and undefined clears a field. */
+export type Patch<T> = {
+  [K in keyof T]?: NonNullable<T[K]> extends readonly unknown[] ? T[K] : NonNullable<T[K]> extends object ? Patch<NonNullable<T[K]>> | undefined : T[K] | undefined
+}
+
+// File previews and save actions share these import shapes.
+export type MeetingField = 'title' | 'start' | 'minutes' | 'place'
+export interface CalendarEntry {
+  title: string
+  start: string
+  minutes: number
+  place?: string
+  source: { calendar: string; uid: string; occurrence?: string; stamp?: string }
+  people: { name: string; email?: string }[]
+}
+export interface CalendarPlan {
+  file: string
+  range: { from: string; to: string }
+  added: CalendarEntry[]
+  changed: { id: string; entry: CalendarEntry; fields: MeetingField[] }[]
+  conflicts: { id: string; entry: CalendarEntry; fields: MeetingField[] }[]
+  cancelled: { id: string; title: string; start: string }[]
+  checkTime: { entry: CalendarEntry; zone: string }[]
+  birthdays: { name: string; month: number; day: number; year?: number }[]
+  skipped: { title: string; when: string; why: string }[]
+}
+export interface PersonDraft {
+  name: string
+  org?: string
+  title?: string
+  phone?: string
+  email?: string
+  birthDate?: string
+  monthDay?: string
+}
+export interface PeoplePlan {
+  added: PersonDraft[]
+  changed: { id: string; draft: PersonDraft; adds: string[] }[]
+  questions: { id: string; draft: PersonDraft; mine: string; theirs: string }[]
+  same: number
+  skipped: { name: string; why: string }[]
 }

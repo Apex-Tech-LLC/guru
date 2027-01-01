@@ -10,7 +10,7 @@ import { CIRCLE_LABEL, birthdayWhen, daysToBirthday, groupPeople, hasUpcomingBir
 import { personSigns } from '../engine/synastry'
 import { SOURCE_LABEL, verifyMatch, type SourceKind } from '../engine/verify'
 import { useRoute } from '../router'
-import { go, loadSample, savePerson } from '../state/actions'
+import { go, loadSample, addPerson } from '../state/actions'
 import { useApp } from '../state/store'
 
 export function People() {
@@ -126,6 +126,7 @@ export function AddPersonSheet({ onClose }: { onClose: () => void }) {
   function save() {
     const hasDate = yearKnown ? !!date && result.dateTier !== 'not_public' : !!monthDay
     const p: Person = {
+      followUps: [],
       id: uid('person'),
       name: name.trim(),
       role,
@@ -149,7 +150,8 @@ export function AddPersonSheet({ onClose }: { onClose: () => void }) {
       createdAt: new Date().toISOString(),
       lastContact: new Date().toISOString(),
     }
-    savePerson(p)
+    const saved = addPerson(p)
+    if (!saved.ok) return
     onClose()
     go(`#/people/${encodeURIComponent(p.id)}`)
   }

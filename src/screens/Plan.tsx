@@ -439,7 +439,7 @@ function Goals({ data, horizon }: { data: AppData; horizon: Horizon }) {
   function add() {
     if (!title.trim()) return setErr('Write the goal first.')
     const e = addGoal(horizon, title.trim(), target || undefined)
-    if (e) return setErr(e)
+    if (!e.ok) return setErr(e.message)
     setErr('')
     setTitle('')
     setTarget('')

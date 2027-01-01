@@ -134,6 +134,8 @@ export interface BirthInput {
   lon?: number
   utcOffset?: number
   tz?: string
+  zone?: string
+  utcOffsetManual?: boolean
   dateTier?: Tier
   timeTier?: Tier
 }
@@ -147,18 +149,19 @@ export function birthInputFrom(b: Partial<BirthData> | undefined): BirthInput | 
     lon: b.place?.lon,
     tz: b.place?.tz,
     utcOffset: b.utcOffset,
+    utcOffsetManual: b.utcOffsetManual,
+    zone: b.zone,
     dateTier: b.dateTier ?? 'verified',
     timeTier: b.time ? (b.timeTier ?? 'verified') : 'not_public',
   }
 }
 
 export function resolveOffset(b: BirthInput): number {
-  if (typeof b.utcOffset === 'number' && Number.isFinite(b.utcOffset)) return b.utcOffset
-  // No birth city: use this device's own time zone as the best guess.
-  const tz = b.tz ?? (b.lat === undefined ? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined)
-  if (tz) {
-    const o = zoneOffsetForLocal(tz, b.date, b.time ?? '12:00')
-    if (o !== undefined) return o
+  if (b.utcOffsetManual !== false && typeof b.utcOffset === 'number' && Number.isFinite(b.utcOffset)) return b.utcOffset
+  for (const tz of [b.tz, b.zone]) {
+    if (!tz) continue
+    const offset = zoneOffsetForLocal(tz, b.date, b.time ?? '12:00')
+    if (offset !== undefined) return offset
   }
   return 0
 }

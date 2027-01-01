@@ -74,7 +74,7 @@ function BirthProfile({ data }: { data: AppData }) {
   const [finder, setFinder] = useState(false)
   const set = (patch: Partial<BirthData>) => {
     const base: BirthData = b ?? { date: '', dateTier: 'verified', timeTier: 'not_public', placeTier: 'not_public' }
-    updateProfile({ birth: { ...base, ...patch }, sampleBirth: false })
+    updateProfile({ birth: { ...(p.birth ? {} : { dateTier: base.dateTier, timeTier: base.timeTier, placeTier: base.placeTier }), ...patch }, sampleBirth: false })
   }
   const chart = myChart(p)
   return (

@@ -9,7 +9,7 @@ import { PERSONAL_ROLES, ROLE_LABEL, WORK_ROLES } from '../engine/framing'
 import { CIRCLE_LABEL, birthdayWhen, daysSinceContact, daysToBirthday, initials, isGoingCold } from '../engine/people'
 import { myChart } from '../engine/profile'
 import { howTheyTick, personChart, personFacts, reading } from '../engine/synastry'
-import { addNote, deletePerson, go, markContacted, savePerson, sendChat } from '../state/actions'
+import { addNote, deletePerson, go, markContacted, savePerson, formPatch, sendChat } from '../state/actions'
 import { useApp } from '../state/store'
 
 export function PersonDetail({ id }: { id: string }) {
@@ -154,7 +154,8 @@ export function PersonDetail({ id }: { id: string }) {
                 className="btn btn-block"
                 onClick={() => {
                   if (!note.trim()) return
-                  addNote(p.id, note)
+                  const saved = addNote(p.id, note)
+                  if (!saved.ok) return toast(saved.message)
                   setNote('')
                   toast('Note saved.')
                 }}
@@ -216,7 +217,8 @@ export function PersonDetail({ id }: { id: string }) {
 }
 
 function EditPersonSheet({ p, onClose }: { p: Person; onClose: () => void }) {
-  const [form, setForm] = useState({
+  const [opened] = useState(() => p)
+  const [openedForm] = useState(() => ({
     name: p.name,
     role: p.role,
     pronoun: (p.pronoun ?? '') as Pronoun | '',
@@ -224,7 +226,8 @@ function EditPersonSheet({ p, onClose }: { p: Person; onClose: () => void }) {
     title: p.title ?? '',
     org: p.org ?? '',
     manual: p.manual.join('\n'),
-  })
+  }))
+  const [form, setForm] = useState(openedForm)
   const set = (patch: Partial<typeof form>) => setForm({ ...form, ...patch })
   return (
     <Sheet title={`Edit ${p.name.split(' ')[0]}`} onClose={onClose}>
@@ -279,19 +282,17 @@ function EditPersonSheet({ p, onClose }: { p: Person; onClose: () => void }) {
         className="btn btn-block"
         onClick={() => {
           if (!form.name.trim()) return
-          savePerson({
-            ...p,
-            name: form.name.trim(),
-            role: form.role,
-            pronoun: form.pronoun || undefined,
-            circle: form.circle,
-            title: form.title.trim() || undefined,
-            org: form.org.trim() || undefined,
-            manual: form.manual
-              .split('\n')
-              .map((x) => x.trim())
-              .filter(Boolean),
-          })
+          const dirty = formPatch(openedForm, form)
+          const edited = { ...opened }
+          if ('name' in dirty) edited.name = form.name.trim()
+          if ('role' in dirty) edited.role = form.role
+          if ('pronoun' in dirty) edited.pronoun = form.pronoun || undefined
+          if ('circle' in dirty) edited.circle = form.circle
+          if ('title' in dirty) edited.title = form.title.trim() || undefined
+          if ('org' in dirty) edited.org = form.org.trim() || undefined
+          if ('manual' in dirty) edited.manual = form.manual.split('\n').map(x => x.trim()).filter(Boolean)
+          const saved = savePerson(edited, opened)
+          if (!saved.ok) return toast(saved.message)
           onClose()
         }}
       >
@@ -302,7 +303,8 @@ function EditPersonSheet({ p, onClose }: { p: Person; onClose: () => void }) {
         className="btn btn-outline btn-block"
         onClick={() => {
           if (!confirm(`Remove ${p.name} and their notes from GURU?`)) return
-          deletePerson(p.id)
+          const saved = deletePerson(p.id)
+          if (!saved.ok) return toast(saved.message)
           onClose()
           go('#/people')
         }}
