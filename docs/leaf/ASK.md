@@ -44,7 +44,7 @@ Tables of words and shapes do this work. Nothing exists for one single question.
   - `start`: a job, a project, a habit
   - `finish`: deep work, closing, completing
 - **`situation`**: `ask`, `bad-news`, `quiet`, `disagree`, `thanks`, `cares`. The same words as the rows on a person's page.
-- **`text`**: the user's words as typed, without the words of the command. It is what to keep (`note`, `follow-up`, `goal`, `date`), the activity ("sign the lease"), the line for the sentence reader (`meeting`), the words to look for (`known`, `when-is`), or the whole line (`lost`).
+- **`text`**: the user's words as typed, without the words of the command. It is what to keep (`note`, `follow-up`, `goal`, `date`), the activity ("sign the lease"), the line for the sentence reader (`meeting`), the words to look for (`known`, `when-is`), or the whole line (`lost`). Words that only name the purpose are no `text`: "best to sign", "a hard talk", "to travel".
 - **`topic`**: one word from the lists in section 4.
 - **`pick`**: `worst` for the slow side of a day or a week; `best` for a good day that was told (`rate`).
 - **`unit`**: `day` only when a day is asked for ("which day", "best day", "find me a day"). Questions about hours leave it out.
@@ -63,7 +63,7 @@ Tables of words and shapes do this work. Nothing exists for one single question.
 - **`agenda`**: "WHATS MY SCHEDULE TOMORROW MORNING", "any calls tonight?", "when is my next meeting w Dana Whitfield" (`next`), "What is coming up?" (no `when`). `when`, `people`, `next`.
 - **`free`**: "am i free tomorrow between 1 and 4" is 13:00 and 180 minutes; or a part of a day.
 - **`year`**: "what kind of year is 2027 shaping up to be for me", "whats the main theme for me over the next 6 months", "how will my health be this year". `when`; `topic` `work`, `money`, `home`, `love`, `health`. **`life`**: this time of life; the same topics.
-- **`when-is`**: `topic` `tet`, `full-moon`, `mid-autumn` (without a `when`, the answer finds the next one), a day to convert in `when` ("whats today's lunar date", "convert 5 March 1988 to lunar"), or `text` to look up among the dates the user keeps ("when is Ba's giỗ this year in lunar date").
+- **`when-is`**: `topic` `tet`, `full-moon`, `mid-autumn` (without a `when` the answer finds the next one; a year or a month that is named stands there), a day to convert in `when` ("whats today's lunar date", "convert 5 March 1988 to lunar"), or `text` to look up among the dates the user keeps ("when is Ba's giỗ this year in lunar date").
 
 ### People
 
@@ -90,7 +90,7 @@ Tables of words and shapes do this work. Nothing exists for one single question.
 - **`back`**: "how did my first week of january go", "how was last week", "lần cuối tôi gặp Long là khi nào". `people`, `when`, `what`.
 - **`known`**: "What do you know about me?", "show me all my notes on Alex Romero". `people`; `text` to look for; `topic` `family`.
 - **`worked`**: "Has my timing worked?"; `topic` `hours`: "Which hours work best for me?".
-- **`goals`**: "What are my goals this week?", "did i actually hit my workout goal last week", "I did my walk after lunch" (`done`).
+- **`goals`**: "What are my goals this week?" (`when` is the week, `horizon` `week` beside it), "did i actually hit my workout goal last week", "I did my walk after lunch" (`done`).
 - **`charts`**: `topic` `western` ("what's my rising sign"), `tuvi`, `bazi`, `places` ("where in the world would I do well"). The only answers with words from astrology.
 - **`help`**: `topic` `all` ("what can you do"), `add-person`, `contacts`, `change-meeting`, `calendar`, `calendar-in` ("import my google calendar"), `reminders`, `mornings`, `my-birthday` ("I was born on 14 March 1990"), `birth-time`, `backup` ("how do I back up my data"), `install` ("can I get this on my phone"), `delete`, `ai` ("do you use AI"), `privacy` ("can anyone else read what i type in guru or is it private"), `server`, `look` ("dark mode"), `hours` ("change my working hours"), `where` ("I moved to Houston"), `language`, `about` ("Is astrology real?").
 
@@ -104,17 +104,17 @@ Tables of words and shapes do this work. Nothing exists for one single question.
 
 ## 5. After an answer
 
-`last` is the topic of the newest answer, however old it is. These lines are about it:
+`last` is the topic of the newest answer, however old it is. A line that is a whole question by itself takes nothing from it: "How is tomorrow?" after a question about Dana is about tomorrow alone. These lines leave something out, and take it from there:
 
 - **Only a new time**: the same question for that time ("and monday?", "còn ngày mai?"). A new part of the day keeps the day ("what about earlier in the morning"). A new day keeps the hour that was asked about: after "Is 4 pm tomorrow good for signing the lease?" the line "and Monday?" means Monday at 4 pm. "Is Sunday better?" asks for the day. A weekday that is today means the next one: "what about Thursday morning instead?" on a Thursday is a week ahead.
 - **Only a new person**: the same question, time and purpose ("and Linh?", "and for Priya?"). `text` goes when it names the person before.
-- **A new hour after a time**: `good-time` ("why not 3pm though?", "doi qua 4h chieu dc ko").
-- **A name alone** after "Which one do you mean?" completes the question before.
+- **A new hour after a time**: `good-time` ("why not 3pm though?", "doi qua 4h chieu dc ko"). Here a bare number may be an hour ("is 5 ok", "make it 3"): the one at which the user is up.
+- **A name alone** after "Which one do you mean?" or "Who do you mean?" completes the question before. After any other answer it is `person`.
 - **`why`** ("Why?", "how come") and **`other`** ("not that one", "any other slot that day?", "giờ khác đi", "Who else?") carry the ability of the answer before in `of`. "Any other slot that day?" keeps the day. A doubt ("có chắc không") is `why` with `doubt`.
 - **`save`**: "yes save it" (the open draft), "Add the first one to my calendar" (`of: 'best-time'`, `nth: 1`), "thêm cái lịch đó vào giùm tôi luôn đi".
 - **`change`**: "make it 1pm" (the draft's own day at 13:00), "actually Friday the 15th", "make it 45 mins instead", "push it an hour later" (the new hour, worked out), "draft it softer", "shorter pls".
 - **`drop`**: "cancel that last one", "thôi bỏ đi".
-- "What if she says no" is `person` with `disagree`. "She", "him" and a question that names nobody mean the person whose page led here (only in the first question), then the people of `last`.
+- "What if she says no" is `person` with `disagree`. "She", "him" and a question about somebody that names nobody mean the person whose page led here (only in the first question), then the people of `last`. A note and words for a message that name nobody belong to the person of that page too. A reminder and a meeting do so only when "her" or "him" stands in them.
 
 From `last` go into the new one: `people`, `purpose`, `text`, `topic` and `when`, as far as the line says nothing new, and `offered` and `shown` for `other`, `why` and `save`. An answer never needs `last` itself.
 
@@ -170,7 +170,7 @@ A `dates` card has a `title` when there is something to call it: the activity as
 
 **`when-is`**: the day, and how far it is.
 
-**People**: only what stands in the readings or what the user wrote. No score. An age only with a birth year and only for people who are not from work.
+**People**: a question about somebody that names nobody, with nothing before that says who, gets "Who do you mean?" and up to three names as next questions, those with the latest contact first. Else only what stands in the readings or what the user wrote. No score. An age only with a birth year and only for people who are not from work.
 
 **Writing down**: a draft card, and nothing is saved before "Save". A good or a slow hour and a clash are named. Without an hour the draft takes the one the sentence reader suggests, and the answer says so.
 
@@ -194,7 +194,7 @@ They stand in `src/content/talk.ts` and `src/content/say.ts`.
 At most three. The first follows from the answer, none repeats the question that was just asked, and `understand` must understand each of them right after the answer. They come from this list; names, days and hours vary:
 
 - **Days**: "How is tomorrow?", "How is Monday?", "How is this weekend?", "How is next week?", "How is February?", "How is that day?", "What should I avoid today?", "When is my best hour today?" (also tomorrow, on Monday), "Which day this week is best for that?", "Which day this week is best to sign?", "Is Sunday better?", "Why?", "Why is that my best hour?", "Another time", "Another day", "Add it to my calendar", "What do I have on Monday?", "What is planned today?" (also tomorrow), "What is coming up?", "Am I free on Monday afternoon?", "When is the next full moon?", "When is Tết?", "When is Mid-Autumn?", "What is today's lunar date?", "How is this year for work?" (also love, money, health, my home), "What is this year about?", "What is this time of my life about?"
-- **People**: "What do I say to Dana first?" (only when a meeting with Dana is planned, else "How does Dana like to be asked?"), "Get me ready for my 3 pm", "Get me ready for my meeting with Dana", "Get me ready for my next meeting", "How does Linh like to be asked?", "How do I give Dana bad news?", "What does Dana care about?", "What if Dana says no?", "How do I thank Dana?", "What if Dana goes quiet?", "When should I call Mom?", "When should I talk to Dana?", "When should I write to Linh?", "What is open with Dana?", "What did I write about Linh?", "When is Linh's birthday?", "Who should I write to?", "Who else?", "Whose birthday is next?", "How do Linh and I get on?", "How often did I meet Priya last month?", "Write a birthday message for Dana", "Tell Dana I will be late"; after "Which one do you mean?" the names alone
+- **People**: "What do I say to Dana first?" (only when a meeting with Dana is planned, else "How does Dana like to be asked?"), "Get me ready for my 3 pm", "Get me ready for my meeting with Dana", "Get me ready for my next meeting", "How does Linh like to be asked?", "How do I give Dana bad news?", "What does Dana care about?", "What if Dana says no?", "How do I thank Dana?", "What if Dana goes quiet?", "When should I call Mom?", "When should I talk to Dana?", "When should I write to Linh?", "What is open with Dana?", "What did I write about Linh?", "When is Linh's birthday?", "Who should I write to?", "Who else?", "Whose birthday is next?", "How do Linh and I get on?", "How often did I meet Priya last month?", "Write a birthday message for Dana", "Tell Dana I will be late"; after "Which one do you mean?" and "Who do you mean?" the names alone
 - **Writing**: "Make it 3:30 pm", "Make it 45 minutes", "Make it softer", "Make it shorter", "Save it"
 - **GURU and you**: "What do you know about me?", "Which hours work best for me?", "Has my timing worked?", "What are my goals this week?", "How are my goals this month?", "Who can see what I write?", "How do I change a meeting?", "How do I save a backup?", "How do I add a person?", "What else can you do?", "Is astrology real?", "Can you remind me?", "What is my rising sign?", "Show my chart", "Show my Tử Vi", "Show my BaZi"
 
