@@ -173,12 +173,16 @@ export const checks = {
     const t = await open({ at: '#/today?sheet=share' }), p = t.page
     try {
       const picture = p.getByRole('img', { name: /GURU/ })
-      await p.waitForFunction(() => { const c = document.querySelector('canvas'); return c?.getContext('2d').getImageData(100, 100, 1, 1).data[3] === 255 })
+      // Its buttons come back with the finished picture. Comparing pictures while waiting would keep a slow machine from painting.
+      const painted = () => p.getByRole('button', { name: 'Save', exact: true }).waitFor({ timeout: 20000 })
+      await painted()
       const image = await picture.evaluate(c => c.toDataURL())
+      assert.equal(await picture.evaluate(c => c.getContext('2d').getImageData(100, 100, 1, 1).data[3]), 255)
       assert.equal(await picture.getAttribute('width'), '1080'); assert.equal(await picture.getAttribute('height'), '1350')
       assert.doesNotMatch(await picture.getAttribute('aria-label'), /Dana|Linh|Sam|1990/)
       await p.getByRole('switch', { name: 'Show my good hours' }).click()
-      await p.waitForFunction(before => document.querySelector('canvas')?.toDataURL() !== before, image)
+      await painted()
+      assert.notEqual(await picture.evaluate(c => c.toDataURL()), image)
       assert.doesNotMatch(await picture.getAttribute('aria-label'), /curve/)
       const download = p.waitForEvent('download'); await p.getByRole('button', { name: 'Save', exact: true }).click()
       assert.equal((await download).suggestedFilename(), 'guru-2027-01-07.png')
