@@ -16,6 +16,21 @@ const WEIGHT: Record<SlowBody, number> = { Pluto: 5, Neptune: 4.5, Uranus: 4.5, 
 const ASPECT_WEIGHT: Record<AspectType, number> = { conjunction: 1, opposition: .95, square: .95, trine: .7, sextile: .5 }
 const POINTS: CyclePoint[] = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Ascendant', 'Midheaven']
 const cache = new Map<string, Cycle[]>()
+const GRID = 3 * 86400000
+const EPOCH = 8 * 3600000
+const positions = new Map<number, number[]>()
+const BODIES = Object.keys(ORBS) as SlowBody[]
+function position(i: number, body: SlowBody): number {
+  let row = positions.get(i)
+  if (!row) {
+    const jd = jdFromDate(new Date(EPOCH + i * GRID))
+    row = BODIES.map(b => bodyAt(b, jd).lon)
+    positions.set(i, row)
+    if (positions.size > 4096) positions.delete(positions.keys().next().value!)
+  }
+  return row[BODIES.indexOf(body)]
+}
+function gridDay(i: number): Date { return new Date(EPOCH + i * GRID) }
 
 function clone(list: Cycle[]): Cycle[] {
   return list.map(c => ({ ...c, start: new Date(c.start), end: new Date(c.end), peaks: c.peaks.map(p => new Date(p)), curve: c.curve.map(p => ({ ...p })) }))
@@ -29,47 +44,50 @@ export function cycles(chart: NatalChart, from: Date, to: Date): Cycle[] {
   const cached = cache.get(key)
   if (cached) { cache.delete(key); cache.set(key, cached); return clone(cached) }
   const out: Cycle[] = []
-  for (const body of Object.keys(ORBS) as SlowBody[]) {
-    const limit = ORBS[body], samples: { day: Date; lon: number }[] = []
-    for (let d = addDays(from, -400); d <= addDays(to, 400); d = addDays(d, 3)) samples.push({ day: d, lon: bodyAt(body, jdFromDate(d)).lon })
-    for (const target of targets) for (const rule of ASPECTS) {
-      const values = samples.map(s => Math.max(0, 1 - Math.abs(separation(s.lon, target.lon) - rule.angle) / limit))
-      const runs: { a: number; b: number }[] = []
-      for (let i = 0; i < values.length; i++) {
-        if (values[i] <= 0) continue
-        const last = runs[runs.length - 1]
-        if (last && i - last.b <= 50) last.b = i
-        else runs.push({ a: i, b: i })
+  const first = Math.floor((startOfDay(from).getTime() - EPOCH) / GRID) - 50
+  const last = Math.ceil((addDays(startOfDay(to), 1).getTime() - EPOCH) / GRID) + 50
+  for (const body of BODIES) for (const target of targets) for (const rule of ASPECTS) {
+    const value = (i: number) => Math.max(0, 1 - Math.abs(separation(position(i, body), target.lon) - rule.angle) / ORBS[body])
+    for (let i = first; i <= last; i++) {
+      if (!value(i)) continue
+      let a = i, b = i, empty = 0
+      // The fixed grid and empty tails make the whole cycle independent of the requested page.
+      for (let j = i - 1; empty < 50; j--) {
+        if (value(j)) { a = j; empty = 0 } else empty++
       }
-      for (const run of runs) {
-        const start = samples[run.a].day, end = samples[run.b].day
-        if (end < from || start > to) continue
-        const peaks: Date[] = []
-        for (let i = run.a; i <= run.b; i++) {
-          if (values[i] <= .35 || values[i] < (values[i - 1] ?? 0) || values[i] <= (values[i + 1] ?? 0)) continue
-          const left = addDays(samples[i].day, -3), right = addDays(samples[i].day, 3)
-          const exact = findAspectTimes(body as CelestialBody, target.lon, toTT(jdFromDate(left)), toTT(jdFromDate(right)), { angles: [rule.angle] })
-          if (exact.length) peaks.push(...exact.map(p => startOfDay(new Date((p.jdUT - 2440587.5) * 86400000))))
-          else {
-            // A station can approach the point without crossing it.
-            let best = samples[i].day, orb = Infinity
-            for (let k = -3; k <= 3; k++) {
-              const day = addDays(samples[i].day, k)
-              const distance = Math.abs(separation(bodyAt(body, jdFromDate(day)).lon, target.lon) - rule.angle)
-              if (distance < orb) { best = day; orb = distance }
-            }
-            peaks.push(startOfDay(best))
+      empty = 0
+      for (let j = i + 1; empty < 50; j++) {
+        if (value(j)) { b = j; empty = 0 } else empty++
+      }
+      i = b + 49
+      const start = startOfDay(gridDay(a)), end = startOfDay(gridDay(b))
+      if (end < startOfDay(from) || start > to) continue
+      const curve = Array.from({ length: b - a + 1 }, (_, k) => ({ t: gridDay(a + k).getTime(), v: value(a + k) }))
+      const peaks: Date[] = []
+      for (let k = a; k <= b; k++) {
+        const v = value(k)
+        if (v <= .35 || v < value(k - 1) || v <= value(k + 1)) continue
+        const left = gridDay(k - 1), right = gridDay(k + 1)
+        const exact = findAspectTimes(body as CelestialBody, target.lon, toTT(jdFromDate(left)), toTT(jdFromDate(right)), { angles: [rule.angle] })
+        if (exact.length) peaks.push(...exact.map(p => startOfDay(new Date((p.jdUT - 2440587.5) * 86400000))))
+        else {
+          // A station can approach the point without crossing it.
+          let best = gridDay(k), orb = Infinity
+          for (let offset = -3; offset <= 3; offset++) {
+            const day = addDays(gridDay(k), offset)
+            const distance = Math.abs(separation(bodyAt(body, jdFromDate(day)).lon, target.lon) - rule.angle)
+            if (distance < orb) { best = day; orb = distance }
           }
+          peaks.push(startOfDay(best))
         }
-        const unique = [...new Map(peaks.map(p => [isoDate(p), p])).values()].sort((a, b) => a.getTime() - b.getTime())
-        if (!unique.length) continue
-        const point = target.name as CyclePoint
-        out.push({ id: `${body}:${point}:${rule.type}:${isoDate(unique[0])}`, body, point, aspect: rule.type,
-          tone: rule.type === 'trine' || rule.type === 'sextile' || (rule.type === 'conjunction' && body === 'Jupiter') ? 'open' : 'test',
-          start: new Date(start), end: new Date(end), peaks: unique,
-          curve: samples.slice(run.a, run.b + 1).map((s, i) => ({ t: s.day.getTime(), v: values[run.a + i] })),
-          weight: WEIGHT[body] * (['Sun', 'Moon', 'Ascendant', 'Midheaven'].includes(point) ? 1 : .7) * ASPECT_WEIGHT[rule.type] })
       }
+      const unique = [...new Map(peaks.map(p => [isoDate(p), p])).values()].sort((x, y) => x.getTime() - y.getTime())
+      if (!unique.length) continue
+      const point = target.name as CyclePoint
+      out.push({ id: `${body}:${point}:${rule.type}:${isoDate(unique[0])}`, body, point, aspect: rule.type,
+        tone: rule.type === 'trine' || rule.type === 'sextile' || (rule.type === 'conjunction' && body === 'Jupiter') ? 'open' : 'test',
+        start, end, peaks: unique, curve,
+        weight: WEIGHT[body] * (['Sun', 'Moon', 'Ascendant', 'Midheaven'].includes(point) ? 1 : .7) * ASPECT_WEIGHT[rule.type] })
     }
   }
   out.sort((a, b) => b.weight - a.weight || a.start.getTime() - b.start.getTime())

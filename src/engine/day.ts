@@ -7,6 +7,8 @@ export interface DayIndex { date: string; score: number; quality: 'strong' | 'st
 
 const TARGETS = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Ascendant', 'Midheaven']
 const WEIGHTS: Record<string, number> = { Sun: 4.5, Mercury: 4.5, Venus: 5.5, Mars: 5, Jupiter: 4, Saturn: 4 }
+interface DaySky { moon: number[]; bodies: { body: string; weight: number; lon: number; speed: number }[] }
+const skyCache = new Map<string, DaySky>()
 const cache = new WeakMap<NatalChart, { signature: string; days: Map<number, Part[]> }>()
 
 export function natalTargets(chart: NatalChart): Point[] {
@@ -49,28 +51,45 @@ function rawParts(chart: NatalChart, day: Date, days: Map<number, Part[]>): Part
     days.delete(key); days.set(key, cached)
     return cached
   }
-  const targets = natalTargets(chart), parts: Part[] = []
-  for (const hour of [9, 13, 18]) {
+  const times = [9, 13, 18].map(hour => {
     const time = new Date(day)
     time.setHours(hour, 0, 0, 0)
-    parts.push(...contactParts(chart, targets, bodyAt('Moon', jdFromDate(time)).lon, 'Moon', 9 / 1.6, 1))
+    return time
+  })
+  const skyKey = [key, ...times.map(t => t.getTime())].join('/')
+  let sky = skyCache.get(skyKey)
+  if (!sky) {
+    const jd = jdFromDate(noon)
+    sky = { moon: times.map(t => bodyAt('Moon', jdFromDate(t)).lon),
+      bodies: Object.entries(WEIGHTS).map(([body, weight]) => ({ body, weight, ...bodyAt(body, jd) })) }
+    skyCache.set(skyKey, sky)
+    if (skyCache.size > 512) skyCache.delete(skyCache.keys().next().value!)
   }
-  const jd = jdFromDate(noon)
-  for (const [body, weight] of Object.entries(WEIGHTS)) {
-    const position = bodyAt(body, jd)
-    parts.push(...contactParts(chart, targets, position.lon, body, weight, 1))
-    if (body === 'Mercury' && position.speed < 0) parts.push({ from: body, to: 'retrograde', aspect: 'retrograde', value: -2.5 })
+  const targets = natalTargets(chart), parts: Part[] = []
+  for (const lon of sky.moon) parts.push(...contactParts(chart, targets, lon, 'Moon', 9 / 1.6, 1))
+  for (const { body, weight, lon, speed } of sky.bodies) {
+    parts.push(...contactParts(chart, targets, lon, body, weight, 1))
+    if (body === 'Mercury' && speed < 0) parts.push({ from: body, to: 'retrograde', aspect: 'retrograde', value: -2.5 })
   }
   days.set(key, parts)
   if (days.size > 512) days.delete(days.keys().next().value!)
   return parts
 }
 
-export function dayIndex(chart: NatalChart, day: Date, tune?: Tuning): DayIndex {
+function chartDays(chart: NatalChart): Map<number, Part[]> {
   const signature = `${Intl.DateTimeFormat().resolvedOptions().timeZone}/${chart.hasTime}/${chart.points.map(p => `${p.name}:${p.lon}`).join('/')}`
   let entry = cache.get(chart)
   if (!entry || entry.signature !== signature) { entry = { signature, days: new Map() }; cache.set(chart, entry) }
-  const days = entry.days
+  return entry.days
+}
+
+export function untunedRange(chart: NatalChart, dates: Date[]): Part[][] {
+  const days = chartDays(chart)
+  return dates.map(day => rawParts(chart, day, days).map(p => ({ ...p })))
+}
+
+export function dayIndex(chart: NatalChart, day: Date, tune?: Tuning): DayIndex {
+  const days = chartDays(chart)
   const raw = (date: Date) => rawParts(chart, date, days).reduce((sum, p) => sum + p.value * tuneWeight(tune, p.from), 0)
   const values: number[] = []
   for (let i = -30; i <= 30; i++) values.push(raw(addDays(day, i)))

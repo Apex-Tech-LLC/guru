@@ -13,7 +13,7 @@ describe('seeing the long stretches in a year', () => {
     const list = cycles(chart, new Date(2026, 11, 31), new Date(2027, 11, 31))
     const elapsed = performance.now() - start
     console.info(`leaf cycles: ${elapsed.toFixed(2)} ms`)
-    expect(elapsed).toBeLessThan(450)
+    expect(elapsed).toBeLessThan(240)
     expect(list).toHaveLength(17)
     for (const expected of reference) {
       const cycle = list.filter(c => c.body === expected.body && c.point === expected.point && c.aspect === expected.aspect)
@@ -45,7 +45,23 @@ describe('seeing the long stretches in a year', () => {
     // These zones agree in January/December but disagree after the spring change.
     for (const zone of ['America/New_York', 'America/Lima']) withDeviceZone(zone, () => {
       const sameChart = cycles(chart, new Date(2027, 0, 1), new Date(2027, 11, 31))
-      expect(sameChart.flatMap(c => c.curve).every(p => new Date(p.t).getHours() === 0)).toBe(true)
+      expect(sameChart.flatMap(c => c.curve).every(p => new Date(p.t).getUTCHours() === 8)).toBe(true)
     })
   })
+  it('returns the entire identical cycle when opening another year or just one day', () => {
+    for (const chart of [sampleChart(), natalChart({ date: '1975-01-11', utcOffset: 0 }), natalChart({ date: '1991-02-17', utcOffset: 0 })]) {
+      const years = [2026, 2027, 2028].map(year => cycles(chart, new Date(year, 0, 1), new Date(year, 11, 31)))
+      let shared = 0
+      for (let i = 1; i < years.length; i++) for (const cycle of years[i]) {
+        const day = new Date(i === 1 ? 2027 : 2028, 0, 1)
+        if (cycle.start > day || cycle.end < day) continue
+        const other = years[i - 1].find(c => c.id === cycle.id)
+        expect(other).toBeDefined()
+        expect(cycle).toEqual(other); shared++
+        expect(cycles(chart, day, day).find(c => c.id === cycle.id)).toEqual(cycle)
+      }
+      expect(shared).toBeGreaterThan(0)
+    }
+  })
+
 })

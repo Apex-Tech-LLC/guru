@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DAY_RULER, dayKey, hourRuler, moonPhase, sunTimes } from '../../src/engine/sky'
 import { addDays, parseIsoDate, zoneOffsetForLocal } from '../../src/engine/dates'
+import { withDeviceZone } from '../fixtures/leaf/chart'
 import published from '../fixtures/leaf/sun.json'
 
 describe('the sky behind a calendar leaf', () => {
@@ -38,4 +39,15 @@ describe('the sky behind a calendar leaf', () => {
     expect(moonPhase(new Date('2025-03-29T11:00:00Z')).lit).toBeLessThan(.01)
     expect(moonPhase(new Date('2025-03-20T12:00:00Z')).waxing).toBe(false)
   })
+  it('keeps the same place hour through 48 hours on three device clocks', () => {
+    for (const place of [{ lat: 10.82, lon: 106.63, tz: 'Asia/Ho_Chi_Minh' }, { lat: 10.82, lon: 106.63 }]) {
+      const instant = new Date('2027-01-04T23:30:00Z')
+      const series = ['America/Los_Angeles', 'Asia/Ho_Chi_Minh', 'Europe/London'].map(zone => withDeviceZone(zone, () => {
+        expect(hourRuler(instant, place)).toBe('Mars')
+        return Array.from({ length: 289 }, (_, i) => hourRuler(new Date(instant.getTime() + i * 600000), place))
+      }))
+      expect(series[1]).toEqual(series[0]); expect(series[2]).toEqual(series[0])
+    }
+  })
+
 })

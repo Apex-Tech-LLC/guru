@@ -57,7 +57,7 @@ export function milestones(chart: NatalChart, birthDate: string, now: Date): Mil
         const groups: number[][] = []
         for (const event of events) {
           const last = groups[groups.length - 1]
-          if (last && event.jdUT - last[last.length - 1] < 150) last.push(event.jdUT)
+          if (last && event.jdUT - last[last.length - 1] < 400) last.push(event.jdUT)
           else groups.push([event.jdUT])
         }
         for (let i = 0; i < groups.length; i++) {
