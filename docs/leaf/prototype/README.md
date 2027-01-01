@@ -17,6 +17,9 @@ The stylesheets are the app's own (`src/styles/`), so a change there shows here 
 screen may be left out. `all:light:390:844` takes all of them in about 20 seconds. It also reports sideways scrolling, small targets, tiny text and script errors.
 `frames.mjs` stops one movement at several moments, for the page that turns.
 
+**Compare with what is built.** `node docs/leaf/prototype/pair.mjs out/ kit kit:dark:1280` builds `kit.html`, lays every part beside its drawing and prints what differs and where.
+The picture shows only the pieces that differ: drawn, built, and the differing pixels in pink.
+
 **Where things are**
 
 - `lib.js`: the parts as functions that return markup. `src/parts/**` gives the same markup from React.
