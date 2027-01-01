@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { Tide as TideData } from '../engine/tide'
 import type { WindowRow } from '../reading/day'
 import type { Settings } from '../types'
+import { dayName, parseIsoDate } from '../engine/dates'
 import { formatOf } from '../lib/format'
 import { curveDay, curveSVG, curveSpan, windowAt, readingMinute, wallMinute } from './curve'
 import { Swatch, words } from './marks'
@@ -105,7 +106,7 @@ export function Tide({
       data-now={nowMinute ?? ''}
       role="slider"
       tabIndex={0}
-      aria-label={`The hours of ${new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(new Date(tide.date + 'T12:00'))}`}
+      aria-label={`The hours of ${dayName(parseIsoDate(tide.date))}`}
       aria-valuemin={data.from}
       aria-valuemax={data.to}
       aria-valuenow={minute ?? data.from}

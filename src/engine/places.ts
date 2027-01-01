@@ -218,7 +218,7 @@ export function nearestPlace(lat: number, lon: number): PlaceHit | null {
 
 export function readPosition(text: string): number[] {
   const source = text.trim().replace(/[−–—]/g, '-')
-  const number = '[+-]?(?:\\d+(?:[.,]\\d+)?|[.,]\\d+)'
+  const number = '[+-]?(?:\\d+(?:[.,]\\d+)?|\\.\\d+)'
   const token = new RegExp(`([NSEW])\\s*(${number})\\s*°?|(${number})\\s*°?\\s*([NSEW])?`, 'gi')
   const points: { value: number; axis?: 'lat' | 'lon' }[] = []
   let end = 0

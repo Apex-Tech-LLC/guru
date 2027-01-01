@@ -89,6 +89,8 @@ export function PlaceField({
       setStatus('loading')
       request.current = loadCities()
       void request.current.then((result) => {
+        // Offline is not for ever: the next focus asks again.
+        if (result === 'offline') request.current = null
         if (mounted.current) setStatus(result)
       })
     }
@@ -183,7 +185,7 @@ export function PlaceField({
                 onClick={() => {
                   if (details)
                     choose({
-                      name: position.name,
+                      name: position.name.trim(),
                       lat: details.lat,
                       lon: details.lon,
                       tz: details.zone,
