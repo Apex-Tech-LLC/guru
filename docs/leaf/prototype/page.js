@@ -34,8 +34,8 @@ function draw(draws = false) {
 /* Turning the page. kind 'day' is the slow tear of a new morning, 'step' the quick one of the arrows */
 function turn(n, kind = 'step') {
   const old = app.querySelector('.g-leaf[data-date]'), d = old && G.days[addDays(old.dataset.date, n)]; if (!d) return
-  const today = d.date === G.today, b = d.windows.find(w => w.kind === 'best') ?? d.windows.find(w => w.kind === 'good'), box = document.createElement('div')
-  box.innerHTML = tidy(leaf(d, today ? { now: 848 } : { title: d.weekday, foot: b ? { k: b.kind, time: b.when, text: `${WORD[b.kind]} for ${b.title}`, add: true } : null }))
+  const box = document.createElement('div')
+  box.innerHTML = tidy(leaf(d, { foot: footOf(d), ...(d.date === G.today ? { now: 848 } : { title: d.weekday }) }))
   const neu = box.firstElementChild, gone = document.createElement('div')
   gone.className = `g-tear ${n < 0 ? 'is-back' : kind === 'step' ? 'is-fast' : ''}`; gone.dataset.day = old.dataset.day; gone.ariaHidden = 'true'; gone.inert = true
   gone.append(old.querySelector('.g-page').cloneNode(true)); neu.querySelector('.g-page').before(gone); old.replaceWith(neu)

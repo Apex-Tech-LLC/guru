@@ -33,7 +33,7 @@ export function formatOf(settings: Pick<Settings, 'clock'>, locale = Intl.DateTi
     `${o.weekday ? `${dayName(d)}, ` : ''}${dayFirst ? `${d.getDate()} ${monthName(d.getMonth())}` : `${monthName(d.getMonth())} ${d.getDate()}`}${o.year ? `${dayFirst ? '' : ','} ${d.getFullYear()}` : ''}`
   const result: Format = {
     hour12, dayFirst, weekStart, time, day,
-    range: (a, b) => hour12 ? `${digits(a)}${period(a) === period(b) ? '' : `\u00a0${period(a)}`} to ${time(b)}` : `${time(a)} to ${time(b)}`,
+    range: (a, b) => `${hour12 && period(a) === period(b) ? digits(a) : time(a)}\u00a0to\u00a0${time(b)}`,
     relative: (d, now) => {
       const n = calendarNumber(d) - calendarNumber(now)
       return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : n > 1 && n <= 6 ? `on ${dayName(d)}` : `on ${day(d, { year: d.getFullYear() !== now.getFullYear() })}`

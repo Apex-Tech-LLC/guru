@@ -80,7 +80,7 @@
 .g-row{display:flex;align-items:center;gap:.875rem;width:100%;min-height:4rem;padding:.6875rem 0;text-align:left}
 .g-row-t{flex:1;min-width:0}
 .g-row-t>b{display:block;font-weight:600;line-height:1.3}
-.g-row-t>span{display:block;font-size:.9375rem;line-height:1.4;color:var(--text-2);text-wrap:pretty}
+.g-row-t>span{display:block;font-size:.9375rem;line-height:1.4;color:var(--text-2)}
 .g-row.is-top{align-items:flex-start}
 a.g-row:hover,button.g-row:hover{background:linear-gradient(var(--wash),var(--wash)) no-repeat center/calc(100% + 1rem) 100%;box-shadow:none}
 .g-row .g-chev{color:var(--edge)}
@@ -94,7 +94,7 @@ a.g-row:hover,button.g-row:hover{background:linear-gradient(var(--wash),var(--wa
 @container (min-width:20.5em){.g-ds-in{grid-template-columns:1fr 1fr;gap:1.25rem}.g-ds-in>*+*{border-left:1px solid var(--line);padding-left:1.25rem}}
 .g-ds h3{display:flex;align-items:center;gap:.375rem;font-weight:600;font-size:.9375rem;margin-bottom:.5rem}
 .g-ds h3 .g-ic{color:var(--accent)}
-.g-ds li{font:450 1.1875rem/1.3 var(--f-voice);text-wrap:pretty}
+.g-ds li{font:450 1.1875rem/1.3 var(--f-voice)}
 .g-ds li+li{margin-top:.75rem}
 
 /* Checks, switches, dots */

@@ -9,16 +9,28 @@ import { checkText, sampleData } from './check'
 describe('opening the full chart', () => {
   it('reads the western sample Sun in Pisces in the 11th house, with angles and unambiguous links', () => {
     const data = sampleData(SAMPLE_BIRTH), r = westernView(data)!, sun = r.rows.find(p => p.id === 'Sun')!
-    expect(sun.title).toBe('Sun in Pisces'); expect(sun.house).toBe('11th house')
-    expect(sun.sub).toBe('What drives you'); expect(sun.text).toContain('It shows most with friends and groups.')
+    expect(sun.title).toBe('What drives you'); expect(sun.source).toBe('Sun in Pisces, 11th house: friends and groups')
+    expect(sun.text).toBe('You notice moods that others miss. Check which ones are really yours.')
     expect(r.houses).toHaveLength(12); expect(r.rising).not.toBeNull(); expect(r.top).not.toBeNull()
-    expect(r.links.some(l => l.side === 'easy')).toBe(true); expect(r.links.some(l => l.side === 'hard')).toBe(true)
-    r.rows.forEach(row => { checkText(row.title, true); checkText(row.sub, true); checkText(row.text, true) })
+    expect(r.links).toEqual([{ a: 'Sun', b: 'Saturn', side: 'easy' }, { a: 'Moon', b: 'Saturn', side: 'hard' }, { a: 'Mercury', b: 'Pluto', side: 'easy' }])
+    ;[...r.rows, ...r.slow.rows].forEach(row => { checkText(row.title); checkText(row.source, true); checkText(row.text) })
+  })
+  it('reads what is personal first, every row with its own words, and the three slow planets apart', () => {
+    const data = sampleData(SAMPLE_BIRTH), r = westernView(data)!
+    expect(r.rows.map(p => p.id)).toEqual(['Sun', 'Moon', 'Ascendant', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Midheaven'])
+    expect(r.rows.find(p => p.id === 'Ascendant')!.source).toBe('Taurus Rising, 1st house: first impressions')
+    expect(r.slow.rows.map(p => p.id)).toEqual(['Uranus', 'Neptune', 'Pluto'])
+    expect(r.slow.note).toBe('These move so slowly that people your age have them in the same signs. The part of life they touch is your own.')
+    const first = [...r.rows, ...r.slow.rows].map(p => p.text.split('. ')[0])
+    expect(new Set(first).size).toBe(12)
+    const unknown = westernView(sampleData({ ...SAMPLE_BIRTH, time: undefined, timeTier: 'not_public' }))!
+    expect(unknown.rows.map(p => p.id)).not.toContain('Ascendant')
+    expect(unknown.slow.note).toBe('These move so slowly that people your age have them in the same signs.')
   })
   it('keeps Tử Vi branches, stars and BaZi pillars on the existing engine values, with short square names', () => {
     const data = sampleData(SAMPLE_BIRTH), birth = data.profile.birth!, t = tuVi(birth.date, birth.time)!, z = baZi(birth.date, birth.time, personChart({ birth })!.utcOffset)
     const tv = tuviView(data)!, bz = baziView(data)!
-    expect(tv.animal).toBe(t.animal); expect(tv.year).toBe(t.yearName)
+    expect(tv.animal).toBe(t.animal); expect(tv.year).toBe(t.yearName); expect(tv.cuc).toBe(t.cuc); expect(tv.when).toBe('18 tháng 2, hour of the Dragon')
     expect(tv.palaces.map(p => [p.branch, p.stars])).toEqual(t.palaces.map(p => [p.branch, p.stars]))
     expect(tv.palaces.map(p => p.title)).toEqual(['You', 'Parents', 'Inner peace', 'Home', 'Career', 'Friends', 'Travel', 'Health', 'Money', 'Children', 'Partner', 'Siblings'])
     expect(tv.palaces.find(p => p.own)?.branch).toBe(t.menhBranch); expect(tv.palaces.find(p => p.later)?.branch).toBe(t.thanBranch)
@@ -31,7 +43,7 @@ describe('opening the full chart', () => {
     const data = sampleData({ ...SAMPLE_BIRTH, time: undefined, timeTier: 'not_public' })
     const w = westernView(data)!
     expect(w.rising).toBeNull(); expect(w.houses).toBeNull(); expect(w.top).toBeNull()
-    expect(w.rows.every(p => p.house === null)).toBe(true)
+    expect([...w.rows, ...w.slow.rows].every(p => !p.source.includes('house'))).toBe(true)
     expect(tuviView(data)).toBeNull(); expect(placeViews(data)).toEqual([])
     expect(baziView(data)!.pillars.map(p => p.id)).toEqual(['year', 'month', 'day']); expect(baziView(data)!.missing).toContain('birth time')
     delete data.profile.birth
@@ -44,9 +56,9 @@ describe('opening the full chart', () => {
     const views = placeViews(data, london)
     expect(views).toHaveLength(3); expect(new Set(views.map(p => p.source)).size).toBeGreaterThan(1)
     expect(placeViews(data, data.profile.currentPlace)).toHaveLength(2)
-    expect(views.map(p => p.place)).toEqual(['Hồ Chí Minh City, where you were born', 'Chicago, where you live now', 'London'])
+    expect(views.map(p => p.title)).toEqual(['London', 'Hồ Chí Minh City, where you were born', 'Chicago, where you live now'])
     data.profile.currentPlace = { ...data.profile.birth!.place! }
-    expect(placeViews(data, data.profile.currentPlace).map(p => p.place)).toEqual(['Hồ Chí Minh City, where you were born and live now'])
+    expect(placeViews(data, data.profile.currentPlace).map(p => p.title)).toEqual(['Hồ Chí Minh City, where you were born and live now'])
     views.forEach(p => { checkText(p.text); checkText(p.source, true) })
   })
 
@@ -66,13 +78,13 @@ describe('opening the full chart', () => {
     expect(knownOffset(unknown)).toBeUndefined(); expect(resolveOffset(unknown)).toBe(0)
     const w = westernView(data)!
     expect(w.rising).toBeNull(); expect(w.top).toBeNull(); expect(w.houses).toBeNull()
-    expect(w.rows.every(r => r.house === null)).toBe(true); expect(placeViews(data)).toEqual([])
+    expect([...w.rows, ...w.slow.rows].every(r => !r.source.includes('house'))).toBe(true); expect(placeViews(data)).toEqual([])
   })
 
   it('reads stars in plain words and names the opposite square when there is no main star', () => {
     const data = sampleData(SAMPLE_BIRTH), view = tuviView(data)!
     const own = view.rows.find(r => r.title === 'You')!
-    expect(own.sub).toBe('Mệnh: Liêm Trinh, Tham Lang')
+    expect(own.source).toBe('Mệnh: Liêm Trinh, Tham Lang')
     expect(own.text).toBe('Principle and drive, appetite and charm.')
     const empty = view.palaces.filter(p => !p.stars.length)
     expect(empty.length).toBeGreaterThan(0)
@@ -80,26 +92,24 @@ describe('opening the full chart', () => {
       const opposite = view.palaces.find(p => p.branch === (palace.branch + 6) % 12)!
       const row = view.rows.find(r => r.id === `palace-${palace.branch}`)!
       expect(row.text).toBe(`Open. Read it with “${opposite.title}”, the square across from it.`)
-      expect(row.sub).toBe(`${palace.name}: no main star`)
+      expect(row.source).toBe(`${palace.name}: no main star`)
     }
-    expect(view.rows.find(r => r.title === 'Travel')).toMatchObject({ text: 'Open. Read it with “You”, the square across from it.', sub: 'Thiên Di: no main star' })
+    expect(view.rows.find(r => r.title === 'Travel')).toMatchObject({ text: 'Open. Read it with “You”, the square across from it.', source: 'Thiên Di: no main star' })
   })
 
-  it('uses each complete house sentence when that house is shown', () => {
-    const endings = [
-      'It shows in how you walk into a room.', 'It shows most in money and the things you own.',
-      'It shows most when you talk and learn, and with brothers and sisters.', 'It shows most at home and with family.',
-      'It shows most in fun, with children, and when you make things.', 'It shows most in daily work and in how you look after your health.',
-      'It shows most with a partner.', 'It shows most when money is shared, and when life changes.',
-      'It shows most when you travel, study or ask what you believe.', 'It shows most in your career.',
-      'It shows most with friends and groups.', 'It shows most when you rest or are alone.',
+  it('names the part of life with every house, in the source and not in the reading', () => {
+    const parts = [
+      'first impressions', 'money and things you own', 'talking, learning, brothers and sisters', 'home and family',
+      'fun, children and making things', 'daily work and health', 'life with a partner', 'shared money and big changes',
+      'travel, study and beliefs', 'career', 'friends and groups', 'rest and time alone',
     ]
     const seen = new Set<number>()
     for (let hour = 0; hour < 24; hour += 2) {
       const data = sampleData({ ...SAMPLE_BIRTH, time: `${String(hour).padStart(2, '0')}:30` })
-      for (const row of westernView(data)!.rows) {
-        const house = parseInt(row.house!)
-        expect(row.text.endsWith(endings[house - 1])).toBe(true)
+      const view = westernView(data)!
+      for (const row of [...view.rows, ...view.slow.rows]) {
+        const house = parseInt(row.source.split(', ')[1])
+        expect(row.source.endsWith(` house: ${parts[house - 1]}`)).toBe(true); checkText(row.source, true)
         seen.add(house)
       }
     }
@@ -113,9 +123,9 @@ describe('opening the full chart', () => {
     const seen = new Set<string>()
     for (let lon = -180; lon < 180; lon += 30) {
       const city = { name: '  Love City $&  ', lat: 30, lon }, r = relocate(chart.jd, city)
-      const view = placeViews(data, city).at(-1)!
+      const view = placeViews(data, city)[0]
       const a = signOf(r.asc).element, b = signOf(r.mc).element
-      expect(view.text).toBe(`${rising[a]} ${top[b]}`); expect(view.place).toBe(city.name)
+      expect(view.text).toBe(`${rising[a]} ${top[b]}`); expect(view.title).toBe(city.name)
       seen.add(a); seen.add(b)
     }
     expect(seen.size).toBe(4)

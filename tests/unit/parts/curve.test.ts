@@ -93,9 +93,9 @@ describe('reading the curve of the day', () => {
     const twelve = renderToStaticMarkup(createElement(Tide, { ...day, clock: '12' }))
     const twentyFour = renderToStaticMarkup(createElement(Tide, { ...day, clock: '24' }))
     expect(twelve).toContain('>9 am</text>')
-    expect(twelve).toContain('3 to 4:20')
+    expect(twelve).toContain('3\u00a0to\u00a04:20')
     expect(twentyFour).toContain('>09:00</text>')
-    expect(twentyFour).toContain('15:00 to 16:20')
+    expect(twentyFour).toContain('15:00\u00a0to\u00a016:20')
     expect(twentyFour).not.toMatch(/\b(am|pm)\b/)
   })
   it('draws real late windows through midnight and clips meetings and slots to the day', () => {

@@ -3,10 +3,10 @@ const prog = (n, of = 6) => `<div class="g-prog" role="progressbar" aria-valueno
 const stepLeaf = ({ key, n, date = '', say, before, after, more = '', back = true }) => `<section class="g-leaf g-step-l" data-day="${key}"><header class="g-bind">${back ? ib('left', 'Back') : ''}${prog(n)}</header><i class="g-torn" data-day="${before}"></i><div class="g-page">${date}<p class="g-say">${say}</p>${more}</div><i class="g-under is-1" data-day="${after}"></i></section>`
 const stepBar = (n, skip = 'Skip') => `<header class="g-bind g-step-h">${ib('left', 'Back')}${prog(n)}${skip ? `<button class="g-skip">${skip}</button>` : '<span class="g-skip"></span>'}</header>`
 const step = (day, top, body, foot) => ({ day, html: `<div class="g-step" data-day="${day}">${top}<main class="g-step-b">${body}</main><footer class="g-step-f">${foot}</footer></div>` })
-const birthLeaf = { key: 'wed', before: 'tue', after: 'thu', date: `<div class="g-date"><b class="g-num">14</b><div class="g-date-t"><span class="g-date-w">Wednesday</span><span>March 1990</span><span class="g-date-l">${moon({ lit: 90, waxing: false }, 7)}18 tháng 2</span></div></div>` }
+const birthLeaf = { key: 'wed', before: 'tue', after: 'thu', date: dateOf(G.birthday) }
 
 S.gate = () => { const d = G.days[G.today]
-  return { day: 'thu', html: `<div class="g-gate-o"><section class="g-leaf g-gate"><header class="g-bind"><span class="g-word">GURU</span></header><i class="g-torn" data-day="wed"></i><div class="g-page"><div class="g-date"><b class="g-num">7</b><div class="g-date-t"><span class="g-date-w">Thursday</span><span>January 2027</span><span class="g-date-l">${moon(d.moon, 7)}${d.lunar}</span></div></div>
+  return { day: 'thu', html: `<div class="g-gate-o"><section class="g-leaf g-gate"><header class="g-bind"><span class="g-word">GURU</span></header><i class="g-torn" data-day="wed"></i><div class="g-page">${dateOf(d)}
 <p class="g-say">Every day has better and worse hours. GURU shows you yours.</p>
 <div class="g-tide g-gate-c" data-tide="${G.today}" data-labels="0" data-h="fill" aria-hidden="true"></div>
 <form class="g-gate-f"><div class="g-field"><label for="code">Invite code</label><input class="g-input" id="code" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="From your invitation"></div>${btn('Open GURU', 'is-white is-wide is-big')}<p>GURU is in a closed beta. What you enter stays on this phone.</p></form></div></section></div>` } }
@@ -28,17 +28,18 @@ ${left24([[372, 505, 'top'], [505, 560, 'next'], [300, 372, 'next']], 'Most like
 S.found = () => step('wed', stepLeaf({ ...birthLeaf, n: 2, date: '', say: 'You were most likely born between 7:10 and 8:50 am.' }), `
 ${left24([[430, 530, 'top'], [330, 430, 'next']], 'The next best guess is 5:30 to 7:10 am.')}
 ${sec('How sure is this?', `<p class="g-voice is-s">Fairly sure. Five of your six answers point the same way.</p><p class="g-sub g-foot">If you find your birth certificate later, change it in Me. Everything is worked out again.</p>`)}`, `${btn('Use this time', 'is-wide is-big')}<button class="g-link g-stop">Use my birthday only</button>`)
-S.payoff = () => { const m = G.me; return step('wed', stepLeaf({ ...birthLeaf, n: 3, say: m.sunCopy.sunLine }), `<a class="g-note" href="#">${mini(G.today, 'is-s')}<p><b>Today is a strong day for you</b>Best 3 to 4:20 pm.</p>${chev}</a>
-<div class="g-rows g-foot">${self('What drives you', m.sunCopy.drives, `Sun in ${m.sun}`)}${self('What calms you', m.moonCopy.settles, `Moon in ${m.moon}`)}${self('How people meet you', m.risingCopy.meets, `${m.rising} Rising`)}</div>`, btn('Next', 'is-wide is-big')) }
+S.payoff = () => { const m = G.me, d = G.days[G.today]; return step('wed', stepLeaf({ ...birthLeaf, n: 3, say: m.line }), `<a class="g-note" href="#">${mini(G.today, 'is-s')}<p><b>Today is a ${d.kind.toLowerCase()} for you</b>${WORD[d.next.kind]} ${d.next.when}.</p>${chev}</a>
+<div class="g-rows g-foot">${m.rows.map(self).join('')}</div>`, btn('Next', 'is-wide is-big')) }
 const dayToggle = (t, full, on) => `<button class="g-wday" aria-pressed="${on}" aria-label="${full}">${t}</button>`
 S.w4 = () => step('wed', stepBar(4), `<h1 class="g-ask-h">Where are you now, and when are you up?</h1><p class="g-sub">Good hours depend on the place. GURU only shows the ones you can use.</p>
-${form(group('City', `<div class="g-find"><span>${ic('search')}</span>${input('', 'Search a city', 'aria-label="City"')}</div><div class="g-chips">${['Los Angeles', 'Seattle', 'Las Vegas'].map((t, i) => chip(t, i === 0)).join('')}</div>`, 'From the clock on your phone. Pick one or search.'), `<div class="g-two">${field('You get up', input('7:00 am'))}${field('You go to bed', input('10:30 pm'))}</div>`,
+${form(group('City', `<div class="g-find"><span>${ic('search')}</span>${input('', 'Search a city', 'aria-label="City"')}</div><div class="g-chips">${['Los Angeles', 'Seattle', 'Las Vegas'].map((t, i) => chip(t, i === 0)).join('')}</div>`, 'From the clock on your phone. Pick one or search.'), `<div class="g-two">${field('You get up', input('7:00 am'))}${field('You go to bed', input('10:00 pm'))}</div>`,
   group('You work on', `<div class="g-week7">${[['M', 'Monday'], ['T', 'Tuesday'], ['W', 'Wednesday'], ['T', 'Thursday'], ['F', 'Friday'], ['S', 'Saturday'], ['S', 'Sunday']].map(([t, f], i) => dayToggle(t, f, i < 5)).join('')}</div>`), `<div class="g-two">${field('Work starts', input('9:00 am'))}${field('Work ends', input('5:00 pm'))}</div>`)}`, btn('Next', 'is-wide is-big'))
 S.w5 = () => step('wed', stepBar(5), `<h1 class="g-ask-h">Who do you deal with most this week?</h1><p class="g-sub">GURU helps you get ready for them. Nobody is told.</p>${personForm('', '', 'Month')}`, `${btn('Add and go on', 'is-wide is-big')}<button class="g-link g-stop">Show me with sample people</button>`)
-/* A browser without a server cannot wake a phone, a calendar can. Where GURU can send the note itself (variant push) it asks for that */
-S.w6 = ({ v } = {}) => { const own = v === 'push'
+/* A browser without a server cannot wake a phone, a calendar can. Where GURU can send the note itself (variant push) it asks for that.
+   The note says what the leaf of that day says */
+S.w6 = ({ v } = {}) => { const own = v === 'push', d = G.days[G.today]
   return step('wed', stepBar(6), `<h1 class="g-ask-h">Want a note every morning?</h1><p class="g-sub">${own ? 'One short note. It works without internet.' : 'GURU puts 30 mornings into your calendar, each with your best hour.'}</p>
-<div class="g-bell">${mini(G.today, 'is-s')}<p><b>Strong day. Best 3 to 4:20 pm</b>Send the message you have drafted twice.</p><span>7:00 am</span></div>
+<div class="g-bell">${mini(G.today, 'is-s')}<p><b>${d.kind}. ${WORD[d.next.kind]} ${d.next.when}</b>${d.line}</p><span>7:00 am</span></div>
 ${form(`<div class="g-two">${field('What time?', input('7:00 am'))}</div>`)}${own ? `
 <div class="g-rows g-foot">${row({ lead: ic('add'), title: 'Put it in my calendar instead', sub: '30 mornings, with your best hour each day', end: chev, tag: 'a' })}</div>` : ''}`, `${btn(own ? 'Yes, every morning' : 'Put them in my calendar', 'is-wide is-big')}<button class="g-link g-stop">No thanks</button>`) }
 /* Two sheets that open from step one. Both end in one real date */

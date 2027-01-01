@@ -90,7 +90,8 @@ function skyBetween(from: Date, to: Date) {
   if (!events) {
     const a = toTT(jdFromDate(from)), b = toTT(jdFromDate(to))
     events = { moons: findLunarPhases(a, b, { phases: ['new-moon', 'full-moon'] }), stations: findStations('Mercury' as CelestialBody, a, b + 40),
-      eclipses: findEclipses(a, b), seasons: findSeasons(a, b) }
+      // Nobody notices a penumbral one, so it stays a plain full moon.
+      eclipses: findEclipses(a, b).filter(e => e.type !== 'penumbral'), seasons: findSeasons(a, b) }
     skyCache.set(key, events)
     if (skyCache.size > 16) skyCache.delete(skyCache.keys().next().value!)
   }
@@ -258,7 +259,7 @@ export function goalRows(data: AppData, horizon: Horizon, now: Date): GoalRow[] 
   return data.goals.filter(g => g.horizon === horizon && g.status !== 'archived').map(g => {
     const p = goalProgress(g, now, r.f.weekStart)
     return { id: g.id, title: g.title, done: g.status === 'done' || p.done,
-      times: g.perWeek ? { done: p.count, of: p.target, text: `${p.count} of ${p.target} ${p.target === 1 ? 'time' : 'times'}` } : null }
+      times: g.perWeek ? { done: p.count, of: p.target, text: `${p.count}\u00a0of\u00a0${p.target} ${p.target === 1 ? 'time' : 'times'}` } : null }
   }).sort((a, b) => Number(a.done) - Number(b.done))
 }
 
