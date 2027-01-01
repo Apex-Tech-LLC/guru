@@ -53,6 +53,7 @@
 
 /* The curve */
 .g-tide{display:block;position:relative;margin-top:1rem;touch-action:pan-y;cursor:ew-resize}
+.g-tide.is-fill{height:100%}
 .g-tide svg{width:100%;overflow:visible}
 .g-tide text{font:600 .8125rem/1 var(--f-ui)}
 .g-tide .is-hour{font-weight:450}
@@ -139,3 +140,6 @@
 @keyframes g-draw{from{clip-path:inset(-2rem 100% -2rem 0)}to{clip-path:inset(-2rem -1rem -2rem 0)}}
 @media (prefers-reduced-motion:reduce){.g-tear{display:none}.g-tear+.g-page,.g-draw{animation:none!important}}
 .g-read{position:absolute;top:0;bottom:2.625rem;width:2px;margin-left:-1px;background:#fff;pointer-events:none}
+.g-read.is-paper{background:var(--accent)}
+.g-tide-reading{position:absolute;top:100%;left:0;right:0;z-index:2;background:var(--ink);color:#fff}
+.g-tide-reading.is-paper{background:var(--canvas);color:var(--text)}

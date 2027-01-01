@@ -15,6 +15,9 @@
 /* What is fixed on a screen stands still here */
 .g-kit .g-tabs,.g-kit .g-toast,.g-kit .g-sheet{position:static;translate:none;animation:none}
 .g-kit .g-tabs{flex-direction:row;width:auto;height:auto;padding:0 .25rem;box-shadow:inset 0 0 0 1px var(--line)}
+.g-kit .g-tab{min-width:0;flex:1}
+.g-kit .g-tab-i,.g-kit .g-tab-d{max-width:100%;min-width:0}
+.g-kit .g-toast{max-width:100%}
 .g-kit .g-rail-w,.g-kit .g-veil{display:none}
 .g-kit .g-sheet{width:auto;max-height:none}
 .g-kit .g-month{margin:0}
