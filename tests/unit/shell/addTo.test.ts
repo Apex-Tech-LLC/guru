@@ -20,8 +20,8 @@ describe('add to a calendar from the tap itself', () => {
   it('asks once, remembers the app, and opens the pending item during the choice tap', async () => {
     const { addTo, chooseCalendar } = await import('../../../src/lib/addTo')
     addTo(item)
-    expect(mocks.openSheet).toHaveBeenCalledWith('calendar-app'); expect(mocks.window).not.toHaveBeenCalled()
-    chooseCalendar('google')
+    expect(mocks.openSheet).toHaveBeenCalledWith('calendar-app', null, { add: '1' }); expect(mocks.window).not.toHaveBeenCalled()
+    chooseCalendar('google', true)
     expect(mocks.window).toHaveBeenCalledWith('https://calendar.google.com/', '_blank', 'noopener,noreferrer')
     expect(mocks.app).toBe('google')
     expect(mocks.toast.mock.calls[0][0]).toContain('Save the event there.')
@@ -37,11 +37,11 @@ describe('add to a calendar from the tap itself', () => {
     mocks.toast.mockClear(); mocks.file.mockResolvedValue('cancelled'); addTo(item); await Promise.resolve()
     expect(mocks.toast).not.toHaveBeenCalled()
   })
-  it('does not send a cancelled pending item or announce a save that failed', async () => {
-    const { addTo, chooseCalendar, forgetCalendarItem } = await import('../../../src/lib/addTo')
-    addTo(item); forgetCalendarItem(); chooseCalendar('google')
+  it('only sends for an add-marked choice and never announces a failed save', async () => {
+    const { addTo, chooseCalendar } = await import('../../../src/lib/addTo')
+    addTo(item); chooseCalendar('google', false)
     expect(mocks.window).not.toHaveBeenCalled()
-    mocks.app = 'ask'; addTo(item); mocks.full = true; chooseCalendar('file')
+    mocks.app = 'ask'; addTo(item); mocks.full = true; chooseCalendar('file', true)
     expect(mocks.file).not.toHaveBeenCalled(); expect(mocks.toast).not.toHaveBeenCalled()
   })
 })

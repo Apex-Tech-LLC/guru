@@ -105,8 +105,9 @@
 .g-getpic{flex:none;width:3.5rem;height:3.5rem;border-radius:.8125rem}
 
 /* Keep the document still without losing the scrollbar's space. */
-html[data-sheet]{overflow-y:hidden;scrollbar-gutter:stable}
+html[data-sheet]{overflow-y:hidden;scrollbar-gutter:stable;background:color-mix(in srgb,var(--canvas),rgb(12 13 18) 50%)}
 html[data-day]{scrollbar-gutter:stable}
+html[data-sheet][data-theme="dark"]{background:color-mix(in srgb,var(--canvas),#000 62%)}
 [data-leaf-transition]{view-transition-name:leaf}
 .g-loading{display:grid;place-items:center;min-height:8rem}
 .g-loading .g-wave{color:var(--accent)}

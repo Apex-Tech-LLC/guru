@@ -20,14 +20,13 @@ function send(item: CalendarItem, app: 'google' | 'file'): void {
 }
 export function addTo(item: CalendarItem): void {
   const app = getData().settings.calendarApp
-  if (app === 'ask') { pending = item; openSheet('calendar-app') }
+  if (app === 'ask') { pending = item; openSheet('calendar-app', null, { add: '1' }) }
   else send(item, app)
 }
-export function chooseCalendar(app: 'google' | 'file'): void {
+export function chooseCalendar(app: 'google' | 'file', add = false): void {
   const result = commit(data => { data.settings.calendarApp = app })
   if (!result.ok) { tell(result, ''); return }
-  const item = pending
+  const item = add ? pending : null
   pending = null
   if (item) send(item, app)
 }
-export function forgetCalendarItem(): void { pending = null }

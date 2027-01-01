@@ -1,4 +1,5 @@
-import { buildIcs, downloadIcs, safeFileName, utcStamp } from '../engine/ics'
+import { buildIcs, safeFileName, utcStamp } from '../engine/ics'
+import { saveFile, type FileResult } from '../lib/file'
 
 export interface CalendarItem {
   uid: string
@@ -35,18 +36,10 @@ export function googleLink(item: CalendarItem): string {
   return result
 }
 
-export async function calendarFile(items: CalendarItem[], name: string): Promise<'shared' | 'downloaded' | 'cancelled' | 'failed'> {
+export async function calendarFile(items: CalendarItem[], name: string): Promise<FileResult> {
   try {
     const text = buildIcs(items.map(i => ({ ...i, description: i.note })), 'GURU')
     const filename = `${safeFileName(name.replace(/\.ics$/i, ''))}.ics`
-    const file = new File([text], filename, { type: 'text/calendar;charset=utf-8' })
-    if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file] })
-      return 'shared'
-    }
-    downloadIcs(filename, text)
-    return 'downloaded'
-  } catch (error) {
-    return error instanceof Error && error.name === 'AbortError' ? 'cancelled' : 'failed'
-  }
+    return saveFile(filename, text, 'text/calendar;charset=utf-8')
+  } catch { return 'failed' }
 }

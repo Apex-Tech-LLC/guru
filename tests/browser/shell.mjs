@@ -67,6 +67,120 @@ export const checks = {
       assert.equal(await t.page.title(), 'Today | GURU')
     })
   },
+  async screenLifetime() {
+    await withApp({ width: 1280 }, async t => {
+      for (const [start, next] of [
+        [{ name: 'people', id: person }, { name: 'people', id: sample.people[1].id }],
+        [{ name: 'today', date: '2027-01-07' }, { name: 'today', date: '2027-01-08' }],
+        [{ name: 'plan', span: 'week', at: '2027-01-07' }, { name: 'plan', span: 'week', at: '2027-01-14' }],
+      ]) {
+        await t.call('goTo', start); await waitRoute(t, start.name)
+        await t.page.locator('.g-main h1').waitFor()
+        await t.page.evaluate(() => { window.__marked = document.querySelector('.g-main h1'); window.__marked.dataset.kept = 'yes' })
+        await t.call('goTo', next, { replace: true })
+        assert.equal(await t.page.evaluate(() => document.querySelector('.g-main h1') === window.__marked && window.__marked.dataset.kept === 'yes'), true)
+      }
+    })
+  },
+  async scrollMoves() {
+    await withApp({}, async t => {
+      await t.page.addStyleTag({ content: '.g-main::after{content:"";display:block;height:2200px}' })
+      await t.call('goTo', { name: 'people', id: person }); await waitRoute(t, 'people')
+      await t.page.evaluate(() => scrollTo(0, 700))
+      await t.call('goTo', { name: 'today', date: null }); await waitRoute(t, 'today')
+      await t.call('goTo', { name: 'people', id: person }); await waitRoute(t, 'people')
+      assert.equal(await t.page.evaluate(() => scrollY), 0)
+      await t.call('goTo', { name: 'plan', span: 'week', at: '2027-01-07' }); await waitRoute(t, 'plan')
+      await t.page.evaluate(() => scrollTo(0, 620))
+      await t.call('goTo', { name: 'plan', span: 'week', at: '2027-01-14' }, { replace: true })
+      assert.equal(await t.page.evaluate(() => scrollY), 620)
+      await t.call('goTo', { name: 'people', id: null }); await waitRoute(t, 'people')
+      await t.page.evaluate(() => scrollTo(0, 350))
+      await t.page.goBack()
+      await waitRoute(t, 'plan')
+      assert.equal(await t.page.evaluate(() => scrollY), 620)
+      await t.page.goForward()
+      await waitRoute(t, 'people')
+      assert.equal(await t.page.evaluate(() => scrollY), 350)
+      await t.page.getByRole('link', { name: 'Plan', exact: true }).click()
+      assert.equal(await t.page.evaluate(() => scrollY), 620)
+      await t.page.getByRole('link', { name: 'Plan', exact: true }).click()
+      assert.equal(await t.page.evaluate(() => scrollY), 0)
+      await t.call('goTo', { name: 'people', id: null }); await waitRoute(t, 'people')
+      await t.page.getByRole('link', { name: sample.people[0].name, exact: true }).click()
+      assert.equal((await t.call('readMovement')).kind, 'new')
+      assert.equal(await t.page.evaluate(() => typeof history.state.guruPage), 'string')
+    })
+  },
+  async toastOverSheet() {
+    await withApp({}, async t => {
+      await t.call('openSheet', 'why'); await dialog(t).waitFor()
+      await t.page.evaluate(() => {
+        window.__undone = false
+        window.__guruShell.toast('A note was removed.', { action: 'Undo', onAction: () => { window.__undone = true } })
+      })
+      const undo = t.page.getByRole('button', { name: 'Undo', exact: true })
+      await undo.waitFor()
+      let reached = false
+      for (let step = 0; step < 8; step++) {
+        await t.page.keyboard.press('Tab')
+        assert.equal(await t.page.evaluate(() => !!document.activeElement?.closest('[inert]')), false)
+        if (await undo.evaluate(el => el === document.activeElement)) { reached = true; break }
+      }
+      assert.equal(reached, true)
+      await t.page.keyboard.press('Enter')
+      assert.equal(await t.page.evaluate(() => window.__undone), true)
+      assert.equal(await dialog(t).count(), 1)
+    })
+  },
+  async scrollbarGutter() {
+    for (const theme of ['light', 'dark']) await withApp({ width: 1100, height: 900, theme, scrollbars: true }, async t => {
+      await t.page.addStyleTag({ content: '.g-main::after{content:"";display:block;height:2200px}' })
+      assert.ok(await t.page.evaluate(() => innerWidth - document.documentElement.clientWidth > 0))
+      await t.call('openSheet', 'why'); await dialog(t).waitFor()
+      await dialog(t).evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished.catch(() => {}))) })
+      const picture = (await t.page.screenshot()).toString('base64')
+      const colors = await t.page.evaluate(async base64 => {
+        const bitmap = await createImageBitmap(await (await fetch('data:image/png;base64,' + base64)).blob())
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height), context = canvas.getContext('2d')
+        context.drawImage(bitmap, 0, 0)
+        return [bitmap.width - 3, bitmap.width - 50].map(x => [...context.getImageData(x, bitmap.height - 80, 1, 1).data])
+      }, picture)
+      assert.ok(colors[0].every((value, i) => Math.abs(value - colors[1][i]) <= 2), theme + ': gutter differs from dimmed canvas: ' + JSON.stringify(colors))
+    })
+  },
+  async auditFindsFaults() {
+    await withApp({}, async t => {
+      await t.page.evaluate(() => {
+        const faults = document.createElement('section')
+        faults.className = 'g-view'
+        faults.innerHTML = '<p>A long dash \u2014 is here.</p><p>This has an exclamation!</p><p>The universe.</p><p>undefined</p><p>This sentence appears twice.</p><p>This sentence appears twice.</p><p class="g-tiny-fault">This is tiny text.</p><button class="g-small-fault">x</button><div class="g-wide-fault">This goes too wide.</div><p class="g-contrast-fault">This text has low contrast.</p>'
+        document.querySelector('.g-main').prepend(faults)
+        const style = document.createElement('style')
+        style.textContent = '.g-tiny-fault{font-size:8px}.g-small-fault{width:12px;height:12px}.g-wide-fault{width:900px}.g-contrast-fault{color:#eee;background:#fff}'
+        document.head.append(style)
+      })
+      let finding = ''
+      try { await t.audit('intentional faults') } catch (error) { finding = error.message }
+      for (const expected of ['banned words: \u2014', 'banned words: !', 'banned words: universe', 'leaked word: undefined', 'same sentence twice:', 'small text:', 'small target:', 'sideways overflow', 'color-contrast:']) assert.ok(finding.includes(expected), 'Audit missed ' + expected + ': ' + finding)
+    })
+  },
+  async skippedTransition() {
+    await withApp({}, async t => {
+      await t.page.emulateMedia({ reducedMotion: 'no-preference' })
+      await t.page.evaluate(() => {
+        document.startViewTransition = update => {
+          update()
+          return { ready: Promise.reject(new Error('Skipped')), updateCallbackDone: Promise.reject(new Error('Skipped')), finished: Promise.reject(new Error('Skipped')) }
+        }
+        window.__changed = false
+        window.__guruShell.growLeaf(document.querySelector('.g-date'), () => { window.__changed = true })
+      })
+      await t.page.waitForFunction(() => window.__changed && !document.querySelector('[data-leaf-transition]'))
+      await t.page.evaluate(() => new Promise(resolve => setTimeout(resolve, 0)))
+      assert.deepEqual(t.errors, [])
+    })
+  },
   async sheets() {
     await withApp({}, async t => {
       await t.page.getByRole('button', { name: 'Why this day' }).click()
@@ -74,9 +188,9 @@ export const checks = {
       assert.equal(await t.page.locator('.g-shell').getAttribute('inert'), '')
       assert.equal(await t.page.locator('html').getAttribute('data-sheet'), '')
       await t.page.keyboard.press('Tab')
-      assert.equal(await t.page.evaluate(() => document.activeElement.closest('[role="dialog"]') !== null), true)
+      assert.equal(await t.page.evaluate(() => !document.activeElement.closest('[inert]')), true)
       await t.page.keyboard.press('Shift+Tab')
-      assert.equal(await t.page.evaluate(() => document.activeElement.closest('[role="dialog"]') !== null), true)
+      assert.equal(await t.page.evaluate(() => !document.activeElement.closest('[inert]')), true)
       await t.page.keyboard.press('Escape')
       await settled(t)
       await t.page.waitForFunction(() => document.activeElement?.textContent === 'Why this day')
@@ -219,6 +333,7 @@ export const checks = {
         window.__guruShell.addTo({ uid: 'test-hour', title: 'An hour to write', start: new Date('2027-01-08T18:00:00Z'), end: new Date('2027-01-08T19:00:00Z') })
       })
       await dialog(t).waitFor()
+      assert.equal((await t.call('readSheet')).values.add, '1')
       await t.page.getByRole('button', { name: 'Google Calendar', exact: true }).click()
       const opened = await t.page.evaluate(() => window.__openedCalendar)
       assert.equal(opened.length, 1); assert.equal(opened[0].active, true)
@@ -259,12 +374,30 @@ export const checks = {
     })
   },
   async preloadFailure() {
-    await withApp({}, async t => {
-      await t.page.evaluate(() => window.dispatchEvent(new Event('vite:preloadError', { cancelable: true })))
-      await t.page.getByRole('heading', { name: 'Reload to continue' }).waitFor()
+    const file = '**/WhySheet-*.js'
+    await withApp({ block: file }, async t => {
+      await t.blocked
+      await t.page.evaluate(async () => { await window.__guruShell.preloadSheet('why').catch(() => {}) })
+      assert.equal(await t.page.getByRole('heading', { name: 'Today', exact: true }).count(), 1)
+      assert.equal(await t.page.getByText('Reload to continue', { exact: true }).count(), 0)
+      await t.call('openSheet', 'why')
+      await t.page.getByRole('dialog', { name: 'Reload to continue' }).waitFor()
+      await t.page.getByText('A part of GURU did not load. What you saved is still here.').waitFor()
       assert.equal(await t.page.getByRole('button', { name: 'Reload', exact: true }).count(), 1)
+      assert.equal(await t.page.locator('.g-main h1').textContent(), 'Today')
+      await t.context.unroute(file)
+      await t.page.reload()
+      await t.page.getByRole('dialog', { name: 'Why this day' }).waitFor()
+      assert.equal(await t.page.getByText('Reload to continue', { exact: true }).count(), 0)
+    })
+    await withApp({ broken: file }, async t => {
+      await t.call('openSheet', 'why')
+      await t.page.getByRole('dialog', { name: 'This page could not open.' }).waitFor()
+      assert.equal(await t.page.getByText('Reload to continue', { exact: true }).count(), 0)
+      assert.equal(await t.page.getByRole('button', { name: 'Save a backup', exact: true }).count(), 1)
     })
   },
+
 }
 for (const width of [320, 390, 768, 1280]) for (const theme of ['light', 'dark']) checks[`audit-${width}-${theme}`] = async () => {
   await withApp({ width, theme }, async t => {

@@ -39,10 +39,10 @@ jobs:
         run: npm run build
         env:
           BUILD_ID: ${{ github.sha }}
-      - name: Check bundle for invite codes
+      - name: Check release bundle
         run: |
-          if grep -riq -- 'GURU-BETA-' dist; then
-            echo '::error::An invite code was found in the build output.'
+          if grep -riqE -- 'GURU-BETA-|__guruShell' dist; then
+            echo '::error::An invite code or browser-check bridge was found in the release output.'
             exit 1
           else
             status=$?

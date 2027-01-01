@@ -1,17 +1,27 @@
 import { readFileSync, mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { chromium } from 'playwright'
 import { launch } from '../../docs/leaf/prototype/browser.mjs'
 
 const sample = JSON.parse(readFileSync(new URL('../../docs/leaf/prototype/user.json', import.meta.url), 'utf8'))
 const axe = readFileSync(new URL('../../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8')
-let launching, base = process.env.GURU_URL
+let launching, scrolling, base = process.env.GURU_URL
 export function configure(url) { base = url }
-export async function shutdown() { if (launching) { await (await launching).close(); launching = undefined } }
+export async function shutdown() {
+  for (const pending of [launching, scrolling]) if (pending) await (await pending).close()
+  launching = undefined; scrolling = undefined
+}
+async function withScrollbars() {
+  for (const how of [{}, { channel: 'msedge' }, { channel: 'chrome' }]) {
+    try { return await chromium.launch({ headless: true, ignoreDefaultArgs: ['--hide-scrollbars'], ...how }) } catch { /* Use the installed browser. */ }
+  }
+  throw new Error('No browser with visible scrollbars is available.')
+}
 const textValues = value => typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(textValues) : []
 
 export async function open(o = {}) {
   if (!base) throw new Error('Run browser checks through tests/browser/run.mjs.')
-  const browser = await (launching ??= launch())
+  const browser = await (o.scrollbars ? scrolling ??= withScrollbars() : launching ??= launch())
   const width = o.width ?? 390, data = o.data === undefined ? structuredClone(sample) : o.data
   const ctx = await browser.newContext({
     viewport: { width, height: o.height ?? 844 }, deviceScaleFactor: 1,
@@ -32,6 +42,10 @@ export async function open(o = {}) {
       Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 })
     }
   }, { data, beta: o.beta, choice: o.choice, ios: o.ios })
+  let blocked
+  const failure = new Promise(resolve => { blocked = resolve })
+  if (o.block) await ctx.route(o.block, async route => { await route.abort('failed'); blocked() })
+  if (o.broken) await ctx.route(o.broken, route => route.fulfill({ contentType: 'text/javascript', body: 'export default function Broken(){throw new Error("A test page failed")}' }))
   const page = await ctx.newPage(), errors = []
   page.setDefaultTimeout(5000)
   page.on('pageerror', error => errors.push('script: ' + error.message))
@@ -51,7 +65,7 @@ export async function open(o = {}) {
     await ctx.setOffline(true)
   }
   const t = {
-    page, context: ctx, errors,
+    page, context: ctx, errors, blocked: failure,
     async go(hash) {
       await page.evaluate(hash => new Promise(resolve => {
         if (location.hash === hash) { resolve(); return }
@@ -108,7 +122,7 @@ export async function open(o = {}) {
         const text = pieces.join('\n')
         const leaks = /\b(?:undefined|NaN|null|not_public)\b|sample-/g
         for (const match of text.matchAll(leaks)) findings.push('leaked word: ' + match[0])
-        const banned = /\b(?:energ(?:y|ies)|vibes?|universe|cosmic|align|journey|embrace|navigate|unlock|harness|manifest|elevate|empower|tapestry|delve|destiny|fate|doom|curse|consider)\b|lean into|hold space|show up as|remember that|perfect time to|now is the time|trust the process|bad luck|bring receipts|big swing|low.hanging|circle back|touch base|move the needle|on the same page|ballpark|bandwidth|double down|bite the bullet|piece of cake|get a grip|!|â€”/gi
+        const banned = /\b(?:energ(?:y|ies)|vibes?|universe|cosmic|align|journey|embrace|navigate|unlock|harness|manifest|elevate|empower|tapestry|delve|destiny|fate|doom|curse|consider)\b|lean into|hold space|show up as|remember that|perfect time to|now is the time|trust the process|bad luck|bring receipts|big swing|low.hanging|circle back|touch base|move the needle|on the same page|ballpark|bandwidth|double down|bite the bullet|piece of cake|get a grip|!|\u2014/gi
         for (const match of text.matchAll(banned)) if (!exceptions.some(x => x.word === match[0])) findings.push('banned words: ' + match[0])
         const seen = new Set()
         for (const raw of text.match(/[^.!?\n]+[.!?]+/g) ?? []) {

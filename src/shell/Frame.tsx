@@ -1,6 +1,6 @@
 import { Suspense, useLayoutEffect, type MouseEvent } from 'react'
 import { Tabs, Wave } from '../parts'
-import { goTo, hrefOf, subscribeRouteChange, type Route, type Tab } from '../router'
+import { goTo, hrefOf, subscribeRouteChange, useMovement, type Route, type Tab } from '../router'
 import { screens } from './screens'
 import Boundary from './Boundary'
 
@@ -10,13 +10,20 @@ const starts: Record<Tab, Route> = {
 }
 const remembered = { plan: starts.plan, people: starts.people }
 const positions = new Map<string, number>()
-subscribeRouteChange(before => positions.set(hrefOf(before), window.scrollY))
+const tabPositions = new Map<string, number>()
+subscribeRouteChange((before, _after, movement) => {
+  positions.set(movement.from, window.scrollY)
+  tabPositions.set(hrefOf(before), window.scrollY)
+})
 export function Screen({ route }: { route: Route }) {
-  const page = hrefOf(route)
+  const page = hrefOf(route), movement = useMovement()
   useLayoutEffect(() => {
-    window.scrollTo(0, positions.get(page) ?? 0)
+    const y = movement.kind === 'new' ? 0 : movement.kind === 'replace'
+      ? positions.get(movement.from) ?? window.scrollY
+      : positions.get(movement.to) ?? tabPositions.get(page) ?? 0
+    window.scrollTo(0, y)
     if (!document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected) document.querySelector<HTMLElement>('.g-main')?.focus({ preventScroll: true })
-  }, [page])
+  }, [page, movement])
   switch (route.name) {
     case 'today': { const Screen = screens.today.component; return <Screen route={route} /> }
     case 'plan': { const Screen = screens.plan.component; return <Screen route={route} /> }
@@ -37,13 +44,13 @@ export default function Frame({ route, number, covered }: { route: Exclude<Route
     event.preventDefault()
     const name = new URL(link.href).hash.split('/')[1] as Tab
     const next = name === route.name ? starts[name] : name === 'plan' || name === 'people' ? remembered[name] : starts[name]
-    if (name === route.name) { positions.set(hrefOf(next), 0); window.scrollTo(0, 0) }
-    goTo(next)
+    if (name === route.name) window.scrollTo(0, 0)
+    goTo(next, { restore: name !== route.name && (name === 'plan' || name === 'people') })
   }
   return <div className="g-shell" inert={covered} onClick={tabClick}>
     <Tabs current={route.name} number={number} hrefs={hrefs} />
     <main className="g-main" tabIndex={-1}>
-      <Boundary name={route.name} key={hrefOf(route)}><Suspense fallback={<Loading />}><Screen route={route} /></Suspense></Boundary>
+      <Boundary name={route.name} key={route.name} at={hrefOf(route)}><Suspense fallback={<Loading />}><Screen route={route} /></Suspense></Boundary>
     </main>
   </div>
 }

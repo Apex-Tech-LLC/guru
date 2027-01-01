@@ -12,6 +12,8 @@ export function growLeaf(from: Element | null, change: () => void): void {
       leaf = document.querySelector('.g-main .g-leaf')
       leaf?.setAttribute('data-leaf-transition', '')
     })
+    void transition.ready.catch(() => {})
+    void transition.updateCallbackDone.catch(() => {})
     void transition.finished.catch(() => {}).finally(clean)
   } catch { clean(); change() }
 }

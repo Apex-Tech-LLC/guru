@@ -5,10 +5,12 @@ import { openSheet, closeSheet, readSheet } from './lib/sheet'
 import { setTheme } from './lib/theme'
 import { addTo } from './lib/addTo'
 import { readNow } from './lib/now'
+import { growLeaf } from './lib/transition'
+import { toast } from './parts'
+import { sheets, warmSheets } from './shell/sheets'
 import { startKeyboard } from './lib/keyboard'
 import { App } from './App'
-import { parseHash, writeAddress, goTo, readRoute, hrefOf } from './router'
-import { warmSheets } from './shell/sheets'
+import { parseHash, writeAddress, goTo, readRoute, hrefOf, readMovement } from './router'
 import { screens, warmScreens } from './shell/screens'
 import { startUpdates } from './pwa/updates'
 import './styles/fonts.css'
@@ -21,9 +23,8 @@ import './styles/shell.css'
 const invite = inviteFromUrl(location.search, location.hash)
 if (invite) history.replaceState(history.state, '', stripInvite(location.href))
 writeAddress(location.hash, { replace: true, sheet: !!history.state?.guruSheet })
-window.addEventListener('vite:preloadError', event => { event.preventDefault(); document.documentElement.setAttribute('data-reload-needed', '') })
 void screens[parseHash(location.hash).name].preload().catch(() => {})
-if (import.meta.env.MODE === 'browser') Object.assign(window, { __guruShell: { goTo, readRoute, hrefOf, parseHash, openSheet, closeSheet, readSheet, setTheme, readNow, addTo } })
+if (import.meta.env.MODE === 'browser') Object.assign(window, { __guruShell: { goTo, readRoute, hrefOf, parseHash, openSheet, closeSheet, readSheet, setTheme, readNow, addTo, toast, growLeaf, readMovement, preloadSheet: (name: keyof typeof sheets) => sheets[name].preload() } })
 startKeyboard()
 createRoot(document.getElementById('root')!).render(<StrictMode><App invite={invite} /></StrictMode>)
 warmScreens()

@@ -6,11 +6,11 @@ import { useNow } from './lib/now'
 import { useInk } from './lib/theme'
 import { isIos, isStandalone } from './lib/device'
 import { useSheet } from './lib/sheet'
-import { goTo, useRoute } from './router'
+import { goTo, hrefOf, useRoute } from './router'
 import { commit, getBeta, setBeta, useApp, useBeta, useStorage } from './state/store'
 import Frame, { Loading, Screen } from './shell/Frame'
 import SheetHost from './shell/SheetHost'
-import Boundary, { ReloadNote } from './shell/Boundary'
+import Boundary from './shell/Boundary'
 import Recovery from './shell/Recovery'
 import SaveBanner from './shell/SaveBanner'
 import UpdateNote from './shell/UpdateNote'
@@ -20,7 +20,6 @@ function BaseInk({ top }: { top: 'ink' | 'paper' }) { useInk(dayKey(useNow()), {
 export function App({ invite = null }: { invite?: string | null }) {
   const beta = useBeta(), route = useRoute(), data = useApp(), health = useStorage(), sheet = useSheet(), now = useNow()
   const [safari, setSafari] = useState(false), [inviteState, setInviteState] = useState<'checking' | 'right' | 'wrong'>(invite ? 'checking' : 'wrong')
-  const [preloadError, setPreloadError] = useState(() => document.documentElement.hasAttribute('data-reload-needed'))
   const gateHome = !beta.unlocked && isIos() && !isStandalone() && !safari
   useEffect(() => {
     let live = true
@@ -30,11 +29,6 @@ export function App({ invite = null }: { invite?: string | null }) {
   useEffect(() => {
     if (!gateHome && inviteState === 'right' && !getBeta().unlocked) setBeta({ ...getBeta(), unlocked: true, at: new Date().toISOString() })
   }, [gateHome, inviteState])
-  useEffect(() => {
-    const fail = (event: Event) => { event.preventDefault(); setPreloadError(true) }
-    window.addEventListener('vite:preloadError', fail)
-    return () => window.removeEventListener('vite:preloadError', fail)
-  }, [])
   const recovery = health.read !== 'ok', inside = !recovery && beta.unlocked && beta.onboarded
   useEffect(() => {
     if (recovery || !beta.unlocked) return
@@ -49,8 +43,7 @@ export function App({ invite = null }: { invite?: string | null }) {
     document.title = `${recovery ? 'Your data' : !beta.unlocked ? 'Welcome' : titles[route.name]} | GURU`
   }, [route.name, beta.unlocked, recovery])
   let content
-  if (preloadError) content = <ReloadNote />
-  else if (recovery) content = <Recovery kind={health.read === 'newer' ? 'newer' : 'unread'} />
+  if (recovery) content = <Recovery kind={health.read === 'newer' ? 'newer' : 'unread'} />
   else if (gateHome) { const GateHome = screens.gatehome.component; content = <GateHome invite={invite} onGoOn={() => setSafari(true)} /> }
   else if (!beta.unlocked) {
     const Gate = screens.gate.component
@@ -61,7 +54,7 @@ export function App({ invite = null }: { invite?: string | null }) {
   return <div className="g-app">
     <BaseInk top={step || route.name === 'today' ? 'ink' : 'paper'} />
     <div className="g-save-slot" inert={covered}><SaveBanner /></div>
-    {step ? <div className="g-step-slot" inert={covered}><Boundary name="welcome"><Suspense fallback={<Loading />}>{content}</Suspense></Boundary></div> : <Frame route={route as Exclude<typeof route, { name: 'welcome' }>} number={now.getDate()} covered={covered} />}
+    {step ? <div className="g-step-slot" inert={covered}><Boundary name="welcome" at={hrefOf(route)}><Suspense fallback={<Loading />}>{content}</Suspense></Boundary></div> : <Frame route={route as Exclude<typeof route, { name: 'welcome' }>} number={now.getDate()} covered={covered} />}
     {(beta.unlocked || recovery) && <SheetHost />}
     <UpdateNote /><ToastHost />
   </div>

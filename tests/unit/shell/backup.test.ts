@@ -22,18 +22,20 @@ describe('a backup that was actually saved', () => {
     expect(state.data.settings.backup?.rev).toBe(state.data.rev)
     expect(state.data.rev - state.data.settings.backup!.rev).toBe(0)
   })
-  it('downloads where file sharing is unavailable and never records a cancelled or failed share', async () => {
+  it('records a downloaded backup after a failed share, but not a cancellation or failed download', async () => {
     const link = { href: '', download: '', click: vi.fn(), remove: vi.fn() }
-    vi.stubGlobal('navigator', {}); vi.stubGlobal('document', { createElement: () => link, body: { append: vi.fn() } })
+    vi.stubGlobal('navigator', { canShare: () => true, share: () => Promise.reject(new DOMException('No permission', 'NotAllowedError')) })
+    vi.stubGlobal('document', { createElement: () => link, body: { append: vi.fn() } })
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:backup'); vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
     const { saveBackup } = await import('../../../src/lib/backup')
     expect(await saveBackup()).toBe('downloaded'); expect(link.click).toHaveBeenCalledOnce()
+    expect(state.data.settings.backup?.rev).toBe(state.data.rev)
     state.commit.mockClear()
-    for (const name of ['AbortError', 'Error']) {
-      vi.stubGlobal('navigator', { canShare: () => true, share: () => Promise.reject(new DOMException('No file', name)) })
-      expect(await saveBackup()).toBe(name === 'AbortError' ? 'cancelled' : 'failed')
-      expect(state.commit).not.toHaveBeenCalled()
-    }
+    vi.stubGlobal('navigator', { canShare: () => true, share: () => Promise.reject(new DOMException('Closed', 'AbortError')) })
+    expect(await saveBackup()).toBe('cancelled'); expect(state.commit).not.toHaveBeenCalled()
+    vi.stubGlobal('navigator', {})
+    link.click.mockImplementation(() => { throw new Error('Download failed') })
+    expect(await saveBackup()).toBe('failed'); expect(state.commit).not.toHaveBeenCalled()
   })
   it('saves the untouched original when data cannot be read, without changing it', async () => {
     state.read = 'unreadable'

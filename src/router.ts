@@ -46,53 +46,78 @@ export function hrefOf(route: Route): string {
     case 'welcome': return `#/welcome/${route.step}${route.edit ? '?edit' : ''}`
   }
 }
+export type MoveKind = 'new' | 'replace' | 'restore'
+export interface Movement { kind: MoveKind; from: string; to: string; serial: number }
 const listeners = new Set<() => void>()
-const routeListeners = new Set<(before: Route, after: Route) => void>()
-export function subscribeRouteChange(listener: (before: Route, after: Route) => void): () => void {
+const routeListeners = new Set<(before: Route, after: Route, movement: Movement) => void>()
+export function subscribeRouteChange(listener: (before: Route, after: Route, movement: Movement) => void): () => void {
   routeListeners.add(listener)
   return () => { routeListeners.delete(listener) }
 }
+const session = Math.random().toString(36).slice(2)
+let entrySerial = 0
+const newEntry = () => `${session}-${++entrySerial}`
+function markEntry(): { id: string; seen: boolean } {
+  const id = history.state?.guruPage
+  if (typeof id === 'string') return { id, seen: true }
+  const next = newEntry()
+  history.replaceState({ ...history.state, guruPage: next }, '', location.hash)
+  return { id: next, seen: false }
+}
 let address = typeof location === 'undefined' ? '#/today' : location.hash
 let route = parseHash(address), key = hrefOf(route)
-type Destination = { hash: string; sheet: boolean; replace: boolean }
+let page = typeof window === 'undefined' ? 'initial' : markEntry().id
+let movement: Movement = { kind: 'new', from: page, to: page, serial: 0 }
+type Destination = { hash: string; sheet: boolean; replace: boolean; page: string; move: MoveKind }
 let closing: { next: Destination | null } | null = null
 export const readAddress = () => address
 export const readRoute = () => route
+export const readMovement = () => movement
 export function subscribeAddress(listener: () => void): () => void {
   listeners.add(listener)
   return () => { listeners.delete(listener) }
 }
-function publish(): void {
-  const next = parseHash(location.hash), nextKey = hrefOf(next)
+function publish(move?: MoveKind): void {
+  const entry = markEntry(), next = parseHash(location.hash), nextKey = hrefOf(next)
   const incoming = new URLSearchParams(location.hash.split('?')[1]), query = new URLSearchParams()
   for (const [name, value] of incoming) if (!['about', 'edit'].includes(name)) query.append(name, value)
   const canonical = nextKey + (query.size ? (nextKey.includes('?') ? '&' : '?') + query : '')
   if (location.hash !== canonical) history.replaceState(history.state, '', canonical)
   address = canonical
-  // Sheet-only changes keep the screen's route prop stable.
-  if (nextKey !== key) { routeListeners.forEach(l => l(route, next)); route = next; key = nextKey }
-  listeners.forEach(l => l())
+  if (nextKey !== key || entry.id !== page) {
+    movement = { kind: move ?? (entry.seen ? 'restore' : 'new'), from: page, to: entry.id, serial: movement.serial + 1 }
+    routeListeners.forEach(listener => listener(route, next, movement))
+    page = entry.id
+    // A different entry at the same address can restore scroll without replacing the route prop.
+    if (nextKey !== key) { route = next; key = nextKey }
+  }
+  listeners.forEach(listener => listener())
 }
-function state(sheet: boolean): Record<string, unknown> {
-  const next = { ...history.state }
+function state(sheet: boolean, id = page): Record<string, unknown> {
+  const next = { ...history.state, guruPage: id }
   delete next.guruSheet
   if (sheet) next.guruSheet = true
   return next
 }
-export function writeAddress(hash: string, options: { replace?: boolean; sheet?: boolean } = {}): void {
-  const destination = { hash, sheet: !!options.sheet, replace: !!options.replace }
+export function writeAddress(hash: string, options: { replace?: boolean; sheet?: boolean; move?: MoveKind } = {}): void {
+  const move = options.move ?? (options.replace ? 'replace' : 'new')
+  const changesPage = options.move !== undefined || hrefOf(parseHash(hash)) !== key
+  const destination: Destination = { hash, sheet: !!options.sheet, replace: !!options.replace, move, page: changesPage && move !== 'replace' ? newEntry() : page }
   if (closing) {
     closing.next = destination
-    history.replaceState(state(destination.sheet), '', hash)
+    history.replaceState(state(destination.sheet, destination.page), '', hash)
   } else {
-    history[options.replace ? 'replaceState' : 'pushState'](state(destination.sheet), '', hash)
+    history[options.replace ? 'replaceState' : 'pushState'](state(destination.sheet, destination.page), '', hash)
   }
-  publish()
+  publish(move)
 }
-export function goTo(next: Route, options: { replace?: boolean } = {}): void {
+export function goTo(next: Route, options: { replace?: boolean; restore?: boolean } = {}): void {
   const hash = hrefOf(next)
   if (hash === address && !closing) return
-  writeAddress(hash, { replace: options.replace || new URLSearchParams(address.split('?')[1]).has('sheet') })
+  writeAddress(hash, {
+    replace: options.replace || new URLSearchParams(address.split('?')[1]).has('sheet'),
+    move: options.replace ? 'replace' : options.restore ? 'restore' : 'new',
+  })
 }
 export function closeAddress(hash: string): void {
   if (closing) return
@@ -109,9 +134,10 @@ if (typeof window !== 'undefined') {
   window.addEventListener('popstate', () => {
     const next = closing?.next
     closing = null
-    if (next) history[next.replace ? 'replaceState' : 'pushState'](state(next.sheet), '', next.hash)
-    publish()
+    if (next) history[next.replace ? 'replaceState' : 'pushState'](state(next.sheet, next.page), '', next.hash)
+    publish(next?.move)
   })
-  window.addEventListener('hashchange', publish)
+  window.addEventListener('hashchange', () => publish())
 }
 export function useRoute(): Route { return useSyncExternalStore(subscribeAddress, readRoute, readRoute) }
+export function useMovement(): Movement { return useSyncExternalStore(subscribeAddress, readMovement, readMovement) }

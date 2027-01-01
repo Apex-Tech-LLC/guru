@@ -87,19 +87,6 @@ export function buildIcs(events: IcsEvent[], calName = 'GURU', now = new Date())
   return lines.map(foldLine).join('\r\n') + '\r\n'
 }
 
-/** Saves a .ics file through the browser. */
-export function downloadIcs(filename: string, ics: string): void {
-  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename.endsWith('.ics') ? filename : `${filename}.ics`
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
 export function safeFileName(s: string): string {
   return s.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'guru'
 }
