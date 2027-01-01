@@ -1,29 +1,108 @@
-// Hash routes: #/today #/plan #/people #/people/<id> #/chat #/me #/signin
 import { useSyncExternalStore } from 'react'
 
-export type Tab = 'today' | 'plan' | 'people' | 'chat' | 'me'
+export type Route =
+  | { name: 'today'; date: string | null }
+  | { name: 'plan'; span: 'week' | 'month' | 'year' | 'life'; at: string | null }
+  | { name: 'people'; id: string | null }
+  | { name: 'ask'; about: string | null }
+  | { name: 'me' }
+  | { name: 'welcome'; step: 1 | 2 | 3 | 4 | 5 | 6 | 'find'; edit: boolean }
+export type ScreenProps<N extends Route['name']> = { route: Extract<Route, { name: N }> }
+export type Tab = Exclude<Route['name'], 'welcome'>
 
-export interface Route {
-  name: Tab | 'signin'
-  parts: string[]
-  query: URLSearchParams
+function realDay(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const [y, m, d] = value.split('-').map(Number), date = new Date(0)
+  date.setFullYear(y, m - 1, d)
+  return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d
 }
-
 export function parseHash(hash: string): Route {
-  const h = hash.replace(/^#\/?/, '')
-  const [path, q = ''] = h.split('?')
-  const parts = path.split('/').filter(Boolean).map(decodeURIComponent)
-  const head = parts[0] as Route['name']
-  const known: Route['name'][] = ['today', 'plan', 'people', 'chat', 'me', 'signin']
-  return { name: known.includes(head) ? head : 'today', parts: parts.slice(1), query: new URLSearchParams(q) }
+  const today: Route = { name: 'today', date: null }
+  try {
+    const [path, search = ''] = hash.replace(/^#/, '').split('?')
+    const p = path.replace(/^\//, '').split('/').map(decodeURIComponent), q = new URLSearchParams(search)
+    if (p[0] === 'today' && p.length <= 2) return !p[1] ? today : realDay(p[1]) ? { name: 'today', date: p[1] } : today
+    if (p[0] === 'plan' && p.length <= 3) {
+      const span = p[1] || 'week', at = p[2] || null
+      if (!['week', 'month', 'year', 'life'].includes(span)) return today
+      if (at && !(span === 'week' ? realDay(at) : span === 'month' ? /^\d{4}-(0[1-9]|1[0-2])$/.test(at) : span === 'year' && /^\d{4}$/.test(at))) return today
+      return { name: 'plan', span: span as Extract<Route, { name: 'plan' }>['span'], at }
+    }
+    if (p[0] === 'people' && p.length <= 2) return { name: 'people', id: p[1] || null }
+    if (['ask', 'chat'].includes(p[0]) && p.length === 1) return { name: 'ask', about: q.get('about') || null }
+    if (p[0] === 'me' && p.length === 1) return { name: 'me' }
+    if (p[0] === 'signin' && p.length === 1) return { name: 'welcome', step: 1, edit: q.has('edit') }
+    if (p[0] === 'welcome' && p.length <= 2 && /^(?:[1-6]|find)$/.test(p[1] || '1')) return { name: 'welcome', step: p[1] === 'find' ? 'find' : Number(p[1] || 1) as 1, edit: q.has('edit') }
+  } catch { /* Damaged links have the same safe destination as unknown ones. */ }
+  return today
 }
-
-function subscribe(l: () => void) {
-  window.addEventListener('hashchange', l)
-  return () => window.removeEventListener('hashchange', l)
+export function hrefOf(route: Route): string {
+  switch (route.name) {
+    case 'today': return `#/today${route.date ? `/${route.date}` : ''}`
+    case 'plan': return `#/plan/${route.span}${route.at ? `/${route.at}` : ''}`
+    case 'people': return `#/people${route.id ? `/${encodeURIComponent(route.id)}` : ''}`
+    case 'ask': return `#/ask${route.about ? `?${new URLSearchParams({ about: route.about })}` : ''}`
+    case 'me': return '#/me'
+    case 'welcome': return `#/welcome/${route.step}${route.edit ? '?edit' : ''}`
+  }
 }
-
-export function useRoute(): Route {
-  const hash = useSyncExternalStore(subscribe, () => location.hash, () => '')
-  return parseHash(hash)
+const listeners = new Set<() => void>()
+let address = typeof location === 'undefined' ? '#/today' : location.hash
+let route = parseHash(address), key = hrefOf(route)
+type Destination = { hash: string; sheet: boolean; replace: boolean }
+let closing: { next: Destination | null } | null = null
+export const readAddress = () => address
+export const readRoute = () => route
+export function subscribeAddress(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
 }
+function publish(): void {
+  address = location.hash
+  const next = parseHash(address), nextKey = hrefOf(next)
+  // Sheet-only changes keep the screen's route prop stable.
+  if (nextKey !== key) { route = next; key = nextKey }
+  listeners.forEach(l => l())
+}
+function state(sheet: boolean): Record<string, unknown> {
+  const next = { ...history.state }
+  delete next.guruSheet
+  if (sheet) next.guruSheet = true
+  return next
+}
+export function writeAddress(hash: string, options: { replace?: boolean; sheet?: boolean } = {}): void {
+  const destination = { hash, sheet: !!options.sheet, replace: !!options.replace }
+  if (closing) {
+    closing.next = destination
+    history.replaceState(state(destination.sheet), '', hash)
+  } else {
+    history[options.replace ? 'replaceState' : 'pushState'](state(destination.sheet), '', hash)
+  }
+  publish()
+}
+export function goTo(next: Route, options: { replace?: boolean } = {}): void {
+  const hash = hrefOf(next)
+  if (hash === address && !closing) return
+  writeAddress(hash, { replace: options.replace || new URLSearchParams(address.split('?')[1]).has('sheet') })
+}
+export function closeAddress(hash: string): void {
+  if (closing) return
+  if (history.state?.guruSheet) {
+    closing = { next: null }
+    // Close now; navigation can take over while Back is still in flight.
+    history.replaceState(state(false), '', hash)
+    publish()
+    history.back()
+  } else writeAddress(hash, { replace: true })
+}
+if (typeof window !== 'undefined') {
+  history.scrollRestoration = 'manual'
+  window.addEventListener('popstate', () => {
+    const next = closing?.next
+    closing = null
+    if (next) history[next.replace ? 'replaceState' : 'pushState'](state(next.sheet), '', next.hash)
+    publish()
+  })
+  window.addEventListener('hashchange', publish)
+}
+export function useRoute(): Route { return useSyncExternalStore(subscribeAddress, readRoute, readRoute) }
