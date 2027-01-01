@@ -251,11 +251,6 @@ export function enterSave(save: () => void) {
     }
   }
 }
-export function focusInvalid(box: HTMLElement | null) {
-  requestAnimationFrame(() =>
-    box?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
-  )
-}
 export const endOfSpan = (day: Date, span: Horizon) =>
   span === 'week'
     ? addDays(day, 7)

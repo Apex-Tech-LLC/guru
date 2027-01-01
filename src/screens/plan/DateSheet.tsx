@@ -26,7 +26,8 @@ import { useNow } from '../../lib/now'
 import { tell } from '../../lib/tell'
 import type { SheetProps } from '../../lib/sheet'
 import type { KeepDate } from '../../types'
-import { enterSave, focusInvalid, Mini } from './helpers'
+import { focusMissing } from '../../lib/focus'
+import { enterSave, Mini } from './helpers'
 import '../../styles/screens/plan.css'
 export const lunarMonths = [
   'Tháng 1 (Giêng)',
@@ -91,7 +92,7 @@ export default function DateSheet({ id, values, close }: SheetProps) {
   const save = () => {
     attempt(true)
     if (!draft.title.trim() || wrong) {
-      focusInvalid(box.current)
+      focusMissing(box.current)
       return
     }
     const result =

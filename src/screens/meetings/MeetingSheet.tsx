@@ -16,6 +16,7 @@ import { ROLE_LABEL } from '../../engine/framing'
 import type { Meeting, Role } from '../../types'
 import { Tide } from '../../parts/Tide'
 import { better, endAt, overlaps } from './better'
+import { focusMissing } from '../../lib/focus'
 import { enterSave } from './common'
 import '../../styles/screens/meetings.css'
 
@@ -70,8 +71,8 @@ function MeetingForm({ close, id, values, meeting }: SheetProps & { meeting?: Me
   const conflict = validTime && overlaps(start!, end!, busy) ? data.meetings.find(m => m.id !== id && !m.cancelled && overlaps(start!, end!, [{start:new Date(m.start),end:endAt(new Date(m.start),m.minutes)}])) : null
   const faces = peopleRows(data, now), chosen = faces.filter(p => draft.attendeeIds.includes(p.id))
   const save = () => {
-    if (!draft.title.trim()) { setError('Give the meeting a title.'); setRow('title'); requestAnimationFrame(() => form.current?.querySelector<HTMLInputElement>('[aria-label="Meeting title"]')?.focus()); return }
-    if (!validTime) { setError('Choose a day, time and a length greater than zero.'); setRow('time'); requestAnimationFrame(() => form.current?.querySelector<HTMLInputElement>('input[type="time"]')?.focus()); return }
+    if (!draft.title.trim()) { setError('Give the meeting a title.'); setRow('title'); focusMissing(form.current, '[aria-label="Meeting title"]'); return }
+    if (!validTime) { setError('Choose a day, time and a length greater than zero.'); setRow('time'); focusMissing(form.current, 'input[type="time"]'); return }
     const input = { title: draft.title.trim(), attendeeIds: draft.attendeeIds, start: start!.toISOString(), minutes, place: draft.place.trim() || undefined }
     const result = opened ? updateMeeting(opened.id, formPatch(opened, { ...opened, ...input })) : addMeeting(input)
     if (result.ok) { clear(); close() }

@@ -16,7 +16,8 @@ import { reviewState } from '../../reading/recap'
 import { useNow } from '../../lib/now'
 import { tell } from '../../lib/tell'
 import type { SheetProps } from '../../lib/sheet'
-import { enterSave, focusInvalid } from './helpers'
+import { focusMissing } from '../../lib/focus'
+import { enterSave } from './helpers'
 import '../../styles/screens/plan.css'
 export default function ReviewSheet({ id, close }: SheetProps) {
   const data = useApp(),
@@ -53,7 +54,7 @@ export default function ReviewSheet({ id, close }: SheetProps) {
       )
     ) {
       flag(true)
-      focusInvalid(box.current)
+      focusMissing(box.current)
       return
     }
     const result = opened

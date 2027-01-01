@@ -8,7 +8,8 @@ import { formatOf } from '../../lib/format'
 import { useNow } from '../../lib/now'
 import { tell } from '../../lib/tell'
 import type { SheetProps } from '../../lib/sheet'
-import { Gone, PersonChoice, focusField, inDialog, markOf } from './support'
+import { focusMissing } from '../../lib/focus'
+import { Gone, PersonChoice, inDialog, markOf } from './support'
 
 function Editor({ first, note, close }: { first: Person | undefined; note: Note | undefined; close(): void }) {
   const data = useApp(), now = useNow()
@@ -20,8 +21,8 @@ function Editor({ first, note, close }: { first: Person | undefined; note: Note 
 
   function save() {
     setTried(true)
-    if (!person) return focusField(inDialog(), 'button')
-    if (empty) return focusField(inDialog(), 'textarea')
+    if (!person) return focusMissing(inDialog(), 'button')
+    if (empty) return focusMissing(inDialog(), 'textarea')
     if (note && text === note.text) { clear(); close(); return }
     const result = note ? updateNote(person.id, note.id, { text }) : addNote(person.id, text)
     if (!tell(result, 'Note saved.')) return

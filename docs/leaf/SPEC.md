@@ -740,7 +740,7 @@ never leaves the app. Behind an open sheet the shell is `inert`, and the focus c
 **The keyboard** (`src/lib/keyboard.ts`, from `visualViewport`). While it is open `<html>` carries `data-kb`, `--kb` (how much of the bottom it covers) and `--see` (the height that is left). Sheets, the message field and the button of a step page stand on
 it, and the tabs step aside on a phone. No `interactive-widget` in the viewport tag. `&kb=310` shows it in the prototype.
 
-**Saving.** "Saved" appears only after `ok: true`. `tell(result, words)` (`src/lib/tell.ts`) is the one way to say what a change did: the words as a toast, with "Undo" where the result has one, or the sentence why it failed, when the banner does not say it already. It returns `result.ok`. When a write fails, the banner (`nosave`) names the cause ("This phone is out of space." or "Your browser doesn't let GURU save here. A private window does that.") and offers "Save a backup" until a write works again. `saveBackupAndSay()` (`src/lib/backup.ts`) is what every "Save a backup" button calls: it hands out the file and says where it went ("Your backup is in your downloads.", "Nothing was saved."); `changesSince(data)` gives "11 changes since then." `saveFile(name, content, type)` (`src/lib/file.ts`, text or a Blob) is the one way to hand out any other file: the phone's share sheet where it takes files, else a download, also when sharing fails. Both say `shared`, `downloaded`, `cancelled` or `failed`.
+**Saving.** "Saved" appears only after `ok: true`. `tell(result, words)` (`src/lib/tell.ts`) is the one way to say what a change did: the words as a toast, with "Undo" where the result has one, or the sentence why it failed, when the banner does not say it already. It returns `result.ok`. When a write fails, the banner (`nosave`) names the cause ("This phone is out of space." or "Your browser doesn't let GURU save here. A private window does that.") and offers "Save a backup" until a write works again. `saveBackupAndSay()` (`src/lib/backup.ts`) is what every "Save a backup" button calls: it hands out the file and says where it went ("Your backup is in your downloads.", "Nothing was saved."); `changesSince(data)` gives "11 changes since then." `saveFile(name, content, type)` (`src/lib/file.ts`, text or a Blob) is the one way to hand out any other file: the phone's share sheet where it takes files, else a download, also when sharing fails. In GURU on an iPhone's home screen it never downloads, because that opens a page without a way back ([WebKit 290847](https://bugs.webkit.org/show_bug.cgi?id=290847)). Both say `shared`, `downloaded`, `cancelled` or `failed`.
 
 **Space.** GURU keeps what it replaces (`src/state/copies.ts`): the text of an imported file, what stood here before a restore, and a text it had to repair or could not read. When a write fails because the browser is full, the store gives those copies back, imported files first, then the oldest, and tries once more; only then the banner comes. A text that could not be read is given back only after it was saved as a file. Me lists the copies, to save or delete them.
 
@@ -760,6 +760,8 @@ that is added opens as an app ([Safari 26](https://webkit.org/blog/17333/)). `na
 - GURU on the home screen starts empty, so it asks for the invite code again. GURU keeps the code that opened it (`beta.code`) and the `install` sheet shows it with "Copy". When it is not known: "You need your invite code once. It stands in your invitation."
 - Everywhere else the `install` sheet has the steps for that device, or one button where the browser offers its own prompt.
 - The manifest locks no orientation: a tablet in its stand and a phone that is held sideways show GURU as they are held.
+
+**Languages.** The page says `translate="no"`, so no browser translates it. A page translator changes the text under React, which then leaves one person's sentences on the next person's page ([React 11538](https://github.com/react/react/issues/11538)), and it sends private notes to its own server. GURU in Vietnamese would be a language of its own, written like the English one.
 
 **The one note on Today** (`src/shell/HomeNote.tsx`, first in the view; which one is decided by a pure function in `src/shell/notes.ts`). Never two at once; the first that applies:
 
@@ -1075,9 +1077,11 @@ export interface PlanInput {
 export function calendarItems(input: PlanInput): CalendarItem[]
 ```
 
-The first "Add to calendar" asks once: "Google Calendar" or "Apple, Outlook or another" (`src/lib/addTo.ts`, 6.1). A file or a link is not proof, so never say "Added". Say "Google Calendar is open. Save the event there." or "Calendar file ready. Open it to add the event."
+The first "Add to calendar" asks once: "Google Calendar" or "Apple, Outlook or another" (`src/lib/addTo.ts`, 6.1). A file or a link is not proof, so never say "Added". Say "Google Calendar is open. Save the event there." or "Calendar file ready. Open it to add the event."; on an iPhone "Saved to Files? Open it there to add the event."
 Google's link cannot carry a reminder, so with Google it also says "Google reminds you the way you set it there."
-The 30-day file is a picture of today's plan, not a live link: say so, with import steps for iPhone, Android and computer, and offer it again when 25 days have passed.
+The 30-day file is a picture of today's plan, not a live link: say so, with import steps for iPhone, Android and computer, and offer it again when 25 days have passed. A calendar keeps what an older file brought, so the next file begins the day after the last one ends, and GURU never says that a new file replaces the old one.
+
+**On an iPhone** the share sheet offers no calendar for a file. What works is "Save to Files", then the file in the Files app, "Add All" and a calendar ([iOS 26 and 18](https://www.text-2-ics.com/blog/add-ics-file-to-iphone-calendar)). The words say this before the share sheet opens, because GURU cannot speak while it is there.
 
 ### 7.9 A morning note without a server (`public/push-sw.js`, `src/pwa/mornings.ts`)
 
@@ -1093,17 +1097,18 @@ Three ways, the best one this device can do, and the others are not shown at all
 // src/pwa/mornings.ts
 export type MorningWay = 'push' | 'browser' | 'calendar'
 export function useMorningWay(): MorningWay
+export function morningsBlocked(): boolean       // the way is not `calendar` and the browser forbids notes: only the person can allow them again
 export function turnOnMornings(): Promise<{ ok: true } | { ok: false; why: 'denied' | 'failed' }>      // from a button
 export function turnOffMornings(): Promise<void>
 export function saveMornings(data: AppData, now: Date): Promise<void>                                    // the next 14 mornings, for the service worker
 export function startMornings(): void             // once at the start: keeps them fresh while mornings are on, and the badge
 export function forgetMornings(): Promise<void>   // part of "Delete everything"
 // src/services/thirtyDays.ts
-export function thirtyDays(data: AppData, now: Date, o: { kinds: MorningKind[]; remindBefore: number }): Promise<{ result: 'shared' | 'downloaded' | 'cancelled' | 'failed'; count: number }>
+export function thirtyDays(data: AppData, now: Date, o: { kinds: MorningKind[]; remindBefore: number; from?: string }): Promise<{ result: 'shared' | 'downloaded' | 'cancelled' | 'failed'; count: number }>
 ```
 
 Each time GURU opens it saves the next 14 mornings (kind of day, headline, best window) to the Cache API. On an installed app in Chrome or Edge with notifications allowed, a periodic background sync shows the note for that date, once a day.
-The browser picks the moment, so the text also fits at noon.
+The browser picks the moment, so the text also fits at noon. It is asked for every 12 hours, not every 24: with 24, one event at night would make it miss every morning after it. The note for a date comes once, between midnight and 6 pm of that day. Before the hour the person wakes it is silent and lies there when they get up. On a day when GURU was already opened there is none.
 The app badge shows follow-ups due today where the browser supports it.
 
 ### 7.10 Cities (`scripts/make-cities.mjs`, `public/data/cities.json`, `src/engine/places.ts`)

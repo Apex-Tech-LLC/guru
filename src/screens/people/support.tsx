@@ -37,13 +37,6 @@ export function saveOnEnter(save: () => void) {
   }
 }
 
-/** Puts the focus on the first field that matches, and brings it into view. */
-export function focusField(root: ParentNode | null | undefined, selector: string): void {
-  const field = root?.querySelector<HTMLElement>(selector)
-  field?.focus({ preventScroll: true })
-  field?.scrollIntoView({ block: 'center', behavior: 'instant' })
-}
-
 /** Asks for a person when a sheet was opened without one. */
 export function PersonChoice({ label, value, onChange }: { label: string; value: string | null; onChange(id: string | null): void }) {
   const data = useApp(), now = useNow()

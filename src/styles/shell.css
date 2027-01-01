@@ -91,6 +91,8 @@
 .g-step .g-note{color:inherit}
 .g-halt .g-say{padding-block:3rem 2.25rem!important}
 .g-halt-b{width:100%;margin-top:.625rem}
+/* A foot with two rows: the short notice stands above both, not on the main button */
+@media (max-width:699.98px){.g-app:has(.g-step-f>.g-halt-b,.g-step-f>.g-stop) .g-toast{bottom:calc(9rem + var(--foot))}}
 .g-step-b .g-more{margin-top:1rem}
 @media (min-width:700px){
   .g-step{align-items:center;padding-bottom:2rem}

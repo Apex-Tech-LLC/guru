@@ -1,6 +1,7 @@
 import { calendarFile, googleLink, type CalendarItem } from '../services/calendarOut'
 import { commit, getData } from '../state/store'
 import { toast } from '../parts'
+import { isIos } from './device'
 import { openSheet } from './sheet'
 import { tell } from './tell'
 
@@ -12,7 +13,7 @@ function send(item: CalendarItem, app: 'google' | 'file'): void {
     toast('Google Calendar is open. Save the event there. Google reminds you the way you set it there.')
   } else {
     void calendarFile([item], 'guru-event').then(result => {
-      if (result === 'shared' || result === 'downloaded') toast('Calendar file ready. Open it to add the event.')
+      if (result === 'shared' || result === 'downloaded') toast(isIos() ? 'Saved to Files? Open it there to add the event.' : 'Calendar file ready. Open it to add the event.')
       else if (result === 'failed') toast('The calendar file could not be saved. Try again.')
     })
   }

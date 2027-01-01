@@ -12,7 +12,8 @@ import type { SheetProps } from '../../lib/sheet'
 import { canPickContacts, pickContacts } from '../../services/contacts'
 import { readContacts } from '../../services/importVcf'
 import { ROLES } from './form'
-import { Problem, focusField, inDialog } from './support'
+import { focusMissing } from '../../lib/focus'
+import { Problem, inDialog } from './support'
 
 const WORK: Role[] = ['boss', 'coworker', 'report', 'client', 'investor']
 const FEW = 5, SEARCH = 20
@@ -109,7 +110,7 @@ export default function ContactsSheet({ close }: SheetProps) {
   function save() {
     setTried(true)
     if (!plan || !chosen) return
-    if (lacking) return focusField(inDialog(), '[aria-invalid="true"]')
+    if (lacking) return focusMissing(inDialog())
     const result = applyPeople(picksOf(plan, pick, data))
     if (!result.ok) { tell(result, ''); return }
     const { added, changed } = result.value
