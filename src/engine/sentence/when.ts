@@ -13,6 +13,7 @@ export interface Day {
   weekday?: number
   past?: boolean
   range?: boolean
+  offset?: boolean
 }
 export interface CalendarInput {
   now: Date
@@ -26,7 +27,7 @@ const monthEnd = (day: Date) => new Date(day.getFullYear(), day.getMonth() + 1, 
 const relatives = dictionary('relative'),
   spans = dictionary('spans'),
   counts = dictionary('counts'),
-  personVerbs = Object.fromEntries(dictionary('verbs').map(verb=>[verb,true]))
+  personVerbs = Object.fromEntries(dictionary('verbs').map((verb) => [verb, true]))
 export function weekdayDate(now: Date, weekday: number, next = false, past = false): Date {
   if (next) return addDays(now, -((now.getDay() + 6) % 7) + 7 + ((weekday + 6) % 7))
   if (past) return addDays(now, -((now.getDay() - weekday + 7) % 7 || 7))
@@ -37,7 +38,12 @@ function date(now: Date, day: number, month: number, year?: number, back = false
   for (let offset = 0; offset <= (year !== undefined ? 0 : 8); offset++) {
     const y = year ?? now.getFullYear() + offset * (back ? -1 : 1)
     const value = new Date(y, month - 1, day)
-    if (value.getMonth() === month - 1 && value.getDate() === day && (year !== undefined || (back ? value <= now : value >= now))) return value
+    if (
+      value.getMonth() === month - 1 &&
+      value.getDate() === day &&
+      (year !== undefined || (back ? value <= now : value >= now))
+    )
+      return value
   }
   return null
 }
@@ -49,23 +55,33 @@ function ordinal(now: Date, day: number, back = false): Date | null {
   }
   return null
 }
-const digit = (w: Word[], i: number): number | null => (/^\d+$/.test(key(w, i)) ? Number(key(w, i)) : null)
-function ordinalEnd(w: Word[], i: number): number {
-  if (digit(w, i) === null) return 0
-  return is(key(w, i + 1), grammar.ordinal) ? i + 2 : i + 1
+const digit = (tokens: Word[], index: number): number | null =>
+  /^\d+$/.test(key(tokens, index)) ? Number(key(tokens, index)) : null
+function ordinalEnd(tokens: Word[], index: number): number {
+  if (digit(tokens, index) === null) return 0
+  return is(key(tokens, index + 1), grammar.ordinal) ? index + 2 : index + 1
 }
 type AddDay = (a: number, b: number, from: Date, certainty?: number, extra?: Partial<Day>) => void
-interface CalendarRead { w: Word[]; input: CalendarInput; now: Date; out: Piece<Day>[]; guards: Piece[]; workdays: number[]; dayFirst: boolean; add: AddDay }
-export function readDays(w: Word[], input: CalendarInput, guards: Piece[], dayFirst: boolean): Piece<Day>[] {
+interface CalendarRead {
+  tokens: Word[]
+  input: CalendarInput
+  now: Date
+  out: Piece<Day>[]
+  guards: Piece[]
+  workdays: number[]
+  dayFirst: boolean
+  add: AddDay
+}
+export function readDays(tokens: Word[], input: CalendarInput, guards: Piece[], dayFirst: boolean): Piece<Day>[] {
   const now = midnight(input.now),
     out: Piece<Day>[] = []
   const workdays = input.workdays?.length ? input.workdays : [1, 2, 3, 4, 5]
   const add = (a: number, b: number, from: Date, certainty = confidence.named, extra: Partial<Day> = {}) => {
     if (!Number.isFinite(+from)) return
-    b = phrase(w, b, 'solar') || b
-    if (is(key(w, a - 1), grammar.article)) a--
-    if (phrase(w, a - 1, grammar.lunarStart)) a--
-    a = prefix(w, prefix(w, a))
+    b = phrase(tokens, b, 'solar') || b
+    if (is(key(tokens, a - 1), grammar.article)) a--
+    if (phrase(tokens, a - 1, grammar.lunarStart)) a--
+    a = prefix(tokens, prefix(tokens, a))
     out.push(
       piece(
         'day',
@@ -83,34 +99,54 @@ export function readDays(w: Word[], input: CalendarInput, guards: Piece[], dayFi
       ),
     )
   }
-  const c: CalendarRead = { w, input, now, out, guards, workdays, dayFirst, add }
-  for (let i = 0; i < w.length; i++) {
-    if (w[i].opaque || guards.some((guard) => i >= guard.a && i < guard.b)) continue
-    readRelativeDay(c, i)
-    readDateOffset(c, i)
-    readNumericDate(c, i)
-    readNamedMonth(c, i)
-    readWeekday(c, i)
-    readOrdinalDate(c, i)
-    readRankedWeekday(c, i)
-    readPartDay(c, i)
+  const context: CalendarRead = { tokens, input, now, out, guards, workdays, dayFirst, add }
+  for (let index = 0; index < tokens.length; index++) {
+    if (tokens[index].opaque || guards.some((guard) => index >= guard.a && index < guard.b)) continue
+    readRelativeDay(context, index)
+    readDateOffset(context, index)
+    readNumericDate(context, index)
+    readNamedMonth(context, index)
+    readWeekday(context, index)
+    readOrdinalDate(context, index)
+    readRankedWeekday(context, index)
+    readPartDay(context, index)
   }
-  joinDescriptiveDate(c)
-  joinDayCandidates(c)
-  out.push(...readNamedDays(w, input).filter(p => !out.some(q => q.confidence>=confidence.explicit && +q.value.from===+p.value.from)), ...readLunar(w, input), ...readPositions(w, input), ...readWeekdayLists(w, input))
+  joinDescriptiveDate(context)
+  readAnchoredOffsets(context)
+  joinDayCandidates(context)
+  out.push(
+    ...readNamedDays(tokens, input).filter(
+      (p) => !out.some((q) => q.confidence >= confidence.explicit && +q.value.from === +p.value.from),
+    ),
+    ...readLunar(tokens, input),
+    ...readPositions(tokens, input),
+    ...readWeekdayLists(tokens, input),
+  )
   return uncovered(out, guards)
 }
-function readRelativeDay(c: CalendarRead, i: number): void {
-  const { w, input, now, add } = c
-  const relative = lookup(w, i, relatives)
-  const personVerb = relative && guardsAtPerson(c,relative.end) && !!lookup(w,i,personVerbs)
-  if (relative && !personVerb && !(phrase(w, i, 'ambiguousTomorrow') && w[i].raw === w[i].folded && i > 0 && !lookup(w, i - 1, dictionary('parts'))) && !(phrase(w, i, grammar.every) && lookup(w, i + 1, weekdays)) && !lookup(w, i, dictionary('repeats')) && !(is(key(w, i), grammar.bareTomorrow) && is(key(w, i + 1), 'someday')))
-    add(i, relative.end, addDays(now, relative.value), confidence.marked, {
+function readRelativeDay(context: CalendarRead, index: number): void {
+  const { tokens, input, now, add } = context
+  const relative = lookup(tokens, index, relatives)
+  const personVerb = relative && guardsAtPerson(context, relative.end) && !!lookup(tokens, index, personVerbs)
+  if (
+    relative &&
+    !personVerb &&
+    !(
+      phrase(tokens, index, 'ambiguousTomorrow') &&
+      tokens[index].raw === tokens[index].folded &&
+      index > 0 &&
+      !lookup(tokens, index - 1, dictionary('parts'))
+    ) &&
+    !(phrase(tokens, index, grammar.every) && lookup(tokens, index + 1, weekdays)) &&
+    !lookup(tokens, index, dictionary('repeats')) &&
+    !(is(key(tokens, index), grammar.bareTomorrow) && is(key(tokens, index + 1), 'someday'))
+  )
+    add(index, relative.end, addDays(now, relative.value), confidence.marked, {
       ...{
         past: relative.value < 0,
       },
     })
-  const span = lookup(w, i, spans)
+  const span = lookup(tokens, index, spans)
   if (span) {
     const [kind, offset] = span.value.split('+'),
       shift = Number(offset || 0)
@@ -132,114 +168,206 @@ function readRelativeDay(c: CalendarRead, i: number): void {
       from = new Date(now.getFullYear() + shift, 0, 1)
       to = new Date(from.getFullYear(), 11, 31)
     }
-    add(i, span.end, from, confidence.context, {
+    add(index, span.end, from, confidence.context, {
       to: to,
       span: kind as Day['span'],
       certain: false,
     })
   }
 }
-function readDateOffset(c: CalendarRead, i: number): void {
-  const { w, now, workdays, add } = c
-  const endMonth = phrase(w, i, grammar.monthEnd)
-  if (endMonth) add(i, endMonth, monthEnd(now), confidence.explicit)
-  const endWeek = phrase(w, i, grammar.weekEnd)
+function readDateOffset(context: CalendarRead, index: number): void {
+  const { tokens, now, workdays, add } = context
+  const endMonth = phrase(tokens, index, grammar.monthEnd)
+  if (endMonth) add(index, endMonth, monthEnd(now), confidence.explicit)
+  const endWeek = phrase(tokens, index, grammar.weekEnd)
   if (endWeek) {
     let end = addDays(now, (7 - now.getDay()) % 7)
     while (!workdays.includes(end.getDay())) end = addDays(end, -1)
     if (end < now) end = addDays(end, 7)
-    add(i, endWeek, end, confidence.explicit)
+    add(index, endWeek, end, confidence.explicit)
   }
-  // Calendar quantities advance dates, never a fixed number of milliseconds.
-  const inEnd = phrase(w, i, grammar.inWords),
-    quantityStart = inEnd || i
-  const count = num(w, quantityStart),
-    unit = units[key(w, quantityStart + 1)]
-  const fromNow = phrase(w, quantityStart + 2, grammar.fromNow)
-  if (count !== null && unit >= 1440 && (inEnd || fromNow)) {
-    add(i, fromNow || quantityStart + 2, addDays(now, (count * unit) / 1440), confidence.explicit)
+  const head = phrase(tokens, index, grammar.delayBefore)
+  const quantity = calendarQuantity(tokens, head || index)
+  if (!quantity) return
+  const fromNow = phrase(tokens, quantity.end, grammar.fromNow)
+  const later = phrase(tokens, quantity.end, grammar.delayAfter)
+  if (!head && !fromNow && !later) return
+  add(
+    index,
+    fromNow || later || quantity.end,
+    shiftCalendarDate(now, quantity.count, quantity.unit),
+    confidence.certain,
+    { offset: true },
+  )
+}
+
+type CalendarUnit = ReturnType<typeof dictionary<'calendarUnits'>>[string]
+export function calendarQuantity(tokens: Word[], index: number) {
+  const number = lookup(tokens, index, dictionary('numbers'))
+  let count = digit(tokens, index) ?? number?.value
+  if (count === undefined || count <= 0) return null
+  let end = number?.end ?? index + 1
+  if (count === 0.5 && is(key(tokens, end), grammar.numberArticles)) end++
+  const unit = lookup(tokens, end, dictionary('calendarUnits'))
+  if (!unit) {
+    const minutes = units[key(tokens, end)]
+    return minutes >= 1440 ? { count: (count * minutes) / 1440, unit: 'day' as const, end: end + 1 } : null
   }
-  const weekFrom = phrase(w, i, grammar.weekFrom)
-  if (weekFrom) {
-    const weekday = lookup(w, weekFrom, weekdays),
-      relative = lookup(w, weekFrom, relatives)
-    if (weekday)
-      add(i, weekday.end, addDays(weekdayDate(now, weekday.value), 7), confidence.certain)
-    else if (relative) add(i, relative.end, addDays(now, relative.value + 7), confidence.certain)
+  end = unit.end
+  const half = phrase(tokens, end, grammar.andHalf) || phrase(tokens, end, grammar.halfSuffix)
+  if (half) {
+    count += 0.5
+    end = half
+  }
+  return { count, unit: unit.value, end }
+}
+export function shiftCalendarDate(day: Date, count: number, unit: CalendarUnit): Date {
+  if (unit === 'month' || unit === 'quarter' || unit === 'year') {
+    const months = count * (unit === 'year' ? 12 : unit === 'quarter' ? 3 : 1)
+    const whole = Math.trunc(months)
+    const first = new Date(day.getFullYear(), day.getMonth() + whole, 1)
+    const clamped = new Date(first.getFullYear(), first.getMonth(), Math.min(day.getDate(), monthEnd(first).getDate()))
+    return addDays(clamped, Math.round((months - whole) * 30))
+  }
+  return addDays(day, count * (unit === 'day' ? 1 : 7))
+}
+function readAnchoredOffsets(context: CalendarRead): void {
+  const { tokens, out, add } = context
+  const days = out.filter((candidate) => candidate.value.span === 'day' && !candidate.value.range)
+  for (let index = 0; index < tokens.length; index++) {
+    const quantity = calendarQuantity(tokens, index)
+    if (!quantity) continue
+    const from = phrase(tokens, quantity.end, 'quantityFrom')
+    if (!from) continue
+    const anchor = days.filter((candidate) => candidate.a === from).sort((a, b) => b.confidence - a.confidence)[0]
+    if (!anchor) continue
+    add(
+      index,
+      anchor.b,
+      shiftCalendarDate(anchor.value.from, quantity.count, quantity.unit),
+      confidence.composite + 40,
+      { offset: true },
+    )
   }
 }
-function readNumericDate(c: CalendarRead, i: number): void {
-  const { w, input, now, dayFirst, add } = c
-  const k = key(w, i)
-  const n = digit(w, i)
+export function calendarJoin(tokens: Word[], index: number): boolean {
+  const end = phrase(tokens, index, grammar.rangeDay)
+  if (!end) return false
+  if (lookup(tokens, end, weekdays) || lookup(tokens, end, months) || lookup(tokens, end, relatives)) return true
+  const dayPrefix = phrase(tokens, end, grammar.dateDay)
+  if (dayPrefix && digit(tokens, dayPrefix) !== null) return true
+  return (
+    digit(tokens, end) !== null &&
+    (['/', '-', '.'].includes(key(tokens, end + 1)) ||
+      is(key(tokens, end + 1), grammar.ordinal) ||
+      !!lookup(tokens, end + 1, months))
+  )
+}
+function readNumericDate(context: CalendarRead, index: number): void {
+  const { tokens, input, now, dayFirst, add } = context
+  const k = key(tokens, index)
+  const n = digit(tokens, index)
   if (n !== null) {
     let value: Date | null = null,
-      end = i
-    if (k.length === 4 && key(w, i + 1) === '-' && digit(w, i + 2) !== null && key(w, i + 3) === '-') {
-      value = date(now, digit(w, i + 4)!, digit(w, i + 2)!, n)
-      end = i + 5
+      end = index
+    if (
+      k.length === 4 &&
+      key(tokens, index + 1) === '-' &&
+      digit(tokens, index + 2) !== null &&
+      key(tokens, index + 3) === '-'
+    ) {
+      value = date(now, digit(tokens, index + 4)!, digit(tokens, index + 2)!, n)
+      end = index + 5
     }
-    const other = digit(w, i + 2),
-      separator = key(w, i + 1)
-    if (other !== null && (separator === '/' || separator === '-' && n > 12 && n <= 31 && other <= 12 && !is(key(w, i + 3), grammar.am) && !is(key(w, i + 3), grammar.pm) && !is(key(w, i + 3), grammar.clockUnits) && key(w, i + 3) !== ':' || separator === '.' && (key(w, i + 3) === '.' || n > 12 && other <= 12))) {
-      const firstDay = w[i].locale > 0 || dayFirst || input.dayFirst || separator === '.' || n > 12 || is(key(w, i - 1), grammar.dateDay)
-      const year = key(w, i + 3) === '/' && /^\d{2}(?:\d{2})?$/.test(key(w, i + 4)) ? (digit(w, i + 4)! < 100 ? 2000 + digit(w, i + 4)! : digit(w, i + 4)!) : undefined
-      value = other > 12 ? date(now, other, n, year, input.back) : date(now, firstDay ? n : other, firstDay ? other : n, year, input.back)
-      end = i + (year ? 5 : separator === '.' && key(w, i + 3) === '.' ? 4 : 3)
+    const other = digit(tokens, index + 2),
+      separator = key(tokens, index + 1)
+    if (
+      other !== null &&
+      (separator === '/' ||
+        (separator === '-' &&
+          n > 12 &&
+          n <= 31 &&
+          other <= 12 &&
+          !is(key(tokens, index + 3), grammar.am) &&
+          !is(key(tokens, index + 3), grammar.pm) &&
+          !is(key(tokens, index + 3), grammar.clockUnits) &&
+          key(tokens, index + 3) !== ':') ||
+        (separator === '.' && (key(tokens, index + 3) === '.' || (n > 12 && other <= 12))))
+    ) {
+      const firstDay =
+        tokens[index].locale > 0 ||
+        dayFirst ||
+        input.dayFirst ||
+        separator === '.' ||
+        n > 12 ||
+        is(key(tokens, index - 1), grammar.dateDay)
+      const year =
+        key(tokens, index + 3) === '/' && /^\d{2}(?:\d{2})?$/.test(key(tokens, index + 4))
+          ? digit(tokens, index + 4)! < 100
+            ? 2000 + digit(tokens, index + 4)!
+            : digit(tokens, index + 4)!
+          : undefined
+      value =
+        other > 12
+          ? date(now, other, n, year, input.back)
+          : date(now, firstDay ? n : other, firstDay ? other : n, year, input.back)
+      end = index + (year ? 5 : separator === '.' && key(tokens, index + 3) === '.' ? 4 : 3)
     }
-    if (value && !phrase(w, end, grammar.lunar) && !(n === 24 && other === 7 && separator === '/')) add(i, end, value, confidence.certain)
+    if (value && !phrase(tokens, end, grammar.lunar) && !(n === 24 && other === 7 && separator === '/'))
+      add(index, end, value, confidence.certain)
   }
 }
-function adjacentMonthDay(w: Word[], i: number, monthEndIndex: number) {
-  let a = i,
+function adjacentMonthDay(tokens: Word[], index: number, monthEndIndex: number) {
+  let a = index,
     end = monthEndIndex,
     day: number | null = null
   // The day adjacent to a month must be a digit, never an article, number word, or clock.
-  let before = i - 1
-  if (is(key(w, before), grammar.of)) before--
-  if (is(key(w, before), grammar.ordinal)) before--
+  let before = index - 1
+  if (is(key(tokens, before), grammar.of)) before--
+  if (is(key(tokens, before), grammar.ordinal)) before--
   if (
-    digit(w, before) !== null &&
-    digit(w, before)! <= 31 &&
-    digit(w, before)! >= 1 &&
-    ![':', '.'].includes(key(w, before - 1)) &&
-    !is(key(w, before - 1), grammar.clockOnlyMarkers) &&
-    !(is(key(w, before - 1), grammar.clockUnits) && w[before - 1].b === w[before].a) &&
-    !is(key(w, i - 1), grammar.dateDay) &&
-    !is(key(w, before - 1), 'numberedNouns')
+    digit(tokens, before) !== null &&
+    digit(tokens, before)! <= 31 &&
+    digit(tokens, before)! >= 1 &&
+    ![':', '.'].includes(key(tokens, before - 1)) &&
+    !is(key(tokens, before - 1), grammar.clockOnlyMarkers) &&
+    !(is(key(tokens, before - 1), grammar.clockUnits) && tokens[before - 1].b === tokens[before].a) &&
+    !is(key(tokens, index - 1), grammar.dateDay) &&
+    !is(key(tokens, before - 1), 'numberedNouns')
   ) {
-    day = digit(w, before)
+    day = digit(tokens, before)
     a = before
   } else {
-    if (key(w, end) === '.') end++
-    day = digit(w, end)
-    if (day !== null) end = ordinalEnd(w, end)
+    if (key(tokens, end) === '.') end++
+    day = digit(tokens, end)
+    if (day !== null) end = ordinalEnd(tokens, end)
   }
   return { a, end, day }
 }
-function readNamedMonth(c: CalendarRead, i: number): void {
-  const { w, input, now, workdays, add } = c
-  const month = lookup(w, i, months)
-  if (month && !phrase(w, i, grammar.nextMonth)) {
-    let { a, end, day } = adjacentMonthDay(w, i, month.end)
+function readNamedMonth(context: CalendarRead, index: number): void {
+  const { tokens, input, now, workdays, add } = context
+  const month = lookup(tokens, index, months)
+  if (month && !phrase(tokens, index, grammar.nextMonth)) {
+    let { a, end, day } = adjacentMonthDay(tokens, index, month.end)
     const dayIsClock =
-      ((is(key(w, end), grammar.am) || is(key(w, end), grammar.pm)) && (key(w,end).length > 1 || w[end]?.a === w[end-1]?.b)) ||
-      key(w, end) === ':' ||
-      is(key(w, end), grammar.clockUnits) ||
-      ['.', ':'].includes(key(w, a - 1)) ||
-      (a > 0 && is(key(w, a - 1), grammar.clockUnits) && w[a - 1].b === w[a].a)
+      ((is(key(tokens, end), grammar.am) || is(key(tokens, end), grammar.pm)) &&
+        (key(tokens, end).length > 1 || tokens[end]?.a === tokens[end - 1]?.b)) ||
+      key(tokens, end) === ':' ||
+      is(key(tokens, end), grammar.clockUnits) ||
+      ['.', ':'].includes(key(tokens, a - 1)) ||
+      (a > 0 && is(key(tokens, a - 1), grammar.clockUnits) && tokens[a - 1].b === tokens[a].a)
     if (day !== null && day >= 1 && day <= 31 && !dayIsClock) {
-      const comma = key(w, end) === ','
+      const comma = key(tokens, end) === ','
       if (comma) end++
       let year: number | undefined
-      if (/^\d{4}$/.test(key(w, end))) {
-        year = digit(w, end)!
+      if (/^\d{4}$/.test(key(tokens, end))) {
+        year = digit(tokens, end)!
         end++
       } else if (comma) end--
       const value = date(now, day, month.value, year, input.back)
-      if (value && !phrase(w, end, grammar.lunar)) add(a, end, value, confidence.certain)
-      if (value && a === i && ['-', 'â€“', 'â€”'].includes(key(w, end)) && digit(w, end + 1) !== null) {
-        const last = date(now, digit(w, end + 1)!, month.value, year)
+      if (value && !phrase(tokens, end, grammar.lunar)) add(a, end, value, confidence.certain)
+      if (value && a === index && ['-', 'â€“', 'â€”'].includes(key(tokens, end)) && digit(tokens, end + 1) !== null) {
+        const last = date(now, digit(tokens, end + 1)!, month.value, year)
         if (last)
           add(a, end + 2, value, confidence.composite, {
             ...{ range: true },
@@ -247,8 +375,8 @@ function readNamedMonth(c: CalendarRead, i: number): void {
             span: 'day',
           })
       }
-      if (value && a > 1 && is(key(w, a - 1), grammar.rangeDay) && digit(w, a - 2) !== null) {
-        const first = date(now, digit(w, a - 2)!, month.value, year)
+      if (value && a > 1 && is(key(tokens, a - 1), grammar.rangeDay) && digit(tokens, a - 2) !== null) {
+        const first = date(now, digit(tokens, a - 2)!, month.value, year)
         if (first)
           add(a - 2, end, first, confidence.composite, {
             ...{ range: true },
@@ -257,16 +385,17 @@ function readNamedMonth(c: CalendarRead, i: number): void {
           })
       }
     } else if (
-      is(key(w, i - 1), grammar.inWords) ||
-      is(key(w, i - 1), grammar.by) ||
-      is(key(w, i - 1), grammar.before) || w[i].locale > 0
+      is(key(tokens, index - 1), grammar.inWords) ||
+      is(key(tokens, index - 1), grammar.by) ||
+      is(key(tokens, index - 1), grammar.before) ||
+      tokens[index].locale > 0
     ) {
       let first = new Date(now.getFullYear(), month.value - 1, 1)
       let working = first
       while (!workdays.includes(working.getDay())) working = addDays(working, 1)
       if (working < now) first = new Date(now.getFullYear() + 1, month.value - 1, 1)
-      const yearEnd = lookup(w, month.end, spans)
-      add(i, yearEnd?.value === 'year' ? yearEnd.end : month.end, first, confidence.context, {
+      const yearEnd = lookup(tokens, month.end, spans)
+      add(index, yearEnd?.value === 'year' ? yearEnd.end : month.end, first, confidence.context, {
         to: monthEnd(first),
         span: 'month',
         certain: false,
@@ -274,91 +403,136 @@ function readNamedMonth(c: CalendarRead, i: number): void {
     }
   }
 }
-function readWeekday(c: CalendarRead, i: number): void {
-  const { w, now, add } = c
-  const k = key(w, i)
+function readWeekday(context: CalendarRead, index: number): void {
+  const { tokens, now, add } = context
+  const k = key(tokens, index)
   const weekday =
-    lookup(w, i, weekdays) ||
-    (pluralBase(k) !== undefined ? { end: i + 1, value: weekdays[pluralBase(k)!] } : null)
+    lookup(tokens, index, weekdays) ||
+    (pluralBase(k) !== undefined ? { end: index + 1, value: weekdays[pluralBase(k)!] } : null)
   if (weekday) {
-    let a = i,
+    let a = index,
       end = weekday.end,
-      next = is(key(w, i - 1), grammar.next),
-      past = is(key(w, i - 1), grammar.last)
-    if (next || past || is(key(w, i - 1), grammar.current)) a--
-    if (i >= 2 && phrase(w, i - 2, grammar.coming) === i) a -= 2
-    const suffix = phrase(w, end, grammar.nextWeekSuffix)
+      next = is(key(tokens, index - 1), grammar.next),
+      past = is(key(tokens, index - 1), grammar.last)
+    if (next || past || is(key(tokens, index - 1), grammar.current)) a--
+    if (index >= 2 && phrase(tokens, index - 2, grammar.coming) === index) a -= 2
+    const suffix = phrase(tokens, end, grammar.nextWeekSuffix)
     if (suffix) {
       next = true
       end = suffix
-      if (phrase(w, end, grammar.delayAfter)) end = phrase(w, end, grammar.delayAfter)
+      if (phrase(tokens, end, grammar.delayAfter)) end = phrase(tokens, end, grammar.delayAfter)
     }
-    if (phrase(w, end, grammar.daySuffix)) end = phrase(w, end, grammar.daySuffix)
-    const preceding = lookup(w, a - 2, spans)
+    if (!calendarJoin(tokens, end) && phrase(tokens, end, grammar.daySuffix))
+      end = phrase(tokens, end, grammar.daySuffix)
+    const preceding = lookup(tokens, a - 2, spans)
     if (preceding?.end === a && preceding.value === 'week+1') {
       next = true
       a -= 2
     }
     let value = weekdayDate(now, weekday.value, next, past)
-    if (is(key(w,a-1),'queryAfter')) {
-      value = addDays(value,1)
-      while (!c.workdays.includes(value.getDay())) value = addDays(value,1)
+    if (is(key(tokens, a - 1), 'queryAfter')) {
+      value = addDays(value, 1)
+      while (!context.workdays.includes(value.getDay())) value = addDays(value, 1)
       a--
     }
     if (suffix && end > suffix) value = addDays(value, 7)
-    ;({end,value}=weekdayOrdinal(c,end,weekday.value,value))
-    const fixedName = grammar.terms('fixedWeekdays').some(form => { const tokens = form.split(' '); return tokens.some((_, offset) => tokens.every((token, n) => w[i - offset + n]?.raw === token)) })
+    ;({ end, value } = weekdayOrdinal(context, end, weekday.value, value))
+    const fixedName = grammar.terms('fixedWeekdays').some((form) => {
+      const nameWords = form.split(' ')
+      return nameWords.some((_, offset) => nameWords.every((token, n) => tokens[index - offset + n]?.raw === token))
+    })
     if (fixedName) return
-    const nearClock = digit(w, end) !== null || is(key(w, end), grammar.clockMarkers) || !!lookup(w, end, dictionary('parts')) || end === w.length
-    add(a, end, value, nearClock ? confidence.named + 1 : confidence.named, { ...{ weekday: weekday.value, past: past } })
+    const nearClock =
+      digit(tokens, end) !== null ||
+      is(key(tokens, end), grammar.clockMarkers) ||
+      !!lookup(tokens, end, dictionary('parts')) ||
+      end === tokens.length
+    add(a, end, value, nearClock ? confidence.named + 1 : confidence.named, {
+      ...{ weekday: weekday.value, past: past },
+    })
   }
 }
-function readOrdinalDate(c: CalendarRead, i: number): void {
-  const { w, input, now, out, guards, add } = c
-  const n = digit(w, i)
-  const afterOrdinal = ordinalEnd(w, i)
-  if (afterOrdinal && is(key(w, i + 1), grammar.ordinal)) {
-    const afterOf = is(key(w, afterOrdinal), grammar.of) ? afterOrdinal + 1 : afterOrdinal
-    const nextMonth = phrase(w, afterOf, grammar.nextMonth),
-      everyMonth = phrase(w, afterOf, grammar.everyMonth)
+function readOrdinalDate(context: CalendarRead, index: number): void {
+  const { tokens, input, now, out, guards, add } = context
+  const n = digit(tokens, index)
+  readWordOrdinal(context, index)
+  const afterOrdinal = ordinalEnd(tokens, index)
+  if (afterOrdinal && is(key(tokens, index + 1), grammar.ordinal)) {
+    const afterOf = is(key(tokens, afterOrdinal), grammar.of) ? afterOrdinal + 1 : afterOrdinal
+    const nextMonth = phrase(tokens, afterOf, grammar.nextMonth),
+      everyMonth = phrase(tokens, afterOf, grammar.everyMonth)
     if (nextMonth || everyMonth) {
       let value = new Date(now.getFullYear(), now.getMonth() + 1, n!)
       if (everyMonth && n! >= now.getDate()) value = new Date(now.getFullYear(), now.getMonth(), n!)
-      add(i, nextMonth || everyMonth, value, confidence.certain)
+      add(index, nextMonth || everyMonth, value, confidence.certain)
     } else if (
-      is(key(w, i - 1), grammar.article) &&
-      (afterOrdinal === w.length ||
-        /^\W$/u.test(key(w, afterOrdinal)) ||
-        is(key(w, afterOrdinal), grammar.clockMarkers) ||
-        digit(w, afterOrdinal) !== null)
+      is(key(tokens, index - 1), grammar.article) &&
+      (afterOrdinal === tokens.length ||
+        /^\W$/u.test(key(tokens, afterOrdinal)) ||
+        is(key(tokens, afterOrdinal), grammar.clockMarkers) ||
+        digit(tokens, afterOrdinal) !== null)
     ) {
       const value = ordinal(now, n!, input.back)
-      if (value) add(i - 1, afterOrdinal, value, confidence.explicit)
+      if (value) add(index - 1, afterOrdinal, value, confidence.explicit)
     }
   }
-  const dateDay = phrase(w, i, grammar.dateDay)
+  const dateDay = phrase(tokens, index, grammar.dateDay)
   if (
     dateDay &&
-    digit(w, dateDay) !== null &&
-    !is(key(w, i - 1), grammar.every) &&
-    !phrase(w, i - 1, grammar.allDay) &&
-    (digit(w, i - 1) === null || guards.some(p => i - 1 >= p.a && i - 1 < p.b) || w[i - 2]?.b === w[i - 1]?.a && (key(w, i - 2) === ':' || is(key(w, i - 2), grammar.clockUnits))) && !is(key(w, dateDay + 1), grammar.clockUnits) && key(w, dateDay + 1) !== ':'
+    digit(tokens, dateDay) !== null &&
+    !is(key(tokens, index - 1), grammar.every) &&
+    !phrase(tokens, index - 1, grammar.allDay) &&
+    (digit(tokens, index - 1) === null ||
+      guards.some((p) => index - 1 >= p.a && index - 1 < p.b) ||
+      (tokens[index - 2]?.b === tokens[index - 1]?.a &&
+        (key(tokens, index - 2) === ':' || is(key(tokens, index - 2), grammar.clockUnits)))) &&
+    !is(key(tokens, dateDay + 1), grammar.clockUnits) &&
+    key(tokens, dateDay + 1) !== ':'
   ) {
-    const nextMonth = phrase(w, dateDay + 1, grammar.nextMonth)
+    const nextMonth = phrase(tokens, dateDay + 1, grammar.nextMonth)
     const value = nextMonth
-      ? new Date(now.getFullYear(), now.getMonth() + 1, digit(w, dateDay)!)
-      : ordinal(now, digit(w, dateDay)!, input.back)
-    const numeric = out.find(candidate => candidate.a >= i && candidate.a <= dateDay && candidate.b > dateDay + 1)
-    const thisMonth = lookup(w, dateDay + 1, spans)
-    if (value && !numeric) add(i, nextMonth || (thisMonth?.value === 'month' ? thisMonth.end : dateDay + 1), value, nextMonth ? confidence.certain : confidence.marked)
+      ? new Date(now.getFullYear(), now.getMonth() + 1, digit(tokens, dateDay)!)
+      : ordinal(now, digit(tokens, dateDay)!, input.back)
+    const numeric = out.find((candidate) => candidate.a >= index && candidate.a <= dateDay && candidate.b > dateDay + 1)
+    const thisMonth = lookup(tokens, dateDay + 1, spans)
+    if (value && !numeric)
+      add(
+        index,
+        nextMonth || (thisMonth?.value === 'month' ? thisMonth.end : dateDay + 1),
+        value,
+        nextMonth ? confidence.certain : confidence.marked,
+      )
   }
 }
-function readRankedWeekday(c: CalendarRead, i: number): void {
-  const { w, now, add } = c
-  const rank = num(w, i),
-    rankedDay = lookup(w, i + 1, weekdays)
-  if (rank !== null && rankedDay && is(key(w, rankedDay.end), grammar.of)) {
-    const rankedMonth = lookup(w, rankedDay.end + 1, months)
+function readWordOrdinal(context: CalendarRead, index: number): void {
+  const { tokens, input, now, add } = context
+  const ordinalWord = lookup(tokens, index, dictionary('ordinalDays'))
+  if (!ordinalWord || !is(key(tokens, index - 1), grammar.article) || !is(key(tokens, index - 2), 'ordinalStart'))
+    return
+  const end = ordinalWord.end
+  const month = is(key(tokens, end), grammar.of) ? lookup(tokens, end + 1, months) : null
+  const boundary =
+    end === tokens.length ||
+    /^\W$/u.test(key(tokens, end)) ||
+    phrase(tokens, end, grammar.clockMarkers) ||
+    phrase(tokens, end, grammar.partPrefix) ||
+    lookup(tokens, end, dictionary('parts')) ||
+    lookup(tokens, end, relatives) ||
+    digit(tokens, end) !== null
+  if (!month && !boundary) return
+  const year = month ? digit(tokens, month.end) : null
+  const explicitYear = year !== null && year >= 1900 && year <= 2100
+  const value = month
+    ? date(now, ordinalWord.value, month.value, explicitYear ? year : undefined, input.back)
+    : ordinal(now, ordinalWord.value, input.back)
+  if (value) add(index - 1, month ? month.end + (explicitYear ? 1 : 0) : end, value, confidence.certain)
+}
+function readRankedWeekday(context: CalendarRead, index: number): void {
+  const { tokens, now, add } = context
+  const rank = num(tokens, index),
+    rankedDay = lookup(tokens, index + 1, weekdays)
+  if (rank !== null && rankedDay && is(key(tokens, rankedDay.end), grammar.of)) {
+    const rankedMonth = lookup(tokens, rankedDay.end + 1, months)
     if (rankedMonth) {
       for (let year = now.getFullYear(); year < now.getFullYear() + 3; year++) {
         const first = new Date(year, rankedMonth.value - 1, 1),
@@ -368,63 +542,71 @@ function readRankedWeekday(c: CalendarRead, i: number): void {
             ? addDays(last, -((last.getDay() - rankedDay.value + 7) % 7))
             : addDays(first, ((rankedDay.value - first.getDay() + 7) % 7) + (rank - 1) * 7)
         if (value >= now) {
-          add(is(key(w, i - 1), grammar.article) ? i - 1 : i, rankedMonth.end, value, confidence.composite)
+          add(
+            is(key(tokens, index - 1), grammar.article) ? index - 1 : index,
+            rankedMonth.end,
+            value,
+            confidence.composite,
+          )
           break
         }
       }
     }
   }
 }
-function readPartDay(c: CalendarRead, i: number): void {
-  const { w, now, add } = c
-  const paired = lookup(w, i, partDays)
-  if (paired && !lookup(w,i+paired.value[2],dictionary('repeats')))
-    add(
-      i + paired.value[2],
-      paired.end,
-      addDays(now, paired.value[1]),
-      confidence.marked,
-    )
+function readPartDay(context: CalendarRead, index: number): void {
+  const { tokens, now, add } = context
+  const paired = lookup(tokens, index, partDays)
+  if (paired && !lookup(tokens, index + paired.value[2], dictionary('repeats')))
+    add(index + paired.value[2], paired.end, addDays(now, paired.value[1]), confidence.marked)
 }
-function joinDescriptiveDate(c: CalendarRead): void {
-  const { w, out } = c
+function joinDescriptiveDate(context: CalendarRead): void {
+  const { tokens, out } = context
   // A descriptive weekday and an explicit date are one piece, including their punctuation and day marker.
   for (const explicit of [...out].filter(
     (candidate) => candidate.confidence >= confidence.explicit && !candidate.value.range,
   )) {
     for (const weekday of out.filter((candidate) => candidate.value.weekday !== undefined)) {
       if (weekday.a >= explicit.a || weekday.b > explicit.b || explicit.a - weekday.b > 2) continue
-      const between = w.slice(Math.min(weekday.b, explicit.a), explicit.a)
+      const between = tokens.slice(Math.min(weekday.b, explicit.a), explicit.a)
       if (!between.every((word) => word.key === ',' || is(word.key, grammar.article) || is(word.key, grammar.dateDay)))
         continue
       out.push({ ...explicit, a: weekday.a, confidence: confidence.composite })
     }
   }
 }
-function joinDayCandidates(c: CalendarRead): void {
-  const { w, out } = c
+function joinDayCandidates(context: CalendarRead): void {
+  const { tokens, out } = context
   // Join complete day candidates, leaving clock ranges to the hour reader.
-  const singles = out.filter(
-    (candidate) => candidate.value.span === 'day' && !candidate.value.range,
-  )
+  const singles = out.filter((candidate) => candidate.value.span === 'day' && !candidate.value.range)
   for (const first of singles) {
     let end = first.b,
       dates = [first.value.from],
       finish = first
-    while (end < w.length) {
-      const join = is(key(w, end), grammar.rangeDay) || key(w, end) === ','
-      const next = singles.filter((candidate) => (candidate.a === end + (join ? 1 : 0) || candidate.a === end - 1 && candidate.b > end + 1 && is(key(w, end - 1), grammar.every))).sort((a, b) => b.b - a.b)[0]
+    while (end < tokens.length) {
+      const join = is(key(tokens, end), grammar.rangeDay) || key(tokens, end) === ','
+      const next = singles
+        .filter(
+          (candidate) =>
+            candidate.a === end + (join ? 1 : 0) ||
+            (candidate.a === end - 1 && candidate.b > end + 1 && is(key(tokens, end - 1), grammar.every)),
+        )
+        .sort((a, b) => b.b - a.b)[0]
       if (!next) break
       dates.push(next.value.from)
       end = next.b
       finish = next
     }
     if (dates.length < 2) continue
-    const range = is(key(w, first.a - 1), grammar.between) || w.slice(first.b, end).some(word => ['-', 'â€“', 'â€”', '/'].includes(word.key) || is(word.key, 'rangeKeep'))
-    const unordered = !range || w.slice(first.b, end).some((word) => word.key === '/')
+    const range =
+      is(key(tokens, first.a - 1), grammar.between) ||
+      tokens
+        .slice(first.b, end)
+        .some((word) => ['-', 'â€“', 'â€”', '/'].includes(word.key) || is(word.key, 'rangeKeep'))
+    const unordered = !range || tokens.slice(first.b, end).some((word) => word.key === '/')
     const from = unordered ? [...dates].sort((a, b) => +a - +b)[0] : first.value.from
     let start = first.a
-    if (is(key(w, start - 1), grammar.rangeStart) || is(key(w, start - 1), grammar.between)) start--
+    if (is(key(tokens, start - 1), grammar.rangeStart) || is(key(tokens, start - 1), grammar.between)) start--
     out.push(
       piece(
         'day',
@@ -437,8 +619,7 @@ function joinDayCandidates(c: CalendarRead): void {
           span: 'day',
           range,
           weekdays:
-            first.value.weekday !== undefined &&
-            finish.value.weekday !== undefined
+            first.value.weekday !== undefined && finish.value.weekday !== undefined
               ? dates.map((day) => day.getDay())
               : undefined,
         },
@@ -448,48 +629,70 @@ function joinDayCandidates(c: CalendarRead): void {
     )
   }
 }
-function readPositions(w: Word[], input: CalendarInput): Piece<Day>[] {
-  const out: Piece<Day>[] = [], now = midnight(input.now)
-  for (let i = 0; i < w.length; i++) {
-    const position = lookup(w, i, dictionary('positions'))
-    if (!position || w[i].locale === 0 || lookup(w, position.end, dictionary('lunarMonths'))) continue
-    const unit = lookup(w, position.end, dictionary('spanUnits')), month = lookup(w, position.end, months)
+function readPositions(tokens: Word[], input: CalendarInput): Piece<Day>[] {
+  const out: Piece<Day>[] = [],
+    now = midnight(input.now)
+  for (let index = 0; index < tokens.length; index++) {
+    const position = lookup(tokens, index, dictionary('positions'))
+    if (!position || tokens[index].locale === 0 || lookup(tokens, position.end, dictionary('lunarMonths'))) continue
+    const unit = lookup(tokens, position.end, dictionary('spanUnits')),
+      month = lookup(tokens, position.end, months)
     if (!unit && !month) continue
-    const span = lookup(w, position.end, spans), kind = unit?.value ?? 'month'
-    if (kind !== 'month' && kind !== 'week' || kind === 'week' && position.value === 'end') continue
+    const span = lookup(tokens, position.end, spans),
+      kind = unit?.value ?? 'month'
+    if ((kind !== 'month' && kind !== 'week') || (kind === 'week' && position.value === 'end')) continue
     const shift = span ? Number(span.value.split('+')[1] ?? 0) : 0
     let end = span?.end ?? month?.end ?? unit!.end
-    const explicitCurrent = !!phrase(w, end, grammar.daySuffix)
-    if (explicitCurrent) end = phrase(w, end, grammar.daySuffix)
-    let from = kind === 'month' ? new Date(now.getFullYear(), month && !span ? month.value - 1 : now.getMonth() + shift, 1)
-      : addDays(now, -((now.getDay() - (input.weekStart ?? 1) + 7) % 7) + shift * 7)
-    if (position.value === 'middle') from = kind === 'month' ? new Date(from.getFullYear(), from.getMonth(), 15) : addDays(from, 2)
+    const explicitCurrent = !!phrase(tokens, end, grammar.daySuffix)
+    if (explicitCurrent) end = phrase(tokens, end, grammar.daySuffix)
+    let from =
+      kind === 'month'
+        ? new Date(now.getFullYear(), month && !span ? month.value - 1 : now.getMonth() + shift, 1)
+        : addDays(now, -((now.getDay() - (input.weekStart ?? 1) + 7) % 7) + shift * 7)
+    if (position.value === 'middle')
+      from = kind === 'month' ? new Date(from.getFullYear(), from.getMonth(), 15) : addDays(from, 2)
     if (position.value === 'end') from = kind === 'month' ? monthEnd(from) : addDays(from, 5)
     if (position.value === 'start') {
       const workdays = input.workdays?.length ? input.workdays : [1, 2, 3, 4, 5]
       while (!workdays.includes(from.getDay())) from = addDays(from, 1)
     }
-    if (from < now && !explicitCurrent && !span && !month) from = kind === 'week' ? addDays(from, 7) : new Date(from.getFullYear(), from.getMonth() + 1, from.getDate())
-    out.push(piece('day', i, end, { from, to: from, span: 'day', certain: true }, kind === 'week' ? confidence.context : confidence.explicit))
+    if (from < now && !explicitCurrent && !span && !month)
+      from = kind === 'week' ? addDays(from, 7) : new Date(from.getFullYear(), from.getMonth() + 1, from.getDate())
+    out.push(
+      piece(
+        'day',
+        index,
+        end,
+        { from, to: from, span: 'day', certain: true },
+        kind === 'week' ? confidence.context : confidence.explicit,
+      ),
+    )
   }
   return out
 }
-function readWeekdayLists(w: Word[], input: CalendarInput): Piece<Day>[] {
+function readWeekdayLists(tokens: Word[], input: CalendarInput): Piece<Day>[] {
   const out: Piece<Day>[] = []
-  for (let i = 0; i < w.length; i++) {
-    const first = lookup(w, i, weekdays)
-    if (!first || w[i].locale === 0) continue
+  for (let index = 0; index < tokens.length; index++) {
+    const first = lookup(tokens, index, weekdays)
+    if (!first || tokens[index].locale === 0) continue
     const values = [first.value]
     let end = first.end
-    while ([',', '&'].includes(key(w, end)) || is(key(w, end), grammar.join)) {
-      const next = lookup(w, end + 1, weekdays), n = digit(w, end + 1)
-      if (next) { values.push(next.value); end = next.end }
-      else if (n !== null && n >= 2 && n <= 7 && !is(key(w, end + 2), grammar.clockUnits)) { values.push(n - 1); end += 2 }
-      else break
+    while ([',', '&'].includes(key(tokens, end)) || is(key(tokens, end), grammar.join)) {
+      const next = lookup(tokens, end + 1, weekdays),
+        n = digit(tokens, end + 1)
+      if (next) {
+        values.push(next.value)
+        end = next.end
+      } else if (n !== null && n >= 2 && n <= 7 && !is(key(tokens, end + 2), grammar.clockUnits)) {
+        values.push(n - 1)
+        end += 2
+      } else break
     }
     if (values.length < 2) continue
-    const from = values.map(n => weekdayDate(midnight(input.now), n)).sort((a, b) => +a - +b)[0]
-    out.push(piece('day', i, end, { from, to: from, span: 'day', certain: true, weekdays: values }, confidence.composite))
+    const from = values.map((n) => weekdayDate(midnight(input.now), n)).sort((a, b) => +a - +b)[0]
+    out.push(
+      piece('day', index, end, { from, to: from, span: 'day', certain: true, weekdays: values }, confidence.composite),
+    )
   }
   return out
 }
@@ -505,62 +708,77 @@ export function meetingDay(day: Day, input: CalendarInput): Date {
   return value
 }
 
-function readNamedDays(w: Word[], input: CalendarInput): Piece<Day>[] {
-  const out: Piece<Day>[] = [], now = midnight(input.now)
-  for (let i = 0; i < w.length; i++) {
-    const found = lookup(w, i, dictionary('holidays'))
+function readNamedDays(tokens: Word[], input: CalendarInput): Piece<Day>[] {
+  const out: Piece<Day>[] = [],
+    now = midnight(input.now)
+  for (let index = 0; index < tokens.length; index++) {
+    const found = lookup(tokens, index, dictionary('holidays'))
     if (!found) continue
     const [month, day, weekday, rank] = found.value
-    const yearNumber=digit(w,found.end), explicit=yearNumber!==null && yearNumber>=1900 && yearNumber<=2100
-    const direction=lookup(w,i-1,dictionary('directions'))
-    const back=direction?.value===-1 || !direction && !!input.back
-    for (let offset=0;offset<=(explicit?0:2);offset++) {
-      const year=explicit?yearNumber!:now.getFullYear()+offset*(back?-1:1)
+    const yearNumber = digit(tokens, found.end),
+      explicit = yearNumber !== null && yearNumber >= 1900 && yearNumber <= 2100
+    const direction = lookup(tokens, index - 1, dictionary('directions'))
+    const back = direction?.value === -1 || (!direction && !!input.back)
+    for (let offset = 0; offset <= (explicit ? 0 : 2); offset++) {
+      const year = explicit ? yearNumber! : now.getFullYear() + offset * (back ? -1 : 1)
       let from = new Date(year, month - 1, day || 1)
-      if (weekday !== undefined) from = addDays(from, (weekday - from.getDay() + 7) % 7 + (rank! - 1) * 7)
-      if (!explicit && direction?.value!==0 && (back?from>now:from<now)) continue
-      out.push(piece('day', prefix(w,direction?.end===i?i-1:i), explicit?found.end+1:found.end, { from, to: from, span: 'day', certain: true, past:back }, confidence.certain))
+      if (weekday !== undefined) from = addDays(from, ((weekday - from.getDay() + 7) % 7) + (rank! - 1) * 7)
+      if (!explicit && direction?.value !== 0 && (back ? from > now : from < now)) continue
+      out.push(
+        piece(
+          'day',
+          prefix(tokens, direction?.end === index ? index - 1 : index),
+          explicit ? found.end + 1 : found.end,
+          { from, to: from, span: 'day', certain: true, past: back },
+          confidence.certain,
+        ),
+      )
       break
     }
   }
   return out
 }
-function guardsAtPerson(c: CalendarRead, end: number): boolean {
-  return c.guards.some(p=>p.kind==='person' && p.a===end)
+function guardsAtPerson(context: CalendarRead, end: number): boolean {
+  return context.guards.some((p) => p.kind === 'person' && p.a === end)
 }
 
-function weekdayOrdinal(c: CalendarRead, end: number, weekday: number, value: Date): { end: number; value: Date } {
-  const {w,now}=c
-  const dayIndex = is(key(w, end), grammar.article) ? end + 1 : end
-  const number = digit(w, dayIndex),
-    ordinalSuffix = is(key(w, dayIndex + 1), grammar.ordinal)
-  const clearHour = w.some(
+function weekdayOrdinal(
+  context: CalendarRead,
+  end: number,
+  weekday: number,
+  value: Date,
+): { end: number; value: Date } {
+  const { tokens, now } = context
+  const dayIndex = is(key(tokens, end), grammar.article) ? end + 1 : end
+  const number = digit(tokens, dayIndex),
+    ordinalSuffix = is(key(tokens, dayIndex + 1), grammar.ordinal)
+  const clearHour = tokens.some(
     (_, j) =>
       j !== dayIndex &&
-      digit(w, j) !== null &&
-      (is(key(w, j + 1), grammar.am) ||
-        is(key(w, j + 1), grammar.pm) ||
-        key(w, j + 1) === ':' ||
-        is(key(w, j + 1), grammar.clockUnits) ||
-        is(key(w, j - 1), grammar.clockMarkers)),
+      digit(tokens, j) !== null &&
+      (is(key(tokens, j + 1), grammar.am) ||
+        is(key(tokens, j + 1), grammar.pm) ||
+        key(tokens, j + 1) === ':' ||
+        is(key(tokens, j + 1), grammar.clockUnits) ||
+        is(key(tokens, j - 1), grammar.clockMarkers)),
   )
   if (
     number !== null &&
     number >= 1 &&
     number <= 31 &&
     (number >= 13 || clearHour || ordinalSuffix) &&
-    !counts.includes(key(w, dayIndex + 1)) &&
-    !units[key(w, dayIndex + 1)] &&
-    ![':', '.', '-', '/'].includes(key(w, dayIndex + 1)) &&
-    !is(key(w, dayIndex + 1), grammar.am) &&
-    !is(key(w, dayIndex + 1), grammar.pm) &&
-    !is(key(w, dayIndex + 1), grammar.clockUnits)
+    !counts.includes(key(tokens, dayIndex + 1)) &&
+    !units[key(tokens, dayIndex + 1)] &&
+    ![':', '.', '-', '/'].includes(key(tokens, dayIndex + 1)) &&
+    !is(key(tokens, dayIndex + 1), grammar.am) &&
+    !is(key(tokens, dayIndex + 1), grammar.pm) &&
+    !is(key(tokens, dayIndex + 1), grammar.clockUnits)
   ) {
-    const upcoming = ordinal(now, number, c.input.back)
+    const upcoming = ordinal(now, number, context.input.back)
     if (upcoming && (ordinalSuffix || upcoming.getDay() === weekday)) {
       value = upcoming
-      end = ordinalEnd(w, dayIndex)
+      end = ordinalEnd(tokens, dayIndex)
     }
   }
-  return {end,value}
+  return { end, value }
 }

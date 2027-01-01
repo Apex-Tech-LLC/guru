@@ -5,8 +5,7 @@ export { english, vietnamese }
 // halves, meals), and word groups (syntax, with, and, places, verbs, repeats, counts, names, roles).
 // Missing syntax groups are empty. Syntax tags name a grammatical position.
 // Names lists everyday words needing a person context; roles maps phrases to stored roles.
-export const fold = (s: string): string =>
-  s.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase()
+export const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase()
 export const nonHours = 'nonHours'
 export const possessiveSuffix = 'possessiveSuffix'
 export const clockOnlyMarkers = 'clockOnlyMarkers'
@@ -111,6 +110,9 @@ export type Table = {
   months: Record<string, number>
   relative: Record<string, number>
   parts: Record<string, 'morning' | 'midday' | 'afternoon' | 'evening'>
+  partFrames: Record<string, [Table['parts'][string], number, number]>
+  questionParts: Record<string, Table['parts'][string]>
+  ordinalDays: Record<string, number>
   units: Record<string, number>
   numbers: Record<string, number>
   with: string[]
@@ -130,15 +132,16 @@ export type Table = {
   zones: Record<string, string | number>
   positions: Record<string, 'start' | 'middle' | 'end'>
   partBounds: Record<string, [number, number]>
-  frames: Record<string, 'workTail' | 'workStart' | 'midday' | 'afterWork' | 'beforeWork' | 'afterLunch' | 'beforeLunch'>
+  frames: Record<
+    string,
+    'workTail' | 'workStart' | 'midday' | 'afterWork' | 'beforeWork' | 'afterLunch' | 'beforeLunch'
+  >
 }
 export const languages = [english, vietnamese]
 const dictionaries = new Map<keyof Table, unknown>()
-export function dictionary<K extends Exclude<keyof Table, 'syntax'>>(
-  name: K,
-): Table[K] {
+export function dictionary<K extends Exclude<keyof Table, 'syntax'>>(name: K): Table[K] {
   if (!dictionaries.has(name)) {
-    const entries = languages.map(language => language[name])
+    const entries = languages.map((language) => language[name])
     dictionaries.set(name, Array.isArray(entries[0]) ? entries.flat() : Object.assign({}, ...entries))
   }
   return dictionaries.get(name) as Table[K]
@@ -176,7 +179,10 @@ const entries = (table: Table): string[] =>
   Object.entries(table).flatMap(([key, value]) => {
     if (key === 'names') return []
     if (Array.isArray(value)) return value
-    if (key === 'syntax') return Object.entries(value as Record<string, string[]>).filter(([group]) => !['onsets', 'rimes', 'openWords', 'abbreviations'].includes(group)).flatMap(([, terms]) => terms)
+    if (key === 'syntax')
+      return Object.entries(value as Record<string, string[]>)
+        .filter(([group]) => !['onsets', 'rimes', 'openWords', 'abbreviations'].includes(group))
+        .flatMap(([, terms]) => terms)
     return typeof value === 'object' ? Object.keys(value) : []
   })
 type PartDay = [Table['parts'][string], number, number]
@@ -190,20 +196,13 @@ export const lexicons = languages.map((table, index) => {
     ),
   )
   const terms = new Set([...entries(table), ...Object.keys(pairs)])
-  const singles = new Map(
-    [...terms].filter((term) => !term.includes(' ')).map((term) => [fold(term), term]),
-  )
+  const singles = new Map([...terms].filter((term) => !term.includes(' ')).map((term) => [fold(term), term]))
   return { table: table, index, terms: terms, singles: singles, pairs }
 })
 export const nativeLexicons = lexicons.slice(1)
-export const partDays: Record<string, PartDay> = Object.assign(
-  {},
-  ...lexicons.map((lexicon) => lexicon.pairs),
-)
+export const partDays: Record<string, PartDay> = Object.assign({}, ...lexicons.map((lexicon) => lexicon.pairs))
 export const contextualForms = new Set(
-  nativeLexicons.flatMap((lexicon) =>
-    Object.keys(lexicon.table.weekdays).filter((form) => /\d/.test(form)),
-  ),
+  nativeLexicons.flatMap((lexicon) => Object.keys(lexicon.table.weekdays).filter((form) => /\d/.test(form))),
 )
 export const nativeTerms = new Set(nativeLexicons.flatMap((lexicon) => [...lexicon.terms]))
 export function pluralBase(word: string): string | undefined {
