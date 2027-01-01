@@ -33,8 +33,7 @@ export function useInk(day: DayKey | 'blank', options: { top?: 'ink' | 'paper' }
   const token = useRef(Symbol('ink')), top = options.top ?? 'paper'
   useLayoutEffect(() => {
     const entry = { token: token.current, day, top }
-    // Parent layout effects run after children and belong below them.
-    ink.unshift(entry); refreshInk()
+    ink.push(entry); refreshInk()
     return () => { const i = ink.indexOf(entry); if (i >= 0) ink.splice(i, 1); refreshInk() }
   }, [])
   useLayoutEffect(() => {

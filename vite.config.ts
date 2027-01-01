@@ -1,6 +1,5 @@
 /// <reference types="vitest/config" />
 import { execSync } from 'node:child_process'
-import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -26,11 +25,10 @@ export default defineConfig(({ command, isPreview }) => ({
   },
   plugins: [
     react(),
-    tailwindcss(),
     VitePWA({
       // A new version waits until the user agrees to reload: an automatic
       // reload could wipe a half-filled form. Registration happens in
-      // src/pwa/PwaBanners.tsx through useRegisterSW.
+      // src/pwa/updates.ts through registerSW.
       registerType: 'prompt',
       injectRegister: false,
       workbox: {

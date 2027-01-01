@@ -1,11 +1,11 @@
 // All user data goes through a synchronous, verified commit.
 import { useSyncExternalStore } from 'react';
-import type { AppData, Theme, Settings } from '../types';
+import type { AppData, Settings } from '../types';
 import { SAMPLE_BIRTH } from '../engine/sample';
 import { openDrafts, restoreDrafts, forgetDrafts, writeDraft } from './drafts';
 export const DATA_KEY = 'guru.data.v2';
 export const LEGACY_KEY = 'guru.data.v1';
-const THEME_KEY = 'guru.theme', BETA_KEY = 'guru.beta';
+const BETA_KEY = 'guru.beta';
 export type Saved<T = undefined> = {
     ok: true;
     value: T;
@@ -728,7 +728,7 @@ function writeJson(key: string, value: unknown): void {
     try {
         browserStorage()?.setItem(key, JSON.stringify(value));
     }
-    catch { /* Separate theme or invite state. */
+    catch { /* The invite state is separate from user data. */
     }
 }
 // ---------- beta gate ----------
@@ -785,35 +785,6 @@ export function signOut(): Saved {
     }
     return result;
 }
-// ---------- theme ----------
-
-let theme: Theme = readJson<Theme>(THEME_KEY, 'light') === 'dark' ? 'dark' : 'light'
-const themeListeners = new Set<() => void>()
-
-export function applyTheme(t: Theme): void {
-  document.documentElement.setAttribute('data-theme', t)
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#0b0b0b' : '#f1f1ee')
-}
-
-export function setTheme(t: Theme): void {
-  theme = t
-  writeJson(THEME_KEY, t)
-  applyTheme(t)
-  themeListeners.forEach((l) => l())
-}
-
-export function useTheme(): Theme {
-  return useSyncExternalStore(
-    (l) => {
-      themeListeners.add(l)
-      return () => themeListeners.delete(l)
-    },
-    () => theme,
-    () => theme,
-  )
-}
-
-
 export function exportJson(): string {
     const settings = {
         ...getData().settings, ai: undefined, serverToken: undefined

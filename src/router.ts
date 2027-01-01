@@ -47,6 +47,11 @@ export function hrefOf(route: Route): string {
   }
 }
 const listeners = new Set<() => void>()
+const routeListeners = new Set<(before: Route, after: Route) => void>()
+export function subscribeRouteChange(listener: (before: Route, after: Route) => void): () => void {
+  routeListeners.add(listener)
+  return () => { routeListeners.delete(listener) }
+}
 let address = typeof location === 'undefined' ? '#/today' : location.hash
 let route = parseHash(address), key = hrefOf(route)
 type Destination = { hash: string; sheet: boolean; replace: boolean }
@@ -58,10 +63,14 @@ export function subscribeAddress(listener: () => void): () => void {
   return () => { listeners.delete(listener) }
 }
 function publish(): void {
-  address = location.hash
-  const next = parseHash(address), nextKey = hrefOf(next)
+  const next = parseHash(location.hash), nextKey = hrefOf(next)
+  const incoming = new URLSearchParams(location.hash.split('?')[1]), query = new URLSearchParams()
+  for (const [name, value] of incoming) if (!['about', 'edit'].includes(name)) query.append(name, value)
+  const canonical = nextKey + (query.size ? (nextKey.includes('?') ? '&' : '?') + query : '')
+  if (location.hash !== canonical) history.replaceState(history.state, '', canonical)
+  address = canonical
   // Sheet-only changes keep the screen's route prop stable.
-  if (nextKey !== key) { route = next; key = nextKey }
+  if (nextKey !== key) { routeListeners.forEach(l => l(route, next)); route = next; key = nextKey }
   listeners.forEach(l => l())
 }
 function state(sheet: boolean): Record<string, unknown> {
