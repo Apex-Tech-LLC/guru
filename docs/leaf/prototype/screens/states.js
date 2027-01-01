@@ -12,13 +12,22 @@ const steps = a => `<ol class="g-steps">${a.map(([icon, t, s]) => `<li><span cla
 const HOME = [['share', 'Tap Share', 'In Safari. Some phones hide it behind the three dots.'], ['home', 'Choose “Add to Home Screen”', 'Leave “Open as Web App” on, then tap Add.']]
 const CODE = `<div class="g-note"><p>Your invite code<b>LOTUS-7</b></p>${btn('Copy', 'is-small', 'copy')}</div>`
 /* An iPhone in Safari, before anything is typed: what a website saves there is deleted after seven days without a visit, and does not move to the home screen */
-/* ?v=code: the invite came with a link. Safari doesn't pass it on, so it stands here to be copied */
+/* ?v=code: the invite came with a link. GURU hands the code over in a cookie, the only thing that moves to the home screen. It also stands here, in case that fails */
 S.gatehome = ({ v } = {}) => { const d = G.days[G.today], code = v === 'code'
   return step('thu', `<section class="g-leaf g-step-l" data-day="thu"><header class="g-bind"><span class="g-word">GURU</span></header><i class="g-torn" data-day="wed"></i><div class="g-page">${dateOf(d)}<p class="g-say">Put GURU on your home screen first.</p></div><i class="g-under is-1" data-day="fri"></i></section>`,
-    `${steps([...HOME, ['star', 'Open GURU from there', code ? 'It asks for your invite code once.' : 'You need your invite code once.']])}${code ? CODE : ''}<p class="g-sub g-foot2">Safari deletes what a website saved when you don't open it for seven days. On the home screen it stays.</p>`, `<button class="g-link g-stop">Go on in Safari</button>`) }
-/* Somebody who started in the browser takes the data along. GURU on the home screen knows nothing yet, so it asks for the invite code again: it stands here when GURU still has it */
+    `${steps([...HOME, ['star', 'Open GURU from there', code ? 'It may ask for your invite code once.' : 'You need your invite code once.']])}${code ? CODE : ''}<p class="g-sub g-foot2">Safari deletes what a website saved when you don't open it for seven days. On the home screen it stays.</p>`, `<button class="g-link g-stop">Go on in Safari</button>`) }
+/* GURU opened from a message, in the small browser of another app (Instagram, Messenger, Zalo). It can't go to the home screen from there, and what is saved stays inside that app.
+   Most of them let a button open the real browser (?v=open on an iPhone, ?v=android). Instagram, Messenger and Facebook on an iPhone don't: there the way leads over their own menu */
+const OUT = name => steps([['more', 'Tap the three dots', 'In a corner of this window. Some apps show an arrow or a compass.'], ['web', 'Choose “Open in browser”', `Some apps say “Open in ${name}” or “Open in external browser”.`]])
+const ADDRESS = there => `<div class="g-note"><p>Or open this link in ${there}<b>apex-tech-llc.github.io/guru</b></p>${btn('Copy', 'is-small', 'copy')}</div>`
+S.gateapp = ({ v } = {}) => { const d = G.days[G.today], droid = v === 'android', there = droid ? 'your browser' : 'Safari', out = OUT(droid ? 'Chrome' : 'Safari') + ADDRESS(there)
+  const why = 'GURU is open inside another app, which may not keep what you write here.'
+  return step('thu', `<section class="g-leaf g-step-l" data-day="thu"><header class="g-bind"><span class="g-word">GURU</span></header><i class="g-torn" data-day="wed"></i><div class="g-page">${dateOf(d)}<p class="g-say">Open GURU in ${there} first.</p></div><i class="g-under is-1" data-day="fri"></i></section>`,
+    v ? `<p class="g-voice is-s">${why}</p>${fold('The button does nothing?', out)}` : `${out}<p class="g-sub g-foot2">${why}</p>`,
+    `${v ? btn(droid ? 'Open in my browser' : 'Open in Safari', 'is-wide is-big', 'web') : ''}<button class="g-link g-stop">Go on here</button>`) }
+/* Somebody who started in the browser takes the data along. GURU on the home screen knows nothing yet but the invite code, and when that did not move it asks for it: it stands here when GURU still has it */
 S.install = () => ({ day: 'thu', html: S.me().html + sheet('Take GURU to your home screen', `<p>It opens like an app and works without internet. What you entered here does not move by itself, so take it along.</p>
-${steps([['save', 'Save a backup', 'One file, on this phone.'], ...HOME, ['open', 'Open GURU there and tap “Restore a backup”', 'It asks for your invite code first. Then choose the file you saved.']])}${CODE}`, btn('Save a backup', 'is-wide', 'save')) })
+${steps([['save', 'Save a backup', 'One file, on this phone.'], ...HOME, ['star', 'Open GURU there and tap “Restore a backup”', 'It may ask for your invite code first. Then choose the file you saved.']])}${CODE}`, btn('Save a backup', 'is-wide', 'save')) })
 /* Everywhere else the browser can do it in one tap. Shown once, on the second visit */
 S.installnote = () => { const t = S.today(), card = `<section class="g-sec" style="order:0"><div class="g-card g-get"><img class="g-getpic" src="icon/full.svg" alt=""><div><p class="g-strong">Put GURU on your home screen</p><p class="g-sub">It opens like an app and works without internet.</p><div class="g-btns">${btn('Install', 'is-small')}<button class="g-link">Not now</button></div></div></div></section>`
   return { ...t, html: t.html.replace('<div class="g-view">', `<div class="g-view">${card}`) } }
