@@ -30,8 +30,8 @@ function placeEnd(w: Word[], first: number): number {
   while (end < w.length) {
     const token = key(w, end)
     if (end === first + 1 && is(key(w, first), grammar.generalPlace) && number(w, end) && is(key(w, end + 1), grammar.ordinal) && capital(w[end + 2]?.text ?? '')) { end += 2; continue }
-    if ([',', ';', '(', ')', '[', ']', '{', '}'].includes(token) || /\p{Extended_Pictographic}/u.test(w[end].text)) break
-    if (end > first && is(key(w, end - 1), 'numberedNouns') && number(w, end) && !units[key(w, end + 1)]) { end++; continue }
+    if ([',', ';', '(', ')', '[', ']', '{', '}', '!', '?', '.'].includes(token) || /\p{Extended_Pictographic}/u.test(w[end].text)) break
+    if (end > first && is(key(w, end - 1), 'numberedNouns') && (number(w, end) || /^\d+[A-Za-z]$/.test(w[end].text)) && !units[key(w, end + 1)]) { end++; if (!capital(w[end]?.text ?? '') && !phrase(w,end,'placeHeads')) break; continue }
     if (end > first && capital(w[first].text) && grammar.terms('fixedWeekdays').some(form => w.slice(end - 1, end + 1).map(word => word.raw).join(' ') === form)) { end++; continue }
     if (end > first && number(w, end) && !timeBoundary(w, end) && !is(key(w, end + 1), 'companyTail')) { end++; continue }
     if (end === w.length - 1 && end > first && is(key(w, end), grammar.bareTomorrow) && phrase(w, first, 'placeHeads')) { end++; continue }
@@ -51,11 +51,14 @@ function candidate(w: Word[], i: number): Piece<string> | null {
   const ordinalStreet = is(key(w, first), grammar.generalPlace) && number(w, first + 1) && is(key(w, first + 2), grammar.ordinal) && capital(w[first + 3]?.text ?? '')
   if (!ordinalStreet && timeBoundary(w, first) || is(key(w, first), grammar.noPlace) || is(key(w, first), grammar.nonHours)) return null
   const video = lookup(w, first, online)
-  if (video) return piece('place', i, video.end, textOf(w, first, video.end), confidence.explicit)
+  if (video) {
+    const end = is(key(w,video.end),'onlineTail') ? video.end+1 : video.end
+    return piece('place', i, end, textOf(w, first, end), confidence.explicit)
+  }
   if (is(key(w, i), grammar.onlinePlace) && !is(key(w, i), grammar.inWords)) return null
   if (callLocation(w, i)) return null
   const general = is(key(w, first), grammar.generalPlace)
-  if (number(w, first) && Number(key(w, first)) > 23 && /^\d{3,4}$/.test(key(w, first))) return null
+  if (number(w, first) && Number(key(w, first)) > 23 && /^\d{3,4}$/.test(key(w, first)) && w[i].locale === 0) return null
   if (number(w, first) && (w[i].locale === 0 && !capital(w[first + 1]?.text ?? '') || is(key(w, first + 1), grammar.clockSuffix))) return null
   if (general && !ordinalStreet && (lookup(w, first + 1, parts) || timeBoundary(w, first + 1) || is(key(w, first + 1), grammar.nonHours))) return null
   let end = placeEnd(w, first)
@@ -74,6 +77,9 @@ export function readPlaces(w: Word[], guards: Piece[] = []): Piece<string>[] {
     if (/^https?:/.test(w[i].text)) { found.push(piece('place', i, i + 1, w[i].text, confidence.explicit)); continue }
     if (guards.some(p => i >= p.a && i < p.b)) continue
     if (i > 0 && w[i - 1].b === w[i].a && key(w, i - 1) === '-') continue
+    if (key(w,i-1) === ',' && is(key(w,i),grammar.room) && /^\d/.test(w[i+1]?.text ?? '')) {
+      found.push(piece('place',i,i+2,textOf(w,i,i+2),confidence.explicit)); i++; continue
+    }
     if (!placeWords.includes(key(w, i))) continue
     const place = candidate(w, i)
     if (place) { found.push(place); i = place.b - 1 }

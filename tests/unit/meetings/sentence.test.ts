@@ -366,14 +366,15 @@ describe('saved hours with minutes and midnight', () => {
     const asleep = readSentence('Dana', { ...overnight, now: new Date(2027, 0, 8, 1, 5), workHours: [9, 17] })
     expect(asleep.start).toEqual(new Date(2027, 0, 8, 9))
   })
-  it('keeps fractional boundaries and the whole meeting inside them', () => {
+  it('keeps a said day when the remaining fractional awake slot is too short', () => {
     const r = readSentence('Dana today', {
       ...everyday,
       now: new Date(2027, 0, 7, 22, 20),
       waking: [6.5, 22.75],
       workHours: [9, 17],
     })
-    expect(r.start).toEqual(new Date(2027, 0, 8, 9))
+    expect(r.start).toEqual(new Date(2027, 0, 7, 9))
+    expect(r.said.time).toBe(false)
   })
 })
 

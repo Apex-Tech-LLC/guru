@@ -1,15 +1,8 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { readSentence, type SentenceInput } from '../../../src/engine/sentence'
+import { readSentence } from '../../../src/engine/sentence'
 import { hhmm, isoDate } from '../../../src/engine/dates'
-import { lines, truthInput, nameInput, thirdLines } from './lines'
+import { lines, truthInput, nameInput, thirdLines, bare, rows, sentenceCells as result } from './lines'
 
-const bare = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd')
-const rows = (name: string) => readFileSync(new URL(`./${name}.tsv`, import.meta.url), 'utf8').trim().split(/\r?\n/).map(row => row.split('\t'))
-function result(line: string, input: SentenceInput) {
-  const r = readSentence(line, input)
-  return [r.title || '-', r.attendeeIds.join(',') || '-', isoDate(r.start), r.said.time ? hhmm(r.start) : '-', String(r.minutes), r.place || '-', r.unknown.join(',') || '-', [r.said.day && 'day', r.repeats && 'repeats', r.ambiguous.length && 'ambiguous'].filter(Boolean).join(',') || '-']
-}
 describe('third-round phone entries', () => {
   for (const group of ['a', 'b']) it.each(rows('third-' + group).slice(1))('%s', (line, ...want) => {
     expect(result(line, group === 'a' ? truthInput : nameInput)).toEqual(want)

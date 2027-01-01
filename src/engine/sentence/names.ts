@@ -47,6 +47,10 @@ function nameKey(text: string): string {
     )
     .normalize('NFC')
 }
+function withoutPossessive(word: Word): Word {
+  const suffix = terms(grammar.possessiveSuffix).find(suffix => word.raw.endsWith(suffix))
+  return suffix ? { ...word, raw: word.raw.slice(0,-suffix.length), folded: word.folded.slice(0,-suffix.length) } : word
+}
 function sameName(typed: Word, target: Word): boolean {
   return typed.raw === typed.folded
     ? typed.folded === target.folded
@@ -78,7 +82,8 @@ function nameLabels(people: Person[]) {
   if (!cached || cached.stamp !== stamp) {
     const labels = new Map<string, { target: Word[]; id: string }[]>()
     for (const person of people) {
-      for (const label of new Set([person.name, firstName(person.name)])) {
+      const aliases = Object.entries(dictionary('nameAliases')).filter(([name])=>fold(name)===fold(firstName(person.name))).flatMap(([,aliases])=>aliases)
+      for (const label of new Set([person.name, firstName(person.name), ...aliases])) {
         const target = words(label, false),
           first = target[0]?.folded
         if (!first) continue
@@ -116,15 +121,16 @@ function nameIdentity(w: Word[], people: Person[], labels: ReturnType<typeof nam
         folded: typed.folded.slice(0, -suffix.length),
       }
     : typed
-  if (base && (!possessive || phrase(w, nameStart + 1, grammar.celebration))) {
+  if (base) {
     for (const { target, id } of labels.get(base.folded) ?? []) {
       if (
         !target.every(
-          (word, offset) => w[nameStart + offset] && sameName(offset ? w[nameStart + offset] : base, word),
+          (word, offset) => w[nameStart + offset] && sameName(offset ? withoutPossessive(w[nameStart + offset]) : base, word),
         )
       )
         continue
       let finish = nameStart + target.length
+      if (target.length>1 && is(target[target.length-1].raw,'firstPerson') && (phrase(w,finish,grammar.datePrefix) || /^\d/.test(key(w,finish)))) continue
       const initial = w[finish]?.folded
       if (target.length === 1 && initial?.length === 1 && (capital(w[finish].text) || key(w, finish + 1) === '.') && people.find(p => p.id === id)?.name.split(' ').slice(1).some(part => fold(part).startsWith(initial))) finish++
       if (finish > end) {
@@ -167,19 +173,23 @@ function nameContext(state: NameRead, i: number, found: ReturnType<typeof nameId
     (lookup(w, i, months) &&
       (is(key(w, end + 1), grammar.am) || is(key(w, end + 1), grammar.pm) || key(w, end + 1) === ':'))
   const initialPosition = following && (!calendar || initialClock)
-  const thinking = ask && is(key(w, end), grammar.nameThinking)
+  const thinking = ask && (is(key(w, end), grammar.nameThinking) || is(key(w, end), 'personPredicate'))
+  const full = end > nameStart + 1
+  const possession = found.possessive && (ask || !!phrase(w, end, grammar.celebration))
+  const celebrated = !!phrase(w, end, grammar.celebration) || Array.from({length:i},(_,a)=>a).some(a=>phrase(w,a,grammar.celebration)===i)
   const acceptable =
-    !ordinary ||
+    full || possession || celebrated || !ordinary ||
     addressEnd ||
     role ||
     thinking ||
     (!firstWord && (capital(w[i].text) || accentedName)) ||
     (firstWord && initialPosition) ||
-    (contact && (following || nativePrompts.has(w[i - 1]?.folded ?? '')))
+    (contact && (following || linked && connectors.includes(previous) || nativePrompts.has(w[i - 1]?.folded ?? '')))
   const nativeContact = bootstrap && nativePrompts.has(w[i - 1]?.raw ?? '')
   const calendarName = lookup(w, nameStart, weekdays)
   const blocked =
-    !role &&
+    (!ask && found.possessive && !celebrated) ||
+    !full && !possession && !celebrated && !role &&
     (end === nameStart + 1 && !!calendarName && calendarName.end > end ||
       pluralBase(k) !== undefined ||
       (lookup(w, i, months) &&
@@ -191,11 +201,11 @@ function nameContext(state: NameRead, i: number, found: ReturnType<typeof nameId
       is(previous, grammar.nameBlock) ||
       (w[i].locale === 0 && is(raw, grammar.pronoun) && !nativeContact && !(grammar.terms('capitalNames').includes(w[i].text) && ids.length)) ||
       (longerTemporal && !contact) ||
-      (ordinary && !capital(w[i].text) && (!!phrase(w, i, 'nameDescriptions') && !temporal(w, end) || !!lookup(w, i, months))) ||
+      (ordinary && !thinking && !addressEnd && !capital(w[i].text) && (!!phrase(w, i, 'nameDescriptions') && !temporal(w, end) || !!lookup(w, i, months))) ||
       (ordinary && firstWord && !!lookup(w, i, dictionary('parts')) && !!(lookup(w, end, weekdays) || lookup(w, end, relatives))) ||
       (ordinary && firstWord && !addressEnd && verbs.includes(key(w, end))) ||
       (calendar && !contact && !thinking && !(firstWord && initialClock)) ||
-      (is(raw, grammar.bareTomorrow) && !capital(w[i].text) && !addressEnd && !contact))
+      (is(raw, grammar.bareTomorrow) && !capital(w[i].text) && !addressEnd && !contact && !thinking))
   return { acceptable, blocked, calendar, longerTemporal }
 }
 function recordKnownName(state: NameRead, i: number, end: number, ids: string[], previous: string): number {
@@ -221,7 +231,7 @@ function recordUnknownName(state: NameRead, i: number, found: ReturnType<typeof 
   const { calendar, longerTemporal, blocked } = context
   let end = found.end
   if (
-    (linked || verbs.includes(previous)) &&
+    (linked || verbs.includes(previous) || is(previous, 'unknownVerb') || state.ask && i === 0 && !is(k,'queryHeads') && !temporal(w,nameStart) && is(key(w, i+1), 'personPredicate')) &&
     typed &&
     !allCapital &&
     capital(typed.text) &&
@@ -234,7 +244,8 @@ function recordUnknownName(state: NameRead, i: number, found: ReturnType<typeof 
     !ids.length &&
     !/\d/.test(typed.text) &&
     !is(key(w, nameStart + 1), 'companyTail') &&
-    !is(typed.folded, grammar.online)
+    !is(typed.folded, grammar.online) && !phrase(w, nameStart, 'products') &&
+    !(found.addressEnd && !!lookup(w,nameStart,weekdays)) && !groupName(w, nameStart)
   ) {
     end = nameStart + 1
     while (
@@ -263,10 +274,13 @@ function recordUnknownName(state: NameRead, i: number, found: ReturnType<typeof 
 function readNameAt(state: NameRead, i: number): number {
   const { w, guards, labels, people, ambiguous, pieces } = state
   if (w[i].opaque || guards.some(p => i >= p.a && i < p.b)) return i
+  const repeat = lookup(w,i,dictionary('repeats'))
+  if (repeat) { state.linked=false; return repeat.end-1 }
   const meal = lookup(w, i, dictionary('meals'))
   if (meal) { i = meal.end - 1; state.linked = false; return i }
   const k = key(w, i),
     previous = key(w, i - 1)
+  if (groupName(w,i) || phrase(w,i,'products')) { state.linked = false; return i }
   const promptEnd = Math.max(0, ...prompts.map((prompt) => match(w, i, prompt)))
   if (promptEnd) {
     state.linked = true
@@ -321,3 +335,14 @@ export function protectedNames(names: ReturnType<typeof readNames>, places: Piec
   return uncovered(names.reserved, places)
 }
 export { readPlaces } from './places'
+
+function groupName(w: Word[], i: number): boolean {
+  if (!capital(w[i]?.text ?? '')) return false
+  let end = i + 1
+  while (end < w.length) {
+    if (capital(w[end].text)) { end++; continue }
+    if ((connectors.includes(key(w,end)) || key(w,end) === ',') && capital(w[end+1]?.text ?? '')) { end++; continue }
+    break
+  }
+  return is(key(w,end), 'companyTail')
+}

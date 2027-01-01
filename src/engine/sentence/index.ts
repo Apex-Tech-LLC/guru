@@ -19,7 +19,8 @@ import {
   type Kind,
 } from './pieces'
 import { readNames, readPlaces, protectedNames, type Person } from './names'
-import { readDays, readQueryDays, meetingDay, weekdayDate, type Day } from './when'
+import { readQueryDays } from './query'
+import { readDays, meetingDay, weekdayDate, type Day } from './when'
 import {
   chooseHour,
   clocks,
@@ -36,6 +37,7 @@ import {
 export { asTitle } from './title'
 export interface SentenceInput {
   now: Date
+  back?: boolean
   people: Person[]
   dayFirst: boolean
   waking: [number, number]
@@ -79,8 +81,14 @@ function readParts(
   w: Word[],
   day: Piece<Day> | undefined,
   time: Piece<Clock> | undefined,
+  ask: boolean,
+  guards: Piece[],
 ): Piece<When['part']>[] {
   const result: Piece<When['part']>[] = []
+  for (let i=0;i<w.length;i++) {
+    const end = phrase(w,i,'firstThing')
+    if (ask && end && day?.a === end) result.push(piece('part',i,end,'morning',confidence.named))
+  }
   for (let i = 0; i < w.length; i++) {
     const paired = lookup(w, i, partDays)
     const found = paired
@@ -104,17 +112,20 @@ function readParts(
       (day?.a === found.end && is(k, grammar.partBeforeDay)) ||
       !!paired ||
       time?.b === i ||
-      is(prev, grammar.inWords) ||
+      is(prev, grammar.inWords) || is(prev, grammar.queryCurrent) ||
+      Array.from({ length: i }, (_, a) => a).some(a => phrase(w, a, grammar.partPrefix) === i) ||
       is(prev, grammar.clockMarkers) || !!phrase(w, i - 1, 'clockHead') ||
       (i >= 2 && phrase(w, i - 2, grammar.partPrefix) === i)
     if (!contextual) continue
     if (time && !partFits(w, i, found.value!, time.value)) continue
-    const a =
+    const possessive = Array.from({ length: i }, (_, a) => a).find(a => phrase(w, a, grammar.partPrefix) === i)
+    const prefixStart = possessive ?? (
       i >= 2 && phrase(w, i - 2, grammar.partPrefix) === i
         ? i - 2
         : is(prev, grammar.clockMarkers) || is(prev, grammar.current) || !!phrase(w, i - 1, 'clockHead')
           ? i - 1
-          : i
+          : i)
+    const a = guards.some(p=>overlaps(p,{a:prefixStart,b:i})) ? i : prefixStart
     result.push(piece('part', a, found.end, found.value, confidence.named))
   }
   return result
@@ -143,7 +154,7 @@ interface Parsed {
   place: string
   time: boolean
 }
-function prepare(text: string, input: SentenceInput, ask: boolean, calendar: typeof readDays) {
+function prepare(text: string, input: SentenceInput, ask: boolean, calendar?: typeof readDays) {
   const w = words(text)
   const ordinary: Piece[] = []
   for (let i = 0; i < w.length; i++) {
@@ -157,7 +168,7 @@ function prepare(text: string, input: SentenceInput, ask: boolean, calendar: typ
     place = places[0]
   names = readNames(w, input.people, ask, false, [...places, ...ordinary])
   const guards = [...protectedNames(names, allPlaces), ...allPlaces, ...ordinary]
-  const dayCandidates = calendar(w, input, guards, false)
+  const dayCandidates = calendar?.(w, input, guards, false) ?? []
   return { w, names, allPlaces, place, guards, dayCandidates }
 }
 function repeatedWorkday(end: number, input: SentenceInput): Piece<Day> {
@@ -236,7 +247,7 @@ function readTimes(state: ReturnType<typeof prepare>, input: SentenceInput, ask:
   const temporalGuards = [...guards, ...(day ? [day] : []), ...(duration ? [duration] : [])]
   const time = select(clocks(w, input, day, temporalGuards, names.reserved))[0] as
     Piece<Clock> | undefined
-  const part = select(readParts(w, day, time), guards)[0] as Piece<When['part']> | undefined
+  const part = select(readParts(w, day, time, ask, guards).filter(p=>!day || !overlaps(p,day) || day.value.span==='day' && p.a===day.a && p.b===day.b), guards)[0] as Piece<When['part']> | undefined
   let dayValue = day?.value
   if (
     !dayValue &&
@@ -250,7 +261,7 @@ function readTimes(state: ReturnType<typeof prepare>, input: SentenceInput, ask:
       certain: true,
     }
   }
-  if (part && is(key(w, part.a), grammar.todayPart) && !dayValue)
+  if (part && (is(key(w, part.a), grammar.todayPart) || ask && !time && !dayValue) && !dayValue)
     dayValue = {
       from: input.now,
       to: input.now,
@@ -364,6 +375,7 @@ export function readSentence(text: string, input: SentenceInput): Sentence {
       !!p.dayValue,
       p.frame,
       !!p.dayValue?.past,
+      p.dayValue?.weekday === undefined,
     )
   if (
     !p.start &&
@@ -393,14 +405,18 @@ export function readSentence(text: string, input: SentenceInput): Sentence {
     },
   }
 }
+export function readPeople(text: string, input: SentenceInput): { ids: string[]; unknown: string[]; ambiguous: Sentence['ambiguous'] } {
+  const { names } = prepare(text, input, true)
+  return { ids: names.attendeeIds, unknown: names.unknown, ambiguous: names.ambiguous }
+}
 export function readWhen(text: string, input: SentenceInput): When {
   const p = parse(text, input, true, readQueryDays),
     day = p.dayValue
   return {
     span: day?.span ?? null,
-    from: day ? isoDate(day.from) : null,
-    to: day ? isoDate(day.to) : null,
-    start: p.start,
+    from: day ? isoDate(day.weekday !== undefined && p.start ? p.start : day.from) : null,
+    to: day ? isoDate(day.weekday !== undefined && p.start ? p.start : day.to) : null,
+    start: day && isoDate(day.from) !== isoDate(day.to) ? null : p.start,
     minutes: p.minutes,
     part: p.part,
     repeats: p.repeats,

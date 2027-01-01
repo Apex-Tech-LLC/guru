@@ -101,6 +101,11 @@ export const lunarStart = 'lunarStart'
 export type Syntax = string
 export type Table = {
   syntax: Partial<Record<Syntax, string[]>>
+  directions: Record<string, number>
+  calendarUnits: Record<string, 'day' | 'week' | 'weekend' | 'month' | 'year' | 'quarter'>
+  seasons: Record<string, number>
+  holidays: Record<string, [number, number, number?, number?]>
+  nameAliases: Record<string, string[]>
   suffixDays: Record<string, number>
   weekdays: Record<string, number>
   months: Record<string, number>

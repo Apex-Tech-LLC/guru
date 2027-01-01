@@ -1,0 +1,77 @@
+line	title	who	day	time	min	place	unknown	flags
+pay rent before lunch today	pay rent before lunch	-	2027-01-07	-	30	-	-	day
+call the bank this morning	call the bank	-	2027-01-07	-	30	-	-	day
+gym before work today	gym before work	-	2027-01-07	-	30	-	-	day
+May Lee dentist 1/19 3pm	May Lee dentist	may	2027-01-19	15:00	30	-	-	day
+lunch May Lee and Dana thurs 14 jan noon	lunch May Lee and Dana	may,dana	2027-01-14	12:00	30	-	-	day
+catch up w Dana & May wed 10am	catch up	dana,may	2027-01-13	10:00	30	-	-	day
+pizza w May and Will sat 7pm	pizza	may,will	2027-01-09	19:00	30	-	-	day
+May bday dinner sat 16 jan 6pm	May bday dinner	may	2027-01-16	18:00	30	-	-	day
+drinks tonight after 9	drinks	-	2027-01-07	21:00	30	-	-	day
+call mom tomorrow before 10	call mom	mom	2027-01-08	10:00	30	-	-	day
+pickup kids by 3:15 tomorrow	pickup kids	-	2027-01-08	15:15	30	-	-	day
+push the 1:1 with Priya to 2pm tomorrow	push the 1:1	priya	2027-01-08	14:00	30	-	-	day
+move dentist to tuesday 9am	move dentist	-	2027-01-12	09:00	30	-	-	day
+reschedule Minh to friday 11	reschedule Minh	minh	2027-01-08	11:00	30	-	-	day
+standup moved to 10:15 tomorrow	standup moved	-	2027-01-08	10:15	30	-	-	day
+sync w Austin and Denver offices mon 10am	sync w Austin and Denver offices	-	2027-01-11	10:00	30	-	-	day
+call with Apple recruiter tue 2pm	call with Apple recruiter	-	2027-01-12	14:00	30	-	-	day
+demo for Stripe team wed 1pm on google meet link	demo for Stripe team	-	2027-01-13	13:00	30	google meet link	-	day
+interview on teams call friday 9am	interview	-	2027-01-08	09:00	30	teams call	-	day
+yoga at 7 in morning tomorrow	yoga	-	2027-01-08	07:00	30	-	-	day
+dinner at 8 in evening saturday	dinner	-	2027-01-09	20:00	30	-	-	day
+DENTIST TOMORROW 9AM!!	DENTIST	-	2027-01-08	09:00	30	-	-	day
+coffee w Dana at Blue Bottle!! fri 4pm	coffee	dana	2027-01-08	16:00	30	Blue Bottle	-	day
+flight UA 233 with Mom sat 8:20am gate 14	flight UA 233 gate 14	mom	2027-01-09	08:20	30	-	-	day
+pick up Linh at SFO flight VN 98 sat 7pm	pick up Linh flight VN 98	linh	2027-01-09	19:00	30	SFO	-	day
+haircut tmw 5	haircut	-	2027-01-08	17:00	30	-	-	day
+call Will tonite 8	call Will	will	2027-01-07	20:00	30	-	-	day
+zoom w Alex fri 3-330	zoom	alex	2027-01-08	15:00	30	-	-	day
+team lunch fri 12-1	team lunch	-	2027-01-08	12:00	60	-	-	day
+9 to 5 conference monday	conference	-	2027-01-11	09:00	480	-	-	day
+all hands mon 9-10:30am	all hands	-	2027-01-11	09:00	90	-	-	day
+kids swimming 8am to 3pm saturday	kids swimming	-	2027-01-09	08:00	420	-	-	day
+Will's birthday party sat 8pm	Will's birthday party	will	2027-01-09	20:00	30	-	-	day
+I will call Dana at 5	I will call Dana	dana	2027-01-07	17:00	30	-	-	-
+lunch with Mom & Dad sunday noon	lunch with Dad	mom	2027-01-10	12:00	30	-	Dad	day
+review deck with the design team 2-3pm mon	review deck with the design team	-	2027-01-11	14:00	60	-	-	day
+Lunch with Dana tomorrow at noon	Lunch	dana	2027-01-08	12:00	30	-	-	day
+Dana tomorrow 3pm	Dana	dana	2027-01-08	15:00	30	-	-	day
+1:1 with Minh next Tuesday 10am	1:1	minh	2027-01-12	10:00	30	-	-	day
+Doctor appointment Monday 8:30 am at Kaiser Permanente	Doctor appointment	-	2027-01-11	08:30	30	Kaiser Permanente	-	day
+Mom's birthday dinner on Jan 23 at 7pm	Mom's birthday dinner	mom	2027-01-23	19:00	30	-	-	day
+Flight to Saigon Feb 2 11:50pm	Flight to Saigon	-	2027-02-02	23:50	30	-	-	day
+Call Priya about the contract in 20 minutes	Call Priya about the contract	priya	2027-01-07	14:28	30	-	-	day
+Investor meeting with Alex in 3 days at 2pm	Investor meeting	alex	2027-01-10	14:00	30	-	-	day
+Parent teacher conference thursday at 5:30pm at Lincoln Elementary	Parent teacher conference	-	2027-01-07	17:30	30	Lincoln Elementary	-	day
+Gym every weekday at 6am	Gym	-	2027-01-08	06:00	30	-	-	repeats
+Weekly sync with Priya every Tuesday at 4pm	Weekly sync	priya	2027-01-12	16:00	30	-	-	day,repeats
+Coffee with Will and May at Starbucks on Friday at 10	Coffee	will,may	2027-01-08	10:00	30	Starbucks	-	day
+Pick up dry cleaning before 6pm	Pick up dry cleaning	-	2027-01-07	18:00	30	-	-	-
+Minh 3pm	Minh	minh	2027-01-07	15:00	30	-	-	-
+Linh 10-11 tomorrow	Linh	linh	2027-01-08	10:00	60	-	-	day
+zoom w/ dana + minh mon 2p	zoom	dana,minh	2027-01-11	14:00	30	-	-	day
+Dinner at Mom's on Sunday 6pm	Dinner	-	2027-01-10	18:00	30	Mom's	-	day
+remind me to call the landlord tomorrow morning	remind me to call the landlord	-	2027-01-08	-	30	-	-	day
+board meeting 2 hours friday 1pm	board meeting	-	2027-01-08	13:00	120	-	-	day
+haircut Sat 11:15	haircut	-	2027-01-09	11:15	30	-	-	day
+quarterly review w/ boss Mon 9a	quarterly review w/ boss	-	2027-01-11	09:00	30	-	-	day
+Jan 14 2pm budget review with Dana, 45 min, room 5B	budget review	dana	2027-01-14	14:00	45	room 5B	-	day
+Jan 14 2pm budget review with Dana, 45 min	budget review	dana	2027-01-14	14:00	45	-	-	day
+meeting tomorrow	meeting	-	2027-01-08	-	30	-	-	day
+tomorrow	-	-	2027-01-08	-	30	-	-	day
+lunch	lunch	-	2027-01-08	-	30	-	-	-
+Dinner with Mom tonight	Dinner	mom	2027-01-07	-	30	-	-	day
+Dentist Tuesday	Dentist	-	2027-01-12	-	30	-	-	day
+Meet Dana at 4	Meet Dana	dana	2027-01-07	16:00	30	-	-	-
+Yoga Saturday 9-10	Yoga	-	2027-01-09	09:00	60	-	-	day
+Call the school at 8 tomorrow	Call the school	-	2027-01-08	08:00	30	-	-	day
+Soccer practice Wednesday 4:30 to 6	Soccer practice	-	2027-01-13	16:30	90	-	-	day
+Drinks with Alex Friday night	Drinks	alex	2027-01-08	-	30	-	-	day
+Visit grandma this weekend	Visit grandma	-	2027-01-09	-	30	-	-	-
+Project kickoff 1/25 10am with Dana and Priya	Project kickoff	dana,priya	2027-01-25	10:00	30	-	-	day
+Dinner reservation for 4 at 7pm Saturday	Dinner reservation for 4	-	2027-01-09	19:00	30	-	-	day
+Pay rent on the 1st	Pay rent	-	2027-02-01	-	30	-	-	day
+Oil change next Friday 2pm	Oil change	-	2027-01-15	14:00	30	-	-	day
+Meeting with Dana and Karthik tomorrow 2pm	Meeting with Karthik	dana	2027-01-08	14:00	30	-	Karthik	day
+Lunch at noon with Minh in the cafeteria	Lunch	minh	2027-01-08	12:00	30	the cafeteria	-	-

@@ -8,11 +8,11 @@ GURU PWA (`Apex-Tech-LLC/guru`) is the installable, offline-first Folio 5-tab ti
 
 | Document | Scope | Key Paths |
 | --- | --- | --- |
-| [System Design](SYSTEM-HLD.md) | 5-tab Folio shell, local astro/timing engine, live-server adapter, and PWA service workers | `src/App.tsx`, `src/router.ts`, `src/engine/astro.ts`, `src/services/apiAdapter.ts` |
-| [Core Flows](CORE-FLOWS.md) | Invite-code beta gate, onboarding & sample circle, meeting prep, chat coach, ICS export & Web Push | `src/engine/betaGate.ts`, `src/screens/SignIn.tsx`, `src/screens/Today.tsx`, `src/services/push.ts` |
+| [System Design](SYSTEM-HLD.md) | 5-tab Leaf shell, local astro/timing engine, live-server adapter, and PWA service workers | `src/App.tsx`, `src/router.ts`, `src/engine/astro.ts`, `src/services/apiAdapter.ts` |
+| [Core Flows](CORE-FLOWS.md) | Invite-code beta gate, onboarding & sample circle, meeting prep, chat coach, ICS export & Web Push | `src/engine/betaGate.ts`, `src/screens/welcome/Gate.tsx`, `src/screens/today/Today.tsx`, `src/services/push.ts` |
 | [Data & State](DATA-AND-STATE.md) | Client state store, actions, profile/people/goals/inbox models, and offline caching | `src/state/store.ts`, `src/state/actions.ts`, `src/types.ts`, `public/push-sw.js` |
 
 ## Stack & Verification
 
 - **Build & deploy:** Vite + TypeScript (`vite.config.ts`, `tsconfig.json`) deployed to GitHub Pages via `.github/workflows/deploy.yml`.
-- **Tests:** Vitest unit suite (`tests/unit/ephemeris.test.ts`, `tests/unit/apiAdapter.test.ts`, `tests/unit/betaGate.test.ts`, `tests/unit/goals.test.ts`, `tests/unit/ics.test.ts`, `tests/unit/lunar.test.ts`, `tests/unit/push.test.ts`, `tests/unit/tiers.test.ts`, `tests/unit/guard.test.ts`) plus Playwright check (`scripts/e2e-check.mjs`).
+- **Tests:** Vitest unit suite (`tests/unit/ephemeris.test.ts`, `tests/unit/apiAdapter.test.ts`, `tests/unit/betaGate.test.ts`, `tests/unit/goals.test.ts`, `tests/unit/ics.test.ts`, `tests/unit/lunar.test.ts`, `tests/unit/push.test.ts`, `tests/unit/tiers.test.ts`, `tests/unit/guard.test.ts`) plus Playwright check (`tests/browser/run.mjs`).
