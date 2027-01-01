@@ -37,7 +37,7 @@ Meet Minh at his office Monday 10	Meet Minh at his office	minh	2027-01-11	10:00	
 Coffee with Linh at Blue Bottle, Friday, 8:30 am	Coffee	linh	2027-01-08	08:30	30	Blue Bottle	-	day
 Skype with Mom Sunday evening	Skype	mom	2027-01-10	-	30	-	-	day
 Performance review with my boss next Friday 2pm	Performance review with my boss	-	2027-01-15	14:00	30	-	-	day
-Jan 18 kickoff at 9:30 with Alex	Kickoff	alex	2027-01-18	09:30	30	-	-	day
+Jan 18 kickoff at 9:30 with Alex	kickoff	alex	2027-01-18	09:30	30	-	-	day
 tomorrow: call Dana 9am	call Dana	dana	2027-01-08	09:00	30	-	-	day
 Mtg w/ Minh - 2pm Fri - contract	Mtg - contract	minh	2027-01-08	14:00	30	-	-	day
 3pm Dana	Dana	dana	2027-01-07	15:00	30	-	-	-
@@ -82,9 +82,9 @@ Meeting 4pm-5.30pm today	Meeting	-	2027-01-07	16:00	90	-	-	day
 School run 7:45am daily	School run	-	2027-01-08	07:45	30	-	-	repeats
 Visit Will in the hospital at 11 tomorrow	Visit Will	will	2027-01-08	11:00	30	the hospital	-	day
 Meeting at Starbucks on Main St tomorrow 10am	Meeting on Main St	-	2027-01-08	10:00	30	Starbucks	-	day
-Tomorrow 10 to 11 call with Alex about the lease	Call about the lease	alex	2027-01-08	10:00	60	-	-	day
-Fri 8 Jan 14:00 review	Review	-	2027-01-08	14:00	30	-	-	day
-Friday the 15th 9am standup	Standup	-	2027-01-15	09:00	30	-	-	day
+Tomorrow 10 to 11 call with Alex about the lease	call about the lease	alex	2027-01-08	10:00	60	-	-	day
+Fri 8 Jan 14:00 review	review	-	2027-01-08	14:00	30	-	-	day
+Friday the 15th 9am standup	standup	-	2027-01-15	09:00	30	-	-	day
 Monday the 11th at 3 with Dana	-	dana	2027-01-11	15:00	30	-	-	day
 drinks friday 6ish	drinks	-	2027-01-08	18:00	30	-	-	day
 Meet Alex for coffee at 9:30 on Monday morning	Meet Alex for coffee	alex	2027-01-11	09:30	30	-	-	day
@@ -113,8 +113,8 @@ Tập gym 6h sáng mai	Tập gym	-	2027-01-08	06:00	30	-	-	day
 Nộp thuế trước ngày 20/1	Nộp thuế	-	2027-01-20	-	30	-	-	day
 Phỏng vấn lúc 10h15 ngày 18/1 ở tầng 5	Phỏng vấn	-	2027-01-18	10:15	30	tầng 5	-	day
 Uống cà phê với Minh cuối tuần này	Uống cà phê	minh	2027-01-09	-	30	-	-	-
-Chiều mai 3h họp với Minh	Họp	minh	2027-01-08	15:00	30	-	-	day
-Tối thứ sáu ăn tối với Alex lúc 7h	Ăn tối	alex	2027-01-08	19:00	30	-	-	day
+Chiều mai 3h họp với Minh	họp	minh	2027-01-08	15:00	30	-	-	day
+Tối thứ sáu ăn tối với Alex lúc 7h	ăn tối	alex	2027-01-08	19:00	30	-	-	day
 Khám bệnh 8h sáng thứ ba	Khám bệnh	-	2027-01-12	08:00	30	-	-	day
 Họp từ 9h đến 11h30 sáng mai	Họp	-	2027-01-08	09:00	150	-	-	day
 Học tiếng Anh thứ tư 19h	Học tiếng Anh	-	2027-01-13	19:00	30	-	-	day
@@ -132,7 +132,7 @@ Họp ngày mốt 9h	Họp	-	2027-01-09	09:00	30	-	-	day
 Đưa mẹ đi bệnh viện 7 giờ sáng thứ hai tới	Đưa mẹ đi bệnh viện	-	2027-01-11	07:00	30	-	-	day
 Họp thứ sáu này 10h	Họp	-	2027-01-08	10:00	30	-	-	day
 Ăn tối với gia đình tối chủ nhật	Ăn tối với gia đình	-	2027-01-10	-	30	-	-	day
-Cuối tuần đi Vũng Tàu với Linh	Đi Vũng Tàu	linh	2027-01-09	-	30	-	-	-
+Cuối tuần đi Vũng Tàu với Linh	đi Vũng Tàu	linh	2027-01-09	-	30	-	-	-
 Tiệc cưới 18h ngày 24/1 tại White Palace	Tiệc cưới	-	2027-01-24	18:00	30	White Palace	-	day
 Học bài 2 tiếng tối nay	Học bài	-	2027-01-07	-	120	-	-	day
 Nghỉ phép từ 20/1 đến 25/1	Nghỉ phép từ 20/1 đến 25/1	-	2027-01-20	-	30	-	-	day

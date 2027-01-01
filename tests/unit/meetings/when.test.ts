@@ -107,3 +107,14 @@ it.each([
 ])('reads unaccented compound forms even beside an English-looking word: %s', (line, span, from, part, rest) => {
   expect(readWhen(line!, truthInput)).toMatchObject({ span, from, part, rest })
 })
+
+const foldQuery = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase()
+it.each(readFileSync(new URL('./fresh-when.tsv', import.meta.url), 'utf8').trim().split(/\r?\n/).map(row => row.split('\t')[0]).filter(line => /[^\x00-\x7f]|\b(?:mot|tuan|thang|ngay|chieu|cuoi|giua|ram|buoi|hom)\b/i.test(line)))('keeps query meaning without marks and capitals: %s', line => {
+  const signature = (text: string) => {
+    const r = readWhen(text, truthInput)
+    return { ...r, rest: foldQuery(r.rest) }
+  }
+  const unmarked = line.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd')
+  expect(signature(unmarked)).toEqual(signature(line))
+  expect(signature(unmarked.toLowerCase())).toEqual(signature(line))
+})

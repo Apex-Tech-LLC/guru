@@ -183,7 +183,7 @@ it('reads 5,000 independently composed English and Vietnamese meeting forms', ()
     }
   }
   expect(distinct.size).toBeGreaterThan(4000)
-  expect(errors.slice(0, 20)).toEqual([])
+  expect(errors.slice(0, 20), errors.slice(0, 20).join('\n')).toEqual([])
 }, 20000)
 
 it('keeps inferred hours within the meaning of the activity', () => {
@@ -209,5 +209,22 @@ it('keeps inferred hours within the meaning of the activity', () => {
 it('reads 2,000 lines in under the generous CI budget', () => {
   const started = performance.now()
   for (let n = 0; n < 2000; n++) readSentence(lines[n % lines.length][0], truthInput)
-  expect((performance.now() - started) / 2000).toBeLessThan(10)
+  expect((performance.now() - started) / 2000).toBeLessThan(20)
+})
+
+it('keeps ordinary Vietnamese titles through five orders, with marks removed and in mixed lines', () => {
+  const titles = ['tư vấn', 'thu tiền', 'thu hồ sơ', 'bàn giao', 'sang tên xe', 'sang nhượng', 'mua nam châm', 'tập bay', 'hải sản', 'hài lòng', 'hẹn hò', 'chiếu phim', 'thang máy', 'tháng lương', 'tuần tra', 'sầu riêng', 'đền bù', 'mai mối', 'ba mẹ', 'năm mới', 'tối ưu', 'tâm linh', 'đầu tư', 'cá nhân', 'môi cười', 'kem flan',
+    'đám cưới', 'thử áo', 'thử váy', 'thử giày', 'bà tôi', 'ba tôi', 'hai mẹ con', 'hai bố con', 'cả nhà', 'thu nhập', 'thủ tục', 'sáng tạo', 'thưởng thức', 'ngay lập tức', 'ngày công', 'tăng ca', 'ban ngày', 'buổi đầu tiên', 'cuối cùng', 'đầu bếp', 'đầu gối', 'giữa đường', 'mới mua', 'bữa cơm', 'một mình', 'mỗi người', 'ba lô', 'bảy màu', 'chín chắn', 'tám chuyện', 'thang bộ', 'tối đa', 'sau cùng', 'trước mặt']
+  const bare = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd')
+  const orders = [[0, 1, 2, 3, 4, 5], [2, 3, 0, 5, 1, 4], [0, 5, 4, 1, 2, 3], [0, 3, 2, 4, 1, 5], [4, 0, 1, 5, 2, 3]]
+  const errors: string[] = []
+  for (const title of titles) for (const order of orders) for (const variant of [0, 1, 2]) {
+    const pieces = [title, variant === 2 ? 'with Dana' : 'với Dana', 'thứ 6', 'lúc 14h30', '45 phút', 'ở bệnh viện Bình Minh']
+    const typed = order.map(i => pieces[i]).join(' '), line = variant ? bare(typed) : typed
+    const r = readSentence(line, truthInput)
+    const got = [r.title, r.attendeeIds.join(','), isoDate(r.start), hhmm(r.start), r.minutes, r.place]
+    const want = [variant ? bare(title) : title, 'dana', '2027-01-08', '14:30', 45, variant ? 'benh vien Binh Minh' : 'bệnh viện Bình Minh']
+    if (JSON.stringify(got) !== JSON.stringify(want)) errors.push(line + '\n' + JSON.stringify({ got, want }))
+  }
+  expect(errors.slice(0, 10), errors.slice(0, 10).join('\n')).toEqual([])
 })

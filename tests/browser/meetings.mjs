@@ -71,6 +71,8 @@ export const checks={
     const entries=[
       ['Budget review with Minh tomorrow 2:30pm for 30 min','Budget review','2027-01-08','14:30',30,''],
       ['lunch w dana fri noon','lunch','2027-01-08','12:00',30,''],
+      ['Tomorrow 3pm kickoff with Dana','Kickoff','2027-01-08','15:00',30,'',['dana']],
+      ['3h chiều mai họp với Minh','Họp','2027-01-08','15:00',30,'',['minh']],
       ['Call May tomorrow at 3pm','Call May','2027-01-08','15:00',30,'',['may']],
       ['Q1 review Thu, Jan 14 at ten thirty','Q1 review','2027-01-14','10:30',30,''],
       ['Call with Priya tomorrow 10:30a on Zoom','Call','2027-01-08','10:30',30,'Zoom'],
@@ -78,7 +80,9 @@ export const checks={
       ['Họp với Minh 3 giờ chiều mai','Họp','2027-01-08','15:00',30,''],
       ['Họp 3h-4h chiều mai','Họp','2027-01-08','15:00',60,''],
       ['Ăn trưa với Linh ngày mai 12h','Ăn trưa','2027-01-08','12:00',30,''],
-      ['hop voi Minh thu 2 luc 14h','hop','2027-01-11','14:00',30,''],
+      ['hop voi Minh thu 2 luc 14h','hop','2027-01-11','14:00',30,'',['minh']],
+      ['meeting voi sep Dana thu 2 tuan sau luc 9h','meeting','2027-01-11','09:00',30,'',['dana']],
+      ['meeting voi Dana 3h chieu mai o phong 204','meeting','2027-01-08','15:00',30,'phong 204',['dana']],
     ]
     const input=dialog(t).getByLabel('Say it the way you would write it to a friend')
     await input.waitFor()
