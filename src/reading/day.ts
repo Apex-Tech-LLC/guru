@@ -34,6 +34,15 @@ const stems = (text: string) => (text.toLowerCase().match(/[a-z']+/g) ?? [])
 const clash = (a: string, b: string) => { const words = new Set(stems(a)); return stems(b).some(w => words.has(w)) }
 const distinct = (points: Target[]): Target[] => [...new Set(points)]
 
+function moveAt(pool: Line[], seed: string, n: number, when: When, skip: number): Line {
+  const generic = pool.filter(l => !l.when || l.when === 'any'), contextual = pool.filter(l => l.when === when)
+  // The two day contexts share slots. Otherwise a generic move can return a few days
+  // later merely because the eligible shuffle changed from work to home.
+  const slots = [...generic.map(l => ({ id: l.id, text: l.id })), ...contextual.map((_, i) => ({ id: `context-${i}`, text: `context-${i}` }))]
+  const slot = pick(slots, seed, n, { skip })
+  return slot.id.startsWith('context-') ? contextual[Number(slot.id.slice(8))] : generic.find(l => l.id === slot.id)!
+}
+
 /** Shared by the leaf and Plan; it never computes an hour curve. */
 export function dayWords(r: Reader, day: Date, index?: DayIndex | null, used = new Set<string>()) {
   const ix = index === undefined ? r.chart ? dayIndex(r.chart, day, r.tuneFor(day)) : null : index
@@ -50,7 +59,7 @@ export function dayWords(r: Reader, day: Date, index?: DayIndex | null, used = n
   let move: Line | null = null, opener: Line | null = null
   // Keep the original rotation, advancing only when the two lines cannot be read together.
   for (let m = 0; m < pool.length && !opener; m++) {
-    const candidate = pick(pool, r.seed + 'move' + lead, n, { when, skip: m })
+    const candidate = moveAt(pool, r.seed + 'move' + lead, n, when, m)
     for (let s = 0; s < openers.length; s++) {
       const opening = pick(openers, r.seed + 'open', Math.floor(n / 2), { skip: s })
       if (`${opening.text} ${candidate.text}`.length <= 68 && !clash(opening.text, candidate.text)) { move = candidate; opener = opening; break }

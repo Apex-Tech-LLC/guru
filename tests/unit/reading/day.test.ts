@@ -10,11 +10,12 @@ describe('a day leaf and its hour sheets', () => {
     for (let chart = 0; chart < 8; chart++) {
       const data = sampleData(); data.profile.birth!.date = `${1980 + chart}-0${chart % 8 + 1}-1${chart}`
       data.settings.workdays = [0, 1, 4, 5]
-      const seen: string[] = []
+      const seen: string[] = [], moves: string[] = []
       for (let i = 0; i < 60; i++) {
         const day = new Date(2027, 0, 1 + i, 12), r = dayReading(data, day, day)
         expect(r.say.length).toBeLessThanOrEqual(68)
         expect(seen.slice(-6)).not.toContain(r.say); seen.push(r.say)
+        expect(moves.slice(-6)).not.toContain(r.line); moves.push(r.line)
         const lines = [r.line, ...r.do, ...r.skip, ...r.windows.map(w => w.title)]
         expect(new Set(lines).size).toBe(lines.length)
         ;[r.say, ...lines, ...r.windows.flatMap(w => w.why.map(x => x.text))].forEach(t => checkText(t))

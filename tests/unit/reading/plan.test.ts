@@ -1,0 +1,154 @@
+import { describe, expect, it, vi } from 'vitest'
+import { execFileSync } from 'node:child_process'
+import { buildSync } from 'esbuild'
+import { resolve } from 'node:path'
+import { datePicks, datesAhead, goalRows, lifeReading, monthReading, planDay, weekReading, yearReading } from '../../../src/reading/plan'
+import { dayReading } from '../../../src/reading/day'
+import { readerOf, levelOf } from '../../../src/reading/shared'
+import { dayIndex } from '../../../src/engine/day'
+import { addDays, isoDate } from '../../../src/engine/dates'
+import { lunarToSolar } from '../../../src/engine/lunar'
+import * as dayEngine from '../../../src/engine/day'
+import * as tideEngine from '../../../src/engine/tide'
+import { checkText, sampleData } from './check'
+
+describe('planning from the same day leaf', () => {
+  it('keeps the day line, score and level identical for 60 dates', () => {
+    const data = sampleData(), now = new Date(2027, 0, 7, 13)
+    for (let i = 0; i < 60; i++) {
+      const day = addDays(now, i), leaf = dayReading(data, day, now), plan = planDay(data, day, now)
+      expect([plan.line, plan.score, plan.level]).toEqual([leaf.line, leaf.score, leaf.level])
+      checkText(plan.line)
+    }
+    const week = weekReading(data, now, now)
+    expect(new Set(week.days.map(d => d.line)).size).toBe(7)
+    expect(week.line.toLowerCase()).toContain(['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'][week.days.filter(d => d.quality === 'strong').length])
+  })
+
+  it.each([0, 1, 2, 7])('counts %i strong days and uses singular grammar', count => {
+    const data = sampleData(), now = new Date(2027, 0, 7, 13), original = dayEngine.dayIndex
+    const spy = vi.spyOn(dayEngine, 'dayIndex').mockImplementation((chart, day, tune) => {
+      const ix = original(chart, day, tune), strong = (day.getDate() - 7 + 31) % 31 < count
+      return { ...ix, score: strong ? 70 : 50, quality: strong ? 'strong' : 'steady' }
+    })
+    try {
+      const week = weekReading(data, now, now)
+      expect(week.days.filter(d => d.quality === 'strong')).toHaveLength(count)
+      expect(week.line).toMatch(count === 0 ? /^No strong day/ : count === 1 ? /^One strong day this week:/ : new RegExp(`^${count === 2 ? 'Two' : 'Seven'} strong days this week:`))
+      checkText(week.line)
+      expect(weekReading(data, addDays(now, 14), now).line).not.toContain('this week')
+    } finally { spy.mockRestore() }
+  })
+
+  it('builds month levels without an hour curve and handles marks and lunar dates', () => {
+    const data = sampleData(), now = new Date(2027, 0, 7, 13), reader = readerOf(data, now)
+    data.people.push({ id: 'dana', name: 'Dana Smith', role: 'boss', circle: 'inner', birth: { monthDay: '01-08' }, notes: [], manual: [], followUps: [{ id: 'f', text: 'Send the dates', due: '2027-01-08', createdAt: now.toISOString() }], createdAt: now.toISOString() })
+    data.meetings.push({ id: 'm', title: 'One to one with Dana', start: new Date(2027, 0, 8, 15).toISOString(), minutes: 30, attendeeIds: ['dana'] })
+    data.meetings.push({ ...data.meetings[0], id: 'cancelled', cancelled: true })
+    data.dates.push({ id: 'kept', title: 'Remember Grandfather', calendar: 'lunar', month: 12, day: 10, createdAt: now.toISOString() })
+    const tide = vi.spyOn(tideEngine, 'dayTide'), month = monthReading(data, 2027, 0, now)
+    expect(tide).not.toHaveBeenCalled(); tide.mockRestore()
+    for (const day of month.days) {
+      const date = new Date(2027, 0, day.numeral), ix = dayIndex(reader.chart!, date, reader.tuneFor(date))
+      expect(day.level).toBe(levelOf(ix)); checkText(day.label)
+    }
+    const eighth = month.days[7]
+    expect(eighth.marks.map(m => m.kind)).toEqual(['meeting', 'birthday', 'follow-up'])
+    expect(eighth.label).toContain('One to one with Dana, 3 pm')
+    expect(datesAhead(data, now).map(d => d.title)).toContain("Dana's birthday")
+    expect(month.turning.length).toBeLessThanOrEqual(6)
+    expect(month.turning.map(t => t.date)).toEqual(month.turning.map(t => t.date).sort())
+    expect(month.turning.some(t => t.id.startsWith('kept'))).toBe(true)
+    data.settings.lunar = false
+    const plain = monthReading(data, 2027, 1, now)
+    expect(plain.turning.some(t => t.kind === 'lunar')).toBe(false)
+    expect(plain.days.every(d => d.lunar === null)).toBe(true)
+    expect(monthReading(data, 2028, 1, now).days).toHaveLength(29)
+    expect(monthReading(data, 2027, 11, now).days.at(-1)?.date).toBe('2027-12-31')
+  })
+
+  it('replaces the moon with its eclipse and keeps holidays out of leap months', () => {
+    const data = sampleData(), now = new Date(2027, 0, 7)
+    delete data.profile.birth
+    const feb = monthReading(data, 2027, 1, now)
+    expect(feb.turning.some(t => t.kind === 'eclipse')).toBe(true)
+    for (const e of feb.turning.filter(t => t.kind === 'eclipse')) expect(feb.turning.some(t => t.kind === 'moon' && t.date === e.date)).toBe(false)
+    expect(feb.turning.some(t => t.title === 'Tết, the lunar new year')).toBe(true)
+    expect(lunarToSolar(5, 5, 2009, true, 7)).not.toBeNull()
+    expect(monthReading(data, 2009, 5, now).turning.some(t => t.title === 'Tết Đoan Ngọ')).toBe(false)
+    expect(weekReading(data, now, now).line).toBe('Add your birthday to see which days are strong.')
+    expect(yearReading(data, 2027, now)).toBeNull(); expect(lifeReading(data, now)).toBeNull()
+    expect(datePicks(data, { purpose: 'ask', days: 14 }, now)).toEqual([])
+  })
+
+  it('reads complete cycles the same in adjacent years and has a leap-year curve', () => {
+    const data = sampleData(), now = new Date(2027, 0, 7), y = yearReading(data, 2027, now)!, next = yearReading(data, 2028, now)!
+    const rows = [...y.running, ...y.coming]
+    expect(rows.length).toBeLessThanOrEqual(7); expect(new Set(rows.map(c => c.title)).size).toBe(rows.length)
+    ;[y.line, ...rows.flatMap(c => [c.title, c.text, c.when])].forEach(t => checkText(t))
+    const common = rows.filter(c => [...next.running, ...next.coming].some(other => other.id === c.id))
+    expect(common.length).toBeGreaterThan(0)
+    for (const c of common) {
+      const other = [...next.running, ...next.coming].find(x => x.id === c.id)
+      expect([other!.title, other!.text, other!.start, other!.end, other!.peaks, other!.curve]).toEqual([c.title, c.text, c.start, c.end, c.peaks, c.curve])
+    }
+    expect(next.weeks.at(-1)?.from).toBe('2028-12-30')
+    const life = lifeReading(data, now)!
+    expect(life.age).toBe(38); expect(life.chapter.from).toBe(35)
+    expect(life.milestones.filter(m => m.state === 'past').length).toBeLessThanOrEqual(2)
+    expect(life.milestones.filter(m => m.state === 'ahead').length).toBeLessThanOrEqual(4)
+  }, 10000)
+
+  it.each(['ask', 'sign', 'start', 'finish'] as const)('offers three distinct dates and explanations for %s', purpose => {
+    const data = sampleData(), now = new Date(2027, 0, 7, 13)
+    const picks = datePicks(data, { purpose, days: 30, personId: 'deleted' }, now)
+    expect(picks).toHaveLength(3); expect(new Set(picks.map(p => p.date)).size).toBe(3); expect(new Set(picks.map(p => p.text)).size).toBe(3)
+    expect(picks.map(p => p.fit)).toEqual(picks.map(p => p.fit).sort((a, b) => b - a))
+    for (const p of picks) { expect(p.text).not.toMatch(/name|deleted/); expect(p.window === null || p.window.start >= now).toBe(true) }
+  })
+
+  it('counts repeating goals by the regional week and uses one time', () => {
+    const data = sampleData(), now = new Date(2027, 0, 7)
+    data.goals.push({ id: 'g', title: 'Walk after lunch', horizon: 'week', status: 'active', perWeek: 1, ticks: [isoDate(now)], createdAt: now.toISOString() })
+    expect(goalRows(data, 'week', now)[0]).toMatchObject({ done: true, times: { done: 1, of: 1, text: '1 of 1 time' } })
+  })
+
+  it('starts the month grid with the regional weekday and adds seasons only in astrology mode', () => {
+    const original = Intl.DateTimeFormat.prototype.resolvedOptions
+    const locale = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (this: Intl.DateTimeFormat) {
+      return { ...original.call(this), locale: 'de-DE' }
+    })
+    try {
+      const data = sampleData(); delete data.profile.birth
+      const now = new Date(2027, 2, 1), plain = monthReading(data, 2027, 2, now)
+      expect(plain.blanks).toBe(0); expect(plain.weekdays[0]).toBe('Mon')
+      expect(plain.turning.some(t => t.kind === 'season')).toBe(false)
+      data.settings.readingStyle = 'astro'
+      expect(monthReading(data, 2027, 2, now).turning.some(t => t.kind === 'season')).toBe(true)
+      expect(dayReading(data, now, now).dayName).toBe("Moon's day")
+    } finally { locale.mockRestore() }
+  })
+
+  it('opens each planning span cold within the reading budget', () => {
+    const data = sampleData(); data.profile.currentPlace = { name: 'Los Angeles', lat: 34.05, lon: -118.24, tz: 'America/Los_Angeles' }
+    const source = `import { dayReading, hoursOf } from './src/reading/day'; import { weekReading, monthReading, yearReading, lifeReading } from './src/reading/plan'; import { formatOf } from './src/lib/format';
+      const data=${JSON.stringify(data)}, now=new Date(2027,0,7,13), name=process.argv[2];
+      if(name==='zones') {
+        data.settings.waking=[0,24];
+        for(const [month,number] of [[2,14],[10,7],[2,28],[9,31],[1,28],[11,31]]) {
+          const day=new Date(2027,month,number,0), next=new Date(2027,month,number+1,0), leaf=dayReading(data,day,day), tide=hoursOf(data,day,day).tide;
+          if(formatOf(data.settings).relative(next,day)!=='tomorrow'||!leaf.say||tide.points.length!==(next-day)/600000+1)throw Error('Calendar-day or clock-change error');
+        }
+        process.stdout.write(JSON.stringify({ready:true}));
+      } else {
+      const run={day:()=>dayReading(data,now,now),week:()=>weekReading(data,now,now),month:()=>monthReading(data,2027,0,now),year:()=>yearReading(data,2027,now),life:()=>lifeReading(data,now)};
+      const start=performance.now(); const result=run[name](); process.stdout.write(JSON.stringify({ms:performance.now()-start,ready:!!result})); }`
+    const bundle = buildSync({ stdin: { contents: source, resolveDir: resolve('.'), loader: 'ts' }, bundle: true, platform: 'node', format: 'cjs', write: false }).outputFiles[0].text
+    for (const [name, budget] of Object.entries({ day: 90, week: 450, month: 360, year: 750, life: 1350 })) {
+      const result = JSON.parse(execFileSync(process.execPath, ['-', name], { input: bundle, encoding: 'utf8', windowsHide: true, timeout: 30000, env: { ...process.env, TZ: 'America/Los_Angeles' } }))
+      expect(result.ready).toBe(true); expect(result.ms, `${name} cold`).toBeLessThan(budget)
+    }
+    for (const TZ of ['America/Los_Angeles', 'Asia/Ho_Chi_Minh', 'Europe/London'])
+      expect(JSON.parse(execFileSync(process.execPath, ['-', 'zones'], { input: bundle, encoding: 'utf8', windowsHide: true, timeout: 30000, env: { ...process.env, TZ } })).ready).toBe(true)
+  }, 15000)
+})

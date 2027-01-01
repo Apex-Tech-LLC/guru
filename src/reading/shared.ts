@@ -22,11 +22,17 @@ export interface Reader {
 
 export function readerOf(data: AppData, now: Date): Reader {
   const chart = myChart(data.profile)
+  const tunes = new Map<number, Tuning>()
   return { data, now, chart, basis: chart ? chart.hasTime ? 'full' : 'date' : 'none',
     place: herePlace(data.profile, now) ?? null, f: formatOf(data.settings),
     astro: data.settings.readingStyle === 'astro', seed: data.profile.birth?.date ?? 'guru',
     // A check-in made this morning about yesterday must not rewrite today's leaf.
-    tuneFor: day => chart ? tuning(chart, data.pulses, addDays(day, -1)) : {},
+    tuneFor: day => {
+      const date = dayNumber(day)
+      let tune = tunes.get(date)
+      if (!tune) { tune = chart ? tuning(chart, data.pulses, addDays(day, -1)) : {}; tunes.set(date, tune) }
+      return tune
+    },
   }
 }
 

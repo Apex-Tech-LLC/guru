@@ -1,0 +1,90 @@
+import type { AppData, Pulse, PulseRating } from '../types'
+import { LEARNED, LEARNED_LINES, RECAP } from '../content/why'
+import { addDays, dayName, isoDate, parseIsoDate, startOfDay } from '../engine/dates'
+import { framingFor, guardText } from '../engine/framing'
+import { learned, trackRecord } from '../engine/track'
+import { dayWords } from './day'
+import { goalRows } from './plan'
+import { cap, readerOf, type HourKind, type Quality } from './shared'
+
+const RATING: Record<PulseRating, string> = { spot_on: 'Spot on', mixed: 'Partly', off: 'Not really' }
+const matches = (pulses: Pulse[]) => Math.floor(pulses.reduce((sum, p) => sum + (p.rating === 'spot_on' ? 1 : p.rating === 'mixed' ? .5 : 0), 0))
+const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key]))
+const cases = (data: AppData, now: Date, from: string) => {
+  const latest = new Map<string, Pulse>()
+  for (const p of data.pulses) {
+    if (p.meetingId || !p.said || p.date < from || p.date > isoDate(now) || new Date(p.at) > now) continue
+    const previous = latest.get(p.date)
+    if (!previous || Date.parse(p.at) > Date.parse(previous.at)) latest.set(p.date, p)
+  }
+  return [...latest.values()]
+}
+
+export function record(data: AppData, now: Date): { days: { date: string; numeral: number; weekday: string; rating: PulseRating | null; label: string }[]; rated: number; line: string; learned: string | null } {
+  const r = readerOf(data, now), track = trackRecord(data.pulses.filter(p => new Date(p.at) <= now), addDays(now, -1), 14)
+  const line = track.rated < 5 ? `Rate ${5 - track.rated} more ${track.rated === 4 ? 'day' : 'days'} and GURU starts to adjust to you.`
+    : `GURU matched ${Math.floor(track.spotOn + track.partly * .5)} of your last ${track.rated} days.`
+  const weights = learned(r.tuneFor(now)), up = weights.up.map(b => LEARNED[b as keyof typeof LEARNED]).filter(Boolean).slice(0, 1).join(', ')
+  const down = weights.down.map(b => LEARNED[b as keyof typeof LEARNED]).filter(Boolean).slice(0, 1).join(', ')
+  const text = up || down ? fill(LEARNED_LINES[up && down ? 'both' : up ? 'up' : 'down'], { up, down }) : null
+  return { days: track.days.map(d => {
+    const day = parseIsoDate(d.date)
+    return { ...d, numeral: day.getDate(), weekday: dayName(day, true), label: `${r.f.day(day, { weekday: true })}. ${d.rating ? RATING[d.rating] : 'Not rated'}` }
+  }), rated: track.rated, line, learned: text }
+}
+
+export interface RecapLine { id: string; text: string; kind: HourKind | null; personId: string | null; holds: boolean }
+export function recap(data: AppData, now: Date): { lines: RecapLine[]; need: string | null } {
+  const from = isoDate(addDays(now, -59)), today = isoDate(now)
+  const meetings = data.meetings.filter(m => !m.cancelled && m.said && m.outcome && new Date(m.start).getTime() + m.minutes * 60000 <= now.getTime()
+    && isoDate(new Date(m.start)) >= from && isoDate(new Date(m.start)) <= today && (!m.debriefAt || new Date(m.debriefAt) <= now))
+  const lines: RecapLine[] = [], good = meetings.filter(m => m.outcome === 'well')
+  if (meetings.length >= 5) {
+    const n = good.filter(m => m.said === 'best' || m.said === 'good').length, m = good.length
+    const text = m === 1 ? n === 1 ? RECAP.hour : RECAP.hourOther : m === 0 ? fill(RECAP.noGood, { m: meetings.length }) : fill(RECAP.hours, { n, m })
+    lines.push({ id: 'meeting-hours', text, kind: 'good', personId: null, holds: n > 0 })
+    const careful = meetings.filter(m => m.said === 'careful'), others = meetings.filter(m => m.said !== 'careful')
+    if (careful.length >= 5 && others.length >= 5 && careful.filter(m => m.outcome === 'well').length / careful.length >= others.filter(m => m.outcome === 'well').length / others.length)
+      lines.push({ id: 'careful-hours', text: RECAP.careful, kind: 'careful', personId: null, holds: false })
+  }
+  for (const lens of ['work', 'personal']) {
+    const people = data.people.filter(p => (framingFor(p.role) === 'workplace' ? 'work' : 'personal') === lens).map(p => {
+      const attended = meetings.filter(m => m.attendeeIds.includes(p.id))
+      return { p, m: attended.length, n: attended.filter(m => m.outcome === 'well').length }
+    }).filter(p => p.m >= 5).sort((a, b) => b.n / b.m - a.n / a.m || b.m - a.m || a.p.id.localeCompare(b.p.id))
+    const best = people[0]
+    if (best) lines.push({ id: `person-${lens}`, personId: best.p.id, kind: null, holds: best.n > 0,
+      text: guardText(fill(RECAP.person, { name: best.p.name.trim().split(/\s+/)[0], n: best.n, m: best.m }), framingFor(best.p.role)) })
+  }
+  const strong = cases(data, now, from).filter(p => p.said === 'strong')
+  if (strong.length >= 5) lines.push({ id: 'strong-days', text: fill(RECAP.days, { n: matches(strong), m: strong.length }), personId: null, kind: null, holds: matches(strong) * 2 >= strong.length })
+  return { lines, need: meetings.length < 5 ? fill(RECAP.need, { k: 5 - meetings.length }) : null }
+}
+
+export function askCheckIn(data: AppData, now: Date): { date: string; when: 'today' | 'yesterday'; said: Quality } | null {
+  const r = readerOf(data, now)
+  if (!r.chart || (now.getHours() >= 12 && now.getHours() < 17)) return null
+  const day = now.getHours() < 12 ? addDays(now, -1) : now, date = isoDate(day)
+  if (data.pulses.some(p => !p.meetingId && p.date === date && new Date(p.at) <= now)) return null
+  const said = dayWords(r, day).ix!.quality
+  return { date, when: isoDate(day) === isoDate(now) ? 'today' : 'yesterday', said }
+}
+
+export function reviewState(data: AppData, now: Date): { open: boolean; from: string; last: { text: string; when: string } | null; facts: string[] } {
+  const r = readerOf(data, now), last = data.reviews.filter(x => x.kind === 'weekly' && new Date(x.at) <= now).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0]
+  const week = startOfDay(now); week.setDate(week.getDate() - (week.getDay() - r.f.weekStart + 7) % 7)
+  const from = last ? isoDate(new Date(last.at)) : isoDate(week), since = last ? new Date(last.at).getTime() : week.getTime()
+  const meetings = data.meetings.filter(m => !m.cancelled && Date.parse(m.start) >= since && Date.parse(m.start) + m.minutes * 60000 <= now.getTime())
+  const facts: string[] = []
+  if (meetings.length) facts.push(`${meetings.length} ${meetings.length === 1 ? 'meeting' : 'meetings'}, ${meetings.filter(m => m.outcome === 'well').length} went well`)
+  const goals = goalRows({ ...data, goals: data.goals.map(g => ({ ...g, ticks: g.ticks?.filter(d => (last ? d > from : d >= from) && d <= isoDate(now)) })) }, 'week', now)
+    .filter(g => g.times && g.times.done > 0)
+  if (goals[0]?.times) facts.push(`${goals[0].title}, ${goals[0].times.text}`)
+  const pulses = cases(data, now, from).filter(p => Date.parse(p.at) >= since)
+  if (pulses.length) facts.push(`GURU matched ${matches(pulses)} of ${pulses.length} ${pulses.length === 1 ? 'day' : 'days'}`)
+  const offset = (now.getDay() - r.f.weekStart + 7) % 7
+  const text = last ? [last.went_well, last.got_in_way, last.next_focus].map(s => s.trim()).filter(Boolean).join(' / ') : null
+  return { open: offset === 6 || offset === 0, from,
+    last: last && text ? { text, when: cap(r.f.relative(new Date(last.at), now)) } : null,
+    facts: facts.slice(0, 3) }
+}
