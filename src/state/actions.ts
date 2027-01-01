@@ -81,6 +81,30 @@ export function updateProfile(patch: Patch<Profile>): Saved {
         cleanSample(d);
     });
 }
+export function answerChapter(age: number, value: string): Saved {
+    let previous: string | undefined;
+    const next = typeof value === 'string' && value.trim() ? value : undefined;
+    const result = commit(d => {
+        if (!Number.isInteger(age) || age < 0 || age > 84 || age % 7 || typeof value !== 'string') rejectChange('invalid');
+        previous = d.profile.chapters?.[String(age)];
+        d.profile.chapters ??= {};
+        if (next !== undefined) d.profile.chapters[String(age)] = next;
+        else delete d.profile.chapters[String(age)];
+    });
+    if (!result.ok) return result;
+    let undone = false;
+    return {...result, undo: () => {
+        if (undone) return failure('invalid', 'This change has already been undone.');
+        const restored = commit(d => {
+            if (d.profile.chapters?.[String(age)] !== next) return;
+            d.profile.chapters ??= {};
+            if (previous === undefined) delete d.profile.chapters[String(age)];
+            else d.profile.chapters[String(age)] = previous;
+        }, {undo: false});
+        if (restored.ok) undone = true;
+        return restored;
+    }};
+}
 export function updateSettings(patch: Patch<Settings>): Saved {
     return commit(d => {
         const settings = patchFields(d.settings, patch);
@@ -432,18 +456,27 @@ export function setGoalStatus(id: string, status: Goal['status']): Saved {
 export const completeGoal = (id: string) => setGoalStatus(id, 'done');
 export const archiveGoal = (id: string) => setGoalStatus(id, 'archived');
 export const restoreGoal = (id: string) => setGoalStatus(id, 'active');
-export function saveReview(r: Omit<Review, 'id' | 'at'>): Saved<string> {
+function reviewGoal(d: AppData, review: Review): void {
+    if (review.goalId || !review.next_focus.trim() || !canAddGoal(d.goals, 'week')) return;
+    const id = uid('goal');
+    d.goals.push({id, horizon: 'week', title: review.next_focus.trim(), ticks: [], status: 'active', createdAt: nowIso()});
+    review.goalId = id;
+}
+export function saveReview(r: Omit<Review, 'id' | 'at'>, makeGoal = false): Saved<string> {
     return commit(d => {
-        const id = uid('review');
-        d.reviews.push({
-            ...r, id, at: nowIso()
-        });
+        if (![r.went_well, r.got_in_way, r.next_focus].some(value => value.trim())) rejectChange('invalid', 'Write at least one answer.');
+        const id = uid('review'), review = {...r, id, at: nowIso()};
+        if (makeGoal) reviewGoal(d, review);
+        d.reviews.push(review);
         return id;
     });
 }
-export function updateReview(id: string, patch: Partial<Pick<Review, 'went_well' | 'got_in_way' | 'next_focus'>>): Saved {
+export function updateReview(id: string, patch: Partial<Pick<Review, 'went_well' | 'got_in_way' | 'next_focus'>>, makeGoal = false): Saved {
     return commit(d => {
-        Object.assign(find(d.reviews, id), patch);
+        const review = find(d.reviews, id);
+        Object.assign(review, patch);
+        if (![review.went_well, review.got_in_way, review.next_focus].some(value => value.trim())) rejectChange('invalid', 'Write at least one answer.');
+        if (makeGoal) reviewGoal(d, review);
     });
 }
 export function deleteReview(id: string): Saved {
