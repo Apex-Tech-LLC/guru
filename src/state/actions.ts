@@ -1,28 +1,36 @@
 // Changes take an id and the fields a form actually changed.
-import type { AppData, Goal, Horizon, Meeting, Person, PulseRating, Pulse, Review, Settings, Profile, ChatCard, FollowUp, Note, KeepDate, Role } from '../types';
+import type { AppData, Goal, Horizon, Meeting, Person, PulseRating, Pulse, Review, Settings, Profile, ChatCard, FollowUp, Note, KeepDate, Role, Patch } from '../types';
 import { uid } from '../engine/dates';
 import { canAddGoal } from '../engine/goals';
 import { coachReply, makeMessage } from '../engine/guruCoach';
 import { refreshInbox } from '../engine/inbox';
 import { SAMPLE_BIRTH, sampleMeetings, samplePeople, sampleExtras } from '../engine/sample';
 import { askAi } from '../services/aiProvider';
-import { commit, failure, rejectChange, getData, setData, normalise, validDay, emptyData, replaceData, setBeta, getBeta, type Saved } from './store';
-import { clearDrafts, openDrafts, restoreDrafts, writeDraft, dropDraft } from './drafts';
+import { commit, failure, rejectChange, getData, setData, normalise, validDay, eraseData, type Saved } from './store';
+import { writeDraft, dropDraft } from './drafts';
 export { restoreBackup } from './store';
 const nowIso = () => new Date().toISOString();
 const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-function patchFields<T extends object>(base: T, patch: Partial<T>): T {
-    const out = {
-        ...base
-    };
+function patchFields<T extends object>(base: T, patch: Patch<T>): T {
+    const out = { ...base };
     for (const key of Object.keys(patch) as (keyof T)[]) {
-        const b = base[key], v = patch[key];
-        out[key] = v && b && typeof v === 'object' && typeof b === 'object' && !Array.isArray(v) ? patchFields(b as object, v as object) as T[keyof T] : v as T[keyof T];
+        const previous = base[key], value = patch[key];
+        if (value === undefined) delete out[key];
+        else out[key] = value && previous && typeof value === 'object' && typeof previous === 'object' && !Array.isArray(value)
+            ? patchFields(previous as object, value as Patch<object>) as T[keyof T] : value as T[keyof T];
     }
     return out;
 }
-function changed<T extends object>(before: T | undefined, after: T): Partial<T> {
-    return Object.fromEntries(Object.entries(after).filter(([k, v]) => !before || !equal(before[k as keyof T], v))) as Partial<T>;
+/** Compare a form with its opening snapshot, never with data refreshed by another tab. */
+export function formPatch<T extends object>(opened: T, edited: T): Patch<T> {
+    const before = opened as Record<string, unknown>, after = edited as Record<string, unknown>, patch: Record<string, unknown> = {};
+    for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+        const old = before[key], value = after[key];
+        if (equal(old, value)) continue;
+        patch[key] = old && value && typeof old === 'object' && typeof value === 'object' && !Array.isArray(old) && !Array.isArray(value)
+            ? formPatch(old, value) : value;
+    }
+    return patch as Patch<T>;
 }
 function find<T extends {
     id: string;
@@ -41,7 +49,7 @@ function day(value: string | undefined): void {
     if (value !== undefined && !validDay(value))
         rejectChange('invalid', 'Enter a real date and try saving again.');
 }
-function checkBirth(birth: Person['birth']): void {
+function checkBirth(birth: Patch<NonNullable<Person['birth']>> | undefined): void {
     if (!birth) return;
     day(birth.date);
     if (birth.monthDay !== undefined && !validDay(`2000-${birth.monthDay}`)) rejectChange('invalid', 'Enter a real day and month before saving.');
@@ -63,7 +71,7 @@ export function go(hash: string): void {
     if (location.hash !== hash)
         location.hash = hash;
 }
-export function updateProfile(patch: Partial<Profile>): Saved {
+export function updateProfile(patch: Patch<Profile>): Saved {
     return commit(d => {
         checkBirth(patch.birth);
         const firstBirth = !d.profile.birth;
@@ -72,7 +80,7 @@ export function updateProfile(patch: Partial<Profile>): Saved {
         cleanSample(d);
     });
 }
-export function updateSettings(patch: Partial<Settings>): Saved {
+export function updateSettings(patch: Patch<Settings>): Saved {
     return commit(d => {
         const settings = patchFields(d.settings, patch);
         const fixed = normalise({
@@ -148,7 +156,7 @@ export function addPerson(input: Pick<Person, 'name' | 'role'> & Partial<Person>
         return id;
     });
 }
-export function updatePerson(id: string, patch: Partial<Omit<Person, 'id'>>): Saved {
+export function updatePerson(id: string, patch: Patch<Omit<Person, 'id'>>): Saved {
     return commit(d => {
         const p = targetPerson(d, id);
         checkBirth(patch.birth);
@@ -156,19 +164,13 @@ export function updatePerson(id: string, patch: Partial<Omit<Person, 'id'>>): Sa
             patch = {
                 ...patch, name: text(patch.name)
             };
-        Object.assign(p, patchFields(p, patch));
+        d.people[d.people.indexOf(p)] = patchFields<Person>(p, patch);
     });
 }
-/** Compatibility with old forms: reduce their full record to the fields changed locally. */
-export function savePerson(p: Person): Saved {
-    const before = getData().people.find(x => x.id === p.id);
-    if (!before) {
-        const result = addPerson(p);
-        return result.ok ? {
-            ...result, value: undefined
-        } : result;
-    }
-    return updatePerson(p.id, changed(before, p));
+/** Creating a person is explicit; an old form can never recreate a deleted record. */
+export function savePerson(edited: Person, opened?: Person): Saved {
+    if (!opened || opened.id !== edited.id) return commit(d=>{targetPerson(d,edited.id);rejectChange('invalid', 'Open this person again before saving changes.');});
+    return updatePerson(edited.id, formPatch(opened, edited));
 }
 export function deletePerson(id: string): Saved {
     return commit(d => {
@@ -273,22 +275,16 @@ export function addMeeting(input: Omit<Meeting, 'id'> & {
         return m.id;
     });
 }
-export function updateMeeting(id: string, patch: Partial<Omit<Meeting, 'id'>>): Saved {
+export function updateMeeting(id: string, patch: Patch<Omit<Meeting, 'id'>>): Saved {
     return commit(d => {
         const m = find(d.meetings, id), next = patchFields<Meeting>(m, patch);
         checkMeeting(d, next);
-        Object.assign(m, next);
+        d.meetings[d.meetings.indexOf(m)] = next;
     });
 }
-export function saveMeeting(m: Meeting): Saved {
-    const before = getData().meetings.find(x => x.id === m.id);
-    if (!before) {
-        const result = addMeeting(m);
-        return result.ok ? {
-            ...result, value: undefined
-        } : result;
-    }
-    return updateMeeting(m.id, changed(before, m));
+export function saveMeeting(edited: Meeting, opened?: Meeting): Saved {
+    if (!opened || opened.id !== edited.id) return commit(d=>{find(d.meetings,edited.id);rejectChange('invalid', 'Open this meeting again before saving changes.');});
+    return updateMeeting(edited.id, formPatch(opened, edited));
 }
 export function deleteMeeting(id: string): Saved {
     return commit(d => {
@@ -555,133 +551,46 @@ export function applyPeople(picks: {
         };
     });
 }
-export function applyCalendar(picks: {
-    entry: CalendarEntry;
-    id?: string;
-    attendeeIds?: string[];
-    take?: MeetingField[];
-}[], cancelled: string[] = []): Saved<{
-    added: number;
-    changed: number;
-}> {
+export function applyCalendar(picks: { entry: CalendarEntry; id?: string; attendeeIds?: string[]; take?: MeetingField[] }[], cancelled: string[] = []): Saved<{ added: number; changed: number }> {
     return commit(d => {
-        let added = 0, updated = 0;
+        let added = 0, changed = 0;
         for (const pick of picks) {
-            const e = pick.entry, key = e.source;
-            let m = pick.id ? find(d.meetings, pick.id) : d.meetings.find(x => x.source?.calendar === key.calendar && x.source?.uid === key.uid && x.source?.occurrence === key.occurrence);
-            if (!m) {
-                m = {
-                    id: uid('meeting'), title: e.title, start: e.start, minutes: e.minutes, place: e.place, attendeeIds: pick.attendeeIds ?? []
-                };
-                checkMeeting(d, m);
-                d.meetings.push(m);
-                added++;
-            }
-            else {
-                for (const field of pick.take ?? ['title', 'start', 'minutes', 'place'] as MeetingField[]) {
-                    if (field === 'minutes')
-                        m.minutes = e.minutes;
-                    else
-                        m[field] = e[field] as string;
+            const entry = pick.entry, source = entry.source;
+            let meeting = pick.id ? find(d.meetings, pick.id) : d.meetings.find(m => m.source?.calendar === source.calendar && m.source?.uid === source.uid && m.source?.occurrence === source.occurrence);
+            if (!meeting) {
+                meeting = { id: uid('meeting'), title: text(entry.title), start: entry.start, minutes: entry.minutes, place: entry.place, attendeeIds: pick.attendeeIds ?? [] };
+                checkMeeting(d, meeting); d.meetings.push(meeting); added++;
+            } else {
+                const before = JSON.stringify(meeting), seen = meeting.source?.seen;
+                for (const field of pick.take ?? (['title','start','minutes','place'] as MeetingField[]).filter(field => !equal(entry[field], seen?.[field]))) {
+                    if (field === 'minutes') meeting.minutes = entry.minutes;
+                    else if (entry[field] === undefined) delete meeting[field];
+                    else meeting[field] = entry[field]!;
                 }
-                if (pick.attendeeIds)
-                    m.attendeeIds = pick.attendeeIds;
-                checkMeeting(d, m);
-                updated++;
+                if (pick.attendeeIds !== undefined) meeting.attendeeIds = pick.attendeeIds;
+                meeting.source = { ...source, seen: { title: entry.title, start: entry.start, minutes: entry.minutes, ...(entry.place === undefined ? {} : {place: entry.place}) } };
+                if (meeting.cancelled) meeting.cancelled = false;
+                checkMeeting(d, meeting);
+                if (JSON.stringify(meeting) !== before) changed++;
+                continue;
             }
-            m.source = {
-                ...key, seen: {
-                    title: e.title, start: e.start, minutes: e.minutes, place: e.place
-                }
-            };
-            m.cancelled = false;
+            meeting.source = { ...source, seen: { title: entry.title, start: entry.start, minutes: entry.minutes, ...(entry.place === undefined ? {} : {place: entry.place}) } };
         }
-        for (const id of cancelled)
-            find(d.meetings, id).cancelled = true;
-        return {
-            added, changed: updated
-        };
+        for (const id of cancelled) { const m = find(d.meetings,id); if (!m.cancelled) {m.cancelled = true; changed++;} }
+        return { added, changed };
     });
 }
 /** Push unsubscription is asynchronous, so erasing waits for it before touching the data. */
 export async function deleteEverything(): Promise<Saved> {
-    const removed = new Map<string, string>();
-    let storage: Storage | undefined;
     try {
         if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
-            const regs = await navigator.serviceWorker.getRegistrations();
-            for (const reg of regs) {
-                const sub = await reg.pushManager?.getSubscription();
-                if (sub && !await sub.unsubscribe())
-                    return failure('blocked', 'Turn off push alerts and try deleting again.');
+            for (const registration of await navigator.serviceWorker.getRegistrations()) {
+                const subscription = await registration.pushManager?.getSubscription();
+                if (subscription && !await subscription.unsubscribe()) return failure('blocked', 'Turn off push alerts and try deleting again.');
             }
         }
-        storage = globalThis.localStorage;
-        if (!storage)
-            return failure('blocked');
-        const drafts = openDrafts();
-        const keys: string[] = [];
-        for (let i = 0; i < storage.length; i++) {
-            const key = storage.key(i);
-            if (key?.startsWith('guru.') && key !== 'guru.beta' && key !== 'guru.data.v2')
-                keys.push(key);
-        }
-        // Remove auxiliary copies first; restore them if the verified data write fails.
-        for (const key of keys) {
-            const value = storage.getItem(key);
-            if (value !== null)
-                removed.set(key, value);
-            storage.removeItem(key);
-            if (storage.getItem(key) !== null)
-                throw new Error('Removal failed');
-        }
-        const result = replaceData(emptyData());
-        if (!result.ok) {
-            for (const [key, value] of removed)
-                storage.setItem(key, value);
-            return result;
-        }
-        storage.removeItem('guru.data.v2');
-        if (storage.getItem('guru.data.v2') !== null) {
-            result.undo?.();
-            for (const [key, value] of removed)
-                storage.setItem(key, value);
-            return failure('blocked');
-        }
-        clearDrafts();
-        setBeta({
-            unlocked: getBeta().unlocked
-        });
-        const undo = result.undo;
-        return {
-            ...result, undo: () => {
-                const saved = undo?.() ?? failure('invalid');
-                if (saved.ok) {
-                    try {
-                        for (const [key, value] of removed)
-                            if (storage!.getItem(key) === null)
-                                storage!.setItem(key, value);
-                    }
-                    catch {
-                        return failure('blocked');
-                    }
-                    const open = new Set(openDrafts().map(x => x.key));
-                    restoreDrafts(drafts.filter(x => !open.has(x.key)));
-                }
-                return saved;
-            }
-        };
-    }
-    catch {
-        try {
-            if (storage)
-                for (const [key, value] of removed)
-                    storage.setItem(key, value);
-        }
-        catch { /* The last saved data remains available in memory. */
-        }
-        return failure('blocked', 'GURU could not remove everything; keep this page open and try again.');
-    }
+        return eraseData();
+    } catch {return failure('blocked', 'GURU could not remove everything; keep this page open and try again.');}
 }
 // ---------- chat ----------
 let busy = false;

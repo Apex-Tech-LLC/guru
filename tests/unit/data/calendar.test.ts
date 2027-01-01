@@ -52,10 +52,10 @@ describe('calendar dates and stable charts',()=>{
   it('has stable sample records for a day and removes sample readings when a real birthday is saved',async()=>{
     const morning=new Date(2026,2,8,8),evening=new Date(2026,2,8,20)
     expect(samplePeople(morning)).toEqual(samplePeople(evening));expect(sampleMeetings(morning)).toEqual(sampleMeetings(evening));expect(sampleExtras(morning)).toEqual(sampleExtras(evening))
-    expect(samplePeople(morning)).toHaveLength(6);expect(sampleExtras(morning).pulses).toHaveLength(14)
+    expect(samplePeople(morning)).toHaveLength(6);expect(sampleExtras(morning).pulses).toHaveLength(12);expect(sampleExtras(morning).pulses[0].date).toBe('2026-03-07');expect(sampleExtras(morning).pulses.some(p=>p.date==='2026-03-08')).toBe(false)
     expect(daysToBirthday(samplePeople(morning)[1],morning)).toBe(6)
     const {vi}=await import('vitest');vi.resetModules();vi.stubGlobal('localStorage',new MemoryStorage())
-    try {const a=await import('../../../src/state/actions'),s=await import('../../../src/state/store');a.loadSampleAt(morning);expect(s.getData().pulses).toHaveLength(14)
+    try {const a=await import('../../../src/state/actions'),s=await import('../../../src/state/store');a.loadSampleAt(morning);expect(s.getData().pulses).toHaveLength(12)
       a.updateProfile({birth:{date:'1985-06-01',dateTier:'verified',timeTier:'not_public',placeTier:'not_public'}})
       expect(s.getData().pulses).toHaveLength(0);expect(s.getData().goals).toHaveLength(0);expect(s.getData().dates).toHaveLength(0)
       a.loadSampleAt(morning);expect(s.getData().pulses).toHaveLength(0)

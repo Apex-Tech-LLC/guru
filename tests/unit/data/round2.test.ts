@@ -1,0 +1,156 @@
+import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { MemoryStorage, fakePerson } from './helpers'
+import type { AppData, Meeting, Place } from '../../../src/types'
+
+class FaultStorage extends MemoryStorage {
+  noRemove = new Set<string>(); noWrite = new Set<string>(); mismatch = new Set<string>(); trace: string[] = []
+  override removeItem(key: string) { this.trace.push(`remove:${key}`); if (this.noRemove.has(key)) throw new DOMException('Blocked removal', 'SecurityError'); super.removeItem(key) }
+  override setItem(key: string, value: string) { this.trace.push(`write:${key}`); if (this.noWrite.has(key)) throw new DOMException('Full', 'QuotaExceededError'); super.setItem(key, this.mismatch.has(key) ? 'different' : value) }
+}
+let disk: FaultStorage
+beforeEach(() => { vi.resetModules(); disk = new FaultStorage(); vi.stubGlobal('localStorage', disk) })
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
+async function tab() { vi.resetModules(); return { s: await import('../../../src/state/store'), a: await import('../../../src/state/actions') } }
+const copy = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
+const birth = { date: '1990-03-14', time: '08:30', dateTier: 'verified' as const, timeTier: 'verified' as const, placeTier: 'not_public' as const }
+const meeting: Meeting = { id: 'm', title: 'Original meeting', start: '2026-03-10T12:00:00Z', minutes: 30, attendeeIds: ['a'] }
+const city: Place = { name: 'Made up city', lat: 21, lon: 105, tz: 'Asia/Ho_Chi_Minh' }
+
+describe('round 2: the nine data decisions', () => {
+  it('1: three open forms save only their own nested changes and never revive a deleted person or meeting', async () => {
+    const first = await tab(); first.a.addPerson({ ...fakePerson('a'), birth }); first.a.addMeeting(meeting)
+    const second = await tab(), third = await tab()
+    const opened = [first, second, third].map(t => copy(t.s.getData().people[0]))
+    const edited = opened.map(copy); edited[0].birth!.time = '09:00'; edited[1].birth!.date = '1991-04-15'; edited[2].name = 'Changed name'
+    expect(first.a.savePerson(edited[0], opened[0]).ok).toBe(true)
+    expect(second.a.savePerson(edited[1], opened[1]).ok).toBe(true)
+    expect(third.a.savePerson(edited[2], opened[2]).ok).toBe(true)
+    expect(third.s.getData().people[0]).toMatchObject({ name: 'Changed name', birth: { time: '09:00', date: '1991-04-15' } })
+    expect(third.a.updatePerson('a', { birth: { time: '08:00' } }).ok).toBe(true)
+    expect(third.a.updateProfile({ birth: { time: '08:00' } }).ok).toBe(true)
+    expect(third.a.updateSettings({ morning: { on: true } }).ok).toBe(true)
+    expect(third.s.getData().settings.morning.kinds).toHaveLength(6)
+    const patch = third.a.formPatch({ birth, phone: '5550101' }, { birth: { ...birth, time: '10:00' }, phone: undefined })
+    expect(patch).toEqual({ birth: { time: '10:00' }, phone: undefined })
+    third.a.updatePerson('a', {phone:'5550101'});third.a.updatePerson('a',{phone:undefined,birth:{time:undefined}});expect(third.s.getData().people[0]).not.toHaveProperty('phone');expect(third.s.getData().people[0].birth).not.toHaveProperty('time')
+    first.a.deletePerson('a'); first.a.deleteMeeting('m')
+    expect(second.a.savePerson(edited[1], opened[1])).toMatchObject({ ok: false, why: 'gone' })
+    expect(third.a.saveMeeting({ ...meeting, title: 'Stale' }, meeting)).toMatchObject({ ok: false, why: 'gone' })
+  })
+
+  it('2: duplicate and colliding recovery ids become unique without moving references from the first record', async () => {
+    const { s } = await tab(), raw = JSON.stringify({ ...s.emptyData(), people: [
+      { ...fakePerson('same'), notes: [{ id: 'n', text: 'First note', at: meeting.start }, { id: 'n', text: 'Second note', at: meeting.start }], followUps: [{ id: 'f', text: 'First', createdAt: meeting.start }, { id: 'f', text: 'Second', createdAt: meeting.start }] },
+      fakePerson('same'), { ...fakePerson('unused'), id: undefined }, fakePerson('recovered-2'),
+    ], meetings: [{ ...meeting, attendeeIds: ['same'] }, { ...meeting, title: 'Second meeting' }] })
+    disk.values.set(s.DATA_KEY, raw); const local = s.createStore(disk), data = local.getData()
+    expect(new Set(data.people.map(p => p.id)).size).toBe(4)
+    expect(new Set(data.meetings.map(m => m.id)).size).toBe(2)
+    expect(new Set(data.people[0].notes.map(n => n.id)).size).toBe(2)
+    expect(new Set(data.people[0].followUps.map(f => f.id)).size).toBe(2)
+    expect(data.people[0].id).toBe('same'); expect(data.people[3].id).toBe('recovered-2'); expect(data.meetings[0].attendeeIds).toEqual(['same'])
+    local.commit(d => { d.profile.name = 'Ari' })
+    expect([...disk.values].some(([k, v]) => k.startsWith('guru.recovery.') && v === raw)).toBe(true)
+    expect(s.normalise(data)).toEqual(data)
+  })
+
+  it('3: repeat imports keep local edits, apply only changed calendar fields, and count identical files as unchanged', async () => {
+    const { s, a } = await tab(); a.addPerson(fakePerson('a'))
+    const entry = { title: 'Calendar title', start: meeting.start, minutes: 30, place: 'Room A', source: { calendar: 'made-up', uid: 'one' }, people: [] }
+    a.applyCalendar([{ entry, attendeeIds: ['a'] }]); const id = s.getData().meetings[0].id
+    a.updateMeeting(id, { title: 'My title', goal: 'Keep my goal' }); const saved = copy(s.getData())
+    const identical = a.applyCalendar([{ entry }]); expect(identical).toMatchObject({ ok: true, value: { added: 0, changed: 0 } })
+    expect(s.getData()).toEqual(saved)
+    expect(a.applyCalendar([{ entry: { ...entry, minutes: 45 } }])).toMatchObject({ ok: true, value: { added: 0, changed: 1 } })
+    expect(s.getData().meetings[0]).toMatchObject({ title: 'My title', minutes: 45, goal: 'Keep my goal', attendeeIds: ['a'] })
+    a.applyCalendar([{ entry, id, take: ['title'] }]); expect(s.getData().meetings[0].title).toBe('Calendar title')
+  })
+
+  it('4: erase succeeds with an empty main record when removal is blocked and never archives pending repairs', async () => {
+    const first = await tab(); disk.values.set(first.s.DATA_KEY, JSON.stringify({ ...first.s.emptyData(), people: [fakePerson(), null] }))
+    const { s, a } = await tab(); s.setBeta({ unlocked: true, onboarded: true }); disk.noRemove.add(s.DATA_KEY); disk.trace = []
+    expect((await a.deleteEverything()).ok).toBe(true)
+    expect(JSON.parse(disk.getItem(s.DATA_KEY)!)).toMatchObject({ profile: { name: '' }, people: [], chat: [] })
+    expect(disk.trace.some(k => /guru\.(recovery|backup)\./.test(k))).toBe(false)
+    expect([...disk.values.keys()].filter(k => k !== s.DATA_KEY)).toEqual(['guru.beta'])
+    expect(s.getData().people).toEqual([])
+  })
+  it('4: erase empties removable-resistant auxiliary keys, or rolls back if their personal text cannot be cleared', async () => {
+    const { s, a } = await tab(); a.addPerson(fakePerson('a')); s.setBeta({ unlocked: true })
+    disk.setItem('guru.first', 'First personal text'); disk.setItem('guru.stuck', 'Private text'); disk.noRemove.add('guru.stuck'); disk.noWrite.add('guru.stuck')
+    const before = copy(s.getData()), keys = new Map(disk.values)
+    expect((await a.deleteEverything()).ok).toBe(false); expect(disk.values).toEqual(keys); expect(s.getData()).toEqual(before)
+    disk.noWrite.clear(); expect((await a.deleteEverything()).ok).toBe(true); expect(disk.getItem('guru.stuck')).toBe('')
+    expect([...disk.values].every(([k,v]) => k === 'guru.beta' || v === '')).toBe(true)
+  })
+
+  it('4: an already-empty saved record counts as erased even when both deletion and replacement are blocked', async () => {
+    const first = await tab(); disk.values.set(first.s.DATA_KEY, JSON.stringify({...first.s.emptyData(),rev:8}));disk.values.set('guru.beta',JSON.stringify({unlocked:true}));
+    const {s,a}=await tab();disk.noRemove.add(s.DATA_KEY);disk.noWrite.add(s.DATA_KEY);
+    expect((await a.deleteEverything()).ok).toBe(true);expect(s.getData().people).toEqual([])
+  })
+  it('5: read-back mismatch or a later data failure rolls draft writes back', async()=>{
+    const {s,a}=await tab(),d=await import('../../../src/state/drafts');a.addPerson(fakePerson('a'));d.writeDraft('edit',{text:'Keep my words'});d.flushDrafts();const original=disk.getItem('guru.draft.edit'),before=copy(s.getData());
+    disk.mismatch.add('guru.draft.second');expect(s.restoreBackup({data:s.emptyData(),drafts:[{key:'edit',value:{text:'Imported'}},{key:'second',value:{text:'Also imported'}}]})).toMatchObject({ok:false,why:'blocked'});
+    expect(disk.getItem('guru.draft.edit')).toBe(original);expect(disk.getItem('guru.draft.second')).toBeNull();expect(s.getData()).toEqual(before)
+    disk.mismatch.clear();disk.noWrite.add(s.DATA_KEY);disk.trace=[];
+    expect(s.restoreBackup({data:s.emptyData(),drafts:[{key:'edit',value:{text:'Imported'}}]})).toMatchObject({ok:false,why:'full'});expect(s.getData()).toEqual(before);expect(disk.getItem('guru.draft.edit')).toBe(original)
+    expect(disk.trace.indexOf('write:guru.draft.edit')).toBeLessThan(disk.trace.indexOf(`write:${s.DATA_KEY}`));expect(d.openDrafts()).toEqual([{key:'edit',value:{text:'Keep my words'}}])
+  })
+
+  it('5: a failed draft restore rolls back earlier drafts and leaves saved data untouched', async () => {
+    const { s, a } = await tab(), d = await import('../../../src/state/drafts'); a.addPerson(fakePerson('a')); d.writeDraft('edit', { text: 'Earlier draft' }); d.flushDrafts()
+    const before = copy(s.getData()), raw = disk.getItem('guru.draft.edit'); disk.noWrite.add('guru.draft.second'); disk.trace = []
+    const result = s.restoreBackup({ data: { ...s.emptyData(), profile: { name: 'Imported person' } }, drafts: [{ key: 'edit', value: { text: 'Imported draft' } }, { key: 'second', value: { text: 'Another imported draft' } }] })
+    expect(result).toMatchObject({ ok: false, why: 'full' }); expect(s.getData()).toEqual(before); expect(disk.getItem('guru.draft.edit')).toBe(raw)
+    expect(d.openDrafts()).toEqual([{ key: 'edit', value: { text: 'Earlier draft' } }]); expect(disk.trace.includes(`write:${s.DATA_KEY}`)).toBe(false)
+  })
+
+  it('6: invalid numeric and calendar fields never get written and memory is the parsed read-back', async () => {
+    const { s, a } = await tab(); a.addPerson({ ...fakePerson('a'), birth }); a.addMeeting(meeting)
+    const invalid = [() => a.updatePerson('a', { birth: { utcOffset: Infinity } }), () => a.updateProfile({ birth: { ...birth, utcOffset: 20 } }), () => a.updateProfile({ currentPlace: { ...city, lat: NaN } }), () => a.updatePerson('a', { birth: { place: { ...city, lon: 181 } } }), () => a.updateMeeting('m', { start: '2026-02-30T12:00:00Z' }), () => a.updateMeeting('m', { minutes: Infinity }), () => a.updateMeeting('m', { minutes: Number.MAX_VALUE }), () => a.updateMeeting('m', { minutes: -1 })]
+    for (const attempt of invalid) { const before = JSON.stringify(s.getData()), writes = disk.writes; expect(attempt()).toMatchObject({ ok: false, why: 'invalid' }); expect(JSON.stringify(s.getData())).toBe(before); expect(disk.writes).toBe(writes) }
+    const broken = {...s.getData(),profile:{...s.getData().profile,currentPlace:{...city,lat:NaN}}};const before=s.getData(),writes=disk.writes;expect(s.replaceData(broken)).toMatchObject({ok:false,why:'invalid'});expect(s.restoreBackup(broken)).toMatchObject({ok:false,why:'invalid'});expect(s.getData()).toBe(before);expect(disk.writes).toBe(writes)
+    let retained!: AppData
+    expect(s.commit(d => { retained = d; d.profile.email = undefined; d.profile.name = 'Saved name' }).ok).toBe(true)
+    expect(s.getData()).toEqual(JSON.parse(disk.getItem(s.DATA_KEY)!)); retained.profile.name = 'Mutated afterwards'; expect(s.getData().profile.name).toBe('Saved name')
+  })
+
+  it('7: a new birth without place or offset pins one device zone, while adding a place takes precedence', async () => {
+    const { s, a } = await tab(), original = new Intl.DateTimeFormat().resolvedOptions()
+    const zone = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({ ...original, timeZone: 'Asia/Ho_Chi_Minh' })
+    a.addPerson({ ...fakePerson('a'), birth }); a.updateProfile({ birth })
+    expect(birth).not.toHaveProperty('zone');
+    expect(s.getData().people[0].birth?.zone).toBe('Asia/Ho_Chi_Minh'); expect(s.getData().profile.birth?.zone).toBe('Asia/Ho_Chi_Minh')
+    zone.mockReturnValue({ ...original, timeZone: 'America/Los_Angeles' }); a.updatePerson('a', { birth: { time: '09:00' } }); a.updateProfile({ birth: { time: '09:00' } })
+    expect(s.getData().people[0].birth?.zone).toBe('Asia/Ho_Chi_Minh'); expect(s.getData().profile.birth?.zone).toBe('Asia/Ho_Chi_Minh')
+    a.updatePerson('a', { birth: { place: { name: 'Made up Chicago', lat: 41, lon: -87, tz: 'America/Chicago' } } })
+    const astro = await import('../../../src/engine/astro'); expect(astro.resolveOffset(astro.birthInputFrom(s.getData().people[0].birth)!)).toBe(-6)
+  })
+
+  it('8: lives is repaired and backed up only when supplied, independently of birth place', async () => {
+    const { s, a } = await tab(); a.addPerson({ ...fakePerson('a'), birth: { ...birth, place: city }, lives: { ...city, name: 'Current city' } })
+    expect(s.getData().people[0].lives?.name).toBe('Current city'); a.updatePerson('a', { lives: { lat: 22 } }); expect(s.getData().people[0].lives).toMatchObject({ name: 'Current city', lat: 22, lon: 105 })
+    expect(s.importJson(s.exportJson()).people[0].lives).toEqual(s.getData().people[0].lives)
+    const repaired = s.normalise({ ...s.getData(), people: [{ ...s.getData().people[0], lives: { name: 'Broken', lat: Infinity, lon: 0 } }, fakePerson('b')] })
+    expect(repaired.people[0].lives).toBeUndefined(); expect(repaired.people[1].lives).toBeUndefined()
+  })
+
+  it('9: the supplied sample schedule uses workdays, Saturday dinner and yesterday-first check-ins in three zones', () => {
+    for (const TZ of ['America/Los_Angeles', 'Asia/Ho_Chi_Minh', 'Europe/Berlin']) {
+      const runs = JSON.parse(execFileSync(process.execPath, [fileURLToPath(new URL('./sample-fixture.cjs', import.meta.url))], { env: { ...process.env, TZ }, encoding: 'utf8' }))
+      for (const run of runs) {
+        expect(run.workWeekends, `${TZ} ${run.day}`).toEqual([]); expect(run.dinnerDays).toEqual([6]); expect(run.firstHour).toBe(15)
+        expect(run.todayRated).toBe(false); expect(run.firstPulse).toBe(run.yesterday); expect(run.historySpan).toBeGreaterThanOrEqual(35)
+      }
+    }
+  }, 15000)
+})
+it('3 and 7: an unchanged calendar import does not pin unrelated existing birth data',async()=>{
+  const first=await tab(),entry={title:meeting.title,start:meeting.start,minutes:meeting.minutes,source:{calendar:'made-up',uid:'one'},people:[]};
+  const data={...first.s.emptyData(),profile:{name:'Ari',birth},people:[{...fakePerson('a'),birth}],meetings:[{...meeting,source:{...entry.source,seen:{title:entry.title,start:entry.start,minutes:entry.minutes}}}]};
+  disk.values.set(first.s.DATA_KEY,JSON.stringify(data));const {s,a}=await tab(),raw=disk.getItem(s.DATA_KEY),writes=disk.writes;
+  expect(a.applyCalendar([{entry}])).toMatchObject({ok:true,value:{added:0,changed:0}});expect(disk.getItem(s.DATA_KEY)).toBe(raw);expect(disk.writes).toBe(writes);expect(s.getData().rev).toBe(0)
+})

@@ -81,6 +81,7 @@ export interface Person {
   title?: string
   circle: Circle
   birth?: Partial<BirthData> & { monthDay?: string }
+  lives?: Place
   birthSource?: string
   phone?: string
   email?: string
@@ -276,4 +277,9 @@ export interface AppData {
   pulses: Pulse[]
   inbox: InboxItem[]
   chat: ChatMessage[]
+}
+
+/** Objects carry only edited fields; arrays are replaced as a whole, and undefined clears a field. */
+export type Patch<T> = {
+  [K in keyof T]?: NonNullable<T[K]> extends readonly unknown[] ? T[K] : NonNullable<T[K]> extends object ? Patch<NonNullable<T[K]>> | undefined : T[K] | undefined
 }
