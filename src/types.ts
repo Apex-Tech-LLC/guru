@@ -190,7 +190,6 @@ export interface Window {
 
 export type ReadingStyle = 'plain' | 'astro'
 export type Tradition = 'western' | 'tuvi' | 'bazi' | 'combined'
-export type Theme = 'light' | 'dark'
 
 export interface AiSettings {
   kind: 'gemini' | 'openai'

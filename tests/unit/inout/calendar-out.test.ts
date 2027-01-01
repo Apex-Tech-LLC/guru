@@ -4,7 +4,7 @@ import * as ics from '../../../src/engine/ics'
 import { calendarItems, type PlanInput } from '../../../src/engine/calendarPlan'
 import { calendarFile, googleLink, type CalendarItem } from '../../../src/services/calendarOut'
 
-afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('calendar output workflow', () => {
   it('roundtrips title, times, text, place and alarms without breaking a Vietnamese letter', () => {
@@ -83,12 +83,20 @@ describe('calendar output workflow', () => {
     expect(parsed.component.getAllSubcomponents('valarm')).toHaveLength(1)
     share.mockRejectedValueOnce(new DOMException('Closed', 'AbortError'))
     expect(await calendarFile([item], 'Team')).toBe('cancelled')
+    const link = { href: '', download: '', click: vi.fn(), remove: vi.fn() }
+    vi.stubGlobal('document', { createElement: () => link, body: { append: vi.fn() } })
+    const download = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:calendar')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    vi.useFakeTimers()
     share.mockRejectedValueOnce(new Error('Broken share'))
-    expect(await calendarFile([item], 'Team')).toBe('failed')
-    const download = vi.spyOn(ics, 'downloadIcs').mockImplementation(() => {})
+    expect(await calendarFile([item], 'Team')).toBe('downloaded')
+    expect(new ICAL.Component(ICAL.parse(await (download.mock.calls[0][0] as Blob).text())).name).toBe('vcalendar')
     vi.stubGlobal('navigator', { canShare: () => false })
     expect(await calendarFile([item], 'Team')).toBe('downloaded')
-    expect(new ICAL.Component(ICAL.parse(download.mock.calls[0][1])).name).toBe('vcalendar')
+    expect(link.click).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(60000)
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2)
+    vi.useRealTimers()
   })
 
   it('keeps Google links below 2,000 characters while retaining UTC or calendar-day dates', () => {

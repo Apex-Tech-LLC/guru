@@ -103,3 +103,18 @@
 .g-get{display:flex;gap:1rem;align-items:flex-start}
 .g-get .g-btns{margin-top:.75rem;gap:0 1rem;align-items:center}
 .g-getpic{flex:none;width:3.5rem;height:3.5rem;border-radius:.8125rem}
+
+/* Keep the document still without losing the scrollbar's space. */
+html[data-sheet]{overflow-y:hidden;scrollbar-gutter:stable;background:color-mix(in srgb,var(--canvas),rgb(12 13 18) 50%)}
+html[data-day]{scrollbar-gutter:stable}
+html[data-sheet][data-theme="dark"]{background:color-mix(in srgb,var(--canvas),#000 62%)}
+[data-leaf-transition]{view-transition-name:leaf}
+.g-loading{display:grid;place-items:center;min-height:8rem}
+.g-loading .g-wave{color:var(--accent)}
+.g-recovery{padding-block:2rem}
+.g-recovery>p{margin-block:1rem}
+.g-calendar-choices{display:grid;gap:.75rem;padding-block:1rem}
+.g-calendar-choices>.g-btn{min-height:4rem;justify-content:flex-start}
+.g-standin-people a{display:flex;align-items:center;min-height:4rem;border-bottom:1px solid var(--line)}
+.g-home-code{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-block:1.5rem;padding:1rem;border-radius:1rem;background:var(--wash)}
+.g-main:focus{outline:none}

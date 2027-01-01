@@ -10,6 +10,7 @@ import {
   nearestPlace,
   fold,
 } from '../engine/places'
+import { deviceWord } from '../lib/device'
 import { Group, Field, Form, TextInput, Select } from './fields'
 import { Chip } from './choices'
 import { Button, IconButton, LinkButton } from './buttons'
@@ -246,7 +247,7 @@ export function PlaceField({
                     </Chip>
                   ))}
                 </div>
-                <p className="g-hint">From the clock on your phone. Pick one or search.</p>
+                <p className="g-hint">From the clock on your {deviceWord()}. Pick one or search.</p>
               </>
             )}
           </>

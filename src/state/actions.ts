@@ -1,6 +1,7 @@
 // Changes take an id and the fields a form actually changed.
 import type { AppData, Goal, Horizon, Meeting, Person, PulseRating, Pulse, Review, Settings, Profile, ChatCard, FollowUp, Note, KeepDate, Role, Patch, PersonDraft, CalendarEntry, MeetingField } from '../types';
 import { uid } from '../engine/dates';
+import { goTo, parseHash } from '../router';
 import { canAddGoal } from '../engine/goals';
 import { coachReply, makeMessage } from '../engine/guruCoach';
 import { refreshInbox } from '../engine/inbox';
@@ -68,8 +69,7 @@ function cleanSample(d: AppData): void {
     }
 }
 export function go(hash: string): void {
-    if (location.hash !== hash)
-        location.hash = hash;
+    goTo(parseHash(hash));
 }
 export function updateProfile(patch: Patch<Profile>): Saved {
     return commit(d => {
@@ -587,7 +587,7 @@ export async function sendChat(text: string, opts: {
         text: t
     });
     if (opts.navigate)
-        go('#/chat');
+        goTo({ name: 'ask', about: null });
     const sent = setData(d => ({
         ...d, chat: [...d.chat, makeMessage('user', t)]
     }));

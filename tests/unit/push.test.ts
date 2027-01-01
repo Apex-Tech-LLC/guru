@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanCode } from '../../src/components/EmailCodeForm'
+import { cleanCode } from '../../src/services/signInCode'
 import { deviceLabel, toPayload, urlBase64ToBytes } from '../../src/services/push'
 
 describe('phone alert helpers', () => {

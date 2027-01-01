@@ -1,118 +1,61 @@
-import { useEffect } from 'react'
-import { Icon } from './components/Icons'
-import { ToastHost } from './components/ui'
-import { unreadCount } from './engine/inbox'
-import { PwaBanners } from './pwa/PwaBanners'
-import { useRoute, type Tab } from './router'
-import { Chat } from './screens/Chat'
-import { Me } from './screens/Me'
-import { People } from './screens/People'
-import { PersonDetail } from './screens/PersonDetail'
-import { Plan } from './screens/Plan'
-import { SignIn } from './screens/SignIn'
-import { Today } from './screens/Today'
-import { syncInbox } from './state/actions'
-import { useApp, useBeta } from './state/store'
+import { Suspense, useEffect, useState } from 'react'
+import { ToastHost } from './parts'
+import { checkInvite } from './engine/betaGate'
+import { dayKey } from './engine/sky'
+import { useNow } from './lib/now'
+import { useInk } from './lib/theme'
+import { isIos, isStandalone } from './lib/device'
+import { useSheet } from './lib/sheet'
+import { goTo, hrefOf, useRoute } from './router'
+import { commit, getBeta, setBeta, useApp, useBeta, useStorage } from './state/store'
+import Frame, { Loading, Screen } from './shell/Frame'
+import SheetHost from './shell/SheetHost'
+import Boundary from './shell/Boundary'
+import Recovery from './shell/Recovery'
+import SaveBanner from './shell/SaveBanner'
+import UpdateNote from './shell/UpdateNote'
+import { screens } from './shell/screens'
 
-const TABS: { id: Tab; label: string; icon: keyof typeof Icon }[] = [
-  { id: 'today', label: 'Today', icon: 'today' },
-  { id: 'plan', label: 'Plan', icon: 'plan' },
-  { id: 'people', label: 'People', icon: 'people' },
-  { id: 'chat', label: 'Chat', icon: 'chat' },
-  { id: 'me', label: 'Me', icon: 'me' },
-]
-
-const TITLES: Record<string, string> = { today: 'Today', plan: 'Plan', people: 'People', chat: 'Chat', me: 'Me', signin: 'Sign in' }
-
-export function App() {
-  const beta = useBeta()
-  const route = useRoute()
-  const data = useApp()
-  const inside = beta.unlocked && beta.onboarded
-
-  // Locked: the gate is the only screen. Unlocked: no way back to the gate.
+function BaseInk({ top }: { top: 'ink' | 'paper' }) { useInk(dayKey(useNow()), { top }); return null }
+export function App({ invite = null }: { invite?: string | null }) {
+  const beta = useBeta(), route = useRoute(), data = useApp(), health = useStorage(), sheet = useSheet(), now = useNow()
+  const [safari, setSafari] = useState(false), [inviteState, setInviteState] = useState<'checking' | 'right' | 'wrong'>(invite ? 'checking' : 'wrong')
+  const gateHome = !beta.unlocked && isIos() && !isStandalone() && !safari
   useEffect(() => {
-    if (!inside && route.name !== 'signin') {
-      const q = location.hash.includes('?') ? location.hash.slice(location.hash.indexOf('?')) : ''
-      location.replace(`#/signin${q}`)
-    } else if (inside && route.name === 'signin') {
-      location.replace('#/today')
-    }
-  }, [inside, route.name])
-
+    let live = true
+    if (invite && !beta.unlocked) void checkInvite(invite).then(right => { if (live) setInviteState(right ? 'right' : 'wrong') }, () => { if (live) setInviteState('wrong') })
+    return () => { live = false }
+  }, [invite, beta.unlocked])
   useEffect(() => {
-    document.title = `${TITLES[route.name] ?? 'GURU'} · GURU`
-  }, [route.name])
-
-  // Write the morning brief and other notes once the app opens, then hourly.
+    if (!gateHome && inviteState === 'right' && !getBeta().unlocked) setBeta({ ...getBeta(), unlocked: true, at: new Date().toISOString() })
+  }, [gateHome, inviteState])
+  const recovery = health.read !== 'ok', inside = !recovery && beta.unlocked && beta.onboarded
   useEffect(() => {
-    if (!inside) return
-    syncInbox()
-    const id = setInterval(() => syncInbox(), 60 * 60 * 1000)
-    return () => clearInterval(id)
-  }, [inside, data.profile.birth?.date, data.people.length, data.meetings.length])
-
-  if (!inside) {
-    return (
-      <div className="app">
-        <div className="main">
-          <PwaBanners />
-          <SignIn />
-        </div>
-        <ToastHost />
-      </div>
-    )
-  }
-
-  const tab = route.name === 'signin' ? 'today' : route.name
-  const unread = unreadCount(data.inbox)
-  let screen
-  if (tab === 'people' && route.parts[0]) screen = <PersonDetail id={route.parts[0]} />
-  else if (tab === 'plan') screen = <Plan />
-  else if (tab === 'people') screen = <People />
-  else if (tab === 'chat') screen = <Chat />
-  else if (tab === 'me') screen = <Me />
-  else screen = <Today />
-
-  return (
-    <div className="app">
-      <nav className="rail" aria-label="Places">
-        <div className="mark">GURU</div>
-        {TABS.map((t) => {
-          const I = Icon[t.icon]
-          return (
-            <a key={t.id} className="navitem" href={`#/${t.id}`} aria-current={tab === t.id ? 'page' : undefined}>
-              <I />
-              <span>{t.label}</span>
-              {t.id === 'today' && unread > 0 && (
-                <span className="count" style={{ marginLeft: 'auto' }} aria-label={`${unread} unread`}>
-                  {unread}
-                </span>
-              )}
-            </a>
-          )
-        })}
-        <div className="who">
-          <strong>{data.profile.name || 'Beta tester'}</strong>
-          Closed beta
-        </div>
-      </nav>
-      <div className="main">
-        <PwaBanners />
-        {screen}
-        <nav className="tabbar" aria-label="Places">
-          {TABS.map((t) => {
-            const I = Icon[t.icon]
-            return (
-              <a key={t.id} className="tab" href={`#/${t.id}`} aria-current={tab === t.id ? 'page' : undefined}>
-                <I />
-                <span>{t.label}</span>
-              </a>
-            )
-          })}
-        </nav>
-        <ToastHost />
-      </div>
-    </div>
-  )
+    if (recovery || !beta.unlocked) return
+    if (!beta.onboarded && route.name !== 'welcome') { goTo({ name: 'welcome', step: 1, edit: false }, { replace: true }); return }
+    if (route.name === 'people' && route.id && !data.people.some(person => person.id === route.id)) { goTo({ name: 'people', id: null }, { replace: true }); return }
+  }, [recovery, beta.unlocked, beta.onboarded, route, data.people])
+  useEffect(() => {
+    if (inside && !data.settings.seen.opened) commit(next => { next.settings.seen.opened = new Date().toISOString() }, { undo: false })
+  }, [inside, data.settings.seen.opened])
+  useEffect(() => {
+    const titles = { today: 'Today', plan: 'Plan', people: 'People', ask: 'Ask', me: 'Me', welcome: 'Welcome' }
+    document.title = `${recovery ? 'Your data' : !beta.unlocked ? 'Welcome' : titles[route.name]} | GURU`
+  }, [route.name, beta.unlocked, recovery])
+  let content
+  if (recovery) content = <Recovery kind={health.read === 'newer' ? 'newer' : 'unread'} />
+  else if (gateHome) { const GateHome = screens.gatehome.component; content = <GateHome invite={invite} onGoOn={() => setSafari(true)} /> }
+  else if (!beta.unlocked) {
+    const Gate = screens.gate.component
+    content = inviteState === 'checking' ? <Loading /> : <Gate invite={inviteState === 'wrong' ? invite : null} />
+  } else if (!beta.onboarded && route.name !== 'welcome') content = <Loading />
+  else if (route.name === 'welcome') content = <Screen route={route} />
+  const step = content !== undefined, covered = !!sheet && (beta.unlocked || recovery)
+  return <div className="g-app">
+    <BaseInk top={step || route.name === 'today' ? 'ink' : 'paper'} />
+    <div className="g-save-slot" inert={covered}><SaveBanner /></div>
+    {step ? <div className="g-step-slot" inert={covered}><Boundary name="welcome" at={hrefOf(route)}><Suspense fallback={<Loading />}>{content}</Suspense></Boundary></div> : <Frame route={route as Exclude<typeof route, { name: 'welcome' }>} number={now.getDate()} covered={covered} />}
+    {(beta.unlocked || recovery) && <SheetHost />}
+    <UpdateNote /><ToastHost />
+  </div>
 }
