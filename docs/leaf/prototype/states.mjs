@@ -52,7 +52,7 @@ export const STATES = {
   /* Ask, Me and the charts */
   asknew: { at: '#/ask' }, me: { at: '#/me' }, chart: { at: '#/me?sheet=chart' }, tuvi: { at: '#/me?sheet=chart&tab=tuvi' }, bazi: { at: '#/me?sheet=chart&tab=bazi' }, places: { at: '#/me?sheet=chart&tab=places' },
   calout: { at: thirty }, 'calout:open': { at: thirty, act: [['tap', 'Choose what goes in']] }, 'calout:ios': { at: thirty, ios: 'iphone' }, 'calout:done': { at: thirty, act: [['tap', 'Make the file']] },
-  'calout:again': { at: thirty, user: d => { d.settings.seen['thirty-days'] = '2027-01-08' } },
+  'calout:again': { at: thirty, user: d => { d.settings.seen['thirty-days'] = '2026-12-11' } },
   delall: { at: '#/me?sheet=delete-all' }, install: { at: '#/me?sheet=install', ios: 'iphone', beta: { unlocked: true, onboarded: true, code: 'LOTUS-7' } },
   broke: { at:'#/welcome/1', beta:start.beta, broken:'**/Welcome-*.js' },
   undo: { at:'#/people/minh', act:[['tap','Delete Minh']] },

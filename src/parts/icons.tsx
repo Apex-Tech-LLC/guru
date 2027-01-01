@@ -41,6 +41,7 @@ const ICONS = {
   home: '<rect x="4" y="4" width="16" height="16" rx="4.250"/><path d="M12 8.500v7M8.500 12h7"/>',
   stop: '<rect x="7" y="7" width="10" height="10" rx="2"/>',
   up: '<path d="m6 14.500 6-6 6 6"/>',
+  web: '<circle cx="12" cy="12" r="8.250"/><path d="m15.750 8.250-2.250 5.250-5.250 2.250 2.250-5.250Z"/>',
   star: '<path d="M12 3.500c.6 4.700 3.100 7.400 8 8.500-4.900 1.100-7.400 3.800-8 8.500-.6-4.700-3.100-7.400-8-8.500 4.900-1.100 7.400-3.800 8-8.500Z"/>',
 } as const
 export type IconName = keyof typeof ICONS

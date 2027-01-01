@@ -22,9 +22,9 @@ S.calout = ({ v = '' } = {}) => {
   if (out) return { day: 'thu', html: S.me().html + sheet('30 days in your calendar', `<p class="g-voice">The file is ready. Now bring it into your calendar.</p>${steps30(on, true)}`, `${btn('Done', 'is-wide')}<button class="g-link g-del">Make the file again</button>`) }
   const kinds = rows([sets('A note every morning', true, '7 am, with the kind of day and your best hour'), sets('Your best time of the day', false, `Tomorrow ${G.tomorrow.window.when}`), sets('Before meetings', true, '2 meetings, 30 minutes before'), sets('Birthdays', true, '2 in these 30 days'), sets('Follow-ups', true, 'Mom, 10 January'), sets('Dates to remember', true, 'Memorial day for Grandfather, 17 January')])
   return { day: 'thu', html: S.me().html + sheet('30 days in your calendar', `<p>One file with your next 30 days. Your calendar then reminds you, even when GURU is closed.</p>
-${first30(again ? '2027-02-07' : G.tomorrow.date)}
-${again ? form(group('When should it start?', `<div class="g-chips">${chip('7 February', true)}${chip('Tomorrow')}</div>`, 'Your last file ends on 6 February.')) : ''}
-<p${again ? ' class="g-foot"' : ''}>${again ? '30 mornings, from 7 February to 8 March.' : '30 mornings, 2 meetings, 2 birthdays, 1 follow-up and 1 date to remember, from 8 January to 6 February.'} It shows your plan as it is today.</p>
+${first30(again ? '2027-01-10' : G.tomorrow.date)}
+${again ? form(group('When should it start?', `<div class="g-chips">${chip('10 January', true)}${chip('Tomorrow')}</div>`, 'Your last file ends on 9 January.')) : ''}
+<p${again ? ' class="g-foot"' : ''}>${again ? '30 mornings, 1 meeting, 1 birthday, 1 follow-up and 1 date to remember, from 10 January to 8 February.' : '30 mornings, 2 meetings, 2 birthdays, 1 follow-up and 1 date to remember, from 8 January to 6 February.'} It shows your plan as it is today.</p>
 ${fold('Choose what goes in', kinds + form(group('How long before?', `<div class="g-chips">${['10 minutes', '30 minutes', '1 hour'].map((t, i) => chip(t, i === 1)).join('')}</div>`)), v === 'open')}
 ${sec('How it gets into your calendar', steps30(on))}`, `${btn('Make the file', 'is-wide', 'save')}${on === 'ios' ? '<p class="g-sub g-mid">Then choose “Save to Files”.</p>' : ''}`) }
 }

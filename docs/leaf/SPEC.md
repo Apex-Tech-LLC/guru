@@ -696,7 +696,7 @@ The user's own words (notes, follow-ups, "You wrote", meeting titles, goals, a j
 ### 6.1 Shell
 
 **What is shown, in this order.** Saved data that cannot be read (`unread`) or comes from a newer GURU (`newer`): the recovery page. The invite is not accepted yet: the gate (`gate`), on an iPhone or iPad in the browser
-`gatehome` first. Welcome is not finished and not left with "Look around first": Welcome. Then the screens. An error boundary stands around each screen, each sheet and the whole app (`broke`): "Reload", "Go to Today", "Save a backup", and a
+`gatehome` first, and inside another app `gateapp` first. Welcome is not finished and not left with "Look around first": Welcome. Then the screens. An error boundary stands around each screen, each sheet and the whole app (`broke`): "Reload", "Go to Today", "Save a backup", and a
 short report to copy. A screen that breaks leaves the tabs standing, because the other screens still work. When a file cannot be loaded after an update, only the part that needs it says "Reload to continue", never a white page. A file that failed in the background is tried again when it is needed.
 
 **The grey pages** (`src/shell/Halt.tsx`: grey paper, the word GURU, one sentence on what happened, one on what is safe, then what to do). `unread`: the file first, then a backup or a fresh start; "Start fresh" asks nothing because the old text stays under its own key. `newer`: mostly an old tab beside an updated one, so "Reload" first fetches the newest version, then reloads; when there is none it says so. `broke` has two forms: a whole page when the gate, Welcome or the app itself broke, and inside the frame, with the tabs, when one screen broke.
@@ -748,7 +748,7 @@ it, and the tabs step aside on a phone. No `interactive-widget` in the viewport 
 
 **Updates.** A new version waits behind a toast (`update`) that stays until it is closed and comes back at the next start. Only the tab where "Reload" was pressed reloads; the others save their drafts and keep their toast. That another tab has switched over is known from `controllerchange`; from then on "Reload" in every other tab is a plain reload. GURU looks for a new version when it starts, and on the shared clock while it is visible when the last look is more than an hour ago, never with a timer of its own.
 
-**The device word** (`src/lib/device.ts`). `deviceWord()` gives phone, tablet or computer for every sentence that says "this phone". `isIos()`, `isStandalone()`. `browserWord()` says "Safari" in Safari and "This browser" in Chrome, Edge and Firefox on an iPhone. `keepNote()` is the warning below with its title, or null where nothing is deleted.
+**The device word** (`src/lib/device.ts`). `deviceWord()` gives phone, tablet or computer for every sentence that says "this phone". `isIos()`, `isStandalone()`. `browserWord()` says "Safari" in Safari and "This browser" in Chrome, Edge and Firefox on an iPhone. `insideApp()` says whether GURU was opened in the small browser of another app (Instagram, Messenger, Zalo …): `'open'` when a link can lead out of it, `'closed'` when none can (Instagram, Threads, Facebook and Messenger on an iPhone), null otherwise and always when GURU was opened from the home screen. `keepNote()` is the warning below with its title, or null where nothing is deleted.
 
 **The home screen.** On an iPhone this decides whether the data survives. Safari deletes what a website saved after seven days of use without a visit to it, and web apps on the home screen are exempt
 ([WebKit](https://webkit.org/tracking-prevention/)). The two do not share their data: only cookies are copied when somebody adds the app ([Safari 17.2](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/)). Since iOS 26 every site
@@ -756,8 +756,9 @@ that is added opens as an app ([Safari 26](https://webkit.org/blog/17333/)). `na
 ([WebKit](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/)); GURU in the Dock is an app of its own with its own data ([Apple](https://support.apple.com/en-us/104996)). So:
 
 - An iPhone or iPad in the browser sees `gatehome` before anything is typed. "Go on in Safari" leads to the normal gate.
+- **Inside another app** (an invite is often a link in a chat) GURU cannot go to the home screen, and what is saved there is not found from the real browser. `gateapp` comes first: one button "Open in Safari" / "Open in my browser" where a link can lead out (`x-safari-https://…` on an iPhone, an `intent://` link without a package on Android), with the way over the menu folded below; where no link can, the menu steps and the address with "Copy" ([what works, December 2026](https://dev.to/denis_zaiarnyi_f0b120d959/getting-users-out-of-instagram-telegram-and-viber-in-app-browsers-what-actually-works-in-2026-3140)). The invite stays in the address there, so the other browser gets it. "Go on here" leads to the normal gate; after that `keepNote()` warns there too and "Show me how" shows the same steps.
 - Who goes on in the browser, or uses Safari on a Mac, finds the warning (`keepNote()`) on top of "Your data" in Me (`me:safari`), and from the second day on also on Today. "Show me how" opens the `install` sheet: save a backup, add to the home screen or the Dock, open it there, restore.
-- GURU on the home screen starts empty, so it asks for the invite code again. GURU keeps the code that opened it (`beta.code`) and the `install` sheet shows it with "Copy". When it is not known: "You need your invite code once. It stands in your invitation."
+- GURU on the home screen starts empty. The invite code goes along in a cookie (`src/lib/handover.ts`), because cookies are the one thing that is copied, once, at the moment of adding ([test on an iPhone](https://openpwa.net/lab/behaviour/storage-isolation-and-cookie-copy/)): written while `gatehome` or the `install` sheet stands there, read by a GURU opened from the home screen, then deleted. It is not certain on every device, so the words say "It may ask for your invite code once.", and the code (`beta.code`) still stands there with "Copy". When it is not known: "You need your invite code once. It stands in your invitation." Nothing but the code ever goes into a cookie: cookies travel to the web server.
 - Everywhere else the `install` sheet has the steps for that device, or one button where the browser offers its own prompt.
 - The manifest locks no orientation: a tablet in its stand and a phone that is held sideways show GURU as they are held.
 
@@ -846,9 +847,9 @@ GURU answers in the voice face straight on the canvas, the user's words stand in
 - The names of the AI models stand in one list in `src/services/aiProvider.ts`, best first. When a key is saved in the `ai` sheet, GURU asks them one after the other and keeps the first that answers with this key; when that one is switched off some day, it does so again by itself. With a free Google key the sheet says that Google may use what is sent to improve its products.
 - Somebody in danger, or thinking of hurting themselves, gets one calm fixed answer that leads to a person, never a reading and never an AI text.
 
-### 6.7 Welcome (`gatehome, gatehome:code, gate, w1, w1:blank, w2, find, found, payoff, w4, w5, w6, w6:push, w6:done, lunarborn, papers`)
+### 6.7 Welcome (`gateapp, gateapp:open, gateapp:android, gatehome, gatehome:code, gate, w1, w1:blank, w2, find, found, payoff, w4, w5, w6, w6:push, w6:done, lunarborn, papers`)
 
-As drawn: the gate, then six steps with Back. Safari does not pass an invite on to the home screen, so `gatehome` shows the code of an invite link with "Copy" (`gatehome:code`). Every step but the first can be skipped. The step and everything typed survive a reload (a draft).
+As drawn: the gate, then six steps with Back. Safari passes an invite on to the home screen only as a cookie, and not for certain, so `gatehome` also shows the code of an invite link with "Copy" (`gatehome:code`). GURU opened inside another app shows `gateapp` first (6.1). Every step but the first can be skipped. The step and everything typed survive a reload (a draft).
 
 1. **Name and birthday.** The grey leaf takes the ink of that weekday as soon as the date is valid. "I only know the lunar date" opens a converter that fills the date. "My papers show another date" appears with a valid date; that one is kept in `profile.paperBirthDate` and shown in Me, the real one is used. Here also "Restore a backup" and "Look around first", which leads to Today without a birthday.
 2. **Time and place.** Yes, Roughly (a part of the day) or No idea. For births in Vietnam from 1960 to 1975 the note about the clock, in plain words. Roughly and No idea offer "Find my time" (6.8) or the birthday alone. Finding needs the date and the place, so without a place it asks for that first.
@@ -883,7 +884,7 @@ Content: 12 signs × 3 Rising questions (first impression, how you enter a room,
 
 1. A compact header: the small leaf of the day you were born, your name, date, time and city, Edit.
 2. **Is GURU right about you?** (`record`): the line, the last 14 days as circles under short weekday names with a legend, and what changed because of your answers. A tap on a day opens `rate`. Under it **What has worked** (`recap`), or one sentence that says what is still missing.
-3. **Your chart** (`selfReading`): three rows in plain words, each with its source in small text, and "Show the chart". The sheet (`chart`, `tuvi`, `tuvi0`, `bazi`, `places`) has four tabs: Western, Tử Vi, BaZi, Places (the chart as it would look in another city). The three slow planets are folded under "Three you share with people your age". In `astro` mode the wheel stands in the section itself.
+3. **Your chart** (`selfReading`): three rows in plain words, each with its source in small text, and "Show the chart". The sheet (`chart`, `tuvi`, `tuvi0`, `bazi`, `places`) has four tabs: Western, Tử Vi, BaZi, Places (the chart as it would look in another city). The three slow planets are folded under "Three you share with people your age". In `astro` mode the wheel stands in the section itself. The wheel is drawn at its real width, from 280 to 448 px, so its letters keep their size: names 13 px, 12 below 320. A tap on a Tử Vi square leads to its text. Where the sheet is narrower than 17rem (large text) the twelve squares become a list and the pillars stand two by two.
 4. **Mornings and calendar**: only what this device can do (7.9), the 30-day calendar file (`calout`, 7.8), which calendar "Add to calendar" uses, and importing a calendar.
 5. **Settings**: first, while GURU is not installed and nothing warns below, "Put GURU on your home screen" "It opens like an app" (on a computer "Install GURU on this computer"), which opens the `install` sheet; then where you are now, hours you are up, work, dates to remember, light or dark, clock, the Vietnamese lunar calendar, astrology terms.
 6. **Your data**: "Save a backup", restore (`restore`), the last backup and the changes since, sample people, "Delete everything" (`delall`). Where the browser deletes (`keepNote()`) the home-screen note comes first. When GURU kept older data (6.1, Space), one row says so and lets you save or delete it.
@@ -907,7 +908,7 @@ Made from the parts, in the style of the drawn ones, with one job each: where yo
 | `where`, `hours`, `work`, `look`, `clock`, `words`, `restore`, `delete-all`, `server` | `src/screens/me/` | I2 |
 | `ai` | `src/screens/me/` | J |
 | `chart` | `src/screens/charts/` | I3 |
-| `calendar-out` | `src/screens/mornings/` | I3 |
+| `calendar-out` | `src/screens/mornings/` | I4 |
 | `ask-more` | `src/screens/ask/` | J |
 | `calendar-app` | `src/shell/` | A2 |
 | `install` | `src/shell/` | A4 |
@@ -1090,7 +1091,7 @@ Three ways, the best one this device can do, and the others are not shown at all
 
 | Way | Where | What the row says |
 |---|---|---|
-| `push` | a connected server (6.9, Advanced) | "7 am, on this phone" |
+| `push` | a connected server (6.9, Advanced) | "From your GURU server, on this phone" |
 | `browser` | GURU installed in Chrome or Edge | "Each morning, when your browser wakes up" |
 | `calendar` | everywhere, and the only one on an iPhone without a server | the 30-day file (7.8) |
 
@@ -1098,8 +1099,9 @@ Three ways, the best one this device can do, and the others are not shown at all
 // src/pwa/mornings.ts
 export type MorningWay = 'push' | 'browser' | 'calendar'
 export function useMorningWay(): MorningWay
+export function useMorningsOn(): boolean          // notes come to this device by that way: switched on, allowed by the browser and, with a server, this device is known there
 export function morningsBlocked(): boolean       // the way is not `calendar` and the browser forbids notes: only the person can allow them again
-export function turnOnMornings(): Promise<{ ok: true } | { ok: false; why: 'denied' | 'failed' }>      // from a button
+export function turnOnMornings(): Promise<{ ok: true } | { ok: false; why: 'denied' | 'failed'; message?: string }>      // from a button. message: the server's own sentence, shown instead of GURU's
 export function turnOffMornings(): Promise<void>
 export function saveMornings(data: AppData, now: Date): Promise<void>                                    // the next 14 mornings, for the service worker
 export function startMornings(): void             // once at the start: keeps them fresh while mornings are on, and the badge
@@ -1110,6 +1112,8 @@ export function thirtyDays(data: AppData, now: Date, o: { kinds: MorningKind[]; 
 
 Each time GURU opens it saves the next 14 mornings (kind of day, headline, best window) to the Cache API. On an installed app in Chrome or Edge with notifications allowed, a periodic background sync shows the note for that date, once a day.
 The browser picks the moment, so the text also fits at noon. It is asked for every 12 hours, not every 24: with 24, one event at night would make it miss every morning after it. The note for a date comes once, between midnight and 6 pm of that day. Before the hour the person wakes it is silent and lies there when they get up. On a day when GURU was already opened there is none.
+The server sends its own note at its own hour and knows nothing of the meetings on this phone, so GURU promises neither an hour nor a note before a meeting there.
+When the way changes while mornings are on and the browser already allows notes (a server was connected, or left), GURU moves to the new way by itself and ends the old one.
 The app badge shows follow-ups due today where the browser supports it.
 
 ### 7.10 Cities (`scripts/make-cities.mjs`, `public/data/cities.json`, `src/engine/places.ts`)
@@ -1165,7 +1169,7 @@ await t.close()
 
 **What is checked by whom.** Shell: nothing personal behind the gate, addresses, scroll per tab, sheets and Android back, focus, midnight, theme, offline reload. Safety net: unreadable, newer, full and blocked storage lose nothing and say so; an update between two builds with two tabs open; two tabs editing at once.
 Today: day by day, the tear, a check-in that changes the record, reach. Plan: every span, goal limit, find a day, a lunar date. People: add, edit, delete and undo, `.vcf` import, the boss page has no romance words. Meetings: one typed line, prep, a debrief that lands on the person,
-`.ics` twice with a series, a moved and a cancelled meeting. Welcome: all six steps with a reload in the middle, Find my time. Me: backup, restore, delete everything. Ask: answers, and cards that still work after a reload. Finish: version 1 data moves over, and the whole day of a user from Welcome to the evening.
+`.ics` twice with a series, a moved and a cancelled meeting. Welcome: all six steps with a reload in the middle, Find my time. Home screen: every install step list, the invite code, GURU inside another app. Me: backup, restore, delete everything. Charts: the four tabs with and without a birth time, no name longer than its arc. Mornings: the calendar file on every device, the last page of Welcome, a browser that wakes up by itself. Ask: answers, and cards that still work after a reload. Finish: version 1 data moves over, and the whole day of a user from Welcome to the evening.
 
 **Audits** on every route at 320, 390, 768 and 1280 wide in light and dark: sideways overflow (also with text at 200%), targets, text size, axe-core (contrast, names, roles), leaked words (`undefined`, `NaN`, `null`, `not_public`, `sample-`), the same sentence twice on one screen, banned words from 4.1,
 console errors, failed requests. The clock is fixed at a morning, an afternoon and an evening, across midnight and on a clock-change day, so results do not depend on when it runs. The fields are also looked at with the keyboard open (a visible height of 534 on a 390 × 844 phone). The audit itself is checked too: each kind of fault, put in on purpose, has to be found.
@@ -1202,13 +1206,14 @@ Done and merged: the engine, the words, the data layer, files in and out, Find m
 | **S Sentences** | `src/engine/sentence/**` (one typed line, and the days and hours in a question), `tests/unit/meetings/{sentence,made,when}.test.ts`; takes `chrono-node` out again |
 | **I1 Welcome** | `src/screens/welcome/**`, `src/styles/screens/welcome.css` |
 | **I2 Me** | `src/screens/me/**` without `AiSheet.tsx`, `src/styles/screens/me.css` |
-| **I3 Charts and mornings** | `src/screens/charts/**`, `src/styles/screens/charts.css`, `src/screens/mornings/**`, `src/pwa/mornings.ts`, `src/services/thirtyDays.ts`, `public/push-sw.js` |
+| **I3 Charts** | `src/screens/charts/**`, `src/styles/screens/charts.css` |
+| **I4 Mornings** | `src/screens/mornings/**`, `src/pwa/mornings.ts`, `src/services/{thirtyDays,calendarOut}.ts`, `public/push-sw.js`, step 6 of Welcome (`src/screens/welcome/StepMorning.tsx`) |
 | **J Ask** | `src/screens/ask/**`, `src/styles/screens/ask.css`, `src/ask/**` (the coach and the chat state, taken out of `guruCoach.ts` and `actions.ts`), `src/services/aiProvider.ts`, `src/screens/me/AiSheet.tsx` |
 | **K Finish** | what nothing uses any more (`timing.ts` once `apiAdapter.ts` and `inbox.ts` are off it, `guruCoach.ts`, unused exports), parts that two screens built twice, the finish check, `docs/leaf/PHONE-CHECK.md`, `README.md`, `docs/architecture/**` |
 
-Every package from F on also owns `tests/browser/<its name>.mjs` (`today`, `plan`, `people`, `meetings`, `welcome`, `me`, `charts`, `ask`; A3 `safety`, A4 `home`), its own unit tests, and the entries of its own screens in `docs/leaf/prototype/states.mjs`.
+Every package from F on also owns `tests/browser/<its name>.mjs` (`today`, `plan`, `people`, `meetings`, `welcome`, `me`, `charts`, `mornings`, `ask`; A3 `safety`, A4 `home`), its own unit tests, and the entries of its own screens in `docs/leaf/prototype/states.mjs`.
 
-A1 and A2 came first. Then F, G, H1, H2 and I1 side by side, then S, A3, A4, I2 and I3, then J on top of S, and K last. Small duplicates between packages that run at the same time are fine; K puts them together.
+A1 and A2 came first. Then F, G, H1, H2 and I1 side by side, then S, A3, A4, I2, I3 and I4, then J on top of S, and K last. Small duplicates between packages that run at the same time are fine; K puts them together.
 
 `src/shell/screens.ts` and `src/shell/sheets.ts` point to the real files. Each of them holds a stand-in until the package that owns the file replaces it, so nobody edits the maps.
 
