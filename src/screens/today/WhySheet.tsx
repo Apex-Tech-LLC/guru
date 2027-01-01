@@ -6,6 +6,7 @@ import { useNow } from '../../lib/now'
 import { whyDay } from '../../reading/day'
 import { addDays, isoDate, monthName } from '../../engine/dates'
 import { dateFromId } from './DayLeaf'
+import { goTo } from '../../router'
 import '../../styles/screens/today.css'
 
 export default function WhySheet({ id, close }: SheetProps) {
@@ -22,6 +23,6 @@ export default function WhySheet({ id, close }: SheetProps) {
       </Section>
       {!!why.hours.length && <Section title="What makes the hours"><Rows>{why.hours.map(h => <Row key={h.id} lead={<Swatch kind={h.kind} />} title={h.when} sub={h.text} />)}</Rows></Section>}
       <p className="g-sub g-why-foot">This is a timing tradition, not a forecast of events. Your check-ins change how much each part counts.</p>
-    </div> : <><p>With your birthday GURU can say why a day is strong or quiet.</p><Button onClick={() => { close(); location.hash = '#/welcome/1' }}>Add your birthday</Button></>}
+    </div> : <><p>With your birthday GURU can say why a day is strong or quiet.</p><Button onClick={() => goTo({ name: 'welcome', step: 1, edit: false })}>Add your birthday</Button></>}
   </Sheet>
 }
