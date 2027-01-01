@@ -410,23 +410,22 @@ function readPartDay(c: CalendarRead, i: number): void {
 }
 function joinDescriptiveDate(c: CalendarRead): void {
   const { w, out } = c
-// A descriptive weekday and an explicit date are one piece, including their punctuation and day marker.
-for (const explicit of [...out].filter(
-  (candidate) => candidate.confidence >= confidence.explicit && !candidate.value.range,
-)) {
-  for (const weekday of out.filter((candidate) => candidate.value.weekday !== undefined)) {
-    if (weekday.a >= explicit.a || weekday.b > explicit.b || explicit.a - weekday.b > 2) continue
-    const between = w.slice(Math.min(weekday.b, explicit.a), explicit.a)
-    if (!between.every((word) => word.key === ',' || is(word.key, grammar.article) || is(word.key, grammar.dateDay)))
-      continue
-    out.push({ ...explicit, a: weekday.a, confidence: confidence.composite })
+  // A descriptive weekday and an explicit date are one piece, including their punctuation and day marker.
+  for (const explicit of [...out].filter(
+    (candidate) => candidate.confidence >= confidence.explicit && !candidate.value.range,
+  )) {
+    for (const weekday of out.filter((candidate) => candidate.value.weekday !== undefined)) {
+      if (weekday.a >= explicit.a || weekday.b > explicit.b || explicit.a - weekday.b > 2) continue
+      const between = w.slice(Math.min(weekday.b, explicit.a), explicit.a)
+      if (!between.every((word) => word.key === ',' || is(word.key, grammar.article) || is(word.key, grammar.dateDay)))
+        continue
+      out.push({ ...explicit, a: weekday.a, confidence: confidence.composite })
+    }
   }
-}
 }
 function joinDayCandidates(c: CalendarRead): void {
   const { w, out } = c
-// Join complete day candidates, leaving clock ranges to the hour reader.
-{
+  // Join complete day candidates, leaving clock ranges to the hour reader.
   const singles = out.filter(
     (candidate) => candidate.value.span === 'day' && !candidate.value.range,
   )
@@ -470,7 +469,6 @@ function joinDayCandidates(c: CalendarRead): void {
       ),
     )
   }
-}
 }
 function readPositions(w: Word[], input: CalendarInput): Piece<Day>[] {
   const out: Piece<Day>[] = [], now = midnight(input.now)
