@@ -5,8 +5,11 @@ import type { CalendarEntry, CalendarPlan, MeetingField } from './importTypes'
 export type { CalendarEntry, CalendarPlan, MeetingField } from './importTypes'
 
 type Component = InstanceType<typeof ICAL.Component>
+type Property = InstanceType<typeof ICAL.Property>
 type Time = InstanceType<typeof ICAL.Time>
-type Event = InstanceType<typeof ICAL.Event>
+type Duration = InstanceType<typeof ICAL.Duration>
+type DateProperty = { time: Time; property: Property }
+type Moment = { iso: string; ms: number; unknown?: string }
 type ImportedMeeting = Meeting & { place?: string; source?: CalendarEntry['source'] & { seen: Pick<CalendarEntry, MeetingField> }; cancelled?: boolean }
 const FIELDS: MeetingField[] = ['title', 'start', 'minutes', 'place']
 const WINDOWS: Record<string, string> = {
@@ -18,32 +21,30 @@ const WINDOWS: Record<string, string> = {
   'India Standard Time': 'Asia/Kolkata', 'AUS Eastern Standard Time': 'Australia/Sydney',
   'Singapore Standard Time': 'Asia/Singapore', UTC: 'UTC',
 }
-
-function value(c: Component, name: string): string {
-  return String(c.getFirstPropertyValue(name) ?? '')
+const value = (c: Component, name: string) => String(c.getFirstPropertyValue(name) ?? '')
+function revision(c: Component): string | undefined {
+  const modified = value(c, 'last-modified') || value(c, 'dtstamp')
+  return c.hasProperty('sequence') || modified ? `${Number(value(c, 'sequence')) || 0}|${modified}` : undefined
 }
-
-// A source revision is ordered by SEQUENCE first, then LAST-MODIFIED/DTSTAMP.
-function revision(c: Component): string {
-  return `${Number(value(c, 'sequence')) || 0}|${value(c, 'last-modified') || value(c, 'dtstamp')}`
-}
-function newer(a = '0|', b = '0|'): boolean {
+// Missing revision information cannot establish that a file is older.
+function compareRevision(a?: string, b?: string): number {
+  if (!a || !b) return 0
   const [as, ad = ''] = a.split('|'), [bs, bd = ''] = b.split('|')
-  return Number(as) !== Number(bs) ? Number(as) > Number(bs) : ad > bd
+  if (Number(as) !== Number(bs)) return Number(as) - Number(bs)
+  return ad && bd ? ad.localeCompare(bd) : 0
 }
 function hash(s: string): string {
   let h = 2166136261
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619)
   return (h >>> 0).toString(36)
 }
-const sourceKey = (s: CalendarEntry['source']) => JSON.stringify([s.calendar, s.uid, s.occurrence ?? ''])
+const sourceKey = (s: CalendarEntry['source']) => JSON.stringify([unnamed(s.calendar) ? '' : s.calendar, s.uid, s.occurrence ?? ''])
+const unnamed = (s: string) => /^calendar-[a-z0-9]+$/.test(s)
+const wallMs = (t: Time) => Date.UTC(t.year, t.month - 1, t.day, t.hour, t.minute, t.second)
 
 /** Preview only. The caller decides which rows to save. The range is [from, to). */
 export async function readCalendar(text: string, opts: { file: string; from: Date; to: Date; zone: string; meetings: Meeting[] }): Promise<CalendarPlan> {
-  const plan: CalendarPlan = {
-    file: opts.file, range: { from: opts.from.toISOString(), to: opts.to.toISOString() },
-    added: [], changed: [], conflicts: [], cancelled: [], checkTime: [], birthdays: [], skipped: [],
-  }
+  const plan: CalendarPlan = { file: opts.file, range: { from: opts.from.toISOString(), to: opts.to.toISOString() }, added: [], changed: [], conflicts: [], cancelled: [], checkTime: [], birthdays: [], skipped: [] }
   const skip = (title: string, when: string, why: string) => plan.skipped.push({ title, when, why })
   if (text.length > 10 * 1024 * 1024 || new TextEncoder().encode(text).length > 10 * 1024 * 1024) {
     skip(opts.file, '', 'This file is over 10 MB. Choose a smaller calendar file.'); return plan
@@ -51,194 +52,241 @@ export async function readCalendar(text: string, opts: { file: string; from: Dat
   if (!text.trim()) { skip(opts.file, '', 'This file is empty. Choose a calendar file.'); return plan }
   if (!(opts.from < opts.to)) { skip(opts.file, '', 'Choose an end date after the start date.'); return plan }
   const { default: I } = await import('ical.js')
-  let root: Component
+  let roots: Component[]
   try {
-    root = new I.Component(I.parse(text.replace(/^\uFEFF/, '')))
-    if (root.name !== 'vcalendar') throw new Error()
+    const parsed = I.parse(text.replace(/^\uFEFF/, ''))
+    roots = (typeof parsed[0] === 'string' ? [parsed] : parsed).map((c: ConstructorParameters<typeof I.Component>[0]) => new I.Component(c))
+    if (!roots.length || roots.some(c => c.name !== 'vcalendar')) throw new Error()
   } catch { skip(opts.file, '', 'GURU could not read this calendar file. Export it again and try once more.'); return plan }
-  const calendar = value(root, 'x-wr-calname') || value(root, 'name') || `calendar-${hash(value(root, 'prodid') + '\n' + value(root, 'x-wr-calname'))}`
-  const existing = new Map((opts.meetings as ImportedMeeting[]).filter(m => m.source).map(m => [sourceKey(m.source!), m]))
-  const components = root.getAllSubcomponents('vevent')
-  if (!components.length) { skip(opts.file, '', 'This calendar has no events.'); return plan }
-  // Dedupe revisions before expansion, including cancelled exceptions without DTSTART.
-  const groups = new Map<string, Map<string, Component>>()
-  for (const c of components) {
-    try {
-      const uid = value(c, 'uid')
-      if (!uid) { skip(value(c, 'summary'), value(c, 'dtstart'), 'This event has no calendar ID.'); continue }
-      const group = groups.get(uid) ?? new Map<string, Component>()
-      const rid = value(c, 'recurrence-id')
-      const prior = group.get(rid)
-      if (!prior || newer(revision(c), revision(prior))) group.set(rid, c)
-      groups.set(uid, group)
-    } catch { skip(value(c, 'summary'), '', 'GURU could not read this event. Check its dates in your calendar.') }
+  const meetings = opts.meetings as ImportedMeeting[]
+  const existing = new Map(meetings.filter(m => m.source).map(m => [sourceKey(m.source!), m]))
+  const handled = new Set<string>(), cancelledIds = new Set<string>()
+  let count = 0, limited = false, hasEvents = false
+  const inRange = (ms: number) => ms >= +opts.from && ms < +opts.to
+  function findOld(source: CalendarEntry['source']): ImportedMeeting | undefined {
+    return existing.get(sourceKey(source)) ?? (unnamed(source.calendar) ? meetings.find(m => m.source && unnamed(m.source.calendar) && m.source.uid === source.uid && m.source.occurrence === source.occurrence) : undefined)
   }
-  const isCancelled = (c: Component) => value(c, 'status').toUpperCase() === 'CANCELLED' || value(root, 'method').toUpperCase() === 'CANCEL'
-
-  // ICAL resolves file VTIMEZONEs through the component, without a shared registry.
-  // Browser IANA zones use Intl; a missing zone uses the caller's saved local zone.
-  const offsetCache = new Map<string, number | undefined>()
-  function offsetForWall(zone: string, wall: number): number | undefined {
-    const key = `${zone}/${wall}`
-    if (offsetCache.has(key)) return offsetCache.get(key)
-    try {
-      // RFC 5545: a repeated wall time is the first one. A missing wall time
-      // uses the offset before the gap. Sample either side of the local day.
-      const offsets = [...new Set([zoneOffsetAt(zone, wall - 86400000), zoneOffsetAt(zone, wall + 86400000)])]
-      const valid = offsets.filter(offset => zoneOffsetAt(zone, wall - offset * 3600000) === offset)
-      const offset = valid.length ? Math.max(...valid) : offsets[0]
-      offsetCache.set(key, offset)
-      return offset
-    } catch { offsetCache.set(key, undefined); return undefined }
+  function reserve(): boolean { if (count >= 400) { limited = true; return false }; count++; return true }
+  function cancel(old: ImportedMeeting, stamp?: string) {
+    if (old.cancelled || cancelledIds.has(old.id)) return
+    if (compareRevision(stamp, old.source?.stamp) < 0) { skip(old.title, old.start, 'This file is older than the one you imported before.'); return }
+    if (reserve()) { cancelledIds.add(old.id); plan.cancelled.push({ id: old.id, title: old.title, start: old.start }) }
   }
-  function moment(t: Time, c: Component, prop = 'dtstart'): { iso: string; ms: number; unknown?: string } {
-    const wall = t.toString().replace(/Z$/, '')
-    const msWall = Date.UTC(t.year, t.month - 1, t.day, t.hour, t.minute, t.second)
-    if (t.zone?.tzid === 'UTC') return { iso: t.toJSDate().toISOString(), ms: t.toJSDate().getTime() }
-    const raw = String(c.getFirstProperty(prop)?.getParameter('tzid') ?? '')
-    if (raw && root.getTimeZoneByID(raw)) {
-      const z = root.getTimeZoneByID(raw)!
-      let offset = z.utcOffset(t)
-      // ical.js 2.2.1 chooses the later offset in gaps and some overlaps
-      // (upstream #1133). Its expanded UTC transitions let us apply RFC 5545.
-      for (const change of z.changes) {
-        const instant = Date.UTC(change.year, change.month - 1, change.day, change.hour, change.minute, change.second)
-        const a = instant + Math.min(change.prevUtcOffset, change.utcOffset) * 1000
-        const b = instant + Math.max(change.prevUtcOffset, change.utcOffset) * 1000
-        if (msWall >= a && msWall < b) { offset = change.prevUtcOffset; break }
+  for (const root of roots) {
+    const calendar = value(root, 'x-wr-calname') || value(root, 'name') || `calendar-${hash(value(root, 'prodid') + '\n' + value(root, 'x-wr-calname'))}`
+    const ownCalendar = (m: ImportedMeeting, uid: string) => m.source?.uid === uid && (m.source.calendar === calendar || (unnamed(calendar) && unnamed(m.source.calendar)))
+    const isCancelled = (c: Component) => value(c, 'status').toUpperCase() === 'CANCELLED' || value(root, 'method').toUpperCase() === 'CANCEL'
+    const offsetCache = new Map<string, number | undefined>()
+    function offsetForWall(zone: string, wall: number): number | undefined {
+      const key = `${zone}/${wall}`
+      if (offsetCache.has(key)) return offsetCache.get(key)
+      try {
+        const offsets = [...new Set([zoneOffsetAt(zone, wall - 86400000), zoneOffsetAt(zone, wall + 86400000)])]
+        const valid = offsets.filter(offset => zoneOffsetAt(zone, wall - offset * 3600000) === offset)
+        const offset = valid.length ? Math.max(...valid) : offsets[0]
+        offsetCache.set(key, offset); return offset
+      } catch { offsetCache.set(key, undefined); return undefined }
+    }
+    // Every value carries its own property, including individual RDATE/EXDATE lines.
+    // UNTIL's UTC marker wins; a floating UNTIL uses the DTSTART clock per RFC 5545.
+    function moment(date: DateProperty): Moment {
+      const { time: t, property } = date, wall = wallMs(t)
+      if (t.zone?.tzid === 'UTC') return { iso: new Date(wall).toISOString(), ms: wall }
+      const raw = String(property.getParameter('tzid') ?? '')
+      const zone = raw ? root.getTimeZoneByID(raw) : undefined
+      if (zone) {
+        let offset = zone.utcOffset(t)
+        // Work around ical.js 2.2.1 #1133: choose the pre-transition offset
+        // throughout missing or repeated local-clock intervals (RFC 5545 3.3.5).
+        for (const c of zone.changes) {
+          const instant = Date.UTC(c.year, c.month - 1, c.day, c.hour, c.minute, c.second)
+          if (wall >= instant + Math.min(c.prevUtcOffset, c.utcOffset) * 1000 && wall < instant + Math.max(c.prevUtcOffset, c.utcOffset) * 1000) { offset = c.prevUtcOffset; break }
+        }
+        const ms = wall - offset * 1000
+        return { iso: new Date(ms).toISOString(), ms }
       }
-      const ms = msWall - offset * 1000
+      const offset = offsetForWall(WINDOWS[raw] ?? (raw || opts.zone), wall)
+      if (offset === undefined) return { iso: t.toString().replace(/Z$/, ''), ms: wall, unknown: raw || opts.zone }
+      const ms = wall - offset * 3600000
       return { iso: new Date(ms).toISOString(), ms }
     }
-    const zone = WINDOWS[raw] ?? (raw || opts.zone)
-    const offset = offsetForWall(zone, msWall)
-    if (offset === undefined) return { iso: wall, ms: msWall, unknown: raw || zone }
-    const ms = msWall - offset * 3600000
-    return { iso: new Date(ms).toISOString(), ms }
-  }
-  let count = 0, limited = false
-  const handled = new Set<string>()
-  function emit(event: Event, original: Time, recurring: boolean, revisionComponent = event.component, occurrenceStart?: Time, occurrenceEnd?: Time) {
-    const c = event.component
-    const occurrence = recurring ? moment(original, c, c.hasProperty('recurrence-id') ? 'recurrence-id' : 'dtstart').iso : undefined
-    const source = { calendar, uid: event.uid, occurrence, stamp: revision(revisionComponent) }
-    const key = sourceKey(source)
-    if (handled.has(key)) return
-    handled.add(key)
-    const old = existing.get(key)
-    const cancelled = isCancelled(c)
-    const start = occurrenceStart ?? event.startDate ?? original
-    const at = moment(start, c, c.hasProperty('dtstart') ? 'dtstart' : 'recurrence-id')
-    // Include cancellations/moved-out instances of meetings previously in the range.
-    const oldInRange = old && Date.parse(old.start) >= +opts.from && Date.parse(old.start) < +opts.to
-    if ((at.ms < +opts.from || at.ms >= +opts.to) && !oldInRange) return
-    if (count >= 400) { limited = true; return }
-    count++
-    if (old?.source?.stamp && !newer(source.stamp, old.source.stamp)) {
-      skip(event.summary || old.title, at.iso, 'This event is already up to date.'); return
+    function dateProperty(c: Component, name: string): DateProperty | undefined {
+      const property = c.getFirstProperty(name)
+      return property ? { property, time: property.getFirstValue() as Time } : undefined
     }
-    if (cancelled) {
-      if (old && !old.cancelled) plan.cancelled.push({ id: old.id, title: old.title, start: old.start })
-      else skip(event.summary, at.iso, 'This event was cancelled.'); return
-    }
-    if (start.isDate) {
-      const title = event.summary || 'Untitled event'
-      if (c.hasProperty('x-apple-birthday') || /birthday/i.test(value(c, 'categories') + ' ' + title)) {
-        const born = value(c, 'x-apple-birthday').match(/(\d{4})-?(\d{2})-?(\d{2})/)
-        plan.birthdays.push({ name: title.replace(/(?:[’']s\s+)?birthday/ig, '').trim() || title, month: start.month, day: start.day, ...(born && Number(born[1]) > 1604 ? { year: Number(born[1]) } : {}) })
-      } else skip(title, at.iso, 'This is an all-day event. It is not a meeting.')
-      return
-    }
-    const end = moment(occurrenceEnd ?? event.endDate, c, c.hasProperty('dtend') ? 'dtend' : 'dtstart')
-    const entry: CalendarEntry = {
-      title: event.summary || 'Untitled meeting', start: at.iso,
-      minutes: Math.max(0, Math.round((end.ms - at.ms) / 60000)), place: event.location || undefined, source,
-      people: c.getAllProperties('attendee').map(p => {
-        const email = String(p.getFirstValue() ?? '').replace(/^mailto:/i, '')
-        return { name: String(p.getParameter('cn') || email), email: email || undefined }
-      }),
-    }
-    const unknown = at.unknown ?? end.unknown
-    if (unknown) { plan.checkTime.push({ entry, zone: unknown }); return }
-    if (!old) { plan.added.push(entry); return }
-    const baseline = old.source?.seen ?? old
-    const fields = FIELDS.filter(f => (entry[f] ?? '') !== (baseline[f] ?? ''))
-    if (!fields.length) { skip(entry.title, entry.start, 'This event has no changes.'); return }
-    const userChanged = FIELDS.some(f => (old[f] ?? '') !== (baseline[f] ?? ''))
-    ;(userChanged ? plan.conflicts : plan.changed).push({ id: old.id, entry, fields })
-  }
-
-  for (const group of groups.values()) {
-    const base = group.get('')
-    try {
-      const exceptions = [...group.entries()].filter(([rid]) => rid).map(([, c]) => {
-        if (!base) return new I.Event(c, { exceptions: [] })
-        // Detached exceptions may omit unchanged fields and cancelled ones omit DTSTART.
-        const merged = new I.Component(structuredClone(base.toJSON()), root)
-        for (const name of ['rrule', 'rdate', 'exdate', 'dtstart', 'dtend', 'duration']) merged.removeAllProperties(name)
-        for (const prop of c.getAllProperties()) {
-          if (merged.hasProperty(prop.name)) merged.removeAllProperties(prop.name)
-        }
-        for (const prop of c.getAllProperties()) merged.addProperty(new I.Property(structuredClone(prop.toJSON())))
-        if (!merged.hasProperty('dtstart')) {
-          const rid = c.getFirstProperty('recurrence-id')!
-          const start = structuredClone(rid.toJSON()); start[0] = 'dtstart'
-          merged.addProperty(new I.Property(start))
-        }
-        if (!merged.hasProperty('dtend') && !merged.hasProperty('duration') && base.hasProperty('dtstart')) merged.addPropertyWithValue('duration', new I.Event(base, { exceptions: [] }).duration)
-        return new I.Event(merged, { exceptions: [] })
-      })
-      // Visit exceptions separately: moved-in occurrences may have an original date outside the range.
-      for (const ex of exceptions) emit(ex, ex.recurrenceId, true)
-      if (!base) continue
-      if (!base.hasProperty('dtstart')) {
-        if (isCancelled(base)) {
-          for (const old of existing.values()) if (old.source?.calendar === calendar && old.source.uid === value(base, 'uid') &&
-            !old.cancelled && Date.parse(old.start) >= +opts.from && Date.parse(old.start) < +opts.to && newer(revision(base), old.source.stamp)) {
-            if (count++ < 400) plan.cancelled.push({ id: old.id, title: old.title, start: old.start })
-            else limited = true
+    function atInstant(ms: number, reference: DateProperty): DateProperty {
+      const raw = String(reference.property.getParameter('tzid') ?? '')
+      let offset = 0
+      if (reference.time.zone?.tzid !== 'UTC') {
+        const zone = raw ? root.getTimeZoneByID(raw) : undefined
+        if (zone) {
+          const probe = reference.time.clone(); probe.year = new Date(ms).getUTCFullYear()
+          zone.utcOffset(probe) // expand file transitions for this year
+          for (const c of zone.changes) {
+            if (Date.UTC(c.year, c.month - 1, c.day, c.hour, c.minute, c.second) > ms) break
+            offset = c.utcOffset * 1000
           }
-        } else skip(value(base, 'summary'), '', 'This event has no start time.')
-        continue
-      }
-      const event = new I.Event(base, { exceptions })
-      if (!event.isRecurring()) { emit(event, event.startDate, false); continue }
-      // Google and Apple also cancel individual dates by EXDATE, without a detached VEVENT.
-      for (const prop of base.getAllProperties('exdate')) for (const excluded of prop.getValues() as Time[]) {
-        const occurrence = moment(excluded, base, 'exdate').iso
-        const key = sourceKey({ calendar, uid: event.uid, occurrence })
-        const old = existing.get(key)
-        if (!handled.has(key) && old && !old.cancelled && Date.parse(old.start) >= +opts.from && Date.parse(old.start) < +opts.to && newer(revision(base), old.source?.stamp)) {
-          if (count++ < 400) plan.cancelled.push({ id: old.id, title: old.title, start: old.start })
-          else limited = true
+        } else {
+          try { offset = zoneOffsetAt(WINDOWS[raw] ?? (raw || opts.zone), ms) * 3600000 } catch { /* unknown clock stays in review */ }
         }
-        handled.add(key)
       }
-      // DTSTART belongs to the recurrence set even when only RDATE is present.
-      const initial = event.getOccurrenceDetails(event.startDate)
-      emit(initial.item, event.startDate, true, initial.item.component, initial.startDate, initial.endDate)
-      const iterator = event.iterator()
-      const periodEnds = new Map<string, Time>()
-      for (const prop of base.getAllProperties('rdate')) for (const date of prop.getValues()) {
-        if (date instanceof I.Period) periodEnds.set(date.start.toString(), date.getEnd())
+      const time = I.Time.fromJSDate(new Date(ms + offset), true)
+      time.zone = reference.time.zone
+      return { time, property: reference.property }
+    }
+    function durationEnd(start: DateProperty, duration: Duration): Moment {
+      const time = start.time.clone(), sign = duration.isNegative ? -1 : 1
+      time.day += sign * (duration.weeks * 7 + duration.days)
+      const calendarEnd = moment({ time, property: start.property })
+      const ms = calendarEnd.ms + sign * (duration.hours * 3600 + duration.minutes * 60 + duration.seconds) * 1000
+      return { ...calendarEnd, ms, iso: calendarEnd.unknown ? atInstant(ms, start).time.toString().replace(/Z$/, '') : new Date(ms).toISOString() }
+    }
+    interface EventData { c: Component; uid: string; start?: DateProperty; original?: DateProperty; stamp?: string; duration?: Duration; exact?: number; endUnknown?: string; fallback?: Component; range: boolean }
+    function eventData(c: Component, base?: EventData): EventData {
+      const original = dateProperty(c, 'recurrence-id')
+      const start = dateProperty(c, 'dtstart') ?? original
+      const duration = c.getFirstPropertyValue('duration') as Duration | null
+      const end = dateProperty(c, 'dtend')
+      return { c, uid: value(c, 'uid'), start, original, stamp: revision(c) ?? base?.stamp,
+        duration: duration ?? (end ? undefined : base?.duration), exact: end && start ? moment(end).ms - moment(start).ms : base?.exact,
+        endUnknown: end ? moment(end).unknown : duration ? undefined : base?.endUnknown,
+        fallback: base?.c, range: c.getFirstProperty('recurrence-id')?.getParameter('range') === 'THISANDFUTURE' }
+    }
+    function field(event: EventData, name: string): string { return event.c.hasProperty(name) ? value(event.c, name) : event.fallback ? value(event.fallback, name) : '' }
+    function endMoment(event: EventData, start: DateProperty, explicit?: Moment): Moment {
+      if (explicit) return explicit
+      if (event.duration) return durationEnd(start, event.duration)
+      const at = moment(start), ms = at.ms + (event.exact ?? 0)
+      return { ...at, unknown: event.endUnknown ?? at.unknown, ms, iso: at.unknown ? atInstant(ms, start).time.toString().replace(/Z$/, '') : new Date(ms).toISOString() }
+    }
+    const groups = new Map<string, Component[]>()
+    for (const c of root.getAllSubcomponents('vevent')) {
+      hasEvents = true
+      const uid = value(c, 'uid')
+      if (!uid) { skip(value(c, 'summary'), '', 'This event has no calendar ID.'); continue }
+      const group = groups.get(uid) ?? []
+      group.push(c); groups.set(uid, group)
+    }
+    function emit(event: EventData, original: DateProperty, recurring: boolean, start = event.start!, explicitEnd?: Moment) {
+      const source: CalendarEntry['source'] = { calendar, uid: event.uid, occurrence: recurring ? moment(original).iso : undefined, stamp: event.stamp }
+      const key = sourceKey(source)
+      if (handled.has(key)) return
+      handled.add(key)
+      const old = findOld(source), at = moment(start), title = field(event, 'summary') || 'Untitled meeting'
+      if (!inRange(at.ms) && !(old && inRange(Date.parse(old.start)))) return
+      if (!reserve()) return
+      if (isCancelled(event.c)) {
+        if (old) { count--; cancel(old, event.stamp) }
+        else skip(title, at.iso, 'This event was cancelled.')
+        return
       }
-      // A THISANDFUTURE move can bring later original dates back into this range.
-      const lookAhead = Math.max(0, ...exceptions.filter(ex => ex.modifiesFuture()).map(ex =>
-        moment(ex.recurrenceId, ex.component, 'recurrence-id').ms - moment(ex.startDate, ex.component).ms))
-      let iterations = 0, item: Time | InstanceType<typeof I.Period> | undefined
-      while ((item = iterator.next()) && iterations++ < 100000) {
-        const next = item instanceof I.Period ? item.start : item
-        // Stop on original dates, after separately handling moved exceptions.
-        if (moment(next, base).ms >= +opts.to + lookAhead + (lookAhead ? 86400000 : 0)) break
-        const details = event.getOccurrenceDetails(next)
-        const end = details.item === event ? periodEnds.get(next.toString()) ?? details.endDate : details.endDate
-        emit(details.item, next, true, details.item.component, details.startDate, end)
-        if (limited) break
+      if (start.time.isDate) {
+        if (event.c.hasProperty('x-apple-birthday') || /birthday/i.test(field(event, 'categories') + ' ' + title)) {
+          const born = field(event, 'x-apple-birthday').match(/(\d{4})-?(\d{2})-?(\d{2})/)
+          plan.birthdays.push({ name: title.replace(/(?:[’']s\s+)?birthday/ig, '').trim() || title, month: start.time.month, day: start.time.day, ...(born && Number(born[1]) > 1604 ? { year: Number(born[1]) } : {}) })
+        } else skip(title, at.iso, 'This is an all-day event. It is not a meeting.')
+        return
       }
-      if (iterations >= 100000) skip(event.summary, '', 'This repeat has too many dates to read. Export only the dates you need.')
-    } catch { skip(base ? value(base, 'summary') : '', '', 'GURU could not read this event. Check its dates in your calendar.') }
+      const end = endMoment(event, start, explicitEnd)
+      const entry: CalendarEntry = { title, start: at.iso, minutes: Math.max(0, Math.round((end.ms - at.ms) / 60000)), place: field(event, 'location') || undefined, source,
+        people: (event.c.hasProperty('attendee') ? event.c : event.fallback ?? event.c).getAllProperties('attendee').map(p => {
+          const email = String(p.getFirstValue() ?? '').replace(/^mailto:/i, '')
+          return { name: String(p.getParameter('cn') || email), email: email || undefined }
+        }) }
+      // Preserve the stored identity when another unnamed export carries this UID.
+      if (old?.source) entry.source.calendar = old.source.calendar
+      const baseline = old?.source?.seen ?? old
+      const fields = FIELDS.filter(f => (entry[f] ?? '') !== (baseline?.[f] ?? ''))
+      if (old && !fields.length) { skip(title, at.iso, 'This event has no changes.'); return }
+      if (old && compareRevision(source.stamp, old.source?.stamp) < 0) { skip(title, at.iso, 'This file is older than the one you imported before.'); return }
+      if (at.unknown || end.unknown) { plan.checkTime.push({ entry, zone: (at.unknown ?? end.unknown)! }); return }
+      if (!old) { plan.added.push(entry); return }
+      const userChanged = FIELDS.some(f => (old[f] ?? '') !== (baseline?.[f] ?? ''))
+      ;(userChanged ? plan.conflicts : plan.changed).push({ id: old.id, entry, fields })
+    }
+    for (const [uid, components] of groups) {
+      try {
+        const masters = components.filter(c => !c.hasProperty('recurrence-id'))
+        const master = masters.reduce<Component | undefined>((best, c) => !best || compareRevision(revision(c), revision(best)) >= 0 ? c : best, undefined)
+        // A master cancellation is about the UID, not its current recurrence shape.
+        if (master && isCancelled(master)) {
+          for (const old of meetings) if (ownCalendar(old, uid) && inRange(Date.parse(old.start))) cancel(old, revision(master))
+          continue
+        }
+        const base = master ? eventData(master) : undefined
+        const exceptions = new Map<string, EventData>()
+        for (const c of components.filter(c => c.hasProperty('recurrence-id'))) {
+          const ex = eventData(c, base), key = moment(ex.original!).iso, previous = exceptions.get(key)
+          if (!previous || compareRevision(ex.stamp, previous.stamp) >= 0) exceptions.set(key, ex)
+        }
+        // Moved-in detached occurrences may originate beyond the requested range.
+        for (const ex of exceptions.values()) emit(ex, ex.original!, true)
+        if (!base?.start) {
+          if (base) skip(field(base, 'summary'), '', 'This event has no start time.')
+          continue
+        }
+        const recurring = master!.hasProperty('rrule') || master!.hasProperty('rdate')
+        if (!recurring) { emit(base, base.start, false); continue }
+        const excludedTimes = new Set<string>(), excludedDays = new Set<string>()
+        for (const property of master!.getAllProperties('exdate')) for (const time of property.getValues() as Time[]) {
+          if (time.isDate) excludedDays.add(time.toString())
+          else excludedTimes.add(moment({ time, property }).iso)
+        }
+        const excluded = (date: DateProperty) => {
+          const at = moment(date)
+          return excludedTimes.has(at.iso) || excludedDays.has(atInstant(at.ms, base.start!).time.toString().slice(0, 10))
+        }
+        for (const old of meetings) if (ownCalendar(old, uid) && old.source?.occurrence && inRange(Date.parse(old.start)) && !handled.has(sourceKey(old.source))) {
+          const instant = Date.parse(old.source.occurrence)
+          const day = atInstant(instant, base.start).time.toString().slice(0, 10)
+          if (excludedTimes.has(old.source.occurrence) || excludedDays.has(day)) cancel(old, base.stamp)
+        }
+        const ranges = [...exceptions.values()].filter(ex => ex.range).sort((a, b) => moment(a.original!).ms - moment(b.original!).ms)
+        const shift = (ex: EventData) => wallMs(atInstant(moment(ex.start!).ms, base.start!).time) - wallMs(atInstant(moment(ex.original!).ms, base.start!).time)
+        const lookAhead = Math.max(0, ...ranges.map(ex => -shift(ex)))
+        function candidate(date: DateProperty, explicitEnd?: Moment) {
+          const at = moment(date)
+          if (exceptions.has(at.iso) || excluded(date)) return
+          const range = ranges.findLast(ex => moment(ex.original!).ms <= at.ms)
+          if (range) {
+            const moved = atInstant(at.ms, base!.start!), time = moved.time.clone()
+            time.adjust(0, 0, 0, shift(range) / 1000)
+            emit(range, date, true, { time, property: moved.property })
+          } else emit(base!, date, true, date, explicitEnd)
+        }
+        candidate(base.start)
+        for (const property of master!.getAllProperties('rdate')) for (const item of property.getValues()) {
+          if (item instanceof I.Period) {
+            const start = { time: item.start, property }
+            const end = item.end ? moment({ time: item.end, property }) : durationEnd(start, item.duration!)
+            candidate(start, end)
+          } else candidate({ time: item as Time, property })
+          if (limited) break
+        }
+        for (const property of master!.getAllProperties('rrule')) {
+          const rule = property.getFirstValue() as InstanceType<typeof I.Recur>
+          const expanded = rule.clone(), until = expanded.until
+          // The library cannot compare an Intl TZID with a UTC UNTIL. Keep the
+          // original anchor/count/BY rules, and compare each real moment here.
+          expanded.until = null
+          const iterator = expanded.iterator(base.start.time)
+          let iterations = 0, time: Time | null
+          while ((time = iterator.next()) && iterations++ < 100000) {
+            const date = { time, property: base.start.property }, at = moment(date)
+            if (until && (until.isDate ? atInstant(at.ms, base.start).time.toString().slice(0, 10) > until.toString() : at.ms > moment({ time: until, property: base.start.property }).ms)) break
+            if (at.ms >= +opts.to + lookAhead + (lookAhead ? 86400000 : 0)) break
+            candidate(date)
+            if (limited) break
+          }
+          if (iterations >= 100000) skip(field(base, 'summary'), '', 'This repeat has too many dates to read. Export only the dates you need.')
+          if (limited) break
+        }
+      } catch { skip(value(components[0], 'summary'), '', 'GURU could not read this event. Check its dates in your calendar.') }
+      if (limited) break
+    }
     if (limited) break
   }
+  if (!hasEvents) skip(opts.file, '', 'This calendar has no events.')
   if (limited) skip(opts.file, '', 'Only the first 400 events are shown. Choose a shorter date range to see the rest.')
   return plan
 }

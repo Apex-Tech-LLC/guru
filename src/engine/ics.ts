@@ -9,6 +9,7 @@ export interface IcsEvent {
   description?: string
   place?: string
   alarms?: number[]
+  /** Kept for old callers; a file's sequence is derived from its export time. */
   sequence?: number
   lastModified?: Date
   allDay?: boolean
@@ -53,17 +54,18 @@ function dateStamp(d: Date): string {
 }
 
 export function buildIcs(events: IcsEvent[], calName = 'GURU', now = new Date()): string {
+  const sequence = Math.floor((now.getTime() - Date.UTC(2026, 0, 1)) / 60000)
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//GURU//Cosmic Timing//EN',
+    'PRODID:-//GURU//Calendar//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     `X-WR-CALNAME:${escapeText(calName)}`,
   ]
   for (const e of events) {
     lines.push('BEGIN:VEVENT', `UID:${escapeText(e.uid.includes('@') ? e.uid : `${e.uid}@guru`)}`, `DTSTAMP:${utcStamp(now)}`,
-      `LAST-MODIFIED:${utcStamp(e.lastModified ?? now)}`, `SEQUENCE:${Math.max(0, Math.floor(e.sequence ?? 0))}`)
+      `LAST-MODIFIED:${utcStamp(e.lastModified ?? now)}`, `SEQUENCE:${sequence}`)
     if (e.allDay) {
       const next = new Date(e.start)
       next.setDate(next.getDate() + 1)

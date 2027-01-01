@@ -6,19 +6,22 @@ const nameKey = (s: string) => s.normalize('NFC').trim().replace(/\s+/g, ' ').to
 const emailKey = (s?: string) => s?.trim().toLowerCase() || ''
 const phoneKey = (s?: string) => (s?.replace(/\D/g, '') ?? '').slice(-9)
 type Contact = Person & { phone?: string; email?: string }
+export interface ContactIdentity { emails: string[]; phones: string[] }
 
 /** Merge preview. Empty imported fields never clear a saved field. */
-export function planPeople(drafts: PersonDraft[], people: Person[], skipped: PeoplePlan['skipped'] = []): PeoplePlan {
+export function planPeople(drafts: PersonDraft[], people: Person[], skipped: PeoplePlan['skipped'] = [], identities: ContactIdentity[] = []): PeoplePlan {
   const plan: PeoplePlan = { added: [], changed: [], questions: [], same: 0, skipped: [...skipped] }
   const saved = people as Contact[]
   const seen = new Set<string>()
-  for (const draft of drafts) {
+  for (const [i, draft] of drafts.entries()) {
     if (!draft.name.trim()) { plan.skipped.push({ name: draft.org ?? '', why: 'This contact has no person’s name.' }); continue }
-    const duplicate = JSON.stringify(draft)
+    const duplicate = JSON.stringify([draft, identities[i] ?? null])
     if (seen.has(duplicate)) { plan.same++; continue }
     seen.add(duplicate)
-    const byEmail = draft.email ? saved.filter(p => emailKey(p.email) === emailKey(draft.email)) : []
-    const byPhone = phoneKey(draft.phone).length >= 9 ? saved.filter(p => phoneKey(p.phone) === phoneKey(draft.phone)) : []
+    const emails = new Set([...(identities[i]?.emails ?? []), draft.email].map(emailKey).filter(Boolean))
+    const phones = new Set([...(identities[i]?.phones ?? []), draft.phone].map(phoneKey).filter(p => p.length >= 9))
+    const byEmail = saved.filter(p => emails.has(emailKey(p.email)))
+    const byPhone = saved.filter(p => phones.has(phoneKey(p.phone)))
     const byName = saved.filter(p => nameKey(p.name) === nameKey(draft.name))
     const matches = byEmail.length ? byEmail : byPhone.length ? byPhone : byName.length === 1 ? byName : []
     if (matches.length > 1) {
@@ -49,7 +52,8 @@ export async function pickContacts(people: Person[]): Promise<PeoplePlan | null>
   if (!canPickContacts()) return null
   try {
     const contacts = await (navigator as ContactNavigator).contacts!.select(['name', 'tel', 'email'], { multiple: true })
-    return planPeople(contacts.map(c => ({ name: c.name?.[0] ?? '', phone: c.tel?.[0], email: c.email?.[0] })), people)
+    return planPeople(contacts.map(c => ({ name: c.name?.[0] ?? '', phone: c.tel?.[0], email: c.email?.[0] })), people, [],
+      contacts.map(c => ({ phones: c.tel ?? [], emails: c.email ?? [] })))
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') return null
     throw error

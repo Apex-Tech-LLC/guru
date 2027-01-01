@@ -1,6 +1,6 @@
 import type { Person } from '../types'
 import type { PeoplePlan, PersonDraft } from './importTypes'
-import { planPeople } from './contacts'
+import { planPeople, type ContactIdentity } from './contacts'
 export type { PeoplePlan, PersonDraft } from './importTypes'
 
 interface Field { value: string; params: string; raw: string }
@@ -36,7 +36,7 @@ function birthday(s: string, omit: boolean): Pick<PersonDraft, 'birthDate' | 'mo
 
 /** A small vCard reader: skips binary properties before decoding or unfolding them. */
 export async function readContacts(text: string, people: Person[]): Promise<PeoplePlan> {
-  const drafts: PersonDraft[] = [], skipped: PeoplePlan['skipped'] = []
+  const drafts: PersonDraft[] = [], skipped: PeoplePlan['skipped'] = [], identities: ContactIdentity[] = []
   let fields: Map<string, Field[]> | null = null, pending = '', binary = false, cards = 0
   function consume(line: string) {
     if (/^BEGIN:VCARD$/i.test(line)) { fields = new Map(); cards++; return }
@@ -59,6 +59,7 @@ export async function readContacts(text: string, people: Person[]): Promise<Peop
             else skipped.push({ name, why: 'The birthday could not be read. Add it after importing this person.' })
           }
           drafts.push(draft)
+          identities.push({ phones: get('TEL').map(f => unescape(f.value).replace(/^tel:/i, '')), emails: get('EMAIL').map(f => unescape(f.value).replace(/^mailto:/i, '')) })
         }
       } catch (error) { skipped.push({ name: '', why: (error as Error).message }) }
       fields = null; return
@@ -93,5 +94,5 @@ export async function readContacts(text: string, people: Person[]): Promise<Peop
   if (pending) consume(pending)
   if (fields) skipped.push({ name: '', why: 'This contact is incomplete. Export the contacts file again.' })
   if (!cards) skipped.push({ name: '', why: text.trim() ? 'This file is not a contacts file. Choose a .vcf file.' : 'This file is empty. Choose a contacts file.' })
-  return planPeople(drafts, people, skipped)
+  return planPeople(drafts, people, skipped, identities)
 }

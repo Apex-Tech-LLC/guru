@@ -20,7 +20,7 @@ describe('calendar output workflow', () => {
     expect(parsed.endDate.toJSDate()).toEqual(event.end)
     expect(parsed.description).toBe(description)
     expect(parsed.location).toBe(event.place)
-    expect(component.getFirstPropertyValue('sequence')).toBe(2)
+    expect(component.getFirstPropertyValue('sequence')).toBe(Math.floor((+now - Date.UTC(2026, 0, 1)) / 60000))
     expect(String(component.getFirstPropertyValue('last-modified'))).toBe('2026-10-01T12:00:00Z')
     expect(component.getAllSubcomponents('valarm').map(a => (a.getFirstPropertyValue('trigger') as InstanceType<typeof ICAL.Duration>).toSeconds())).toEqual([-1800, 0])
     expect(text).not.toContain('\uFFFD')

@@ -80,7 +80,7 @@ function fold(s: string): string {
 export interface PlaceHit { place: Place; sub: string }
 interface Indexed { hit: PlaceHit; names: string[]; population: number }
 const aliases: Record<string, string[]> = {
-  'Hồ Chí Minh City (Sài Gòn)': ['sai gon', 'saigon', 'ho chi minh', 'tphcm'],
+  'Hồ Chí Minh City (Sài Gòn)': ['sai gon', 'saigon', 'ho chi minh', 'tphcm', 'hcm city'],
   Mumbai: ['bombay'], 'New York': ['nyc'], 'Hà Nội': ['hanoi'],
 }
 const normalize = (s: string) => fold(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\s+/g, ' ')
@@ -89,6 +89,25 @@ const builtins: Indexed[] = PLACES.map(p => {
   return { hit: { place: { ...p, name: city }, sub: sub.join(', ') }, names: [city, ...(aliases[city] ?? [])].map(normalize), population: 0 }
 })
 let index = builtins
+interface SearchKey { text: string; row: number; rank: number }
+function prepare(rows: Indexed[]): SearchKey[] {
+  const keys: SearchKey[] = []
+  for (const [row, entry] of rows.entries()) {
+    const seen = new Set<string>()
+    for (const name of entry.names) {
+      const words = name.split(' ')
+      for (let i = 0; i < words.length; i++) {
+        const suffix = words.slice(i).join(' ')
+        for (const text of [suffix, suffix.replace(/ /g, '')]) {
+          const rank = i === 0 ? 1 : 2, key = `${rank}/${text}`
+          if (!seen.has(key)) { keys.push({ text, row, rank }); seen.add(key) }
+        }
+      }
+    }
+  }
+  return keys.sort((a, b) => a.text < b.text ? -1 : a.text > b.text ? 1 : a.row - b.row)
+}
+let searchKeys = prepare(index)
 let loaded = false
 let loading: Promise<'ready' | 'offline'> | undefined
 
@@ -96,17 +115,19 @@ let loading: Promise<'ready' | 'offline'> | undefined
 export function searchPlaces(q: string, limit = 6): PlaceHit[] {
   const query = normalize(q)
   if (!query || !Number.isFinite(limit) || limit <= 0) return []
-  const hits: { row: Indexed; rank: number; order: number }[] = []
-  for (let i = 0; i < index.length; i++) {
-    const row = index[i]
-    let rank = 4
-    for (const name of row.names) {
-      if (name === query) { rank = 0; break }
-      if (name.startsWith(query)) rank = Math.min(rank, 1)
-      else if (name.includes(` ${query}`)) rank = Math.min(rank, 2)
+  const matched = new Map<number, number>()
+  for (const q of new Set([query, query.replace(/ /g, '')])) {
+    let lo = 0, hi = searchKeys.length
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1
+      if (searchKeys[mid].text < q) lo = mid + 1; else hi = mid
     }
-    if (rank < 4) hits.push({ row, rank, order: i })
+    for (let i = lo; i < searchKeys.length && searchKeys[i].text.startsWith(q); i++) {
+      const key = searchKeys[i], rank = key.rank === 1 && key.text === q ? 0 : key.rank
+      matched.set(key.row, Math.min(matched.get(key.row) ?? 4, rank))
+    }
   }
+  const hits = [...matched].map(([order, rank]) => ({ row: index[order], rank, order }))
   hits.sort((a, b) => a.rank - b.rank || b.row.population - a.row.population || a.order - b.order)
   return hits.slice(0, Math.min(100, Math.floor(limit))).map(h => h.row.hit)
 }
@@ -151,7 +172,8 @@ export function loadCities(): Promise<'ready' | 'offline'> {
         try { nation = countries.of(country) ?? country } catch { nation = country }
         next.push({ hit: { place: { name, lat, lon, tz }, sub: [admin, nation].filter(Boolean).join(', ') }, names, population })
       }
-      index = next; loaded = true
+      const keys = prepare(next)
+      index = next; searchKeys = keys; loaded = true
       return 'ready' as const
     } catch { return 'offline' as const }
     finally { loading = undefined }
