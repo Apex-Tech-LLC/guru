@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState } from 'react'
 import { ToastHost } from './parts'
-import { checkInvite } from './engine/betaGate'
+import { checkInvite, normaliseCode } from './engine/betaGate'
 import { dayKey } from './engine/sky'
 import { useNow } from './lib/now'
 import { useInk } from './lib/theme'
@@ -27,7 +27,7 @@ export function App({ invite = null }: { invite?: string | null }) {
     return () => { live = false }
   }, [invite, beta.unlocked])
   useEffect(() => {
-    if (!gateHome && inviteState === 'right' && !getBeta().unlocked) setBeta({ ...getBeta(), unlocked: true, at: new Date().toISOString() })
+    if (!gateHome && inviteState === 'right' && !getBeta().unlocked) setBeta({ ...getBeta(), unlocked: true, at: new Date().toISOString(), code: normaliseCode(invite ?? '') })
   }, [gateHome, inviteState])
   const recovery = health.read !== 'ok', inside = !recovery && beta.unlocked && beta.onboarded
   useEffect(() => {

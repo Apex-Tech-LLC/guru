@@ -49,6 +49,6 @@ export const STATES = {
   papers: { at: '#/welcome/1?sheet=two-birthdays', beta: start.beta, user: d => { d.profile.paperBirthDate = '1990-01-01' } },
   /* Ask, Me and the charts */
   asknew: { at: '#/ask' }, me: { at: '#/me' }, chart: { at: '#/me?sheet=chart' }, tuvi: { at: '#/me?sheet=chart&tab=tuvi' }, bazi: { at: '#/me?sheet=chart&tab=bazi' }, places: { at: '#/me?sheet=chart&tab=places' },
-  delall: { at: '#/me?sheet=delete-all' }, install: { at: '#/me?sheet=install' },
+  delall: { at: '#/me?sheet=delete-all' }, install: { at: '#/me?sheet=install', ios: 'iphone', beta: { unlocked: true, onboarded: true, code: 'LOTUS-7' } },
   unread: { at: today, user: '{"version":2,"people":[{"na' }, newer: { at: today, user: d => { d.version = 99 } },
 }

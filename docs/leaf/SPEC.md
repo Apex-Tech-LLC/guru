@@ -88,7 +88,8 @@ the pages underneath) carries its own `data-day`.
 | `--text`, `--text-2` | text / second line. There is no third grey, and no text is faded with opacity |
 
 `<meta name="theme-color">` is the computed `--ink-deep` when a binding strip stands at the top of the screen (Today, the gate, Welcome, the recovery pages), else `--canvas`. Read it again after every change of
-route, day or theme. The space for the phone's own bars is `--top` and `--foot` on `.g-app`; a banner at the top takes `--top` for itself. Sheets, toasts and banners are rendered inside `.g-app`.
+route, day or theme. Android and computers colour their bar with it. Safari on an iPhone ignores it since version 26 and takes the colour of the page behind the app ([WebKit bug 301756](https://bugs.webkit.org/show_bug.cgi?id=301756)). So
+`<html data-top="ink">` stands whenever the colour is `--ink-deep`, else `data-top="paper"`, and `base.css` gives `body` that colour; `.g-app` covers the page with the canvas. The script in `index.html` sets both before the first paint. The space for the phone's own bars is `--top` and `--foot` on `.g-app`; a banner at the top takes `--top` for itself. Sheets, toasts and banners are rendered inside `.g-app`.
 
 ### 3.2 Type
 
@@ -747,21 +748,24 @@ it, and the tabs step aside on a phone. No `interactive-widget` in the viewport 
 
 **Updates.** A new version waits behind a toast (`update`) that stays until it is closed and comes back at the next start. Only the tab where "Reload" was pressed reloads; the others save their drafts and keep their toast. That another tab has switched over is known from `controllerchange`; from then on "Reload" in every other tab is a plain reload. GURU looks for a new version when it starts, and on the shared clock while it is visible when the last look is more than an hour ago, never with a timer of its own.
 
-**The device word** (`src/lib/device.ts`). `deviceWord()` gives phone, tablet or computer for every sentence that says "this phone". `isIos()`, `isStandalone()`.
+**The device word** (`src/lib/device.ts`). `deviceWord()` gives phone, tablet or computer for every sentence that says "this phone". `isIos()`, `isStandalone()`. `browserWord()` says "Safari" in Safari and "This browser" in Chrome, Edge and Firefox on an iPhone. `keepNote()` is the warning below with its title, or null where nothing is deleted.
 
 **The home screen.** On an iPhone this decides whether the data survives. Safari deletes what a website saved after seven days of use without a visit to it, and web apps on the home screen are exempt
 ([WebKit](https://webkit.org/tracking-prevention/)). The two do not share their data: only cookies are copied when somebody adds the app ([Safari 17.2](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/)). Since iOS 26 every site
-that is added opens as an app ([Safari 26](https://webkit.org/blog/17333/)). `navigator.storage.persist()` is granted by rules like being opened from the home screen ([WebKit](https://webkit.org/blog/14403/updates-to-storage-policy/)). So:
+that is added opens as an app ([Safari 26](https://webkit.org/blog/17333/)). `navigator.storage.persist()` is granted by rules like being opened from the home screen ([WebKit](https://webkit.org/blog/14403/updates-to-storage-policy/)). Safari on a Mac deletes in the same way
+([WebKit](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/)); GURU in the Dock is an app of its own with its own data ([Apple](https://support.apple.com/en-us/104996)). So:
 
 - An iPhone or iPad in the browser sees `gatehome` before anything is typed. "Go on in Safari" leads to the normal gate.
-- Who goes on in Safari finds the warning on top of "Your data" in Me (`me:safari`), and from the second day on also on Today. "Show me how" opens the `install` sheet: save a backup, add to the home screen, open it there, restore.
+- Who goes on in the browser, or uses Safari on a Mac, finds the warning (`keepNote()`) on top of "Your data" in Me (`me:safari`), and from the second day on also on Today. "Show me how" opens the `install` sheet: save a backup, add to the home screen or the Dock, open it there, restore.
+- GURU on the home screen starts empty, so it asks for the invite code again. GURU keeps the code that opened it (`beta.code`) and the `install` sheet shows it with "Copy". When it is not known: "You need your invite code once. It stands in your invitation."
 - Everywhere else the `install` sheet has the steps for that device, or one button where the browser offers its own prompt.
+- The manifest locks no orientation: a tablet in its stand and a phone that is held sideways show GURU as they are held.
 
 **The one note on Today** (`src/shell/HomeNote.tsx`, first in the view; which one is decided by a pure function in `src/shell/notes.ts`). Never two at once; the first that applies:
 
 | When | Note | Buttons |
 |---|---|---|
-| iPhone or iPad in the browser, from the second day on | "Put GURU on your home screen" "Safari deletes what is saved here when you stay away for seven days." | "Show me how", "Not now" (two weeks) |
+| iPhone or iPad in the browser, or Safari on a Mac, from the second day on | `keepNote()`: "Put GURU on your home screen" (Mac: "Put GURU in your Dock") "Safari deletes what is saved here when you stay away for seven days." | "Show me how", "Not now" (two weeks) |
 | the 30-day calendar file (7.8) ends within five days | "Your calendar runs out of mornings" "The 30 days you added end on 6 February." | "Add the next 30", "Not now" (until the next file) |
 | no backup for 30 days (14 days after the first opening) and at least 10 changes | "Time for a backup" "The last one is from 3 January. 41 changes since then." | "Save a backup", "Not now" (two weeks) |
 | the browser can install GURU, from the second day on | `installnote` | "Install", "Not now" (for good; Me keeps the row) |
@@ -879,8 +883,8 @@ Content: 12 signs × 3 Rising questions (first impression, how you enter a room,
 2. **Is GURU right about you?** (`record`): the line, the last 14 days as circles under short weekday names with a legend, and what changed because of your answers. A tap on a day opens `rate`. Under it **What has worked** (`recap`), or one sentence that says what is still missing.
 3. **Your chart** (`selfReading`): three rows in plain words, each with its source in small text, and "Show the chart". The sheet (`chart`, `tuvi`, `tuvi0`, `bazi`, `places`) has four tabs: Western, Tử Vi, BaZi, Places (the chart as it would look in another city). The three slow planets are folded under "Three you share with people your age". In `astro` mode the wheel stands in the section itself.
 4. **Mornings and calendar**: only what this device can do (7.9), the 30-day calendar file, which calendar "Add to calendar" uses, and importing a calendar.
-5. **Settings**: where you are now, hours you are up, work, dates to remember, light or dark, clock, the Vietnamese lunar calendar, astrology terms.
-6. **Your data**: "Save a backup", restore (`restore`), the last backup and the changes since, sample people, "Delete everything" (`delall`). In Safari the home-screen note comes first. When GURU kept older data (6.1, Space), one row says so and lets you save or delete it.
+5. **Settings**: first, while GURU is not installed and nothing warns below, "Put GURU on your home screen" "It opens like an app" (on a computer "Install GURU on this computer"), which opens the `install` sheet; then where you are now, hours you are up, work, dates to remember, light or dark, clock, the Vietnamese lunar calendar, astrology terms.
+6. **Your data**: "Save a backup", restore (`restore`), the last backup and the changes since, sample people, "Delete everything" (`delall`). Where the browser deletes (`keepNote()`) the home-screen note comes first. When GURU kept older data (6.1, Space), one row says so and lets you save or delete it.
 7. Folded: **Advanced** (AI answers, your own server with email sign-in, its alerts and calendar feed) and **About GURU** (version, what GURU is and is not, privacy in three sentences, credits: the fonts, GeoNames, celestine, and a report to copy when something is wrong).
 
 A row that opens something has a chevron, a yes-or-no row has a switch.

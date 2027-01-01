@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Bind, Button, dayOffset, DateBlock, Page, Torn } from '../../parts'
-import { checkInvite } from '../../engine/betaGate'
+import { checkInvite, normaliseCode } from '../../engine/betaGate'
 import { useNow } from '../../lib/now'
 import { useInk } from '../../lib/theme'
 import { deviceWord } from '../../lib/device'
@@ -20,7 +20,7 @@ export default function Gate({ invite }: { invite: string | null }) {
     try {
       if (!await checkInvite(code.trim())) { setError('That code did not work. Check your invitation.'); input.current?.focus(); return }
       const beta = getBeta()
-      setBeta({ ...beta, unlocked: true, at: new Date().toISOString() })
+      setBeta({ ...beta, unlocked: true, at: new Date().toISOString(), code: normaliseCode(code) })
       if (!beta.onboarded) goTo({ name: 'welcome', step: 1, edit: false }, { replace: true })
     } catch { setError('The code could not be checked. Try again.') } finally { setBusy(false) }
   }
