@@ -1,112 +1,387 @@
+import * as grammar from './words'
+import * as confidence from './pieces'
 import { firstName } from '../names'
-import { dictionary, fold, months, weekdays, units } from './words'
-import { key, lookup, match, phrase, overlaps, piece, words, type Piece, type Word } from './pieces'
-export interface Person { id: string; name: string; role?: string }
-const connectors = dictionary('and'), prompts = dictionary('with'), verbs = dictionary('verbs')
-const capital = (s: string) => /^\p{Lu}/u.test(s)
-const acronym = (s: string) => /^[A-Z]{2,4}$/.test(s)
-export function readNames(w: Word[], people: Person[]) {
-  const pieces: Piece[] = [], attendeeIds: string[] = [], ambiguous: {name:string;ids:string[]}[] = [], unknown: string[] = []
-  const reserved: Piece[] = []
-  let linked = false
-  for(let i=0;i<w.length;i++) {
-    const k=key(w,i), prev=key(w,i-1)
-    if(w[i].opaque) continue
-    const prompt=prompts.includes(k)
-    if(prompt || connectors.includes(k) || k===',') {linked=prompt || linked;continue}
-    if(k==='/' && prev==='w') continue
-    if(acronym(w[i].text)) {linked=false;continue}
-    let end=i, ids: string[] = []
-    const possessive = k.endsWith("'s") || k.endsWith('’s')
-    const base=possessive?k.slice(0,-2):k
-    const celebration=['birthday','party','wedding','anniversary','graduation','farewell'].includes(key(w,i+1))
-    const roleEnd = match(w,i,'my co-founder') || match(w,i,'my boss') || match(w,i,'my manager') || match(w,i,'my client') || match(w,i,'my investor') || match(w,i,'my coworker') || match(w,i,'my partner') || match(w,i,'my husband') || match(w,i,'my wife') || match(w,i,'my girlfriend') || match(w,i,'my boyfriend')
-    if(roleEnd) {
-      const role=key(w,i+1)==='co'?'co-founder':key(w,i+1)==='manager'?'boss':['husband','wife','girlfriend','boyfriend'].includes(key(w,i+1))?'partner':key(w,i+1)
-      ids=people.filter(p=>p.role===role).map(p=>p.id);end=roleEnd
-    } else {
-      for(const p of people) {
-        for(const label of [p.name,firstName(p.name)]) {
-          const target=words(label), finish=possessive&&target.length===1&&fold(label)===base ? i+1 : match(w,i,target.map(t=>t.key).join(' '))
-          if(!finish || (possessive&&!celebration)) continue
-          if(finish>end) {end=finish;ids=[]}
-          if(finish===end && !ids.includes(p.id)) ids.push(p.id)
-        }
-      }
-    }
-    const beforeVerb = i===0 && end===i+1 && ['will','may','mark'].includes(k) && verbs.includes(key(w,end || i+1))
-    const calendar=months[k]!==undefined||weekdays[k]!==undefined
-    const namePosition=linked || verbs.includes(prev) || i===0 && (['at','@'].includes(key(w,end)) || /^\d+$/.test(key(w,end)) && ['am','pm',':','h'].includes(key(w,end+1)))
-    if(beforeVerb || calendar && !namePosition) {linked=false;continue}
-    if(ids.length) {
-      const name=w.slice(i,end).map(t=>t.text).join(' ')
-      const guard=piece('person',i,end,ids,100,true);reserved.push(guard)
-      if(ids.length>1) ambiguous.push({name,ids})
-      else {
-        if(!attendeeIds.includes(ids[0])) attendeeIds.push(ids[0])
-        let a=i
-        if(linked) {
-          if(prompts.includes(prev)||connectors.includes(prev)||prev===',') a=i-1
-          else if(prev==='/'&&key(w,i-2)==='w') a=i-2
-          if(key(w,a-1)===',' && connectors.includes(prev)) a--
-        }
-        pieces.push(piece('person',a,end,ids,100,!linked))
-      }
-      i=end-1;continue
-    }
-    // Unknown people need a person-taking prompt, and never consume a calendar phrase.
-    if((linked || verbs.includes(prev)) && capital(w[i].text) && !calendar && !['the','my','our','a','an','it','hr','vpn'].includes(k) && !possessive) {
-      end=i+1
-      if(['dr','mr','mrs','ms','prof'].includes(k) && key(w,end)==='.') end++
-      while(end<w.length && capital(w[end].text) && !w[end].opaque && months[key(w,end)]===undefined && weekdays[key(w,end)]===undefined && !acronym(w[end].text)) end++
-      if(!['mum','grandma','family'].includes(k) || k==='grandma') unknown.push(w.slice(i,end).map(t=>t.text).join(' ').replace(' .','.'))
-      if(linked) {
-        const first=pieces.find(p=>!p.keep && prompts.includes(key(w,p.a)))
-        if(first) {pieces.push(piece('person',first.a,first.a+1,[],100,true));first.a++}
-        if(connectors.includes(prev)) pieces.push(piece('person',i-1,i,[],100))
-      }
-      reserved.push(piece('person',i,end,null,100,true));i=end-1;continue
-    }
-    linked=false
-  }
-  return {pieces,reserved,attendeeIds,ambiguous,unknown}
+import {
+  dictionary,
+  fold,
+  normal,
+  months,
+  weekdays,
+  units,
+  ordinaryNames,
+  roles,
+  is,
+  terms,
+  pluralBase,
+} from './words'
+import { key, textOf, lookup, match, phrase, uncovered, piece, words, type Piece, type Word } from './pieces'
+export interface Person {
+  id: string
+  name: string
+  role?: string
 }
-const placeWords=dictionary('places')
-const street = new Set(['street','st','road','rd','avenue','ave','lane','ln','drive','dr','square','way','boulevard','blvd'])
-const online=new Set(['zoom','teams','google','facetime','whatsapp','skype','webex'])
+interface Names {
+  _sentence_pieces: Piece[]
+  _sentence_reserved: Piece[]
+  _sentence_attendeeIds: string[]
+  _sentence_ambiguous: { name: string; ids: string[] }[]
+  _sentence_unknown: string[]
+}
+const connectors = dictionary('and'),
+  prompts = dictionary('with'),
+  verbs = dictionary('verbs')
+const relatives = dictionary('relative'),
+  spans = dictionary('spans')
+const rawPrompts = new Set([...prompts, ...verbs].map(fold))
+const nativePrompts = new Set(
+  grammar.nativeLexicons.flatMap(({ _sentence_table: table }) => [...table.with, ...table.verbs]).map(fold),
+)
+const capital = (text: string) => /^\p{Lu}/u.test(text)
+const acronym = (text: string) => /^[A-Z]{2,4}$/.test(text)
+function nameKey(text: string): string {
+  // Moving a tone mark inside oa, oe or uy does not change the spelling of a name.
+  return normal(text)
+    .normalize('NFD')
+    .replace(
+      /([ou])([\u0300-\u036f]*)([aey])([\u0300-\u036f]*)/g,
+      (_, first, marks, second, tail) => first + second + marks + tail,
+    )
+    .normalize('NFC')
+}
+function sameName(typed: Word, target: Word): boolean {
+  return typed._sentence_raw === typed._sentence_folded
+    ? typed._sentence_folded === target._sentence_folded
+    : nameKey(typed._sentence_raw) === nameKey(target._sentence_raw)
+}
+function temporal(w: Word[], i: number): boolean {
+  if (i >= w.length) return true
+  return !!(
+    lookup(w, i, relatives) ||
+    lookup(w, i, spans) ||
+    lookup(w, i, weekdays) ||
+    lookup(w, i, months) ||
+    (phrase(w, i, grammar.clockMarkers) && (/^\d+$/.test(key(w, i + 1)) || phrase(w, i + 1, grammar.noon))) ||
+    phrase(w, i, grammar.now) ||
+    /^\d+$/.test(key(w, i)) ||
+    phrase(w, i, grammar.dateDay) ||
+    phrase(w, i, grammar.weekFrom) ||
+    lookup(w, i, dictionary('repeats')) ||
+    (is(key(w, i), grammar.article) && /^\d+$/.test(key(w, i + 1)))
+  )
+}
+const labelCache = new WeakMap<
+  Person[],
+  { stamp: string; labels: Map<string, { target: Word[]; id: string }[]> }
+>()
+export function readNames(w: Word[], people: Person[], ask = false, bootstrap = false): Names {
+  const pieces: Piece[] = [],
+    reserved: Piece[] = []
+  const attendeeIds: string[] = [],
+    ambiguous: { name: string; ids: string[] }[] = [],
+    unknown: string[] = []
+  const stamp = people.map((person) => person.id + ':' + person.name).join('|')
+  let cached = labelCache.get(people)
+  if (!cached || cached.stamp !== stamp) {
+    const labels = new Map<string, { target: Word[]; id: string }[]>()
+    for (const person of people) {
+      for (const label of new Set([person.name, firstName(person.name)])) {
+        const target = words(label, false),
+          first = target[0]?._sentence_folded
+        if (!first) continue
+        const entries = labels.get(first) ?? []
+        entries.push({ target, id: person.id })
+        labels.set(first, entries)
+      }
+    }
+    cached = { stamp, labels }
+    labelCache.set(people, cached)
+  }
+  const labels = cached.labels
+  const allCapital = w
+    .filter((word) => /\p{L}/u.test(word._sentence_text))
+    .every((word) => word._sentence_text === word._sentence_text.toUpperCase())
+  let linked = false,
+    chainStart = -1
+  for (let i = 0; i < w.length; i++) {
+    if (w[i]._sentence_opaque) continue
+    const raw = w[i]._sentence_raw,
+      k = key(w, i),
+      previous = key(w, i - 1)
+    const promptEnd = Math.max(0, ...prompts.map((prompt) => match(w, i, prompt)))
+    if (promptEnd) {
+      linked = true
+      chainStart = i
+      i = promptEnd - 1
+      continue
+    }
+    if (connectors.includes(k) || [',', '/', '<', '>'].includes(k)) continue
+    const parentEnd = phrase(w, i, grammar.parents)
+    if (parentEnd) {
+      i = parentEnd - 1
+      linked = false
+      continue
+    }
+    const role = lookup(w, i, roles)
+    let ids: string[] = [],
+      end = i
+    if (role) {
+      ids = people.filter((person) => person.role === role._sentence_value).map((person) => person.id)
+      if (ids.length !== 1) {
+        if (ids.length > 1)
+          ambiguous.push({
+            name: textOf(w, i, role._sentence_end),
+            ids,
+          })
+        i = role._sentence_end - 1
+        linked = false
+        continue
+      }
+      end = role._sentence_end
+    }
+    const addressEnd = phrase(w, i, grammar.address)
+    let nameStart = addressEnd && !labels.has(w[i]._sentence_folded) ? addressEnd : i
+    if (addressEnd && key(w, nameStart) === '.') nameStart++
+    const typed = w[nameStart]
+    const suffix = terms(grammar.possessiveSuffix).find((suffix) => typed?._sentence_raw.endsWith(suffix))
+    const possessive = !!suffix
+    const base = suffix
+      ? {
+          ...typed,
+          _sentence_raw: typed._sentence_raw.slice(0, -suffix.length),
+          _sentence_folded: typed._sentence_folded.slice(0, -suffix.length),
+        }
+      : typed
+    if (base && (!possessive || phrase(w, nameStart + 1, grammar.celebration))) {
+      for (const { target, id } of labels.get(base._sentence_folded) ?? []) {
+        if (
+          !target.every(
+            (word, offset) => w[nameStart + offset] && sameName(offset ? w[nameStart + offset] : base, word),
+          )
+        )
+          continue
+        const finish = nameStart + target.length
+        if (finish > end) {
+          end = finish
+          ids = []
+        }
+        if (finish === end && !ids.includes(id)) ids.push(id)
+      }
+    }
+    const firstWord = i === 0
+    const ordinary = end === nameStart + 1 && ordinaryNames.has(base?._sentence_folded ?? '')
+    const calendar = !!(lookup(w, i, weekdays) || lookup(w, i, months) || pluralBase(k) !== undefined)
+    const longerTemporal =
+      (lookup(w, i, spans)?._sentence_end ?? 0) > i + 1 ||
+      (lookup(w, i, weekdays)?._sentence_end ?? 0) > i + 1 ||
+      (lookup(w, i, relatives)?._sentence_end ?? 0) > i + 1
+    const contact =
+      rawPrompts.has(w[i - 1]?._sentence_raw ?? '') ||
+      verbs.includes(previous) ||
+      is(previous, grammar.nameVerb) ||
+      (linked &&
+        (connectors.includes(previous) || prompts.includes(previous) || [',', '/'].includes(previous))) ||
+      (connectors.includes(previous) && reserved.length > 0)
+    const following =
+      temporal(w, end) ||
+      is(key(w, end), grammar.nameAfter) ||
+      connectors.includes(key(w, end)) ||
+      prompts.includes(key(w, end)) ||
+      [',', '/', '&', ''].includes(key(w, end))
+    const accentedName = !!base && base._sentence_raw !== base._sentence_folded
+    const initialClock =
+      (!ask && end === w.length) ||
+      is(key(w, end), grammar.clockMarkers) ||
+      (lookup(w, i, months) &&
+        (is(key(w, end + 1), grammar.am) || is(key(w, end + 1), grammar.pm) || key(w, end + 1) === ':'))
+    const initialPosition = following && (!calendar || initialClock)
+    const thinking = ask && is(key(w, end), grammar.nameThinking)
+    const acceptable =
+      !ordinary ||
+      addressEnd ||
+      role ||
+      thinking ||
+      (!firstWord && (capital(w[i]._sentence_text) || accentedName)) ||
+      (firstWord && initialPosition) ||
+      (contact && following)
+    const nativeContact = bootstrap && nativePrompts.has(w[i - 1]?._sentence_raw ?? '')
+    const blocked =
+      !role &&
+      (pluralBase(k) !== undefined ||
+        (lookup(w, i, months) &&
+          /^\d+$/.test(key(w, end)) &&
+          !rawPrompts.has(w[i - 1]?._sentence_raw ?? '') &&
+          !verbs.includes(previous) &&
+          !prompts.includes(previous) &&
+          !(firstWord && initialClock)) ||
+        is(previous, grammar.nameBlock) ||
+        (w[i]._sentence_locale === 0 && is(raw, grammar.pronoun) && !nativeContact) ||
+        (longerTemporal && !contact) ||
+        (ordinary && firstWord && verbs.includes(key(w, end))) ||
+        (calendar && !contact && !thinking && !(firstWord && initialClock)) ||
+        (is(raw, grammar.bareTomorrow) && !capital(w[i]._sentence_text) && !addressEnd))
+    if (ids.length && acceptable && !blocked) {
+      const name = textOf(w, i, end)
+      reserved.push(piece('person', i, end, ids, confidence.explicit, true))
+      if (ids.length > 1) ambiguous.push({ name, ids })
+      else {
+        if (!attendeeIds.includes(ids[0])) attendeeIds.push(ids[0])
+        let start = i
+        if (linked) {
+          if (prompts.includes(previous) || connectors.includes(previous) || previous === ',') start--
+          else if (previous === '/' && prompts.includes(key(w, i - 2))) start -= 2
+          if (key(w, start - 1) === ',' && connectors.includes(previous)) start--
+        }
+        pieces.push(piece('person', start, end, ids, confidence.explicit, !linked))
+      }
+      i = end - 1
+      continue
+    }
+    if (
+      (linked || verbs.includes(previous)) &&
+      typed &&
+      !allCapital &&
+      capital(typed._sentence_text) &&
+      !acronym(typed._sentence_text) &&
+      !calendar &&
+      !longerTemporal &&
+      !is(k, grammar.noUnknown) &&
+      !possessive &&
+      !blocked &&
+      !ids.length
+    ) {
+      end = nameStart + 1
+      while (
+        end < w.length &&
+        capital(w[end]._sentence_text) &&
+        !w[end]._sentence_opaque &&
+        !lookup(w, end, months) &&
+        !lookup(w, end, weekdays) &&
+        !acronym(w[end]._sentence_text)
+      )
+        end++
+      unknown.push(textOf(w, i, end))
+      reserved.push(piece('person', i, end, null, confidence.explicit, true))
+      if (linked && chainStart >= 0) {
+        const first = pieces.find((p) => p.a === chainStart)
+        if (first) {
+          first.a = phrase(w, chainStart, grammar.namePrompt) || chainStart + 1
+          pieces.push(piece('join', chainStart, first.a, null, confidence.explicit, true))
+        }
+        if (connectors.includes(previous)) pieces.push(piece('join', i - 1, i, null, confidence.explicit))
+      }
+      i = end - 1
+      continue
+    }
+    if (linked && chainStart >= 0 && connectors.includes(previous) && !temporal(w, i)) {
+      const first = pieces.find((p) => p.a === chainStart)
+      if (first) {
+        first.a = phrase(w, chainStart, grammar.namePrompt) || chainStart + 1
+        pieces.push(piece('join', chainStart, first.a, null, confidence.explicit, true))
+      }
+      if (connectors.includes(previous)) pieces.push(piece('join', i - 1, i, null, confidence.explicit))
+    }
+    linked = false
+  }
+  return {
+    _sentence_pieces: pieces,
+    _sentence_reserved: reserved,
+    _sentence_attendeeIds: attendeeIds,
+    _sentence_ambiguous: ambiguous,
+    _sentence_unknown: unknown,
+  }
+}
+const placeWords = dictionary('places')
+const street = new Set(terms(grammar.street))
+const online = new Set(terms(grammar.online))
+const hourMark = (w: Word[], i: number): boolean =>
+  is(key(w, i), grammar.am) ||
+  is(key(w, i), grammar.pm) ||
+  is(key(w, i), grammar.clockUnits) ||
+  [':', '-'].includes(key(w, i))
 export function readPlaces(w: Word[]): Piece<string>[] {
   const found: Piece<string>[] = []
-  for(let i=0;i<w.length;i++) {
-    const k=key(w,i)
-    if(w[i].text.startsWith('http')) {found.push(piece('place',i,i+1,w[i].text,100));continue}
-    if(!placeWords.includes(k)) continue
-    let j=i+1, end=j, first=key(w,j)
-    if(['on','via'].includes(k) && !online.has(first)) continue
-    if(['person','detail','time'].includes(first) || first==='the' && ['morning','afternoon','evening','night'].includes(key(w,j+1))) continue
-    const room=['room','gate','hall','building','floor','platform'].includes(first)
-    const general=['the','my','our'].includes(first)
-    if(['home','work','school'].includes(first)) end=j+1
-    else if(room) {end=j+1;if(/^[a-z]?\d/i.test(key(w,end))) end++}
-    else if(general) {
-      end=j+1
-      while(end<w.length && end<j+4 && /^[\p{L}]/u.test(key(w,end)) && !['with','at','on','in','tomorrow','today','about','for','next','last','this','với','sáng','chiều','tối','ngày'].map(fold).includes(key(w,end)) && !lookup(w,end,weekdays) && !lookup(w,end,months)) end++
-    } else if(/^\d+$/.test(first)) {
-      end=j+1
-      while(end<w.length && (capital(w[end].text) || street.has(key(w,end)))) end++
-      if(end===j+1) continue
-      const otherHour=w.some((t,n)=>(n<j||n>=end) && /^\d+$/.test(t.key) && (['am','pm',':','h'].includes(key(w,n+1)) || ['at','@'].includes(key(w,n-1)) && !capital(w[n+1]?.text??'')))
-      if(!w.slice(j,end).some(t=>street.has(t.key)) && !otherHour) continue
-    } else if(w[j] && capital(w[j].text) && !w[j].opaque && months[first]===undefined && weekdays[first]===undefined) {
-      end=j+1
-      while(end<w.length && ((capital(w[end].text) && months[key(w,end)]===undefined && weekdays[key(w,end)]===undefined) || ['place','office'].includes(key(w,end)) || /^\d+$/.test(key(w,end)) && !w.slice(j,end).some(t=>/^\d+$/.test(t.key)) && ![':', 'h','am','pm','-'].includes(key(w,end+1)) && ![1,60].includes(units[key(w,end+1)]) && !lookup(w,end+1,months))) end++
-    } else if(phrase(w,j,'localPlace')) end=phrase(w,j,'localPlace')
-    if(end>j) {
-      found.push(piece('place',i,end,w.slice(j,end).map(t=>t.text).join(' '),100))
-      i=end-1
+  for (let i = 0; i < w.length; i++) {
+    const marker = key(w, i)
+    if (/^https?:/.test(w[i]._sentence_text)) {
+      found.push(piece('place', i, i + 1, w[i]._sentence_text, confidence.explicit))
+      continue
     }
+    if (!placeWords.includes(marker)) continue
+    const first = i + 1,
+      word = key(w, first),
+      general = is(word, grammar.generalPlace),
+      address = /^\d+$/.test(word)
+    if (is(marker, grammar.onlinePlace) && !online.has(word)) continue
+    if (is(word, grammar.noPlace) || (is(word, grammar.article) && lookup(w, first + 1, dictionary('parts'))))
+      continue
+    let end = first
+    if (is(word, grammar.simplePlace)) end++
+    else if (is(word, grammar.room)) {
+      end++
+      if (/^[a-z]?\d/i.test(key(w, end))) end++
+    } else if (phrase(w, first, grammar.localPlace)) end = phrase(w, first, grammar.localPlace)
+    else if (
+      general ||
+      address ||
+      (w[first] && capital(w[first]._sentence_text) && !w[first]._sentence_opaque)
+    ) {
+      if (lookup(w, first, months) || lookup(w, first, weekdays)) continue
+      if (
+        general &&
+        temporal(w, first + 1) &&
+        !(is(key(w, first + 2), grammar.ordinal) && capital(w[first + 3]?._sentence_text ?? ''))
+      )
+        continue
+      end = first + (general || address ? 1 : 0)
+      let numbered = address
+      while (end < w.length && (!general || end < first + 6)) {
+        const token = key(w, end),
+          numeric = /^\d+$/.test(token)
+        const ordinalStreet =
+          numeric && is(key(w, end + 1), grammar.ordinal) && capital(w[end + 2]?._sentence_text ?? '')
+        if (is(token, grammar.placeStop) || lookup(w, end, weekdays) || lookup(w, end, months)) break
+        if (numeric) {
+          if (
+            general
+              ? !ordinalStreet
+              : numbered ||
+                hourMark(w, end + 1) ||
+                is(key(w, end + 1), grammar.ordinal) ||
+                grammar.shortUnit(units[key(w, end + 1)]) ||
+                lookup(w, end + 1, months)
+          )
+            break
+          numbered = true
+        } else if (
+          general
+            ? !/^[\p{L}]/u.test(token) || temporal(w, end)
+            : !(capital(w[end]._sentence_text) || street.has(token) || is(token, grammar.placeTail))
+        )
+          break
+        end++
+      }
+      if (address) {
+        const streetEnd = w.slice(first, end).some((word) => street.has(word.key))
+        const otherHour = w.some(
+          (word, n) =>
+            (n < first || n >= end) &&
+            /^\d+$/.test(word.key) &&
+            (is(key(w, n + 1), grammar.am) ||
+              is(key(w, n + 1), grammar.pm) ||
+              key(w, n + 1) === ':' ||
+              (is(key(w, n + 1), grammar.clockUnits) && Number(word.key) > 4) ||
+              (is(key(w, n - 1), grammar.clockMarkers) && !capital(w[n + 1]?._sentence_text ?? ''))),
+        )
+        if (end === first + 1 || (!streetEnd && !otherHour)) continue
+      }
+    }
+    if (end <= first || (general && end <= first + 1)) continue
+    const place = textOf(w, first, end)
+    found.push(piece('place', i, end, place, confidence.explicit))
+    i = end - 1
   }
   return found
 }
 export function protectedNames(names: ReturnType<typeof readNames>, places: Piece[]): Piece[] {
-  return names.reserved.filter(n=>!places.some(p=>overlaps(n,p)))
+  return uncovered(names._sentence_reserved, places)
 }

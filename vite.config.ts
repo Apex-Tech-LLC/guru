@@ -17,11 +17,69 @@ function buildId(): string {
 }
 
 // What people read in About and in a report: 2.0 for 2.0.0
-const version = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version.replace(/\.0$/, '')
+const version = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version.replace(
+  /\.0$/,
+  '',
+)
 
+// Only private sentence metadata uses these keys. Keep the same compact keys in every lazy chunk.
+const sentenceFields = [
+  'text',
+  'raw',
+  'folded',
+  'locale',
+  'opaque',
+  'kind',
+  'value',
+  'confidence',
+  'keep',
+  'from',
+  'to',
+  'span',
+  'certain',
+  'weekdays',
+  'weekday',
+  'past',
+  'range',
+  'hour',
+  'minute',
+  'meridiem',
+  'exact',
+  'end',
+  'absolute',
+  'explicit',
+  'word',
+  'frame',
+  'hint',
+  'pieces',
+  'reserved',
+  'attendeeIds',
+  'ambiguous',
+  'unknown',
+  'selected',
+  'title',
+  'dayValue',
+  'start',
+  'minutes',
+  'part',
+  'repeats',
+  'chosen',
+  'place',
+  'time',
+  'table',
+  'terms',
+  'singles',
+]
+const sentenceNames = Object.fromEntries(
+  sentenceFields.map((name, index) => [
+    `_sentence_${name}`,
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZ$_cdefghijklmnopqrstuvwxyz'[index],
+  ]),
+)
 export default defineConfig(({ command, isPreview }) => ({
   // GitHub Pages serves the app from /guru/. Builds and `npm run preview`
   // use it so preview behaves exactly like the live site; dev stays at /.
+  esbuild: { mangleProps: /^_sentence_/, mangleCache: sentenceNames },
   base: command === 'build' || isPreview ? '/guru/' : '/',
   define: {
     __APP_VERSION__: JSON.stringify(version),
@@ -47,14 +105,21 @@ export default defineConfig(({ command, isPreview }) => ({
         // The file is loaded by the worker itself, so it is not precached.
         importScripts: ['push-sw.js'],
         globIgnores: ['push-sw.js'],
-        runtimeCaching: [{ urlPattern: /\/data\//, handler: 'CacheFirst', options: { cacheName: 'guru-city-data', cacheableResponse: { statuses: [200] } } }],
+        runtimeCaching: [
+          {
+            urlPattern: /\/data\//,
+            handler: 'CacheFirst',
+            options: { cacheName: 'guru-city-data', cacheableResponse: { statuses: [200] } },
+          },
+        ],
       },
       includeManifestIcons: false,
       manifest: {
         id: './',
         name: 'GURU',
         short_name: 'GURU',
-        description: 'Your day, your people, your timing. Plain-English timing for meetings, goals and the people around you.',
+        description:
+          'Your day, your people, your timing. Plain-English timing for meetings, goals and the people around you.',
         lang: 'en',
         dir: 'ltr',
         start_url: './',
