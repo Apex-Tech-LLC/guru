@@ -35,7 +35,7 @@ function placeEnd(w: Word[], first: number): number {
     if (end > first && capital(w[first].text) && grammar.terms('fixedWeekdays').some(form => w.slice(end - 1, end + 1).map(word => word.raw).join(' ') === form)) { end++; continue }
     if (end > first && number(w, end) && !timeBoundary(w, end) && !is(key(w, end + 1), 'companyTail')) { end++; continue }
     if (end === w.length - 1 && end > first && is(key(w, end), grammar.bareTomorrow) && phrase(w, first, 'placeHeads')) { end++; continue }
-    if (end > first && w[end].folded === 'cho' && !phrase(w, end + 1, grammar.address)) { end++; continue }
+    if (end > first && is(w[end].folded, 'ambiguousPlaceJoin') && !phrase(w, end + 1, grammar.address)) { end++; continue }
     if (end > first && (phrase(w, end, 'placeJoins') || is(token, grammar.placeStop) || phrase(w, end, 'placeActions') || timeBoundary(w, end))) break
     end++
   }

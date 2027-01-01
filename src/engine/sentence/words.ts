@@ -5,7 +5,6 @@ export { english, vietnamese }
 // halves, meals), and word groups (syntax, with, and, places, verbs, repeats, counts, names, roles).
 // Missing syntax groups are empty. Syntax tags name a grammatical position.
 // Names lists everyday words needing a person context; roles maps phrases to stored roles.
-// Numeric syntax tags keep repeated metadata out of the phone bundle.
 export const fold = (s: string): string =>
   s.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase()
 export const nonHours = 'nonHours'
@@ -108,8 +107,6 @@ export type Syntax = string
 export type Table = {
   syntax: Partial<Record<Syntax, string[]>>
   suffixDays: Record<string, number>
-  clockH: boolean
-  dayFirst: boolean
   weekdays: Record<string, number>
   months: Record<string, number>
   relative: Record<string, number>
@@ -130,16 +127,21 @@ export type Table = {
   markers: string[]
   names: string[]
   roles: Record<string, string>
+  zones: Record<string, string | number>
   positions: Record<string, 'start' | 'middle' | 'end'>
   partBounds: Record<string, [number, number]>
   frames: Record<string, 'workTail' | 'workStart' | 'midday' | 'afterWork' | 'beforeWork' | 'afterLunch' | 'beforeLunch'>
 }
 export const languages = [english, vietnamese]
-export function dictionary<K extends Exclude<keyof Table, 'syntax' | 'clockH' | 'dayFirst'>>(
+const dictionaries = new Map<keyof Table, unknown>()
+export function dictionary<K extends Exclude<keyof Table, 'syntax'>>(
   name: K,
 ): Table[K] {
-  const entries = languages.map((language) => language[name])
-  return (Array.isArray(entries[0]) ? entries.flat() : Object.assign({}, ...entries)) as Table[K]
+  if (!dictionaries.has(name)) {
+    const entries = languages.map(language => language[name])
+    dictionaries.set(name, Array.isArray(entries[0]) ? entries.flat() : Object.assign({}, ...entries))
+  }
+  return dictionaries.get(name) as Table[K]
 }
 export const weekdays = dictionary('weekdays'),
   months = dictionary('months'),
@@ -204,22 +206,6 @@ export const contextualForms = new Set(
   ),
 )
 export const nativeTerms = new Set(nativeLexicons.flatMap((lexicon) => [...lexicon.terms]))
-export const englishTerms = new Set([
-  ...english.markers,
-  ...english.with,
-  ...english.and,
-  ...english.verbs,
-  ...Object.keys(english.weekdays),
-  ...Object.keys(english.months),
-  ...Object.keys(english.relative),
-  ...Object.keys(english.meals),
-  ...Object.keys(english.parts),
-  ...Object.keys(english.numbers),
-  ...Object.keys(english.units).filter((word) => word.length > 1),
-  ...[nameBlock, clockMarkers, dateMarkers, next, last, current, pronoun].flatMap(
-    (group) => english.syntax[group as Syntax] ?? [],
-  ),
-])
 export function pluralBase(word: string): string | undefined {
   for (const table of languages)
     for (const suffix of table.syntax[pluralSuffix] ?? []) {
@@ -232,26 +218,6 @@ export function pluralBase(word: string): string | undefined {
       }
     }
 }
-export const zones: Record<string, string | number> = {
-  pt: 'America/Los_Angeles',
-  pst: -8,
-  pdt: -7,
-  mt: 'America/Denver',
-  ct: 'America/Chicago',
-  et: 'America/New_York',
-  est: -5,
-  edt: -4,
-  gmt: 0,
-  utc: 0,
-  bst: 1,
-  cet: 1,
-  cest: 2,
-  ict: 7,
-  sgt: 8,
-  jst: 9,
-  kst: 9,
-  ist: 5.5,
-  aest: 10,
-}
+export const zones = dictionary('zones')
 
 export const shortUnit = (value: number): boolean => value === 1 || value === 60

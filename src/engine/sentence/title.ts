@@ -6,7 +6,6 @@ export function rest(
   text: string,
   w: Word[],
   pieces: Piece[],
-  capitalise = false,
   cleanJoins = true,
 ): string {
   const removed = new Set<number>()
@@ -72,6 +71,9 @@ export function rest(
       pieces.push(piece('join', i, end + 1, null, cleanup))
     }
   }
+  return renderRest(text, w, removed, cleanJoins)
+}
+function renderRest(text: string, w: Word[], removed: Set<number>, cleanJoins: boolean): string {
   const runs: string[] = []
   let i = 0
   while (i < w.length) {
@@ -86,7 +88,5 @@ export function rest(
   }
   let value = runs.join(' ').trim()
   if (cleanJoins) value = value.replace(/\s+([,;])/g, '$1')
-  if (capitalise && removed.has(0) && /^\p{Lu}/u.test(text) && /^\p{Ll}/u.test(value))
-    value = value[0].toUpperCase() + value.slice(1)
   return value
 }

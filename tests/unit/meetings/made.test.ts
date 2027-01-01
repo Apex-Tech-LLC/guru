@@ -183,7 +183,7 @@ it('reads 5,000 independently composed English and Vietnamese meeting forms', ()
     }
   }
   expect(distinct.size).toBeGreaterThan(4000)
-  expect(errors.slice(0, 20)).toEqual([])
+  expect(errors.slice(0, 20), errors.slice(0, 20).join('\n')).toEqual([])
 }, 20000)
 
 it('keeps inferred hours within the meaning of the activity', () => {
@@ -226,5 +226,5 @@ it('keeps ordinary Vietnamese titles through five orders, with marks removed and
     const want = [variant ? bare(title) : title, 'dana', '2027-01-08', '14:30', 45, variant ? 'benh vien Binh Minh' : 'bệnh viện Bình Minh']
     if (JSON.stringify(got) !== JSON.stringify(want)) errors.push(line + '\n' + JSON.stringify({ got, want }))
   }
-  expect(errors.slice(0, 10)).toEqual([])
+  expect(errors.slice(0, 10), errors.slice(0, 10).join('\n')).toEqual([])
 })

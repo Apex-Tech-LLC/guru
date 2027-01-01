@@ -32,7 +32,7 @@ function lunarPhrase(w: Word[], i: number): LunarPhrase | null {
   if (festival && (w[i].locale > 0 || w[i].raw !== w[i].folded)) return { day: 1, month: 1, end: festival }
   const position = is(key(w, i), 'monthPosition') ? i + 1 : i
   const named = lookup(w, position, lunarMonths)
-  if (named) return { day: position === i ? 1 : key(w, i) === 'giữa' ? 15 : key(w, i) === 'cuối' ? 30 : 1, month: named.value, end: named.end, clamp: true }
+  if (named) return { day: position === i ? 1 : lookup(w, i, dictionary('positions'))?.value === 'middle' ? 15 : lookup(w, i, dictionary('positions'))?.value === 'end' ? 30 : 1, month: named.value, end: named.end, clamp: true }
   const prefix = phrase(w, i, 'lunarPrefix')
   const first = start || full || prefix || i
   const n = full ? 15 : num(w, first)

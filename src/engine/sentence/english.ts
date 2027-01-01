@@ -5,7 +5,29 @@ const aliases = <T>(groups: Record<string, T>): Record<string, T> =>
   )
 const list = (words: string): string[] => words.split('|')
 export const english: Table = {
+  zones: {
+    pt: 'America/Los_Angeles',
+    pst: -8,
+    pdt: -7,
+    mt: 'America/Denver',
+    ct: 'America/Chicago',
+    et: 'America/New_York',
+    est: -5,
+    edt: -4,
+    gmt: 0,
+    utc: 0,
+    bst: 1,
+    cet: 1,
+    cest: 2,
+    ict: 7,
+    sgt: 8,
+    jst: 9,
+    kst: 9,
+    ist: 5.5,
+    aest: 10,
+  },
   syntax: {
+    rangeKeep: ['or', 'to'],
     openWords: list('an|at|to|on|in|do|go|no|so|me|he|be|my|by|buy|try|the|then|them|than|that|not|can|man|men|ten|pen|tin|tip|top|trip|chat|hot|long|song|son|sun|van|ban|pan|day|say|pay|may|nap|map|quiet|quit|am|as|is|it|or|of|up|us|we|you|a|i|and|are|was|had|has|have|him|her|his|our|out|one|two|three|six|nine|thu|sat|mon|mai|sang|thu|tuan|thang|tu|nam|hai|ba|chi|anh|hoa|art|bill|mark|grace|june|will|rose|hope|joy|lot|bit|big|cat|cut|cot|cop|cap|cup|con|don|done|dan|den|dim|din|dam|dung|gang|get|got|gin|gum|gun|gut|ham|hang|hat|hit|hut|hen|hopes|hot|hub|hue|hum|hung|hut|kit|kin|lam|lap|lat|lay|let|lit|low|met|min|mix|mum|net|new|no|nut|pat|pet|pin|pit|pot|put|ran|rat|ray|rim|ring|rip|rob|rod|rot|rum|run|sap|set|sin|sit|sum|tab|tag|tan|tap|tax|tea|team|thy|tie|Tim|ton|tot|tow|toy|tub|tug|win|yen|yet|yip|yup'),
     abbreviations: list('bv|nd|st|rd|th|cf|cty|gd|vs|ko|w|am|pm|a|p|h|g|m|t2|t3|t4|t5|t6|t7|cn|al|dl|hr|ct|pt|et|pst|ist'),
     numberedNouns: list('apartment|apt|room|gate|floor|flight|building|locker|terminal|oval|court|clause'),
@@ -116,8 +138,6 @@ export const english: Table = {
     year: 'year',
   },
   lunarMonths: {},
-  clockH: false,
-  dayFirst: false,
   weekdays: aliases({
     'sunday|sun': 0,
     'monday|mon': 1,

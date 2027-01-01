@@ -5,7 +5,11 @@ const aliases = <T>(groups: Record<string, T>): Record<string, T> =>
   )
 const list = (words: string): string[] => words.split('|')
 export const vietnamese: Table = {
+  zones: {},
   syntax: {
+    rangeKeep: ['đến'],
+    capitalNames: ['Me'],
+    ambiguousPlaceJoin: ['cho'],
     onsets: list('|b|c|ch|d|đ|g|gh|gi|h|k|kh|l|m|n|ng|ngh|nh|p|ph|qu|r|s|t|th|tr|v|x'),
     rimes: list('a|ac|ach|ai|am|an|ang|anh|ao|ap|at|au|ay|e|ec|ech|em|en|eng|enh|eo|ep|et|eu|i|ia|ich|iec|iem|ien|ieng|iep|iet|ieu|im|in|inh|ip|it|iu|o|oa|oac|oach|oai|oam|oan|oang|oanh|oao|oap|oat|oay|oc|oe|oem|oen|oeo|oet|oi|om|on|ong|op|ot|u|ua|uan|uang|uat|uay|uc|ue|uech|uen|uet|ui|um|un|ung|uoc|uoi|uom|uon|uong|uop|uot|uou|up|ut|uy|uya|uych|uyen|uyet|uynh|uyp|uyt|yu|y|ym|yn'),
     numberedNouns: list('căn|lớp|tầng|phòng|số|quận|chuyến|đơn'),
@@ -89,8 +93,6 @@ export const vietnamese: Table = {
     giêng: 1,
     chạp: 12,
   },
-  clockH: true,
-  dayFirst: true,
   weekdays: aliases({
     'thứ hai|thứ 2|t2': 1,
     'thứ ba|thứ 3|t3': 2,

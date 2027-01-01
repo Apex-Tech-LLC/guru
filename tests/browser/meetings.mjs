@@ -78,7 +78,9 @@ export const checks={
       ['Họp với Minh 3 giờ chiều mai','Họp','2027-01-08','15:00',30,''],
       ['Họp 3h-4h chiều mai','Họp','2027-01-08','15:00',60,''],
       ['Ăn trưa với Linh ngày mai 12h','Ăn trưa','2027-01-08','12:00',30,''],
-      ['hop voi Minh thu 2 luc 14h','hop','2027-01-11','14:00',30,''],
+      ['hop voi Minh thu 2 luc 14h','hop','2027-01-11','14:00',30,'',['minh']],
+      ['meeting voi sep Dana thu 2 tuan sau luc 9h','meeting','2027-01-11','09:00',30,'',['dana']],
+      ['meeting voi Dana 3h chieu mai o phong 204','meeting','2027-01-08','15:00',30,'phong 204',['dana']],
     ]
     const input=dialog(t).getByLabel('Say it the way you would write it to a friend')
     await input.waitFor()

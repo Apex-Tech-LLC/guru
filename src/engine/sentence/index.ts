@@ -142,7 +142,7 @@ interface Parsed {
   place: string
   time: boolean
 }
-function parse(text: string, input: SentenceInput, ask = false, calendar = readDays): Parsed {
+function prepare(text: string, input: SentenceInput, ask: boolean, calendar: typeof readDays) {
   const w = words(text)
   const ordinary: Piece[] = []
   for (let i = 0; i < w.length; i++) {
@@ -157,6 +157,36 @@ function parse(text: string, input: SentenceInput, ask = false, calendar = readD
   names = readNames(w, input.people, ask, false, [...places, ...ordinary])
   const guards = [...protectedNames(names, allPlaces), ...allPlaces, ...ordinary]
   const dayCandidates = calendar(w, input, guards, false)
+  return { w, names, allPlaces, place, guards, dayCandidates }
+}
+function repeatedWorkday(end: number, input: SentenceInput): Piece<Day> {
+  let d = input.now
+  const workdays = input.workdays?.length ? input.workdays : [1, 2, 3, 4, 5]
+  while (!workdays.includes(d.getDay())) d = addDays(d, 1)
+  return piece('day', end, end, { from: d, to: d, span: 'day', certain: false, weekdays: workdays }, confidence.named)
+}
+function readRepeatedWeekdays(w: Word[], i: number, input: SentenceInput, dayCandidates: Piece<Day>[], repeatsPieces: Piece[]): boolean {
+  const wd = lookup(w, i, weekdays), plural = pluralBase(key(w, i))
+  const prior = !!phrase(w, i - 1, grammar.every)
+  if (!(plural || (wd && prior))) return false
+  if (prior) repeatsPieces.push(piece('repeat', i - 1, i, 'weekday', confidence.marked))
+  let end = wd?.end ?? i + 1
+  const values = [wd?.value ?? weekdays[plural!]]
+  while ([...dictionary('and'), ','].includes(key(w, end))) {
+    const next = lookup(w, end + 1, weekdays)
+    if (!next) break
+    values.push(next.value)
+    end = next.end
+  }
+  if (end > (wd?.end ?? i + 1)) {
+    const dates = values.map(n => weekdayDate(input.now, n)).sort((a, b) => +a - +b), d = dates[0]
+    dayCandidates.push(piece('day', i, end, {
+      from: d, to: d, span: 'day', certain: true, weekday: d.getDay(), weekdays: values,
+    }, confidence.composite))
+  }
+  return true
+}
+function readRepeats(w: Word[], input: SentenceInput, guards: Piece[], dayCandidates: Piece<Day>[]) {
   let repeats = false
   const repeatsPieces: Piece[] = []
   for (let i = 0; i < w.length; i++) {
@@ -175,62 +205,9 @@ function parse(text: string, input: SentenceInput, ask = false, calendar = readD
           i === 0 && is(k, grammar.repeatKeep),
         ),
       )
-      if (repeat.value === 'weekday') {
-        let d = input.now
-        const workdays = input.workdays?.length ? input.workdays : [1, 2, 3, 4, 5]
-        while (!workdays.includes(d.getDay())) d = addDays(d, 1)
-        dayCandidates.push(
-          piece(
-            'day',
-            repeat.end,
-            repeat.end,
-            {
-              from: d,
-              to: d,
-              span: 'day',
-              certain: false,
-              weekdays: workdays,
-            },
-            confidence.named,
-          ),
-        )
-      }
+      if (repeat.value === 'weekday') dayCandidates.push(repeatedWorkday(repeat.end, input))
     }
-    const wd = lookup(w, i, weekdays)
-    const plural = pluralBase(k)
-    const prior = !!phrase(w, i - 1, grammar.every)
-    if (plural || (wd && prior)) {
-      repeats = true
-      if (prior) repeatsPieces.push(piece('repeat', i - 1, i, 'weekday', confidence.marked))
-      let end = wd?.end ?? i + 1,
-        values = [wd?.value ?? weekdays[plural!]]
-      while ([...dictionary('and'), ','].includes(key(w, end))) {
-        const next = lookup(w, end + 1, weekdays)
-        if (!next) break
-        values.push(next.value)
-        end = next.end
-      }
-      if (end > (wd?.end ?? i + 1)) {
-        const dates = values.map((n) => weekdayDate(input.now, n)).sort((a, b) => +a - +b),
-          d = dates[0]
-        dayCandidates.push(
-          piece(
-            'day',
-            i,
-            end,
-            {
-              from: d,
-              to: d,
-              span: 'day',
-              certain: true,
-              weekday: d.getDay(),
-              weekdays: values,
-            },
-            confidence.composite,
-          ),
-        )
-      }
-    }
+    if (readRepeatedWeekdays(w, i, input, dayCandidates, repeatsPieces)) repeats = true
     if (phrase(w, i, grammar.every) && (lookup(w, i + 1, weekdays) || lookup(w, i + 1, parts) || lookup(w, i + 1, dictionary('spanUnits')))) repeats = true
   }
   if (repeats)
@@ -240,9 +217,13 @@ function parse(text: string, input: SentenceInput, ask = false, calendar = readD
         candidate.confidence = confidence.composite
       }
   if (dayCandidates.some(p => p.value.weekdays && !p.value.range && p.value.weekdays.length > 1)) repeats = true
+  return { repeats, repeatsPieces }
+}
+function readTimes(state: ReturnType<typeof prepare>, input: SentenceInput, ask: boolean) {
+  const { w, guards, names, dayCandidates } = state
   const day = select(dayCandidates)[0] as Piece<Day> | undefined
   if (day && ask) day.keep = false
-  const durations = lengths(w, false, day, guards)
+  const durations = lengths(w, day, guards)
   const duration = select(durations, day ? [day] : [])[0] as Piece<number> | undefined
   const frameWords: Piece[] = []
   for (let i = 0; i < w.length; i++) {
@@ -252,7 +233,7 @@ function parse(text: string, input: SentenceInput, ask = false, calendar = readD
     if (end) guards.push(piece('part', i, end, null, confidence.marked, true))
   }
   const temporalGuards = [...guards, ...(day ? [day] : []), ...(duration ? [duration] : [])]
-  const time = select(clocks(w, input, day, temporalGuards, names.reserved, false))[0] as
+  const time = select(clocks(w, input, day, temporalGuards, names.reserved))[0] as
     Piece<Clock> | undefined
   const part = select(readParts(w, day, time), guards)[0] as Piece<When['part']> | undefined
   let dayValue = day?.value
@@ -275,6 +256,13 @@ function parse(text: string, input: SentenceInput, ask = false, calendar = readD
       span: 'day',
       certain: true,
     }
+  return { day, duration, frameWords, time, part, dayValue }
+}
+function schedule(state: ReturnType<typeof prepare>, timing: ReturnType<typeof readTimes>, repetition: ReturnType<typeof readRepeats>, input: SentenceInput) {
+  const { w, guards } = state
+  const { day, duration, time, part } = timing
+  const { repeats, repeatsPieces } = repetition
+  let { dayValue } = timing
   const fixed = !!dayValue
   const chosen = dayValue ? meetingDay(dayValue, input) : input.now
   const repeatingPart = repeatsPieces.find((p) =>
@@ -325,6 +313,16 @@ function parse(text: string, input: SentenceInput, ask = false, calendar = readD
   if (start && dayValue?.weekday !== undefined && !dayValue.past && start < input.now)
     start = addDays(start, 7)
   if (start && !fixed && timeZone && start < input.now) start = addDays(start, 1)
+  return { dayValue, chosen, repeatingPart, frame, timeZone, minutes, start }
+}
+function parse(text: string, input: SentenceInput, ask = false, calendar = readDays): Parsed {
+  const state = prepare(text, input, ask, calendar)
+  const { w, names, allPlaces, place } = state
+  const repetition = readRepeats(w, input, state.guards, state.dayCandidates)
+  const { repeats, repeatsPieces } = repetition
+  const timing = readTimes(state, input, ask)
+  const { day, duration, time, part, frameWords } = timing
+  const { dayValue, chosen, repeatingPart, frame, timeZone, minutes, start } = schedule(state, timing, repetition, input)
   const selected: Piece[] = []
   for (const p of [day, duration, time, part, timeZone, ...repeatsPieces, ...frameWords])
     if (p && !selected.some((q) => overlaps(p, q))) selected.push(p)
@@ -334,7 +332,7 @@ function parse(text: string, input: SentenceInput, ask = false, calendar = readD
     .filter((p) => p.kind === 'person')
     .flatMap((p) => p.value as string[])
   if (!ask) selected.push(...peoplePieces, ...(place ? [place] : []))
-  const title = rest(text, w, selected, false, !ask)
+  const title = rest(text, w, selected, !ask)
   return {
     w,
     selected: selected,

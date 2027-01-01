@@ -28,12 +28,13 @@ const lowerAmbiguities = new Map([
   ['Gặp chị Mai 3h chiều', 'The unknown Mai has no stored identity and becomes the relative word mai.'],
   ['Gọi Mai lúc 5 giờ', 'The unknown Mai has no stored identity and becomes the relative word mai.'],
 ])
+const vietnameseLine = (line: string) => /[^\x00-\x7f]|\b(?:hop|voi|gap|ngay|thu|tuan|thang|chieu|toi|sang|trua|kham|rang)\b/i.test(line)
 const twins = [
   ...rows('third-b').slice(1).map(row => ({ line: row[0], input: nameInput })),
-  ...rows('more-lines').filter(row => /[^\x00-\x7f]/.test(row[0])).map(row => ({ line: row[0], input: truthInput })),
-  ...rows('fresh-lines').filter(row => /[^\x00-\x7f]/.test(row[0])).map(row => ({ line: row[0], input: truthInput })),
-  ...rows('name-lines').filter(row => /[^\x00-\x7f]/.test(row[0])).map(row => ({ line: row[0], input: nameInput })),
-  ...lines.filter(row => /[^\x00-\x7f]/.test(row[0])).map(row => ({ line: row[0], input: truthInput })),
+  ...rows('more-lines').filter(row => vietnameseLine(row[0])).map(row => ({ line: row[0], input: truthInput })),
+  ...rows('fresh-lines').filter(row => vietnameseLine(row[0])).map(row => ({ line: row[0], input: truthInput })),
+  ...rows('name-lines').filter(row => vietnameseLine(row[0])).map(row => ({ line: row[0], input: nameInput })),
+  ...lines.filter(row => vietnameseLine(row[0])).map(row => ({ line: row[0], input: truthInput })),
   ...thirdLines.filter(row => row[0] === 'b').map(row => ({ line: row[1], input: nameInput })),
 ]
 it.each(twins)('reads accent and case twins: $line', ({ line, input }) => {

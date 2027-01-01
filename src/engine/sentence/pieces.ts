@@ -12,6 +12,7 @@ import {
   fold,
   normal,
   numbers,
+  units,
   terms,
   nativeTerms,
   contextualForms,
@@ -92,7 +93,8 @@ export function match(w: Word[], i: number, phrase: string): number {
   if (i < 0 || !keys.length || i + keys.length > w.length) return 0
   const native = nativeTerms.has(phrase)
   const end = i + keys.length
-  if (contextualForms.has(phrase) && ([':', '.'].includes(key(w, end)) || is(key(w, end), grammar.am) || is(key(w, end), grammar.pm) || is(key(w, end), grammar.clockUnits))) return 0
+  if (contextualForms.has(phrase) && ([':', '.'].includes(key(w, end)) || is(key(w, end), grammar.am) || is(key(w, end), grammar.pm) || is(key(w, end), grammar.clockUnits) || grammar.shortUnit(units[key(w, end)]))) return 0
+  if (!native && keys.length === 1 && w[i]?.locale > 0 && w[i]?.key !== w[i]?.raw && grammar.english.weekdays[phrase] !== undefined) return 0
   if (
     native &&
     keys.length === 1 &&
@@ -132,7 +134,7 @@ export function lookup<T>(
     tables.set(table, indexed)
   }
   let found: { end: number; value: T } | null = null
-  for (const [phrase, value] of indexed.get(w[i].key) ?? indexed.get(w[i].raw) ?? []) {
+  for (const [phrase, value] of indexed.get(w[i].raw) ?? indexed.get(w[i].key) ?? []) {
     const end = match(w, i, phrase)
     if (end && (!found || end > found.end))
       found = { end: end, value: value as T }
