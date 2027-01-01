@@ -153,6 +153,8 @@ a.g-row:hover,button.g-row:hover{background:linear-gradient(var(--wash),var(--wa
 .g-pair{display:grid;grid-template-columns:5.5rem 1fr;gap:.75rem}
 .g-note{display:flex;align-items:center;gap:.875rem;margin:1.25rem 0 .75rem;padding:.875rem;border-radius:1rem;background:var(--wash);font-size:.9375rem;line-height:1.4}
 .g-note b{display:block;font-size:1rem;font-weight:600}
+.g-note>.g-btn:last-child,.g-note>.g-link:last-child{margin-left:auto}
+.g-note.is-left{margin:0 0 .75rem;padding-block:.25rem}
 .g-note.is-do{flex-wrap:wrap;margin-top:0}
 .g-note.is-do p{flex:1 1 12rem}
 .g-note.is-do .g-ic{color:var(--accent);align-self:flex-start}

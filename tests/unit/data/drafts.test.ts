@@ -14,4 +14,11 @@ describe('unfinished forms',()=>{
     s.mode='ok';d.flushDrafts();vi.resetModules();const reloaded=await import('../../../src/state/drafts');expect(reloaded.readDraft('person',{})).toEqual({name:'Not saved yet'})
     reloaded.dropDraft('person');expect(s.getItem('guru.draft.person')).toBeNull()
   })
+  it('knows whether a form was really started earlier',async()=>{
+    const d=await import('../../../src/state/drafts'),empty={name:'',role:'friend'}
+    expect(d.hasDraft('person',empty)).toBe(false)
+    d.writeDraft('person',{...empty});expect(d.hasDraft('person',empty)).toBe(false)
+    d.writeDraft('person',{...empty,name:'Kim'});expect(d.hasDraft('person',empty)).toBe(true)
+    d.dropDraft('person');expect(d.hasDraft('person',empty)).toBe(false)
+  })
 })

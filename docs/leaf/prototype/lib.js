@@ -154,6 +154,8 @@ const field = (label, control, hint = '', id = 'f' + uid++) => `<div class="g-fi
 const group = (label, control, hint = '') => `<div class="g-field" role="group" aria-label="${label}"><span class="g-lab">${label}</span>${control}${hint ? `<p class="g-hint">${hint}</p>` : ''}</div>`
 const toast = (text, action = '', close = false) => `<div class="g-toast" role="status"><span>${text}</span>${action ? `<button>${action}</button>` : ''}${close ? `<button class="g-toast-x" aria-label="Close">${ic('cross', 'is-s')}</button>` : ''}</div>`
 const banner = (title, text, action) => `<div class="g-banner" role="alert"><span><b>${title}</b> ${text}</span>${action}</div>`
+/* On top of a form that was left half finished and is opened again */
+const started = '<div class="g-note is-left"><p>You started this earlier.</p><button class="g-link">Start over</button></div>'
 const input = (value = '', placeholder = '', more = '') => `<input class="g-input" value="${esc(value)}" placeholder="${esc(placeholder)}" ${more}>`
 const area = (value = '', placeholder = '', c = '', rowsN = 3) => `<textarea class="g-area ${c}" rows="${rowsN}" placeholder="${esc(placeholder)}">${esc(value)}</textarea>`
 const select = (value, more = '') => `<select class="g-select" ${more}><option>${value}</option></select>`

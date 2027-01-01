@@ -156,7 +156,7 @@ IdHeader({ leaf, title, lines, end? })       // the small leaf with a name: a pe
 Bar({ title, back?: { label, onClick }, end? })  Tabs({ current, number, hrefs })  StepPage({ day, top, foot, children })  StepBar({ step, of?, onBack?, skip? })
 Sheet({ title, onClose, foot?, children })   // focus goes in and comes back, Esc, drag down by its head, tap outside. All end in onClose, which is safe to call twice
 toast(text, { action?, onAction?, stay? })   ToastHost                  // one at a time
-Banner({ title, text, action })
+Banner({ title, text, action })                                         DraftNote({ onStartOver })          // on top of a form that was left half finished
 Leaf  Bind  Torn  Page  Under  DateBlock     Tide  Swatch({ kind })  Cell({ level, size? })  MiniLeaf({ day, number, size })  PersonMark({ face, size? })  Moon({ lit, waxing })  DoSkip({ do, skip })
 ```
 
@@ -728,7 +728,7 @@ never leaves the app. Behind an open sheet the shell is `inert`, and the focus c
 **The keyboard** (`src/lib/keyboard.ts`, from `visualViewport`). While it is open `<html>` carries `data-kb`, `--kb` (how much of the bottom it covers) and `--see` (the height that is left). Sheets, the message field and the button of a step page stand on
 it, and the tabs step aside on a phone. No `interactive-widget` in the viewport tag. `&kb=310` shows it in the prototype.
 
-**Saving.** "Saved" appears only after `ok: true`. When a write fails, the banner (`nosave`) names the cause ("This phone is out of space." or "Your browser doesn't let GURU save here. A private window does that.") and offers "Save a backup" until a write works again.
+**Saving.** "Saved" appears only after `ok: true`. `tell(result, words)` (`src/lib/tell.ts`) is the one way to say what a change did: the words as a toast, with "Undo" where the result has one, or the sentence why it failed, when the banner does not say it already. It returns `result.ok`. When a write fails, the banner (`nosave`) names the cause ("This phone is out of space." or "Your browser doesn't let GURU save here. A private window does that.") and offers "Save a backup" until a write works again.
 
 **Toasts.** One at a time: 8 seconds with Undo, 4 without, and not while the pointer or the focus is on it. Deleting never asks first and always offers Undo; only "Delete everything" asks.
 
@@ -815,9 +815,9 @@ GURU answers in the voice face straight on the canvas, the user's words stand in
 - A question it does not know: one honest sentence and three chips that work. Never the same menu twice in a row.
 - With an AI key the text comes from the provider, the cards still come from the coach, and `guardText` stays. "GURU is writing" with "Stop" (`writing`) exists only then.
 
-### 6.7 Welcome (`gatehome, gate, w1, w1:blank, w2, find, found, payoff, w4, w5, w6, w6:push, lunarborn, papers`)
+### 6.7 Welcome (`gatehome, gatehome:code, gate, w1, w1:blank, w2, find, found, payoff, w4, w5, w6, w6:push, lunarborn, papers`)
 
-As drawn: the gate, then six steps with Back. Every step but the first can be skipped. The step and everything typed survive a reload (a draft).
+As drawn: the gate, then six steps with Back. Safari does not pass an invite on to the home screen, so `gatehome` shows the code of an invite link with "Copy" (`gatehome:code`). Every step but the first can be skipped. The step and everything typed survive a reload (a draft).
 
 1. **Name and birthday.** The grey leaf takes the ink of that weekday as soon as the date is valid. "I only know the lunar date" opens a converter that fills the date. "My papers show another date" appears with a valid date; that one is kept in `profile.paperBirthDate` and shown in Me, the real one is used. Here also "Restore a backup" and "Look around first", which leads to Today without a birthday.
 2. **Time and place.** Yes, Roughly (a part of the day) or No idea. For births in Vietnam from 1960 to 1975 the note about the clock, in plain words. Roughly and No idea offer "Find my time" (6.8) or the birthday alone. Finding needs the date and the place, so without a place it asks for that first.
@@ -959,7 +959,7 @@ When a write fails, memory stays at the last saved state, the form stays open wi
 
 ### 7.3 Drafts
 
-`useDraft<T>(key, initial): [T, (next: T) => void, () => void]` keeps an unfinished form in this browser (`guru.draft.<key>`), so a reload, an update or a failed save loses nothing. Used by Welcome, the add and edit sheets, debrief and the review. `openDrafts()` lists them for the update prompt and the backup.
+`useDraft<T>(key, initial): [value, set, clear, left]` keeps an unfinished form in this browser (`guru.draft.<key>`), so a reload, an update or a failed save loses nothing. `left` says that it was started earlier; then `DraftNote` stands on top. Used by Welcome, the add and edit sheets, debrief and the review. `openDrafts()` lists them for the update prompt and the backup.
 
 ### 7.4 Actions (`src/state/actions.ts`)
 

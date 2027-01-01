@@ -38,6 +38,6 @@ ${part('Nothing here yet', `<div class="g-empty"><p class="g-voice">Add the firs
 ${part('On its way', `${line(wave)}<div class="g-progress" role="progressbar" aria-valuenow="40" aria-valuemin="0" aria-valuemax="100" aria-label="Reading the file"><i style="width:40%"></i></div>`)}
 ${part('Notes that come and go', `${toast('Minh is removed.', 'Undo')}${toast('A new version is ready.', 'Reload', true)}${banner("GURU can't save right now.", 'This phone is out of space.', btn('Save a backup', 'is-small'))}`)}
 ${part('Bars', `${bar('Plan', btn('Find a day', 'is-quiet is-small', 'search'))}${bar('Dana', ib('edit', 'Edit Dana'), true)}<div data-day="wed">${stepBar(4)}</div>${tabs('Today')}`)}
-${part('A sheet', sheet('Add a meeting', '<p>What it holds scrolls, the button below stays.</p>', btn('Save meeting', 'is-wide')))}
+${part('A sheet', sheet('Add a meeting', `${started}<p>What it holds scrolls, the button below stays.</p>`, btn('Save meeting', 'is-wide')))}
 </div></div>` }
 }

@@ -157,14 +157,22 @@ export function clearDrafts(): void {
     for (const { key } of openDrafts())
         dropDraft(key);
 }
+/** Whether an unfinished form that says something else than `initial` was left behind. */
+export function hasDraft<T>(key: string, initial: T): boolean {
+    return JSON.stringify(readDraft(key, initial)) !== JSON.stringify(initial);
+}
+/** The last value says whether the form was started earlier, until it is cleared. */
 export function useDraft<T>(key: string, initial: T): [
-    T,
-    (next: T) => void,
-    () => void
+    value: T,
+    set: (next: T) => void,
+    clear: () => void,
+    left: boolean
 ] {
     const [value, setValue] = useState(() => readDraft(key, initial));
+    const [left, setLeft] = useState(() => hasDraft(key, initial));
     useEffect(() => {
         setValue(readDraft(key, initial));
+        setLeft(hasDraft(key, initial));
     }, [key]); // A form may switch from one person's draft to another.
     return [value, next => {
             setValue(next);
@@ -172,7 +180,8 @@ export function useDraft<T>(key: string, initial: T): [
         }, () => {
             dropDraft(key);
             setValue(initial);
-        }];
+            setLeft(false);
+        }, left];
 }
 if (typeof document !== 'undefined')
     document.addEventListener('visibilitychange', flushDrafts);

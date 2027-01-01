@@ -11,9 +11,10 @@ S.broke = () => halt('Something broke on this screen.', `<p class="g-voice is-s"
 const steps = a => `<ol class="g-steps">${a.map(([icon, t, s]) => `<li><span class="g-start-i">${ic(icon)}</span><p><b>${t}</b>${s ? `<span>${s}</span>` : ''}</p></li>`).join('')}</ol>`
 const HOME = [['share', 'Tap Share', 'In Safari. Some phones hide it behind the three dots.'], ['home', 'Choose “Add to Home Screen”', 'Leave “Open as Web App” on, then tap Add.']]
 /* An iPhone in Safari, before anything is typed: what a website saves there is deleted after seven days without a visit, and does not move to the home screen */
-S.gatehome = () => { const d = G.days[G.today]
+/* ?v=code: the invite came with a link. Safari doesn't pass it on, so it stands here to be copied */
+S.gatehome = ({ v } = {}) => { const d = G.days[G.today], code = v === 'code'
   return step('thu', `<section class="g-leaf g-step-l" data-day="thu"><header class="g-bind"><span class="g-word">GURU</span></header><i class="g-torn" data-day="wed"></i><div class="g-page"><div class="g-date"><b class="g-num">7</b><div class="g-date-t"><span class="g-date-w">Thursday</span><span>January 2027</span><span class="g-date-l">${moon(d.moon, 7)}${d.lunar}</span></div></div><p class="g-say">Put GURU on your home screen first.</p></div><i class="g-under is-1" data-day="fri"></i></section>`,
-    `${steps([...HOME, ['star', 'Open GURU from there', 'You need your invite code once.']])}<p class="g-sub g-foot2">Safari deletes what a website saved when you don't open it for seven days. On the home screen it stays.</p>`, `<button class="g-link g-stop">Go on in Safari</button>`) }
+    `${steps([...HOME, ['star', 'Open GURU from there', code ? 'It asks for your invite code once.' : 'You need your invite code once.']])}${code ? `<div class="g-note"><p>Your invite code<b>LOTUS-7</b></p>${btn('Copy', 'is-small', 'copy')}</div>` : ''}<p class="g-sub g-foot2">Safari deletes what a website saved when you don't open it for seven days. On the home screen it stays.</p>`, `<button class="g-link g-stop">Go on in Safari</button>`) }
 /* Somebody who started in the browser takes the data along */
 S.install = () => ({ day: 'thu', html: S.me().html + sheet('Take GURU to your home screen', `<p>It opens like an app and works without internet. What you entered here does not move by itself, so take it along.</p>
 ${steps([['save', 'Save a backup', 'One file, on this phone.'], ...HOME, ['open', 'Open GURU there and tap “Restore a backup”', 'Choose the file you saved.']])}`, btn('Save a backup', 'is-wide', 'save')) })
