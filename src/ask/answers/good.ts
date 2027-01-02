@@ -266,7 +266,7 @@ function meetingAlternative(first: ChatPick | undefined, start: Date, data: AppD
   if (!first) return ''
   const next = bareDay(parseIsoDate(first.date), data, now)
   if (new Date(first.start!) < start) return ` If you do not want to wait, ${next} is good too.`
-  return ` If ${bareDay(start, data, now)} is not right, ${next} is next.`
+  return ` If ${bareDay(start, data, now)} is not right, ${next} is good too.`
 }
 
 function ordinaryMeeting(opening: string, first: ChatPick | undefined, slow: boolean, data: AppData, now: Date): string {

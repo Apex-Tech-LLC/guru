@@ -120,7 +120,7 @@ it('uses a solo meeting in both timing intents, including a meeting already runn
     expect(plain(monday.text)).toBe('You meet Alex on Monday at 10:30, and that is a good hour for you. Say it then.')
     for (const [purpose, use] of [['ask', 'Ask now.'], ['hard-talk', 'Say it now.'], ['sign', 'Sign now.']] as const) {
       const running = answer(q(intent, { people: ['dana'], purpose }), sam(), at(15, 10))
-      expect(plain(running.text)).toMatch(new RegExp(`^You are with Dana until 3:30, and that is your best hour\\. ${use.replace('.', '\\.')} If today is not right, Tuesday is next\\.$`))
+      expect(plain(running.text)).toMatch(new RegExp(`^You are with Dana until 3:30, and that is your best hour\\. ${use.replace('.', '\\.')} If today is not right, Tuesday is good too\\.$`))
       checkReply(running, sam(), at(15, 10), { astro: purpose === 'sign' })
     }
   }

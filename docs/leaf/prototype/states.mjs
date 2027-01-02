@@ -43,7 +43,7 @@ const open = draft => ({ type: 'draft', state: 'open', draft })
 const walk = { kind: 'meeting', title: 'Walk with Linh', start: '2027-01-09T20:00:00.000Z', minutes: 60, personIds: ['linh'], names: [] }
 const bank = { id: 'bank', text: 'Call the bank', due: '2027-01-08', at: '10:00', createdAt: '2027-01-07T22:00:00.000Z' }
 const asked = talk([
-  ['When should I ask Dana for more budget?', 'You meet Dana today at 3, and that is your best hour. Ask then. If today is not right, Tuesday is next.', [{ type: 'dates', purpose: 'ask', personId: 'dana', title: 'Ask Dana for more budget', picks: [
+  ['When should I ask Dana for more budget?', 'You meet Dana today at 3, and that is your best hour. Ask then. If today is not right, Tuesday is good too.', [{ type: 'dates', purpose: 'ask', personId: 'dana', title: 'Ask Dana for more budget', picks: [
     { date: '2027-01-07', start: '2027-01-07T23:00:00.000Z', end: '2027-01-07T23:30:00.000Z', kind: 'best', meetingId: 'm1' },
     { date: '2027-01-12', start: '2027-01-12T22:50:00.000Z', end: '2027-01-12T23:50:00.000Z', kind: 'good', text: 'Good for both of you' }] }]],
   ['Note on Linh: keys on the 28th', 'I will keep this with Linh.', [open({ kind: 'note', personId: 'linh', text: 'Keys on the 28th', again: { date: '2027-01-28', on: true } })], ['What do I say to Dana first?', 'How is Monday?', 'Who should I write to?']],
