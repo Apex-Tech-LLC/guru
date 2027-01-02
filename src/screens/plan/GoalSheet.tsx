@@ -25,23 +25,30 @@ import { tell } from '../../lib/tell'
 import type { SheetProps } from '../../lib/sheet'
 import type { Horizon } from '../../types'
 import { focusMissing } from '../../lib/focus'
+import { draftAt, settleDraft } from '../../ask/cards'
 import { enterSave } from './helpers'
 import '../../styles/screens/plan.css'
 const spans = ['week', 'month', 'year', 'life'] as const
 export default function GoalSheet({ id, values, close }: SheetProps) {
   const data = useApp(),
     [opened] = useState(() => data.goals.find((g) => g.id === id)),
+    // "Change" on a card of Ask: the sheet starts from what the card proposed, as long as the card is still open.
+    [proposed] = useState(() => {
+      const card = id ? null : draftAt(data, values.card)
+      return card?.kind === 'goal' ? card : null
+    }),
     initial = {
-      title: opened?.title ?? '',
+      title: opened?.title ?? proposed?.title ?? '',
       horizon:
         opened?.horizon ??
+        proposed?.horizon ??
         (spans.includes(values.for as Horizon)
           ? (values.for as Horizon)
           : 'week'),
-      habit: !!opened?.perWeek,
-      perWeek: opened?.perWeek ?? 3,
+      habit: !!(opened?.perWeek ?? proposed?.perWeek),
+      perWeek: opened?.perWeek ?? proposed?.perWeek ?? 3,
     }
-  const [draft, set, clear, left] = useDraft(`goal:${id ?? 'new'}`, initial),
+  const [draft, set, clear, left] = useDraft(`goal:${proposed ? values.card : id ?? 'new'}`, initial),
     [missing, mark] = useState(false),
     [error, fail] = useState(''),
     box = useRef<HTMLDivElement>(null)
@@ -76,6 +83,7 @@ export default function GoalSheet({ id, values, close }: SheetProps) {
       tell(result, '')
       return
     }
+    if (proposed && result.value) settleDraft(values.card, result.value as string)
     clear()
     close()
     tell(result, id ? 'Goal saved' : 'Goal added')
