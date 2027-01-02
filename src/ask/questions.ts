@@ -1,40 +1,45 @@
-import { even, horizon, meaning, result, timed, W, type Line } from './words'
+import { even, horizon, meaning, questionOrder, result, timed, W, type Line, type Meaning } from './words'
 import type { Understood } from './types'
 
+type Shape = typeof questionOrder[number]
+const shapes: Record<Shape, (s: Line) => Understood | undefined> = {
+  thanks: s => W.thanks.test(s.key) ? result(s, 'thanks') : undefined,
+  upset: s => W.upset.test(s.key) ? result(s, 'upset') : undefined,
+  hello: s => W.hello.test(s.key) ? result(s, 'hello') : undefined,
+  idiom: s => W.idiom.test(s.key) ? result(s, 'chat') : undefined,
+  help: s => byTopic(s, 'help', 'help'),
+  outside: s => byTopic(s, 'outside', 'not-mine'),
+  charts: s => byTopic(s, 'charts', 'charts'),
+  calendar: s => W.queryDate.test(s.key) || W.memorial.test(s.text) || meaning(s.key, 'festival') ? calendarQuestion(s) : undefined,
+  prep: s => W.prep.test(s.key) ? timed(s, 'prep', next(s)) : undefined,
+  open: s => W.open.test(s.key) ? timed(s, 'open') : undefined,
+  goals: s => W.goals.test(s.key) ? timed(s, 'goals', { ...(horizon(s.key) ? { horizon: horizon(s.key) } : {}), ...(W.done.test(s.key) ? { done: true } : {}) }) : undefined,
+  worked: s => W.worked.test(s.key) ? result(s, 'worked', W.hours.test(s.key) ? { topic: 'hours' } : {}) : undefined,
+  known: s => W.known.test(s.key) ? result(s, 'known', W.family.test(s.key) ? { topic: 'family' } : {}) : undefined,
+  birthday: s => W.birthday.test(s.key) ? result(s, 'birthday', { ...(W.mine.test(s.key) ? { what: 'mine' } : {}), ...next(s) }) : undefined,
+  reach: s => W.reach.test(s.key) ? result(s, 'reach') : undefined,
+  back: s => W.back.test(s.key) ? timed(s, 'back', W.pastMeeting.test(s.key) ? { what: 'meetings' } : {}) : undefined,
+  free: s => W.free.test(s.key) ? timed(s, 'free') : undefined,
+  agenda: s => W.agenda.test(s.key) && !W.whenAsk.test(s.key) && !W.dayAsk.test(s.key) && !(W.hourAsk.test(s.key) && W.best.test(s.key)) ? timed(s, 'agenda', next(s)) : undefined,
+  match: s => W.match.test(s.key) && (hasPerson(s) || W.animals.test(s.key)) ? result(s, 'match', W.animals.test(s.key) ? { topic: 'animals' } : {}) : undefined,
+  person: s => W.person.test(s.key) && (hasPerson(s) || W.refer.test(s.key)) ? person(s) : undefined,
+  life: s => W.life.test(s.key) ? result(s, 'life', topic(s)) : undefined,
+  year: s => W.year.test(s.key) && (W.commandQuestion.test(s.key) || W.day.test(s.key) || W.yearShape.test(s.key)) ? timed(s, 'year', topic(s)) : undefined,
+  rate: s => W.rate.test(s.key) && s.when ? timed(s, 'rate', { pick: W.rateBad.test(s.key) ? 'worst' : 'best' }) : undefined,
+  'good-hour': s => (W.good.test(s.key) && s.time.start) || (W.canActivity.test(s.key) && s.when) ? timeQuestion(s, 'good-time') : undefined,
+  'best-time': s => W.whenAsk.test(s.key) || (W.best.test(s.key) && (W.hourAsk.test(s.key) || W.dayAsk.test(s.key))) ? timeQuestion(s, 'best-time') : undefined,
+  'good-time': s => W.good.test(s.key) && (s.when || meaning(s.key, 'purpose')) ? timeQuestion(s, 'good-time') : undefined,
+  feeling: s => byTopic(s, 'feeling', 'feeling'),
+  day: s => s.when && ((W.day.test(s.key) && (W.commandQuestion.test(s.key) || W.broadDayQuestion.test(s.key))) || !even(s.time.rest).key) ? timed(s, 'day', { ...(W.avoid.test(s.key) ? { topic: 'skip' } : W.focus.test(s.key) ? { topic: 'do' } : {}), ...(W.worst.test(s.key) ? { pick: 'worst' } : {}) }) : undefined,
+}
 export function questions(s: Line): Understood | undefined {
-  const k = s.key
-  if (W.thanks.test(k)) return result(s, 'thanks')
-  if (W.upset.test(k)) return result(s, 'upset')
-  if (W.hello.test(k)) return result(s, 'hello')
-  if (W.idiom.test(k)) return result(s, 'chat')
-  const help = meaning(k, 'help')
-  if (help) return result(s, 'help', { topic: help })
-  const outside = meaning(k, 'outside')
-  if (outside) return result(s, 'not-mine', { topic: outside })
-  const charts = meaning(k, 'charts')
-  if (charts) return result(s, 'charts', { topic: charts })
-  if (W.queryDate.test(k) || W.memorial.test(s.text) || meaning(k, 'festival')) return calendarQuestion(s)
-  if (W.prep.test(k)) return timed(s, 'prep', { ...(W.next.test(k) ? { next: true } : {}) })
-  if (W.open.test(k)) return timed(s, 'open')
-  if (W.goals.test(k)) return timed(s, 'goals', { ...(horizon(k) ? { horizon: horizon(k) } : {}), ...(W.done.test(k) ? { done: true } : {}) })
-  if (W.worked.test(k)) return result(s, 'worked', { ...(W.hours.test(k) ? { topic: 'hours' } : {}) })
-  if (W.known.test(k)) return result(s, 'known', { ...(W.family.test(k) ? { topic: 'family' } : {}) })
-  if (W.birthday.test(k)) return result(s, 'birthday', { ...(W.mine.test(k) ? { what: 'mine' } : {}), ...(W.next.test(k) ? { next: true } : {}) })
-  if (W.reach.test(k)) return result(s, 'reach')
-  if (W.back.test(k)) return timed(s, 'back', { ...(W.pastMeeting.test(k) ? { what: 'meetings' } : {}) })
-  if (W.free.test(k)) return timed(s, 'free')
-  if (W.agenda.test(k) && !W.whenAsk.test(k) && !W.dayAsk.test(k) && !(W.hourAsk.test(k) && W.best.test(k))) return timed(s, 'agenda', { ...(W.next.test(k) ? { next: true } : {}) })
-  if (W.match.test(k) && (s.who.ids.length || s.who.ambiguous.length || W.animals.test(k))) return result(s, 'match', { ...(W.animals.test(k) ? { topic: 'animals' } : {}) })
-  if (W.person.test(k) && (s.who.ids.length || s.who.ambiguous.length || W.refer.test(k))) return person(s)
-  if (W.life.test(k)) return result(s, 'life', topic(s))
-  if (W.year.test(k) && (W.commandQuestion.test(k) || W.day.test(k) || W.yearShape.test(k))) return timed(s, 'year', topic(s))
-  if (W.rate.test(k) && s.when) return timed(s, 'rate', { pick: W.rateBad.test(k) ? 'worst' : 'best' })
-  if ((W.good.test(k) && s.time.start) || (W.canActivity.test(k) && s.when)) return timeQuestion(s, 'good-time')
-  if (W.whenAsk.test(k) || (W.best.test(k) && (W.hourAsk.test(k) || W.dayAsk.test(k)))) return timeQuestion(s, 'best-time')
-  if (W.good.test(k) && (s.when || meaning(k, 'purpose'))) return timeQuestion(s, 'good-time')
-  const feeling = meaning(k, 'feeling')
-  if (feeling) return result(s, 'feeling', { topic: feeling })
-  if (s.when && ((W.day.test(k) && (W.commandQuestion.test(k) || W.broadDayQuestion.test(k))) || !even(s.time.rest).key)) return timed(s, 'day', { ...(W.avoid.test(k) ? { topic: 'skip' } : W.focus.test(k) ? { topic: 'do' } : {}), ...(W.worst.test(k) ? { pick: 'worst' } : {}) })
+  for (const name of questionOrder) { const u = shapes[name](s); if (u) return u }
+}
+const hasPerson = (s: Line) => s.who.ids.length || s.who.ambiguous.length
+const next = (s: Line): Partial<Understood> => W.next.test(s.key) ? { next: true } : {}
+function byTopic(s: Line, group: Meaning, intent: Understood['intent']): Understood | undefined {
+  const topic = meaning(s.key, group) as string | undefined
+  if (topic) return result(s, intent, { topic })
 }
 function topic(s: Line): Partial<Understood> { const t = meaning(s.key, 'topic'); return t ? { topic: t } : {} }
 export function person(s: Line): Understood {

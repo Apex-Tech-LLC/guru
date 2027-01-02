@@ -55,6 +55,11 @@ export const meanings = {
   charts: { tuvi: 'tu vi', bazi: 'bazi|ba zi|bat tu', western: 'rising sign|chart|zodiac|horoscope|sun sign|cung hoang dao', places: 'where in the world|astrocartograph|noi nao.*hop' },
   festival: { tet: 'tet', 'full-moon': 'full moon', 'mid-autumn': 'mid autumn|trung thu' },
 } as const
+export const questionOrder = [
+  'thanks', 'upset', 'hello', 'idiom', 'help', 'outside', 'charts', 'calendar', 'prep', 'open', 'goals',
+  'worked', 'known', 'birthday', 'reach', 'back', 'free', 'agenda', 'match', 'person', 'life', 'year',
+  'rate', 'good-hour', 'best-time', 'good-time', 'feeling', 'day',
+] as const
 export const W = {
   broadDayQuestion: /\b(?:the nao|sao roi|ra sao|nen tap trung|nen tranh|energy|how.*looks?)\b/u,
   activityTail: /\s+(?:duoc khong|co on khong|duoc ko|dc ko|okay|ok)$/u,
@@ -78,7 +83,7 @@ export const W = {
   canActivity: /^(?:can|could|should) i\b/u,
   actualQuery: /\b(?:da luu|nhung gi roi|da viet|la thu may|la khi nao)\b/u,
   yearShape: /\b(?:phase|theme|shaping|nam.*co phai)\b/u,
-  predicate: /\b(?:hates|likes|prefers|allergic|ghet|thich|di ung)\b/u,
+  predicate: /\b(?:is|has|was|hates|likes|loves|prefers|works|lives|allergic|ghet|thich|la|song|di ung)\b/u,
   plainWord: /^(?:love|money|work|health|home|tinh yeu|tien|cong viec|suc khoe|gia dinh)$/u,
   addressHead: /^(?:(?:hey|hi|hello)\s+guru\b|guru\s*(?:ơi|oi)?\b)[\s,:!–-]*/iu,
   homeTail: /\b(?:ve|o) nha[.!?]*$/u,
