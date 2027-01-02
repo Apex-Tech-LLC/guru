@@ -9,6 +9,17 @@ import type { Person } from '../../src/types'
 import { losAngeles, sampleChart, withDeviceZone } from '../fixtures/leaf/chart'
 
 describe('planning time with another person', () => {
+  it('keeps every free candidate for Ask and judges exact fractional-clock hours without losing a minute', () => withDeviceZone('America/Los_Angeles', () => {
+    const me = { chart: sampleChart(), place: losAngeles }, them = { chart: natalChart({ date: '1991-02-17' }) }
+    for (const [hour, minute, minutes] of [[15, 50, 60], [14, 8, 45]]) {
+      const from = new Date(2027, 0, 12, hour, minute), end = new Date(+from + minutes * 60000)
+      const hours: [number, number] = [hour + minute / 60, end.getHours() + end.getMinutes() / 60]
+      const all = sharedTimes(me, them, from, 1, { hours, weekdays: [2], all: true, minutes })
+      expect(all.some(w => +w.start === +from && +w.end === +end)).toBe(true)
+    }
+    const from = new Date(2027, 0, 12)
+    expect(sharedTimes(me, them, from, 2, { hours: [9, 17], weekdays: [1, 2, 3, 4, 5], all: true }).length).toBeGreaterThan(3)
+  }))
   it('offers three future work windows on different eligible days, and can choose evenings instead', () => {
     const me = { chart: sampleChart(), place: losAngeles }, them = { chart: natalChart({ date: '1991-02-17', utcOffset: 0 }) }
     const from = new Date(2027, 2, 12, 15, 47)

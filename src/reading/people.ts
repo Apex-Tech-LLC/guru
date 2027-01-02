@@ -13,6 +13,7 @@ import { FOLLOW_UP_MESSAGES, MEETING_TOPICS, MESSAGES, OPENERS_BY_ELEMENT, PAIR_
 import { pick } from '../content/pick'
 import type { Line } from '../content/day'
 import { dayReading, hourNow, hourRead, type HourRead } from './day'
+import { workWeek } from './times'
 import { cap, dayNumber, readerOf, titleOf, type Face, type HourKind, type Reader, type State } from './shared'
 
 export interface PersonRow extends Face { sub: string; live: string; need: 'meeting' | 'follow-up' | 'birthday' | 'cold' | null; rank: number; lens: 'work' | 'personal' }
@@ -184,27 +185,32 @@ function pairs(p: Person, chart: NatalChart | null, r: Reader, used: Set<string>
   return result
 }
 
-export function shared(p: Person, chart: NatalChart | null, r: Reader, from = r.now, days = 8, taken: { start: Date; end: Date }[] = []): PersonReading['shared'] {
-  if (!chart || !r.chart || !p.birth?.date) return []
+export function shared(p: Person, chart: NatalChart | null, r: Reader, from = r.now, days = 8,
+  taken: { start: Date; end: Date }[] = [], count = 3, hours?: [number, number], activity = false,
+  avoid?: { start: Date; end: Date }[]): PersonReading['shared'] {
+  if (!chart || !r.chart || !p.birth?.date || count <= 0) return []
   const settings = r.data.settings, work = lensOf(p) === 'work'
   const me = { chart: r.chart, place: r.place }, them = { chart, place: p.lives,
-    hours: work ? settings.workHours : [8, 21] as [number, number], weekdays: work ? settings.workdays : [0, 1, 2, 3, 4, 5, 6] }
-  const opts = { tune: r.tuneFor(r.now), taken }
+    hours: work ? settings.workHours : [8, 21] as [number, number], weekdays: work ? workWeek(settings) : [0, 1, 2, 3, 4, 5, 6] }
+  const opts = { tune: r.tuneFor(r.now), taken, all: count !== 3,
+    ...(count === Infinity ? { lengths: [60, 50, 40, 30], avoid } : {}), localClock: !activity }
   let windows: SharedWindow[]
-  if (lensOf(p) === 'work') windows = sharedTimes(me, them, from, days, { ...opts, hours: settings.workHours, weekdays: settings.workdays })
+  if (hours) windows = sharedTimes(me, them, from, days, { ...opts, hours, weekdays: work ? workWeek(settings) : [0, 1, 2, 3, 4, 5, 6] })
+  else if (work) windows = sharedTimes(me, them, from, days, { ...opts, hours: settings.workHours, weekdays: workWeek(settings) })
   else windows = [
     ...sharedTimes(me, them, from, days, { ...opts, hours: [18, 21], weekdays: settings.workdays }),
     ...sharedTimes(me, them, from, days, { ...opts, hours: [9, 21], weekdays: [0, 1, 2, 3, 4, 5, 6].filter(d => !settings.workdays.includes(d)) }),
   ]
   windows.sort((a, b) => b.level - a.level || a.start.getTime() - b.start.getTime())
+  if (count === Infinity) return windows.map(w => ({ ...w, key: dayKey(w.start), numeral: w.start.getDate(), when: '' }))
   const best: SharedWindow[] = [], dates = new Set<string>()
   for (const w of windows) {
     if (dates.has(isoDate(w.start))) continue
     dates.add(isoDate(w.start)); best.push(w)
-    if (best.length === 3) break
+    if (best.length === count) break
   }
   for (const w of windows) {
-    if (best.length >= 3) break
+    if (best.length >= count) break
     if (best.some(b => b.start < w.end && b.end > w.start)) continue
     best.push(w)
   }

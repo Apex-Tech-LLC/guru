@@ -15,7 +15,7 @@ const timeCard = rs => `<div class="g-card g-acard">${rows(rs)}</div>`
 const draft = (kind, text, more = '') => `<div class="g-card g-draft"><p class="g-sub">${kind}</p><p class="g-voice">${text}</p>${more}<div class="g-btns">${btn('Save', 'is-small')}${btn('Change', 'is-quiet is-small')}</div></div>`
 S.ask = () => { const n = G.dana.next, then = G.dana.shared[1]; return { day: 'thu', html: askPage(`<div class="g-talk">
 ${mine('When should I ask Dana for more budget?')}
-${says('You meet Dana today at 3, and that is your best hour. Ask then. If today is not right, Tuesday is next.', timeCard([row({ lead: sw(n.hour.kind), title: n.when, sub: n.title, end: chev, tag: 'a' }), row({ lead: sw('good'), title: then.when, sub: 'Good for both of you', end: ib('add', 'Add to calendar') })]))}
+${says('You meet Dana today at 3, and that is your best hour. Ask then. If today is not right, Tuesday is good too.', timeCard([row({ lead: sw(n.hour.kind), title: n.when, sub: n.title, end: chev, tag: 'a' }), row({ lead: sw('good'), title: then.when, sub: 'Good for both of you', end: ib('add', 'Add to calendar') })]))}
 ${mine('Note on Linh: keys on the 28th')}
 ${says('I will keep this with Linh.', draft('Note for Linh', 'Keys on the 28th', `<div class="g-rows">${row({ title: 'Show it again on 28 January', end: toggle('Show it again on 28 January', true) })}</div>`))}
 ${nextq('What do I say to Dana first?', 'How is Monday?', 'Who should I write to?')}</div>`) } }

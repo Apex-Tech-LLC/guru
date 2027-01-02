@@ -8,6 +8,13 @@ import { findDates, type Purpose } from '../../src/engine/finddate'
 import { losAngeles, sampleChart } from '../fixtures/leaf/chart'
 
 describe('finding dates for a real purpose', () => {
+  it('puts days with a usable activity time ahead of higher-scoring unavailable days', () => {
+    for (const selected of [[8, 10, 12], [9, 11, 13]]) {
+      const picks = findDates({ chart: sampleChart(), from: new Date(2027, 0, 7), days: 10,
+        available: day => selected.includes(day.getDate()) })
+      expect(picks.map(p => parseIsoDate(p.date).getDate()).sort((a, b) => a - b)).toEqual(selected)
+    }
+  })
   it('returns spaced, eligible picks with reasons drawn from their own contributions', () => {
     const chart = sampleChart()
     const targets: Record<Purpose, string[]> = { ask: ['Jupiter', 'Venus', 'Sun'], 'hard-talk': ['Mercury', 'Saturn'], 'first-meeting': ['Venus', 'Ascendant'],

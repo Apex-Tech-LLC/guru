@@ -149,7 +149,7 @@
 
 ? When should I ask Dana for more budget?
 = best-time people=dana purpose=ask text="ask Dana for more budget"
-> You meet Dana today at 3, and that is your best hour. Ask then. If today is not right, Tuesday is next.
+> You meet Dana today at 3, and that is your best hour. Ask then. If today is not right, Tuesday is good too.
 + dates ask dana "Ask Dana for more budget"
   2027-01-07 15:00-15:30 best m1
   2027-01-12 14:50-15:50 good "Good for both of you"
@@ -163,16 +163,17 @@
 
 ? When should I ask Dana for more budget?
 = best-time people=dana purpose=ask text="ask Dana for more budget"
-> You meet Dana today at 3, and that is your best hour. Ask then. If today is not right, Tuesday is next.
+> You meet Dana today at 3, and that is your best hour. Ask then. If today is not right, Tuesday is good too.
 + dates ask dana "Ask Dana for more budget"
   2027-01-07 15:00-15:30 best m1
   2027-01-12 14:50-15:50 good "Good for both of you"
 - What do I say to Dana first? | What if Dana says no? | Another time
 ?? and Linh?
 = best-time people=linh purpose=ask
-> Your next good time to ask Linh is on Tuesday from 8 to 9 pm. It is good for both of you.
+> Your best time to ask Linh is on Tuesday from 8 to 9 pm. It is good for both of you.
 + dates ask linh "Time with Linh"
   2027-01-12 20:00-21:00 good "Good for both of you"
+  2027-01-11 18:00-19:00 good "Good for both of you"
   2027-01-14 19:20-20:20 good "Good for both of you"
 - Add it to my calendar | How does Linh like to be asked? | Another time
 
@@ -228,7 +229,7 @@
 
 ? best day this month to ask Dana for a promotion
 = best-time unit=day when=month:2027-01-01..2027-01-31 people=dana purpose=ask text="ask Dana for a promotion"
-> You meet Dana today at 3, and that is your best hour. Ask then. If today is not right, Wednesday is next.
+> You meet Dana today at 3, and that is your best hour. Ask then. If today is not right, Wednesday is good too.
 + dates ask dana "Ask Dana for a promotion"
   2027-01-07 15:00-15:30 best m1
   2027-01-13 15:30-16:00 best
@@ -339,6 +340,194 @@
 + rows
   [people] Add the birth year -> sheet person minh field=year
 - Add it to my calendar | Another time | What is open with Minh?
+
+# What has its hours keeps them
+? When is a good time for lunch with Linh?
+= best-time people=linh purpose=together text="lunch with Linh"
+> Your next good time with Linh is on Monday from 12:40 to 1:40 pm. It is good for both of you.
++ dates together linh "Lunch with Linh"
+  2027-01-11 12:40-13:40 good "Good for both of you"
+  2027-01-13 12:30-13:30 good "Good for both of you"
+  2027-01-14 13:00-14:00 good "Good for both of you"
+- Add it to my calendar | How does Linh like to be asked? | Another time
+?? Another time
+= other of=best-time people=linh purpose=together text="lunch with Linh"
+> Then Sunday, 17 January, from 1 to 2 pm. It is good for both of you.
++ dates together linh "Lunch with Linh"
+  2027-01-17 13:00-14:00 good "Good for both of you"
+- Add it to my calendar | How does Linh like to be asked? | Another time
+?? Add it to my calendar
+= save of=best-time people=linh when=* purpose=together text="lunch with Linh"
+> That is a good hour for both of you.
++ draft meeting "Lunch with Linh" 2027-01-17 13:00+60 linh
+- How does Linh like to be asked? | What do I have on 17 January?
+
+? When is a good time for dinner with Mom next week?
+= best-time people=mom when=week:2027-01-10..2027-01-16 purpose=together text="dinner with Mom"
+> Your best time with Mom is on Wednesday from 6:50 to 7:50 pm. It is good for both of you.
++ dates together mom "Dinner with Mom"
+  2027-01-13 18:50-19:50 good "Good for both of you"
+  2027-01-11 19:10-20:10 good "Good for both of you"
+  2027-01-14 19:30-20:30 good "Good for both of you"
+- Add it to my calendar | What is open with Mom? | Another time
+
+? Is this weekend good for dinner with Mom?
+= good-time people=mom when=weekend:2027-01-09..2027-01-10 purpose=together text="dinner with Mom"
+> Your best time with Mom is on Saturday from 6:20 to 7:20 pm. It is good for both of you.
++ dates together mom "Dinner with Mom"
+  2027-01-09 18:20-19:20 good "Good for both of you"
+- Add it to my calendar | What is open with Mom? | Another time
+
+? Best time for drinks with Linh this week?
+= best-time people=linh when=week:2027-01-03..2027-01-09 text="drinks with Linh"
+> No hour this week stands out for both of you, but today from 7:10 to 8:10 pm is the best of it.
++ dates - linh "Drinks with Linh"
+  2027-01-07 19:10-20:10 even
+- Another day | How does Linh like to be asked? | How is today?
+
+? Is Saturday good for lunch with Linh?
+= good-time people=linh when=2027-01-09 purpose=together text="lunch with Linh"
+> No hour on Saturday stands out for both of you, but from 1:10 to 2 pm is the best of it.
++ dates together linh "Lunch with Linh"
+  2027-01-09 13:10-14:00 even
+- Add it to my calendar | How does Linh like to be asked? | Another time
+
+? Is 1 pm tomorrow good for lunch with Linh?
+= good-time people=linh when=2027-01-08T13:00 purpose=together text="lunch with Linh"
+> It is a good hour for you. Monday from 12:40 to 1:40 pm is good for both of you.
++ dates together linh "Lunch with Linh"
+  2027-01-11 12:40-13:40 good "Good for both of you"
+  2027-01-08 13:00-14:00 good
+- Add it to my calendar | How does Linh like to be asked? | Another time
+
+? When is a good time for lunch tomorrow?
+= best-time when=2027-01-08 purpose=together text="lunch"
+> Your best time for it tomorrow is from 1:10 to 2 pm.
++ dates together "Lunch"
+  2027-01-08 13:10-14:00 good
+- Add it to my calendar | Another time | How is tomorrow?
+?? Another time
+= other of=best-time when=2027-01-08 purpose=together text="lunch"
+> That was the only good one tomorrow. Then Wednesday, from 12:50 to 2 pm.
++ dates together "Lunch"
+  2027-01-13 12:50-14:00 good
+- Add it to my calendar | Another time | How is Wednesday?
+
+? Is Saturday good for lunch?
+= good-time when=2027-01-09 purpose=together text="lunch"
+> No hour stands out for it on Saturday, but from 1:10 to 2 pm is the best of it.
++ dates together "Lunch"
+  2027-01-09 13:10-14:00 even
+- Add it to my calendar | Another day | How is Saturday?
+?? Another day
+= other of=good-time unit=day when=2027-01-09 purpose=together text="lunch"
+> Then Wednesday, from 12:50 to 2 pm.
++ dates together "Lunch"
+  2027-01-13 12:50-14:00 good
+- Add it to my calendar | Another day | How is that day?
+
+? Is Monday good for lunch?
+= good-time when=2027-01-11 purpose=together text="lunch"
+> No hour stands out for it on Monday. Any time from 11:30 am to 2 pm is fine.
++ dates together "Lunch"
+  2027-01-11 11:30-14:00 even
+- Add it to my calendar | Another day | How is Monday?
+?? Add it to my calendar
+= save of=good-time when=* purpose=together text="lunch"
+> That works. It is an ordinary hour for you.
++ draft meeting "Lunch" 2027-01-11 11:30+60
+- How is Monday? | What do I have on Monday?
+
+? Which day next week is best for dinner?
+= best-time unit=day when=week:2027-01-10..2027-01-16 purpose=together text="dinner"
+> Wednesday is your best day for it next week. Your best time is from 6:20 to 7:10 pm.
++ dates together "Dinner"
+  2027-01-13 18:20-19:10 good
+  2027-01-12 18:30-19:10 good
+  2027-01-14 19:40-20:20 good
+- Add it to my calendar | Another day | How is that day?
+
+# A day without work, a slow day and a slow hour
+? Is Sunday good for a talk with Dana?
+= good-time people=dana when=2027-01-10 purpose=together text="a talk with Dana"
+> Sunday is not one of your workdays. Your next good time with Dana is on Monday from 2:40 to 3:40 pm. It is good for both of you.
++ dates together dana "A talk with Dana"
+  2027-01-11 14:40-15:40 good "Good for both of you"
+- Add it to my calendar | What do I say to Dana first? | Another time
+?? Another time
+= other of=good-time people=dana when=2027-01-10 purpose=together text="a talk with Dana"
+> Then Tuesday, from 2:50 to 3:50 pm. It is good for both of you.
++ dates together dana "A talk with Dana"
+  2027-01-12 14:50-15:50 good "Good for both of you"
+- Add it to my calendar | What do I say to Dana first? | Another time
+
+? Is this weekend good to ask Dana?
+= good-time people=dana when=weekend:2027-01-09..2027-01-10 purpose=ask text="ask Dana"
+> You have no workdays this weekend. Your next good time to ask Dana is on Monday from 2:40 to 3:40 pm. It is good for both of you.
++ dates ask dana "Ask Dana"
+  2027-01-11 14:40-15:40 good "Good for both of you"
+  2027-01-12 14:50-15:50 good "Good for both of you"
+  2027-01-13 15:10-16:10 good "Good for both of you"
+- Add it to my calendar | What do I say to Dana first? | Another time
+
+? When should I talk to Dana on Tuesday?
+= best-time people=dana when=2027-01-12 purpose=together text="talk to Dana"
+> Your best time with Dana on Tuesday is from 2:50 to 3:50 pm. It is good for both of you.
++ dates together dana "Talk to Dana"
+  2027-01-12 14:50-15:50 good "Good for both of you"
+- Add it to my calendar | What do I say to Dana first? | Another time
+?? Another time
+= other of=best-time people=dana when=2027-01-12 purpose=together text="talk to Dana"
+> Then Tuesday, from 1:50 to 2:50 pm. It is good for both of you.
++ dates together dana "Talk to Dana"
+  2027-01-12 13:50-14:50 good "Good for both of you"
+- Add it to my calendar | What do I say to Dana first? | Another time
+?? Another time
+= other of=best-time people=dana when=2027-01-12 purpose=together text="talk to Dana"
+> Then Tuesday, from 3:50 to 4:50 pm. It is good for both of you.
++ dates together dana "Talk to Dana"
+  2027-01-12 15:50-16:50 good "Good for both of you"
+- Add it to my calendar | What do I say to Dana first? | Another time
+
+? Is the 16th good to sign the lease?
+= good-time when=2027-01-16 purpose=sign text="sign the lease"
+> It is a slow day. Sunday, 17 January is better to sign.
++ dates sign "Sign the lease"
+  2027-01-17 13:30-15:30 best
+- Add it to my calendar | Another day | How is next week?
+?? Another day
+= other of=good-time unit=day when=2027-01-16 purpose=sign text="sign the lease"
+> Then Monday, 18 January, from 2:40 to 3:30 pm.
++ dates sign "Sign the lease"
+  2027-01-18 14:40-15:30 best
+- Add it to my calendar | Another day | How is that day?
+
+? Is the 15th good to ask Dana?
+= good-time people=dana when=2027-01-15 purpose=ask text="ask Dana"
+> It is a slow day. Tuesday is better to ask Dana.
++ dates ask dana "Ask Dana"
+  2027-01-12 14:50-15:50 good "Good for both of you"
+- Add it to my calendar | What do I say to Dana first? | Another time
+?? Another time
+= other of=good-time people=dana when=2027-01-15 purpose=ask text="ask Dana"
+> Then Wednesday, from 3:10 to 4:10 pm. It is good for both of you.
++ dates ask dana "Ask Dana"
+  2027-01-13 15:10-16:10 good "Good for both of you"
+- Add it to my calendar | What do I say to Dana first? | Another time
+
+? Is the 19th good to ask Priya?
+= good-time people=priya when=2027-01-19 purpose=ask text="ask Priya"
+> It is a slow day, but from 2:30 to 3:30 pm is good for both of you.
++ dates ask priya "Ask Priya"
+  2027-01-19 14:30-15:30 good "Good for both of you"
+- Add it to my calendar | How does Priya like to be asked? | Another time
+
+? Is 11 am tomorrow good to ask Dana?
+= good-time people=dana when=2027-01-08T11:00 purpose=ask text="ask Dana"
+> That hour is slow for you. From 3 to 4 pm is good for both of you.
++ dates ask dana "Ask Dana"
+  2027-01-08 15:00-16:00 good "Good for both of you"
+- Add it to my calendar | What do I say to Dana first? | Another time
 
 # Is that a good hour?
 ? Is 4 pm tomorrow good for signing the lease?

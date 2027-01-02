@@ -222,7 +222,7 @@
 # A time GURU recommended becomes a meeting
 ? When should I ask Dana for more budget?
 = best-time people=dana purpose=ask text="ask Dana for more budget"
-> You meet Dana today at 3, and that is your best hour. Ask then. If today is not right, Tuesday is next.
+> You meet Dana today at 3, and that is your best hour. Ask then. If today is not right, Tuesday is good too.
 + dates ask dana "Ask Dana for more budget"
   2027-01-07 15:00-15:30 best m1
   2027-01-12 14:50-15:50 good "Good for both of you"
@@ -241,7 +241,7 @@
 
 ? When should I ask Dana for more budget?
 = best-time people=dana purpose=ask text="ask Dana for more budget"
-> You meet Dana today at 3, and that is your best hour. Ask then. If today is not right, Tuesday is next.
+> You meet Dana today at 3, and that is your best hour. Ask then. If today is not right, Tuesday is good too.
 + dates ask dana "Ask Dana for more budget"
   2027-01-07 15:00-15:30 best m1
   2027-01-12 14:50-15:50 good "Good for both of you"

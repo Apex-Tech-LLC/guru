@@ -10,6 +10,8 @@ import { nextQuestions } from './wording'
 import { isoDate } from '../engine/dates'
 import { whoIsMeant } from './answers/who'
 import { bounds } from './answers/agenda'
+import { personChart } from '../engine/synastry'
+import { beginSearch } from './answers/choices'
 
 export const ANSWERS: Answers<Ability> = { ...days, ...people, ...write, ...memory, ...talk }
 function peopleNeeded(ability: Ability, u: Understood): number {
@@ -20,6 +22,7 @@ function peopleNeeded(ability: Ability, u: Understood): number {
 
 /** "Why?" and "another one" go to the ability that gave the answer before. */
 export function answer(u: Understood, data: AppData, now: Date, zone = Intl.DateTimeFormat().resolvedOptions().timeZone): Reply {
+  beginSearch()
   const externalWhy = u.intent === 'why' && u.of && [...WRITE_INTENTS, ...MEMORY_INTENTS, ...TALK_INTENTS].includes(u.of as never)
   if (externalWhy) return ANSWERS[u.of!](u, data, now, zone)
   let question = { ...u, people: u.people.filter(id => data.people.some(p => p.id === id)) }
@@ -45,7 +48,7 @@ export function answer(u: Understood, data: AppData, now: Date, zone = Intl.Date
     }
   }
   if (u.intent === 'why' && ability === 'help') question = { ...question, intent: 'help', topic: 'about' }
-  if (u.intent === 'other' && u.of && !['best-time', 'good-time', 'reach', 'say'].includes(u.of)) question = { ...question, intent: u.of }
+  if (u.intent === 'other' && u.of && !['best-time', 'good-time', 'reach', 'say', 'meeting'].includes(u.of)) question = { ...question, intent: u.of }
   const span = question.when
   const past = span && (span.to < isoDate(now) || bounds(span).end <= now)
   if (ability === 'day' && u.intent !== 'why') {
@@ -58,7 +61,8 @@ export function answer(u: Understood, data: AppData, now: Date, zone = Intl.Date
     && span
     && span.from !== span.to) {
     ability = 'best-time'
-    question = { ...question, intent: ability, unit: 'day' }
+    const person = question.people.length === 1 && data.people.find(p => p.id === question.people[0])
+    question = { ...question, intent: ability, ...(person && personChart(person) ? {} : { unit: 'day' as const }) }
   }
   if (ability === 'free' && past) { ability = 'agenda'; question = { ...question, intent: ability } }
   const aboutPeople = ['person', 'match', 'prep', 'open', 'birthday', 'reach', 'agenda', 'best-time', 'good-time'].includes(ability)

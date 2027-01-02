@@ -12,7 +12,8 @@ import type { PairPoint } from '../../../src/content/people'
 import { clockAtPlace } from '../../../src/engine/sky'
 import { verifyMatch } from '../../../src/engine/verify'
 import { normalise } from '../../../src/state/store'
-import { meetingRows, peopleRows, personReading, prepFor, reachFor, searchPeople, someoneToReach } from '../../../src/reading/people'
+import { meetingRows, peopleRows, personReading, prepFor, reachFor, searchPeople, shared, someoneToReach } from '../../../src/reading/people'
+import { readerOf } from '../../../src/reading/shared'
 import { checkText, sampleData } from './check'
 import { NOW, sam } from '../ask/check'
 import { withDeviceZone } from '../../fixtures/leaf/chart'
@@ -22,6 +23,20 @@ const person = (extra: Partial<Person> = {}): Person => ({ id: 'p', name: 'Chris
 function sample(): AppData { const d = sampleData(SAMPLE_BIRTH); d.people = samplePeople(now); d.meetings = sampleMeetings(now); return d }
 
 describe('people before a conversation', () => {
+  it('opens all daily activity candidates without applying the other person’s home clock', () => withDeviceZone('America/Los_Angeles', () => {
+    const data = sam(d => { d.settings.workdays = [] })
+    for (const id of ['linh', 'dana']) {
+      const p = data.people.find(p => p.id === id)!, chart = certainChart(personChart(p)!, p.birth!)
+      p.lives = { name: 'Tokyo', lat: 35.68, lon: 139.69, tz: 'Asia/Tokyo' }
+      const windows = shared(p, chart, readerOf(data, NOW), NOW, 8, [], Infinity, [11.5, 14], true)
+      expect(windows.length).toBeGreaterThan(3)
+      expect(windows.every(w => w.start.getHours() + w.start.getMinutes() / 60 >= 11.5 && w.end.getHours() <= 14)).toBe(true)
+      if (id === 'dana') expect(windows.every(w => [1, 2, 3, 4, 5].includes(w.start.getDay()))).toBe(true)
+      else expect(windows.some(w => [0, 6].includes(w.start.getDay()))).toBe(true)
+      expect(shared(p, chart, readerOf(data, NOW), NOW, 8, [], 5, [11.5, 14], true)).toHaveLength(5)
+      expect(shared(p, chart, readerOf(data, NOW), NOW, 8, [], 0, [11.5, 14], true)).toEqual([])
+    }
+  }))
   it('reads every role and sign at all three birthday levels, without guessing pronouns or using romance at work', () => {
     const data = sampleData(SAMPLE_BIRTH)
     for (const role of [...WORK_ROLES, ...PERSONAL_ROLES]) for (let month = 1; month <= 12; month++) for (const kind of ['full', 'partial', 'none']) {

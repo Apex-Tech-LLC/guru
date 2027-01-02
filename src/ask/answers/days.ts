@@ -15,7 +15,7 @@ import { agenda, free } from './agenda'
 import { life, whenIs, year } from './year'
 import { why } from './why'
 export { daySpan, dayWord } from './shared'
-import { daySpan, dayWord } from './shared'
+import { daySpan, dayWord, thatDay } from './shared'
 
 export function daysOf(span: Span): Date[] {
   const from = startOfDay(parseIsoDate(span.from)), count = dayNumber(parseIsoDate(span.to)) - dayNumber(from) + 1
@@ -73,6 +73,16 @@ const asOffered = (w: WindowRow) => ({ at: w.start.toISOString(), minutes: (+w.e
 export function timeWords(w: { start: Date; end: Date }, data: AppData, now: Date): string {
   const f = formatOf(data.settings)
   return +w.start <= +now && w.end > now ? `now, until ${f.time(w.end)}` : `from ${f.range(w.start, w.end)}`
+}
+
+/** The same time as the subject of a sentence: "From now until 11 am is good for both of you." */
+export const timeSubject = (w: { start: Date; end: Date }, data: AppData, now: Date): string =>
+  timeWords(w, data, now).replace(/^now, until/, 'from now until')
+
+/** A time with its day: "on Tuesday from 8 to 9 pm", "on Sunday, 17 January, from 1 to 2 pm", and while it runs "now, until 4:20 pm". */
+export function dayAndTime(w: { start: Date; end: Date }, data: AppData, now: Date, day = dayWord(w.start, data, now, true, true)): string {
+  const time = timeWords(w, data, now)
+  return time.startsWith('now') ? time : `${day}${/\d/.test(day) ? ',' : ''} ${time}`
 }
 
 function nearTet(day: Date): boolean {
@@ -186,7 +196,7 @@ const oneDay: Answer = (u, data, now) => {
     let next: WindowRow | undefined
     for (let i = 1; i <= 8 && !next; i++) next = dayReading(data, addDays(day, i), now).windows.find(w => w.kind === 'best')
     text = `${subject} is a ${r.quality} day${r.quality === 'strong' ? ', but' : ', and'} its good hours are over.`
-    if (next) text += ` Your next good time is ${dayWord(next.start, data, now, true, true)} ${timeWords(next, data, now)}.`
+    if (next) text += ` Your next good time is ${dayAndTime(next, data, now)}.`
   } else text = `${subject} is a ${r.quality} day. No hour stands out.`
   return {
     text,
@@ -203,7 +213,7 @@ function manyQuestions(u: Understood, data: AppData, now: Date, left: PlanDay[],
   const tet = span.kind === 'month' && daysOf(span).map(day => almanac(day).lunar).some(l => l.month === 1 && l.day === 1 && !l.leap)
   if (u.pick === 'worst') return [{ intent: 'day', when: span }, weekend, { intent: 'best-time', when: daySpan(now) }]
   if (month) return [
-    { intent: 'day', when: daySpan(parseIsoDate(best.date)), again: true },
+    thatDay(parseIsoDate(best.date), now),
     ...(tet ? [{ intent: 'when-is' as const, topic: 'tet' }] : []),
     nextWeek, { intent: 'when-is', topic: 'full-moon' }
   ]
@@ -289,7 +299,7 @@ const manyDays: Answer = (u, data, now) => {
     text = b
       ? a.quality === b.quality ? `Both days are ${a.quality}.` : `${a.weekday} is ${a.quality} and ${b.weekday} is ${b.quality}.`
       : `${cap(named(a.date))} is a ${a.quality} day.`
-    if (top?.best) text += ` Your best time is on ${top.weekday} ${timeWords(top.best, data, now)}.`
+    if (top?.best) text += ` Your best time is ${dayAndTime(top.best, data, now, `on ${top.weekday}`)}.`
     selected = left
   } else if (month) {
     const summary = longSummary(u, data, now, ranked, strong, best)
