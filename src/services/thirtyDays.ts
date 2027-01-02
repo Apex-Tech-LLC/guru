@@ -9,6 +9,8 @@ import { formatOf } from '../lib/format'
 import { commit } from '../state/store'
 import { calendarFile, type CalendarItem } from './calendarOut'
 
+/** What every event of GURU points back to. */
+export const todayLink = () => typeof location === 'undefined' ? '#/today' : new URL('#/today', location.href).href
 export const morningKinds: MorningKind[] = ['brief', 'window', 'prep', 'birthday', 'follow-up', 'date']
 export interface MorningPreview { day: DayReading; title: string; body: string; time: string }
 export interface ThirtyDays {
@@ -43,7 +45,7 @@ export function nearestReminder(value: number): number {
 const joined = (parts: string[]) => parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`
 const names: Record<MorningKind, [string, string]> = {
   brief: ['morning', 'mornings'], window: ['best time', 'best times'], prep: ['meeting', 'meetings'],
-  birthday: ['birthday', 'birthdays'], 'follow-up': ['follow-up', 'follow-ups'], date: ['date to remember', 'dates to remember'],
+  birthday: ['birthday', 'birthdays'], 'follow-up': ['reminder', 'reminders'], date: ['date to remember', 'dates to remember'],
 }
 export function countKinds(plan: ThirtyDays, kinds: MorningKind[]): string {
   return joined(morningKinds.filter(k => kinds.includes(k) && plan.counts[k]).map(k => `${plan.counts[k]} ${names[k][plan.counts[k] === 1 ? 0 : 1]}`))
@@ -59,12 +61,14 @@ export function prepareThirtyDays(data: AppData, now: Date, from = firstMorning(
   const hasBirth = !!data.profile.birth?.date && !data.profile.sampleBirth, first = parseIsoDate(from, 0), last = isoDate(addDays(first, 29)), f = formatOf(data.settings)
   const days = hasBirth ? Array.from({ length: 30 }, (_, i) => dayReading(own, addDays(first, i), now)) : []
   const dates: (PlanInput['dates'][number] & { name: string })[] = datesAhead(own, first, 30).map(d => ({ id: d.id, title: d.title, date: d.date, kind: d.kind, name: d.kind === 'birthday' ? firstName(own.people.find(p => p.id === d.personId)!.name) : d.title }))
-  for (const person of own.people) for (const follow of person.followUps) {
-    if (follow.doneAt || !follow.due || follow.due < from || follow.due > last || follow.due < isoDate(now)) continue
-    dates.push({ id: follow.id, title: `${firstName(person.name)}: ${follow.text}`, date: follow.due, kind: 'follow-up', name: firstName(person.name) })
+  const owners = [{ person: null, list: own.reminders }, ...own.people.map(person => ({ person, list: person.followUps }))]
+  for (const { person, list } of owners) for (const follow of list) {
+    if (follow.doneAt || !follow.due || follow.due < from || follow.due > last || follow.due < isoDate(now) || !follow.text.trim()) continue
+    const name = person ? firstName(person.name) : follow.text
+    dates.push({ id: follow.id, title: person ? `${name}: ${follow.text}` : follow.text, date: follow.due, at: follow.at, kind: 'follow-up', name })
   }
   const meetings = own.meetings.filter(m => new Date(m.start) >= first && isoDate(new Date(m.start)) <= last && +new Date(m.start) + m.minutes * 60000 > +now)
-  const link = typeof location === 'undefined' ? '#/today' : new URL('#/today', location.href).href
+  const link = todayLink()
   const all = calendarItems({ from, days: days.map(day => {
     const best = day.windows.find(w => w.kind === 'best')
     return { date: day.date, kind: morningTitle(day), say: day.say, best: best ? { start: best.start, end: best.end, what: best.title } : undefined }

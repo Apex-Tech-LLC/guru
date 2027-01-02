@@ -6,7 +6,7 @@ import { isStandalone } from './device'
 const screens: Record<string, string> = {today:'Today', plan:'Plan', people:'People', ask:'Ask', me:'Me', welcome:'Welcome', gate:'Invite', gatehome:'Home screen', app:'GURU'}
 const sheets: Record<string, string> = {
   why:'Why this day', share:'Share this day', rate:'Rate this day', 'find-day':'Find a day', date:'Date', dates:'Dates', goal:'Goal', review:'Review', chapter:'Chapter',
-  person:'Person', contacts:'Contacts', reach:'Reach out', note:'Note', 'follow-up':'Follow-up', meeting:'Meeting', prep:'Meeting preparation', debrief:'After a meeting', 'calendar-in':'Import a calendar',
+  person:'Person', contacts:'Contacts', reach:'Reach out', note:'Note', 'follow-up':'Reminder', meeting:'Meeting', prep:'Meeting preparation', debrief:'After a meeting', 'calendar-in':'Import a calendar',
   'lunar-birthday':'Lunar birthday', 'two-birthdays':'Two birthdays', mine:'Notes and reminders', where:'Where you are', hours:'Waking hours', work:'Work hours', look:'Appearance', clock:'Clock', restore:'Restore a backup', 'delete-all':'Delete everything', ai:'AI', server:'Server', chart:'Charts', 'calendar-out':'Calendar', 'ask-more':'Ask options', 'calendar-app':'Calendar app', install:'Home screen',
 }
 export function reportPlace(where: string): string {

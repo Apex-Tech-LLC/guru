@@ -845,4 +845,80 @@ export const checks = {
       assert.deepEqual(t.errors, [])
     })
   },
+  async whatYouWroteDown() {
+    const written = data => {
+      data.reminders.push({ id: 'bank', text: 'Call the bank', due: '2027-01-08', at: '10:00', createdAt: '2027-01-06T08:00:00.000Z' }, { id: 'paper', text: 'Buy rice paper', createdAt: '2027-01-06T19:00:00.000Z' }, { id: 'card', text: 'Buy a birthday card', due: '2027-01-06', createdAt: '2027-01-03T19:00:00.000Z', doneAt: '2027-01-06T19:00:00.000Z' })
+      data.notes.push({ id: 'plumber', at: '2027-01-04T19:00:00.000Z', text: 'The plumber said to wait with the paint until the wall is dry.' })
+    }
+    await withApp({ data: changed(written) }, async t => {
+      const sections = await t.page.locator('.g-main .g-sec-h h2').allTextContents()
+      assert.deepEqual(sections.slice(sections.indexOf('What you wrote down') - 1, sections.indexOf('What you wrote down') + 2), ['Mornings and calendar', 'What you wrote down', 'Settings'])
+      assert.equal(await sub(t, 'Your notes and reminders'), '4 to do, 1 note')
+      assert.equal(await sub(t, 'Dates to remember'), '3 dates, 1 of them lunar')
+      assert.equal(await t.page.locator('.g-sec', { has: t.page.getByRole('heading', { name: 'Settings', exact: true }) }).getByText('Dates to remember').count(), 0, 'the dates left Settings')
+      const d = await sheetOf(t, 'Your notes and reminders')
+      const headings = await d.locator('.g-sec-h h2, summary').allInnerTexts()
+      assert.deepEqual(headings.map(words), ['To do', 'Notes', 'Done'])
+      assert.equal(await d.getByRole('button', { name: /Buy rice paper/ }).count(), 1)
+      assert.ok(await d.getByText('Notes about people stand on their page.').isVisible())
+      // Ticked here, it stays where it is until the sheet closes, and the check takes it back
+      await d.getByRole('checkbox', { name: 'Done: Buy rice paper' }).click(); await toast(t, 'Done.')
+      assert.equal(await d.getByRole('checkbox', { name: 'Done: Buy rice paper' }).isChecked(), true)
+      await d.getByRole('checkbox', { name: 'Done: Buy rice paper' }).click()
+      assert.equal((await t.stored()).reminders.find(r => r.id === 'paper').doneAt, undefined)
+      // What is done goes back up to To do the moment its check is tapped
+      await d.getByText('Done', { exact: true }).evaluate(el => el.click())
+      await d.getByRole('checkbox', { name: 'Done: Buy a birthday card' }).click()
+      assert.equal((await t.stored()).reminders.find(r => r.id === 'card').doneAt, undefined)
+      await d.getByRole('button', { name: 'Buy a birthday card' }).waitFor()
+      await d.getByRole('button', { name: /plumber said/ }).click()
+      await d.getByRole('button', { name: 'Save' }).waitFor()
+      assert.match(await d.getByLabel('Note').inputValue(), /plumber said/)
+    })
+    await withApp({ data: changed(d => { written(d); d.reminders = d.reminders.map(r => ({ ...r, doneAt: '2027-01-06T19:00:00.000Z' })); d.notes = []; d.people.forEach(p => { p.followUps = [] }) }) }, async t => {
+      const d = await sheetOf(t, 'Your notes and reminders')
+      assert.ok(await d.getByText('Nothing is open.').isVisible())
+      assert.equal(await sub(t, 'Your notes and reminders'), 'Nothing here yet')
+    })
+    await withApp({ data: changed(d => { d.people.forEach(p => { p.followUps = [] }) }) }, async t => {
+      const d = await sheetOf(t, 'Your notes and reminders')
+      assert.ok(await d.getByText('Nothing here yet.').isVisible())
+      assert.ok(await d.getByText(/Remind me to call the bank tomorrow/).isVisible())
+      assert.equal(await d.getByRole('button', { name: 'Add a note', exact: true }).isVisible(), true)
+    })
+  },
+  async mineOpensSheetsAndComesBack() {
+    await withApp({}, async t => {
+      await viaToday(t)
+      const d = await sheetOf(t, 'Your notes and reminders')
+      await press(d, 'Add a reminder')
+      await d.getByLabel('What needs doing?').fill('Call the bank')
+      await press(d, 'Tomorrow')
+      await press(d, 'Save'); await toast(t, 'Reminder saved.')
+      await d.getByRole('heading', { name: 'Notes and reminders' }).waitFor()
+      await d.getByRole('button', { name: /Call the bank/ }).click()
+      await press(d, 'Delete'); await toast(t, 'Reminder deleted.')
+      await d.getByRole('heading', { name: 'Notes and reminders' }).waitFor()
+      assert.equal(await d.getByRole('button', { name: /Call the bank/ }).count(), 0)
+      await press(d, 'Add a note')
+      await d.getByLabel('Note').fill('Keys are under the mat')
+      await press(d, 'Save'); await toast(t, 'Note saved.')
+      await d.getByRole('heading', { name: 'Notes and reminders' }).waitFor()
+      assert.ok((await t.stored()).notes.some(n => n.text === 'Keys are under the mat'))
+      await d.getByRole('button', { name: /Keys are under the mat/ }).click()
+      await d.getByRole('button', { name: 'Close' }).click()
+      await d.getByRole('heading', { name: 'Notes and reminders' }).waitFor()
+      await d.getByRole('button', { name: 'Close' }).click(); await sheetGone(t)
+      assert.equal(await hash(t), '#/me')
+      await t.page.goBack(); await t.page.waitForFunction(() => location.hash === '#/today')
+    })
+    await withApp({}, async t => {
+      await viaToday(t)
+      const d = await sheetOf(t, 'Your notes and reminders')
+      await press(d, 'Add a reminder')
+      await d.getByLabel('What needs doing?').waitFor()
+      await t.page.goBack(); await sheetGone(t)
+      assert.equal(await hash(t), '#/me', 'Back from a sheet opened here leads to the page below')
+    })
+  },
 }

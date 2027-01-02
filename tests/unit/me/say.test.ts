@@ -4,7 +4,7 @@ import { emptyData } from '../../../src/state/store'
 import { formatOf } from '../../../src/lib/format'
 import {
   aiSub, backupSub, calendarAppSub, clockNote, clockSub, countItems, countsOf, datesSub, daysText, devicesText, holdsText, hoursSub, lastOneSub,
-  lookSub, morningSub, removesText, replacesText, savedOn, serverSub, spanText, staysText, testText, thirtySub, whereSub, workSub,
+  lookSub, mineSub, morningSub, removesText, replacesText, savedOn, serverSub, spanText, staysText, testText, thirtySub, whereSub, workSub,
 } from '../../../src/screens/me/say'
 
 const plain = (text: string | null) => text?.replace(/\u00a0/g, ' ')
@@ -74,6 +74,23 @@ describe('dates, look, clock and the small rows', () => {
     expect(morningSub('push', false, 'computer')).toBe('From your GURU server, on this computer')
     expect(morningSub('browser', false, 'phone')).toBe('Each morning, at a time your browser picks')
     expect(morningSub('browser', true, 'phone')).toBe('Your browser blocks notes from GURU. Allow them in its settings.')
+  })
+})
+
+describe('the line of your notes and reminders', () => {
+  const follow = (done = false) => ({ id: 'f', text: 'x', createdAt: '2027-01-01T00:00:00.000Z', ...(done ? { doneAt: '2027-01-02T00:00:00.000Z' } : {}) })
+  const note = { id: 'n', text: 'x', at: '2027-01-01T00:00:00.000Z' }
+  const made = (own: number, theirs: number, notes: number, done = 0) => ({
+    reminders: [...Array(own).fill(follow()), ...Array(done).fill(follow(true))], notes: Array(notes).fill(note),
+    people: [{ followUps: Array(theirs).fill(follow()), notes: [note, note] }] as never,
+  })
+  it('counts every open reminder, a person\'s too, and only your own notes', () => {
+    expect(mineSub(made(1, 1, 3, 4))).toBe('2 to do, 3 notes')
+    expect(mineSub(made(0, 2, 0))).toBe('2 to do')
+    expect(mineSub(made(1, 0, 0))).toBe('1 to do')
+    expect(mineSub(made(0, 0, 1))).toBe('1 note')
+    expect(mineSub(made(0, 0, 0, 3))).toBe('Nothing here yet')
+    expect(mineSub(made(0, 0, 0))).toBe('Nothing here yet')
   })
 })
 

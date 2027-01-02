@@ -291,5 +291,10 @@ button.g-notes{display:block;width:100%;text-align:left}
 @media (forced-colors:active){.g-btn,.g-chip,.g-card,.g-cell,.g-mini,.g-mark,.g-switch{border:1px solid}}
 
 .g-goal-title{text-align:left;min-height:2.75rem;overflow-wrap:anywhere}
+/* The text of a reminder is a 44 px target that takes a little less room than that, so its row is as high as the drawn one */
+.g-todo-t{text-align:left;min-height:2.75rem;margin:-.07rem 0;overflow-wrap:anywhere}
 .g-goal-title>span{display:flex;align-items:center;flex-wrap:wrap;gap:.25rem}
 .g-goal{padding:.625rem 0}
+/* What somebody wrote keeps its line breaks and never pushes the page wide. A ticked reminder stays, its words quiet */
+.g-note-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.g-todo.is-done .g-todo-t>b{font-weight:400;color:var(--text-2)}

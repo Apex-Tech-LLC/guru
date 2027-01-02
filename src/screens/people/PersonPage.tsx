@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Button, Check, Fold, Icon, IconButton, KindTag, LinkButton, Row, Rows, Section, Swatch, Tag, TextInput, Trait, type IconName } from '../../parts'
+import { Button, Fold, Icon, IconButton, KindTag, LinkButton, Row, Rows, Section, Swatch, Tag, TextInput, Trait, type IconName } from '../../parts'
 import type { Person } from '../../types'
 import type { PersonReading, TraitRow } from '../../reading/people'
 import { personReading } from '../../reading/people'
@@ -10,10 +10,11 @@ import { openSheet } from '../../lib/sheet'
 import { tell } from '../../lib/tell'
 import { useNow } from '../../lib/now'
 import { hrefOf } from '../../router'
-import { deletePerson, addNote, markContacted, tickFollowUp } from '../../state/actions'
+import { deletePerson, addNote, markContacted } from '../../state/actions'
 import { useDraft } from '../../state/drafts'
 import { useApp } from '../../state/store'
 import { callName } from './support'
+import ToDoItem from './ToDoItem'
 import { mailtoLink, telLink } from './ways'
 
 /** What a "Not known" fact asks for, as the field of the form that fills it. */
@@ -33,14 +34,6 @@ function Contact({ icon, href, children }: { icon: IconName; href: string; child
   return <a className="g-btn is-quiet is-small" href={href}><Icon name={icon} small />{children}</a>
 }
 
-function FollowUp({ id, personId, text, due }: { id: string; personId: string; text: string; due: string | null }) {
-  return <div className="g-row">
-    <Check label={`Done: ${text}`} onChange={() => tell(tickFollowUp(personId, id), 'Follow-up done.')} />
-    <button type="button" className="g-row-link" onClick={() => openSheet('follow-up', id, { with: personId })}>
-      <span className="g-row-t"><b>{text}</b>{due && <span>{due}</span>}</span></button>
-  </div>
-}
-
 function Next({ r, id, name }: { r: PersonReading; id: string; name: string }) {
   const n = r.next, first = r.shared[0]
   return <Section title="Next">
@@ -52,8 +45,8 @@ function Next({ r, id, name }: { r: PersonReading; id: string; name: string }) {
       <p className="g-voice is-s">Nothing planned.{first ? ` ${first.when} is good for both of you.` : ''}</p>
       <div className="g-btns g-foot"><Button kind="quiet" size="s" icon="plan" onClick={() => openSheet('meeting', null, { with: id, ...(first ? { at: first.start.toISOString() } : {}) })}>Plan time with {name}</Button></div>
     </>}
-    {r.open.length > 0 && <div className="g-rows">{r.open.map(f => <FollowUp key={f.id} id={f.id} personId={id} text={f.text} due={f.due} />)}</div>}
-    <LinkButton icon="plus" onClick={() => openSheet('follow-up', null, { with: id })}>Add a follow-up</LinkButton>
+    {r.open.length > 0 && <div className="g-rows">{r.open.map(f => <ToDoItem key={f.id} row={{ id: f.id, personId: id, text: f.text, sub: f.due, done: false }} />)}</div>}
+    <LinkButton icon="plus" onClick={() => openSheet('follow-up', null, { with: id })}>Add a reminder</LinkButton>
   </Section>
 }
 
