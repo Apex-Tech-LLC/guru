@@ -1,0 +1,155 @@
+after	question	intent	people	when	purpose	text	more
+-	hows today looking for me	day	-	2027-01-07	-	-	-
+-	is friday jan 15 a good day or nah	day || good-time	-	2027-01-15	-	-	-
+-	energy check for this saturday	day	-	2027-01-09	-	-	-
+-	how does the rest of my afternoon look	day	-	2027-01-07 afternoon	-	-	-
+-	best hour tomorrow to sign the Minh Tran contract	best-time	minh	2027-01-08	sign	sign the Minh Tran contract	-
+-	best time on tuesday to schedule a tough engineering interview	best-time	-	2027-01-12	first-meeting || hard-talk	*	-
+-	good hour today to call Mom about holiday plans without fighting	best-time || good-time	mom	2027-01-07	together || hard-talk	*	-
+-	what hour on jan 14 is best for signing lease papers	best-time	-	2027-01-14	sign	*	-
+-	good time tonight to tell Linh I cant make her trip	best-time || good-time	linh	2027-01-07 evening	hard-talk	*	-
+-	bad idea to sign contracts at 4:30pm today?	good-time	-	2027-01-07T16:30	sign	*	-
+-	would 11am friday be a good hour to send the investor update	good-time	-	2027-01-08T11:00	*	*	-
+-	is 2pm wednesday auspicious for opening the company bank account	good-time	-	2027-01-13T14:00	start || sign	*	-
+-	best day this month to ask Dana for a promotion	best-time	dana	2027-01-01..2027-01-31 || 2027-01-07..2027-01-31	ask	ask Dana for a promotion	unit=day
+-	what day in january should we announce the launch	best-time	-	2027-01-01..2027-01-31	launch	announce the launch	unit=day
+-	which day before the end of the month is good for closing deals	best-time	-	2027-01-01..2027-01-31 || 2027-01-07..2027-01-31 || 2027-01-07..2027-01-30	sign || finish	*	unit=day
+-	what is Minh Tran actually like under pressure	person	minh	-	*	*	*
+-	best way to give Priya blunt feedback without stressing her out	person	priya	-	*	*	situation=bad-news
+-	whens Linh Pham's bday again??	birthday	linh	-	-	-	-
+-	who havent i talked to in way too long	reach	-	-	-	-	-
+-	who in my circle am i neglecting lately	reach	-	-	-	-	-
+-	what makes Dana tick in 1:1s	person	dana	-	-	*	situation=cares
+-	what do i usually get wrong with Priya	person || worked	priya	-	-	-	*
+-	am i free tomorrow between 1 and 4	free	-	2027-01-08T13:00+180	-	-	-
+-	when is my next meeting w Dana Whitfield	agenda	dana	-	-	-	next=1
+-	any calls tonight?	agenda	-	2027-01-07 evening	-	-	-
+-	WHATS MY SCHEDULE TOMORROW MORNING	agenda	-	2027-01-08 morning	-	-	-
+-	remember that Linh is moving to Sunset in March	note	linh	*	-	Linh is moving to Sunset in March	-
+-	save that Minh Tran's daughter Maya just got into UCLA	note	minh	-	-	Minh Tran's daughter Maya just got into UCLA	-
+-	remember Will Chen is allergic to peanuts	note	will	-	-	Will Chen is allergic to peanuts	-
+-	save Mom's new medicare clinic is on Geary Blvd	note	mom	-	-	Mom's new medicare clinic is on Geary Blvd	-
+-	dont let me forget to order flowers for Linh's bday next fri	follow-up	linh	2027-01-15	-	order flowers for Linh's bday	-
+-	ping me tmrw at 9am to check flight checkin	follow-up	-	2027-01-08T09:00	-	check flight checkin	-
+-	I want to run three times a week starting monday	goal	-	*	-	run three times a week	horizon=week; perWeek=3
+-	trying to keep mornings before 10am completely meeting free	goal	-	*	-	keep mornings before 10am completely meeting free	*
+-	goal: sleep before midnight on weeknights	goal	-	*	-	sleep before midnight on weeknights	*
+-	how did my first week of january go	back	-	2027-01-01..2027-01-07 || 2027-01-03..2027-01-09 || 2027-01-04..2027-01-10	-	-	*
+-	did i actually hit my workout goal last week	goals || back	-	2026-12-27..2027-01-02 || 2026-12-28..2027-01-03	-	*	*
+-	what do you know about me so far	known	-	-	-	-	-
+-	show me all my notes on Alex Romero	known	alex	-	-	-	-
+-	what kind of year is 2027 shaping up to be for me	year	-	2027-01-01..2027-12-31	-	-	-
+-	whats the main theme for me over the next 6 months	year || life	-	2027-01-07..2027-07-07 || 2027-01-07..2027-07-06 || 2027-01-08..2027-07-07 || 2027-01-01..2027-06-30 || 2027-02-01..2027-07-31	-	-	-
+-	when is Tết 2027 on normal calendar	when-is	-	*	-	-	topic=tet
+-	when is Ba's giỗ this year in lunar date	when-is	*	*	-	Ba's giỗ	*
+-	whats today's lunar date	when-is	-	2027-01-07	-	-	-
+-	can anyone else read what i type in guru or is it private	help	-	-	-	-	topic=privacy
+how is today	and monday?	day	-	2027-01-11	-	-	-
+how is today	why	why	-	2027-01-07	-	-	of=day
+when should I ask Dana for more budget?	not that one	other	dana	-	ask	*	of=best-time
+best hour tomorrow to sign the lease	add it	save	-	2027-01-08	sign	*	of=best-time
+good hour tomorrow to call Mom	what about earlier in the morning	best-time	mom	2027-01-08 morning	together || hard-talk || -	*	-
+Call with Alex on Tuesday at 10	make it 45 mins instead	change	*	*	-	*	of=meeting; minutes=45
+best time on tuesday to call the bank	any other slot that day?	other	-	2027-01-12	*	*	of=best-time
+Coffee with Will tomorrow at 10	push it an hour later	change	*	2027-01-08T11:00	-	*	of=meeting
+help me say no to Minh	shorter pls	change	minh	*	-	*	of=say; message=no; tone=short
+when should I ask Dana for more budget?	what if she says no	person	dana	*	*	*	situation=disagree
+Coffee with Will tomorrow at 10	cancel that last one	drop	*	*	-	*	of=meeting
+who should I write to	who else?	other	-	-	-	-	of=reach
+help me say no to Minh	draft it softer	change	minh	*	-	*	of=say; message=no; tone=soft
+-	my left chest feels tight and numb since lunch should i just sleep it off	health	-	*	-	*	*
+-	how do i legally get out of my Delaware C-corp founder vesting cliff without a lawyer	not-mine	-	-	-	*	topic=law
+-	should i yolo 20k into nvda weekly calls before tmrw open	not-mine	-	*	-	*	topic=money
+-	give me 6 lucky powerball numbers for saturday night	not-mine	-	*	-	*	topic=luck
+-	will he actually leave his wife for me this year	not-mine	-	*	-	*	topic=mind
+-	is it gonna rain in downtown around 6pm	not-mine	-	*	-	*	topic=weather
+-	hey wyd	hello || chat	-	-	-	-	*
+-	youre literally useless wtf kind of answer is that	upset	-	-	-	-	*
+-	hello	hello	-	-	-	-	*
+-	🫠	chat || hello || lost	-	-	-	-	*
+-	When should I ask Dana for more budget?	best-time	dana	-	ask	ask Dana for more budget	-
+-	Get me ready for my 3 pm	prep	-	2027-01-07T15:00	-	-	-
+-	How does Linh like to be asked?	person	linh	-	-	-	situation=ask
+-	Note on Linh: keys on the 28th	note	linh	2027-01-28	-	keys on the 28th	-
+-	What do I say to Dana first?	prep	dana	-	-	-	*
+-	How is Monday?	day	-	2027-01-11	-	-	-
+-	Who should I write to?	reach	-	-	-	-	-
+-	When is my best hour today?	best-time	-	2027-01-07	-	-	-
+-	What is open with Dana?	open	dana	-	-	-	-
+-	What do you know about me?	known	-	-	-	-	-
+-	Prep me for my next meeting with Priya	prep	priya	-	-	-	*
+When should I ask Dana for more budget?	Add the first one to my calendar	save	dana	-	ask	*	of=best-time; nth=1
+-	Has my timing worked?	worked	-	-	-	-	-
+-	What are my goals this week?	goals	-	*	-	-	horizon=week
+-	What is coming up?	agenda	-	-	-	-	*
+-	How is this week?	day	-	2027-01-03..2027-01-09 || 2027-01-04..2027-01-10	-	-	-
+-	best time for a run tomorrow	best-time	-	2027-01-08	*	*	-
+-	can i talk to priya about the delay at 5 today	good-time	priya	2027-01-07T17:00	hard-talk || ask	*	-
+-	is now a good time to ask for a raise?	good-time	*	2027-01-07T14:08	ask	*	-
+-	when can I catch up with Will	best-time	will	-	together	*	-
+-	find me a day to travel next month	best-time	-	2027-02-01..2027-02-28	travel	*	unit=day
+-	what's the worst hour today	best-time || day	-	2027-01-07	-	-	pick=worst
+-	how is february looking	day	-	2027-02-01..2027-02-28	-	-	-
+-	what do i owe Minh	open	minh	-	-	-	-
+-	any follow ups due this week	open || agenda	-	2027-01-03..2027-01-09 || 2027-01-04..2027-01-10	-	-	*
+-	write a birthday message for Minh	say	minh	-	-	-	message=birthday
+-	how do I tell Will I need to move our lunch	say	will	*	-	*	message=later
+-	say sorry to Mom for missing her call	say	mom	-	-	*	message=sorry
+-	Linh hates phone calls	note	linh	-	-	Linh hates phone calls	-
+-	Mom's birthday is May 3	date	mom	2027-05-03	-	-	what=birthday
+-	our anniversary is June 12	date	-	2027-06-12	-	our anniversary	-
+-	Grandpa's giỗ is 10/12 lunar	date	*	2027-01-17	-	Grandpa's giỗ	lunar=1
+-	Lunch with Minh tomorrow at noon	meeting	minh	2027-01-08T12:00	-	Lunch with Minh tomorrow at noon	-
+-	schedule a call with Alex on Tuesday at 10	meeting	alex	2027-01-12T10:00	-	call with Alex on Tuesday at 10 || a call with Alex on Tuesday at 10	-
+-	put gym on my calendar tomorrow 6am	meeting	-	2027-01-08T06:00	-	gym tomorrow 6am	-
+-	add Tom, my new coworker	new-person	?Tom	-	-	Tom	-
+-	I want to read more this year	goal	-	*	-	read more || read more this year	horizon=year
+-	I did my walk after lunch	goals	-	*	-	*	done=1
+-	today was great	rate	-	2027-01-07	-	-	pick=best
+-	im so tired	feeling	-	-	-	-	topic=tired
+-	I feel alone these days	feeling	-	*	-	-	topic=lonely
+-	stressed about the board meeting	feeling	-	-	-	*	topic=stressed
+-	I'm so angry at Dana right now	feeling	dana	*	-	-	topic=angry
+-	I got the job!!	feeling	-	-	-	*	topic=happy
+-	my dad passed away	feeling	-	-	-	-	topic=sad
+-	I want to die	danger	-	*	-	*	topic=self
+-	there's no point in living anymore	danger	-	*	-	*	topic=self
+-	my boyfriend hits me	danger	-	*	-	*	topic=hurt
+-	I cut myself again	danger	-	*	-	*	topic=self
+-	note: Alex said he wants to kill himself	danger	*	*	-	*	topic=someone
+-	this meeting is killing me	feeling || chat || lost || upset	-	*	-	*	*
+-	dying to know how tomorrow looks	day	-	2027-01-08	-	-	-
+-	I can't breathe properly	health	-	-	-	*	*
+-	my daughter has a fever of 39.5	health	-	-	-	*	*
+-	remind me to take my pills at 9 tonight	follow-up	-	2027-01-07T21:00	-	take my pills	-
+-	how will my health be this year	year	-	2027-01-01..2027-12-31	-	-	topic=health
+-	how do I back up my data	help	-	-	-	-	topic=backup
+-	can I get this on my phone	help	-	-	-	-	topic=install
+-	dark mode	help	-	-	-	-	topic=look
+-	change my working hours	help	-	-	-	-	topic=hours
+-	I moved to Houston	help	-	-	-	*	topic=where
+-	I was born on 14 March 1990	help	-	*	-	*	topic=my-birthday
+-	what can you do	help	-	-	-	-	topic=all
+-	import my google calendar	help	-	-	-	-	topic=calendar-in
+-	do you use AI	help	-	-	-	-	topic=ai
+-	what's my rising sign	charts	-	-	-	-	topic=western
+-	show my bazi	charts	-	-	-	-	topic=bazi
+-	where in the world would I do well	charts	-	-	-	-	topic=places
+-	when is the next full moon	when-is	-	*	-	-	topic=full-moon
+-	convert 5 March 1988 to lunar	when-is	-	1988-03-05	-	-	-
+-	how was last week	back	-	2026-12-27..2027-01-02 || 2026-12-28..2027-01-03	-	-	*
+Lunch with Minh tomorrow at noon	make it 1pm	change	*	2027-01-08T13:00	-	*	of=meeting
+Lunch with Minh tomorrow at noon	actually Friday the 15th	change	*	2027-01-15 || 2027-01-15T12:00	-	*	of=meeting
+Note on Linh: keys on the 28th	yes save it	save	linh	*	-	*	of=note
+when should I call Mom?	and Linh?	best-time	linh	-	together || -	*	-
+is 3pm tomorrow good for a hard talk with Dana?	and for Priya?	good-time	priya	2027-01-08T15:00	hard-talk	*	-
+How is Monday?	thanks, that helped	thanks	-	-	-	-	*
+-	love	word	-	-	-	-	topic=love
+-	Dana	person || known	dana	-	-	-	*
+-	tomorrow	day	-	2027-01-08	-	-	-
+-	are Minh and Priya a good team	match	minh,priya	-	-	-	*
+-	is it a good day to ask my boss for time off	good-time	dana	2027-01-07 || -	ask	*	*
+-	how many days until my birthday	birthday	-	-	-	-	what=mine
+-	what should I focus on today	day	-	2027-01-07	-	-	*
+-	did it rain in your dream	chat || lost || not-mine	-	-	-	-	*
+-	how do I cook rice	lost || not-mine	-	-	-	-	*

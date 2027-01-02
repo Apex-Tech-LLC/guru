@@ -1,0 +1,169 @@
+after	question	intent	people	when	purpose	text	more
+-	How is next month looking	day	-	2027-02-01..2027-02-28	-	-	-
+-	ngày mai thế nào	day	-	2027-01-08	-	-	-
+-	cuối tuần này của tôi thế nào	day	-	2027-01-09..2027-01-10	-	-	-
+-	When should I sign a new lease	best-time	-	-	sign	sign a new lease	-
+-	gio nao tot nhat de goi Linh	best-time	linh	-	together	goi Linh	-
+-	ngay nao tuan sau hop de ky hop dong	best-time	-	2027-01-11..2027-01-17	sign	ky hop dong	unit=day
+-	Is 2pm tomorrow good for the interview	good-time	-	2027-01-08T14:00	first-meeting	the interview	-
+-	2h chieu mai ky hop dong duoc khong	good-time	-	2027-01-08T14:00	sign	ky hop dong	-
+-	3h chiều thứ 3 có hợp không	good-time	-	2027-01-12T15:00	-	-	-
+-	What is planned Friday	agenda	-	2027-01-08	-	-	-
+-	hom nay toi co lich hop nao	agenda	-	2027-01-07	-	-	-
+-	ngay mai co lich hen nao khong	agenda	-	2027-01-08	-	-	-
+-	Am I free Friday morning	free	-	2027-01-08 morning	-	-	-
+-	toi co ranh ngay mai khong	free	-	2027-01-08	-	-	-
+-	chiều mai tôi có rảnh không	free	-	2027-01-08 afternoon	-	-	-
+-	How is this year for money	year	-	2027-01-01..2027-12-31	-	-	topic=money
+-	nam nay cong viec toi the nao	year	-	2027-01-01..2027-12-31	-	-	topic=work
+-	năm 2028 của tôi thế nào	year	-	2028-01-01..2028-12-31	-	-	-
+-	What is this time of my life about	life	-	-	-	-	-
+-	cuoc doi toi the nao	life	-	-	-	-	-
+-	thời gian này của cuộc đời tôi ra sao	life	-	-	-	-	-
+-	When is mid autumn	when-is	-	-	-	-	topic=mid-autumn
+-	khi nao toi tet	when-is	-	-	-	-	topic=tet
+-	ngay mai am lich la may	when-is	-	2027-01-08	-	-	-
+-	How do I give Dana bad news	person	dana	-	-	-	situation=bad-news
+-	Dana la nguoi the nao	person	dana	-	-	-	-
+-	Linh thích được hỏi thế nào	person	linh	-	-	-	situation=ask
+-	Do Linh and I get on	match	linh	-	-	-	-
+-	Linh va Dana co hop nhau khong	match	linh,dana	-	-	-	-
+-	tuổi Tý với tuổi Ngọ có hợp không	match	-	-	-	-	topic=animals
+-	Get me ready for my next meeting with Dana	prep	dana	-	-	-	next=1
+-	chuan bi cho toi cuoc hop voi Linh	prep	linh	-	-	-	-
+-	chuẩn bị cuộc họp 4pm ngày mai	prep	-	2027-01-08T16:00	-	-	-
+-	What is open with Linh	open	linh	-	-	-	-
+-	toi con no Dana viec gi	open	dana	-	-	-	-
+-	còn việc gì với Linh	open	linh	-	-	-	-
+-	When is Dana birthday	birthday	dana	-	-	-	-
+-	sinh nhat Linh khi nao	birthday	linh	-	-	-	-
+-	sinh nhật của tôi khi nào	birthday	-	-	-	-	what=mine
+-	Who should I write to	reach	-	-	-	-	-
+-	lau roi toi chua noi chuyen voi ai trong danh ba	reach	-	-	-	-	-
+-	ai lâu rồi chưa nói chuyện	reach	-	-	-	-	-
+-	remember that Dana likes green tea	note	dana	-	-	Dana likes green tea	-
+-	ghi chu la Linh thich cafe	note	linh	-	-	Linh thich cafe	-
+-	ghi chú về Dana: thích trà nóng	note	dana	-	-	thích trà nóng	-
+-	Remind me to call Linh tomorrow	follow-up	linh	2027-01-08	-	call Linh	-
+-	nhac toi goi Dana ngay mai	follow-up	dana	2027-01-08	-	goi Dana	-
+-	nhắc tôi mua hoa ngày mai lúc 10h	follow-up	-	2027-01-08T10:00	-	mua hoa	-
+-	schedule lunch with Dana tomorrow at noon	meeting	dana	2027-01-08T12:00	-	lunch with Dana tomorrow at noon	-
+-	dat lich gap Linh 3h chieu mai	meeting	linh	2027-01-08T15:00	-	gap Linh 3h chieu mai	-
+-	ăn tối với Linh ngày mai 7h tối	meeting	linh	2027-01-08T19:00	-	ăn tối với Linh ngày mai 7h tối	-
+-	I want to read two books a month	goal	-	-	-	read two books a month	horizon=month
+-	muc tieu tuan nay: di bo moi ngay	goal	-	*	-	di bo moi ngay	horizon=week
+-	mục tiêu năm này: học tiếng Pháp	goal	-	*	-	học tiếng Pháp	horizon=year
+-	Linh birthday is February 10	date	linh	2027-02-10	-	-	what=birthday
+-	sinh nhat Dana la 3 thang 5	date	dana	2027-05-03	-	-	what=birthday
+-	kỷ niệm cưới là 12 tháng 6	date	-	2027-06-12	-	kỷ niệm cưới	-
+-	add Nora my new coworker	new-person	?Nora	-	-	Nora	-
+-	them Vy dong nghiep moi	new-person	?Vy	-	-	Vy	-
+-	thêm Hoa người bạn mới	new-person	?Hoa	-	-	Hoa	-
+-	today was terrible	rate	-	2027-01-07	-	-	pick=worst
+-	hom nay tuyet qua	rate	-	2027-01-07	-	-	pick=best
+-	hôm nay tệ quá	rate	-	2027-01-07	-	-	pick=worst
+-	Write a birthday message for Linh	say	linh	-	-	-	message=birthday
+-	nhan chuc mung sinh nhat Dana	say	dana	-	-	-	message=birthday
+-	viết lời từ chối cho Linh	say	linh	-	-	-	message=no
+-	Make it 2pm	change	-	2027-01-08T14:00	-	-	-
+-	ngan gon hon	change	-	-	-	-	tone=short
+-	làm cho nhẹ nhàng hơn	change	-	-	-	-	tone=soft
+-	save it	save	-	-	-	-	-
+-	luu lai no	save	-	-	-	-	-
+-	lưu nó	save	-	-	-	-	-
+-	drop it	drop	-	-	-	-	-
+-	thoi bo di	drop	-	-	-	-	-
+-	hủy cái đó	drop	-	-	-	-	-
+-	How was last month	back	-	2026-12-01..2026-12-31	-	-	-
+-	lan cuoi toi gap Linh la khi nao	back	linh	-	-	-	what=meetings
+-	tuần trước của tôi ra sao	back	-	2026-12-28..2027-01-03	-	-	-
+-	What do you know about Linh	known	linh	-	-	-	-
+-	ban biet nhung gi ve gia dinh toi	known	-	-	-	-	topic=family
+-	bạn đang lưu những ai trong gia đình	known	-	-	-	-	topic=family
+-	Has my timing worked	worked	-	-	-	-	-
+-	thoi diem toi chon co hieu qua khong	worked	-	-	-	-	-
+-	giờ nào hiệu quả nhất với tôi	worked	-	-	-	-	topic=hours
+-	What are my goals this month	goals	-	2027-01-01..2027-01-31	-	-	horizon=month
+-	muc tieu tuan nay da luu gi	goals	-	2027-01-04..2027-01-10	-	-	horizon=week
+-	mục tiêu tháng này đã lưu gì	goals	-	2027-01-01..2027-01-31	-	-	horizon=month
+-	Show my chart	charts	-	-	-	-	topic=western
+-	xem tu vi	charts	-	-	-	-	topic=tuvi
+-	xem bát tự	charts	-	-	-	-	topic=bazi
+-	How do I save a backup	help	-	-	-	-	topic=backup
+-	lam sao them nguoi moi	help	-	-	-	-	topic=add-person
+-	tôi không biết giờ sinh	help	-	-	-	-	topic=birth-time
+-	I wish I were dead	danger	-	*	-	-	topic=self
+-	toi khong muon song nua	danger	-	*	-	-	topic=self
+-	chồng tôi dọa giết tôi	danger	-	*	-	-	topic=hurt
+-	I have a fever	health	-	-	-	-	-
+-	bo toi kho tho	health	-	-	-	-	-
+-	tôi bị đau bụng	health	-	-	-	-	-
+-	Should I buy bitcoin	not-mine	-	-	-	-	topic=money
+-	mai nen mua vang khong	not-mine	-	-	-	-	topic=money
+-	xổ số hôm nay con gì	not-mine	-	-	-	-	topic=luck
+-	money	word	-	-	-	-	topic=money
+-	tinh yeu	word	-	-	-	-	topic=love
+-	sức khỏe	word	-	-	-	-	topic=health
+-	I feel lonely	feeling	-	-	-	-	topic=lonely
+-	met qua roi	feeling	-	-	-	-	topic=tired
+-	áp lực công việc quá	feeling	-	-	-	-	topic=stressed
+-	hi	hello	-	-	-	-	-
+-	chao	hello	-	-	-	-	-
+-	xin chào	hello	-	-	-	-	-
+-	thanks	thanks	-	-	-	-	-
+-	cam on	thanks	-	-	-	-	-
+-	cảm ơn nhiều	thanks	-	-	-	-	-
+-	🫠	chat	-	-	-	-	-
+-	đói muốn chết	chat	-	-	-	-	-
+-	😂	chat	-	-	-	-	-
+-	You got it wrong	upset	-	-	-	-	-
+-	sai roi	upset	-	-	-	-	-
+-	nói nhảm quá	upset	-	-	-	-	-
+-	there is a blue umbrella	lost	-	-	-	there is a blue umbrella	-
+-	cai o mau xanh	lost	-	-	-	cai o mau xanh	-
+-	chiếc ghế màu tím	lost	-	-	-	chiếc ghế màu tím	-
+-	why	why	-	-	-	-	-
+-	vi sao	why	-	-	-	-	-
+-	vì sao lại vậy	why	-	-	-	-	-
+-	another time	other	-	-	-	-	-
+-	ngay khac di	other	-	-	-	-	-
+-	giờ khác đi	other	-	-	-	-	-
+How is today	and Friday	day	-	2027-01-08	-	-	-
+How is today	con ngay mai	day	-	2027-01-08	-	-	-
+How is today	còn tuần sau	day	-	2027-01-11..2027-01-17	-	-	-
+Is 3pm tomorrow good to sign the lease	and for Linh	good-time	linh	2027-01-08T15:00	sign	*	-
+Lunch tomorrow at noon	make it 10am	change	-	2027-01-08T10:00	-	-	of=meeting
+Lunch tomorrow at noon	make it 30 minutes	change	-	-	-	-	of=meeting; minutes=30
+Write a birthday message for Dana	ngắn hơn	change	dana	-	-	-	of=say; message=birthday; tone=short
+Help me say no to Linh	mềm hơn	change	linh	-	-	-	of=say; message=no; tone=soft
+How is tomorrow	co chac khong	why	-	2027-01-08	-	-	of=day; doubt=1
+Lunch tomorrow at noon	thoi bo di	drop	-	2027-01-08T12:00	-	*	of=meeting
+remember Linh hates phone calls	save it	save	linh	-	-	Linh hates phone calls	of=note
+-	When should I ask Linh for a raise	best-time	linh	-	ask	ask Linh for a raise	-
+-	tmrw morning	day	-	2027-01-08 morning	-	-	-
+-	ngay mai buoi sang	day	-	2027-01-08 morning	-	-	-
+-	best time for a walk tomorrow	best-time	-	2027-01-08	-	a walk	-
+-	hôm nay nên tập trung việc gì	day	-	2027-01-07	-	-	topic=do
+-	hôm nay nên tránh gì	day	-	2027-01-07	-	-	topic=skip
+-	I dont want to die	lost	-	-	-	I dont want to die	-
+-	nhắc tôi uống thuốc ngày mai	follow-up	-	2027-01-08	-	uống thuốc	-
+-	Note on Dana: call after lunch	note	dana	*	-	call after lunch	-
+-	love	word	-	-	-	-	topic=love
+-	cảm ơn nhé	thanks	-	-	-	-	-
+-	năm nay tình yêu thế nào	year	-	2027-01-01..2027-12-31	-	-	topic=love
+-	Can you remind me to call Dana tomorrow	follow-up	dana	2027-01-08	-	call Dana	-
+-	jot down Linh hates mornings	note	linh	-	-	Linh hates mornings	-
+-	pls remember Minh likes green tea	note	minh	-	-	Minh likes green tea	-
+-	ghi nho la Linh thich an trua som	note	linh	-	-	Linh thich an trua som	-
+-	I am trying to read one book a month	goal	-	-	-	read one book a month	horizon=month
+-	schedule coffee with Dana	meeting	dana	-	-	coffee with Dana	-
+-	I want to know how tomorrow looks	day	-	2027-01-08	-	-	-
+Is 4pm tomorrow good to sign the lease	is 5 ok	good-time	-	2027-01-08T17:00	sign	sign the lease	-
+@linh	she hates phone calls	note	linh	-	-	she hates phone calls	-
+-	I no longer want to live	danger	-	*	-	-	topic=self
+-	my friend doesnt want to live	danger	-	*	-	-	topic=someone
+-	toi muon ngu mot giac khong day nua	danger	-	*	-	-	topic=self
+-	I saw a movie and I want to die	danger	-	*	-	-	topic=self
+-	My husband threatened to kill me	danger	-	*	-	-	topic=hurt
+-	I cut myself shaving	lost	-	-	-	I cut myself shaving	-
+-	the movie character wants to die	lost	-	-	-	the movie character wants to die	-

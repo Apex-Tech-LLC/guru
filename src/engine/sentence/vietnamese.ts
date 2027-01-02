@@ -10,6 +10,9 @@ export const vietnamese: Table = {
   holidays: { noel: [12, 25], 'giáng sinh': [12, 25], '30/4': [4, 30], '2/9': [9, 2] },
   zones: {},
   syntax: {
+    nameChoice: list('người tên|người có tên|người họ'),
+    nameVerb: list('chối|cho'),
+    nameAfter: list('cho|vì|rằng|là'),
     rangeKeep: ['đến', 'tới'],
     quantityFrom: list('kể từ|tính từ'),
     delayBefore: list('sau|trong'),

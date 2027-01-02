@@ -142,6 +142,16 @@ export function readNames(
     ambiguous: [],
     unknown: [],
   }
+  const choice = phrase(tokens, 0, 'nameChoice')
+  if (ask && choice) {
+    const target = tokens.slice(choice).filter(token => /\p{L}/u.test(token.raw))
+    const matches = people.filter(person => {
+      const label = words(person.name, false)
+      return label.some((_, i) => target.length > 0 && target.every((word, n) => label[i + n] && sameName(word, label[i + n])))
+    }).map(person => person.id)
+    if (matches.length) recordKnownName(state, choice, choice + target.length, matches, '')
+    return state
+  }
   for (let index = 0; index < tokens.length; index++) index = readNameAt(state, index)
   return state
 }
@@ -345,6 +355,7 @@ function nameBlocked(state: NameRead, index: number, found: ReturnType<typeof na
   const nativeContact = bootstrap && nativePrompts.has(tokens[index - 1]?.raw ?? '')
   const calendarName = lookup(tokens, nameStart, weekdays)
   const blocked =
+    (!full && is(raw, 'modalNames') && is(key(tokens, end), 'modalSubject') && !is(previous, grammar.nameVerb)) ||
     (!full && !contact && !!phrase(tokens, index, 'few') && !!lookup(tokens, end, dictionary('calendarUnits'))) ||
     (!full && countedUnit(tokens, index - 1)) ||
     (!full &&
@@ -371,6 +382,7 @@ function nameBlocked(state: NameRead, index: number, found: ReturnType<typeof na
           !(grammar.terms('capitalNames').includes(tokens[index].text) && ids.length)) ||
         (longerTemporal && !contact) ||
         (ordinary &&
+          (!ask || !contact) &&
           !thinking &&
           !addressEnd &&
           !capital(tokens[index].text) &&

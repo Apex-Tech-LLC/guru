@@ -70,6 +70,8 @@ export interface Sentence {
   repeats: boolean
 }
 export interface When {
+  /** An explicit calendar expression, rather than today inferred from a day part. */
+  daySaid?: boolean
   span: 'day' | 'days' | 'weekend' | 'week' | 'month' | 'year' | null
   from: string | null
   to: string | null
@@ -258,7 +260,9 @@ function movedTimes(w: Word[]): Piece[] {
   return []
 }
 function prepare(text: string, input: SentenceInput, ask: boolean, calendar?: typeof readDays) {
-  const w = words(text)
+  // Shouting supplies no name/place evidence; offsets still address the original text.
+  const shout = /\p{L}/u.test(text) && text === text.toUpperCase()
+  const w = words(shout ? text.toLowerCase() : text)
   const moved = movedTimes(w)
   const ordinary: Piece[] = [...moved]
   for (let i = 0; i < w.length; i++) {
@@ -267,7 +271,11 @@ function prepare(text: string, input: SentenceInput, ask: boolean, calendar?: ty
   }
   let names = readNames(w, input.people, ask, true, ordinary)
   setLanguage(w, names.reserved)
-  const places = readPlaces(w, ordinary),
+  const questionGuards = ask ? w.flatMap((_, i) => {
+    const end = phrase(w, i, 'personAt')
+    return end ? [piece('title', i, end, null, confidence.explicit, true)] : []
+  }) : []
+  const places = readPlaces(w, [...ordinary, ...questionGuards]),
     allPlaces = places,
     place = places[0]
   names = readNames(w, input.people, ask, false, [...places, ...ordinary])
@@ -543,12 +551,17 @@ export function readPeople(
   input: SentenceInput,
 ): { ids: string[]; unknown: string[]; ambiguous: Sentence['ambiguous'] } {
   const { names } = prepare(text, input, true)
-  return { ids: names.attendeeIds, unknown: names.unknown, ambiguous: names.ambiguous }
+  const original = (name: string) => {
+    const index = text.toLowerCase().indexOf(name.toLowerCase())
+    return index < 0 ? name : text.slice(index, index + name.length)
+  }
+  return { ids: names.attendeeIds, unknown: names.unknown.map(original), ambiguous: names.ambiguous.map(x => ({ ...x, name: original(x.name) })) }
 }
 export function readWhen(text: string, input: SentenceInput): When {
   const p = parse(text, input, true, readQueryDays),
     day = p.dayValue
   return {
+    daySaid: p.selected.some(piece => piece.kind === 'day'),
     span: day?.span ?? null,
     from: day ? isoDate(day.weekday !== undefined && p.start ? p.start : day.from) : null,
     to: day ? isoDate(day.weekday !== undefined && p.start ? p.start : day.to) : null,

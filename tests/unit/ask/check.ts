@@ -37,13 +37,14 @@ export function sam(change: (data: AppData) => void = () => {}): AppData {
 
 type Row = [id: string, name: string, role?: Role]
 /** The two sets of people of the question tables. Set b has the Vietnamese names and the names that are also words. */
-export const PEOPLE: Record<'a' | 'b', Row[]> = {
+export const PEOPLE: Record<'a' | 'b' | 'c', Row[]> = {
+  c: [['dana', 'Dana Whitfield', 'boss'], ['minh', 'Minh Tran'], ['minh-pham', 'Minh Pham'], ['priya', 'Priya Natarajan'], ['alex', 'Alex Romero'], ['linh', 'Linh Pham'], ['mom', 'Mom'], ['will', 'Will Chen'], ['may', 'May Lee']],
   a: [['dana', 'Dana Whitfield', 'boss'], ['minh', 'Minh Tran'], ['priya', 'Priya Natarajan'], ['alex', 'Alex Romero'], ['linh', 'Linh Pham'], ['mom', 'Mom'], ['will', 'Will Chen'], ['may', 'May Lee']],
   b: [['dana', 'Dana Whitfield', 'boss'], ['an', 'An Nguyễn'], ['my', 'My Lê'], ['me', 'Mẹ'], ['tuan', 'Tuấn Trần'], ['thu', 'Thu Hà'], ['son', 'Sơn Phạm'], ['long', 'Long Vũ'], ['mai', 'Mai Hoàng'], ['sang', 'Sang Đỗ'],
     ['thang', 'Thắng Bùi'], ['van', 'Vân Anh'], ['bill', 'Bill Carter'], ['art', 'Art Lopez'], ['mark', 'Mark Olsen'], ['grace', 'Grace Kim'], ['june', 'June Park']],
 }
 /** What a line of the question tables is read against: nobody's page, weeks from Monday, the month first ("1/15"). `last` is what the line before was understood as. */
-export function tableContext(set: 'a' | 'b', last: Understood | null = null): AskContext {
+export function tableContext(set: 'a' | 'b' | 'c', last: Understood | null = null): AskContext {
   const people: Person[] = PEOPLE[set].map(([id, name, role = 'friend']) => ({ id, name, role, circle: 'active', followUps: [], notes: [], manual: [], createdAt: '2026-01-01T12:00:00.000Z' }))
   return { now: NOW, people, dayFirst: false, waking: [7, 22], workHours: [9, 17], workdays: [1, 2, 3, 4, 5], busy: [], last, about: null }
 }
