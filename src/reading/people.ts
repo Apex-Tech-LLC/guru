@@ -188,11 +188,11 @@ function pairs(p: Person, chart: NatalChart | null, r: Reader, used: Set<string>
 export function shared(p: Person, chart: NatalChart | null, r: Reader, from = r.now, days = 8,
   taken: { start: Date; end: Date }[] = [], count = 3, hours?: [number, number], activity = false,
   avoid?: { start: Date; end: Date }[]): PersonReading['shared'] {
-  if (!chart || !r.chart || !p.birth?.date) return []
+  if (!chart || !r.chart || !p.birth?.date || count <= 0) return []
   const settings = r.data.settings, work = lensOf(p) === 'work'
   const me = { chart: r.chart, place: r.place }, them = { chart, place: p.lives,
     hours: work ? settings.workHours : [8, 21] as [number, number], weekdays: work ? workWeek(settings) : [0, 1, 2, 3, 4, 5, 6] }
-  const opts = { tune: r.tuneFor(r.now), taken, all: count === Infinity,
+  const opts = { tune: r.tuneFor(r.now), taken, all: count !== 3,
     ...(count === Infinity ? { lengths: [60, 50, 40, 30], avoid } : {}), localClock: !activity }
   let windows: SharedWindow[]
   if (hours) windows = sharedTimes(me, them, from, days, { ...opts, hours, weekdays: work ? workWeek(settings) : [0, 1, 2, 3, 4, 5, 6] })

@@ -33,6 +33,8 @@ describe('people before a conversation', () => {
       expect(windows.every(w => w.start.getHours() + w.start.getMinutes() / 60 >= 11.5 && w.end.getHours() <= 14)).toBe(true)
       if (id === 'dana') expect(windows.every(w => [1, 2, 3, 4, 5].includes(w.start.getDay()))).toBe(true)
       else expect(windows.some(w => [0, 6].includes(w.start.getDay()))).toBe(true)
+      expect(shared(p, chart, readerOf(data, NOW), NOW, 8, [], 5, [11.5, 14], true)).toHaveLength(5)
+      expect(shared(p, chart, readerOf(data, NOW), NOW, 8, [], 0, [11.5, 14], true)).toEqual([])
     }
   }))
   it('reads every role and sign at all three birthday levels, without guessing pronouns or using romance at work', () => {
