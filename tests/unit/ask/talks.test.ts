@@ -93,6 +93,10 @@ const LEARNING = new Set([
   'I feel weird today',
   'on Saturday',
 ])
+/** Turns where the talk file says something an answer must not: what is expected instead, and why. Every entry is named in the pull request. */
+const DISAGREE: Record<string, { replies: string[]; why: string }> = {
+  'write.txt:257': { replies: ['Make it softer'], why: 'The words that "another one" shows are the short ones, so "Make it shorter" would offer what stands there already.' },
+}
 /** What the answer before named goes on with "why", "another one" and "add it". */
 const goingOn = (meant: Understood, last: Understood | null): Understood =>
   last && ['why', 'other', 'save'].includes(meant.intent)
@@ -138,7 +142,7 @@ describe('a conversation comes out word for word', () => {
           text,
           cards: turn.cards,
           act: turn.act,
-          replies: turn.replies,
+          replies: DISAGREE[where]?.replies ?? turn.replies,
         })
         checkReply(reply, data, now, {
           astro: meant.intent === 'charts',

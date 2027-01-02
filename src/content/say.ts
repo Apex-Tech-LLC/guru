@@ -130,3 +130,80 @@ export const SHORT_MESSAGES = {
   'check-in': 'Hi {name}, how are you?',
   birthday: 'Happy birthday, {name}.',
 }
+
+// ---------- what GURU says when it writes something down for you ----------
+// Nothing is saved before "Save". These sentences only say what the draft holds, and what it will do once it is saved.
+
+export const WRITE = {
+  /** Without words there is nothing to draft. */
+  tapToWrite: 'Tap the line below, and write it there.',
+  birthdayRow: (name: string) => `Add ${name} birthday`,
+  /** The rows that open the sheet to write it there. */
+  addRow: { note: 'Add a note', 'follow-up': 'Add a reminder', meeting: 'Add a meeting', goal: 'Add a goal', date: 'Add a date', person: 'Add a person' },
+  saved: 'Saved.',
+  notSaved: 'Not saved.',
+  nothing: { save: 'There is nothing open to save.', drop: 'There is nothing open to cancel.', change: 'There is nothing open to change.' },
+  savedAlready: 'It is saved already. You can change it here.',
+  /** The row under `savedAlready`, by the kind of the draft that was saved. */
+  changeRow: { note: 'Change the note', 'follow-up': 'Change the reminder', meeting: 'Change the meeting', goal: 'Change the goal', date: 'Change the date', birthday: 'Change the birthday' },
+  done: (detail: string) => `Done. ${detail}`,
+  cannotChange: 'Tap “Change” to do that.',
+
+  noteMine: 'I will keep this in your notes.',
+  notePerson: (name: string) => `I will keep this with ${name}.`,
+  noteStranger: (name: string) => `I do not know ${name} yet, so this goes to your own notes.`,
+  seenAgain: (day: string) => `You will see it again ${day} when you open GURU.`,
+  goesWith: (name: string) => `It goes with ${name} now.`,
+  saysAlready: 'It says that already.',
+  often: (times: string) => `It is ${times} a week now.`,
+
+  seenToday: 'You will see it on Today.',
+  seen: (day: string) => `You will see it ${day} when you open GURU.`,
+  /** `at` is the hour as it stands in "at 5". */
+  cannotRing: (at: string) => `I cannot ring at ${at}, but your calendar can.`,
+  noDay: 'It has no day yet, so you find it under Me. Say a day, and it comes up on Today.',
+  dayOver: 'That day is over, so it has no day yet. Say one, and it comes up on Today.',
+
+  goalGoes: (time: string) => `It goes to your goals for ${time}.`,
+  goalTick: 'Tick it each time you do it.',
+  /** `most` is the number as a word at the head of a sentence: "Three". */
+  goalFull: (most: string, time: string) => `${most} goals for ${time} are open already, and that is the most. Finish or archive one before you save this.`,
+
+  nextToday: 'The next one is today.',
+  nextTomorrow: (day: string) => `The next one is tomorrow, ${day}.`,
+  nextOn: (day: string) => `The next one is on ${day}.`,
+  away: (n: number) => `That is ${n} days from today.`,
+  dateKept: 'I will keep this date.',
+  keepBirthday: (name: string) => `I will keep this birthday with ${name}.`,
+  have: (day: string, name: string) => `I have ${day} for ${name}.`,
+  haveAlready: (day: string, name: string) => `I have ${day} for ${name} already.`,
+  saveToChange: 'Save this to change it.',
+  saveToAddYear: 'Save this to add the year.',
+  strangerBirthday: (name: string) => `I do not know ${name} yet. Add ${name}, and the birthday has a place.`,
+  itIs: (day: string) => `It is ${day} now.`,
+
+  personKnown: (name: string) => `${name} is in People already.`,
+  personNew: 'Tap the line below, and add what you know. A birthday helps most.',
+  personNoName: 'Tap the line below, and start with the name.',
+
+  rateGood: 'Good to hear.',
+  rateSorry: 'I am sorry to hear that.',
+  rateAsk: (day: string) => `Did it match what I said about ${day}?`,
+  rateAhead: 'That day is still ahead. Tell me when it is over.',
+  rated: { spot_on: 'You said that it matched, and you can change that here.', mixed: 'You said that it matched in part, and you can change that here.', off: 'You said that it did not match, and you can change that here.' },
+  rateRow: (day: string) => `Rate ${day}`,
+  rateChangeRow: (day: string) => `Change how you rated ${day}`,
+
+  takes: (minutes: number) => `It takes ${minutes} minutes now.`,
+  joins: (names: string[]) => `${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} are` : `${names[0]} is`} in the meeting now.`,
+}
+
+/** Words for a message (`say`). */
+export const MESSAGE = {
+  here: 'Here are the words. You can change them before they go out.',
+  softer: 'Here is a softer one.',
+  shorter: 'Here is a shorter one.',
+  another: 'Here is another one.',
+  allShown: 'Those are all the words I have. You can change them before they go out.',
+  about: 'Tell me what it is about, and I give you words for it.',
+}
