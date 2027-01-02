@@ -419,6 +419,24 @@
 + dates together "Lunch"
   2027-01-09 13:10-14:00 even
 - Add it to my calendar | Another day | How is Saturday?
+?? Another day
+= other of=good-time unit=day when=2027-01-09 purpose=together text="lunch"
+> Then Wednesday, from 12:50 to 2 pm.
++ dates together "Lunch"
+  2027-01-13 12:50-14:00 good
+- Add it to my calendar | Another day | How is that day?
+
+? Is Monday good for lunch?
+= good-time when=2027-01-11 purpose=together text="lunch"
+> No hour stands out for it on Monday. Any time from 11:30 am to 2 pm is fine.
++ dates together "Lunch"
+  2027-01-11 11:30-14:00 even
+- Add it to my calendar | Another day | How is Monday?
+?? Add it to my calendar
+= save of=good-time when=* purpose=together text="lunch"
+> That works. It is an ordinary hour for you.
++ draft meeting "Lunch" 2027-01-11 11:30+60
+- How is Monday? | What do I have on Monday?
 
 ? Which day next week is best for dinner?
 = best-time unit=day when=week:2027-01-10..2027-01-16 purpose=together text="dinner"
