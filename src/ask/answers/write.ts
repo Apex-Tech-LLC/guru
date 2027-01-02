@@ -11,10 +11,10 @@ import { asked } from './asked'
 import { birthday, changed, date, draftCard, followUp, goal, note, type Made } from './drafts'
 import { say } from './message'
 import { daySpan, dayWord, fold, either, follow, livePeople, nameOf, reply, rowsCard } from './shared'
+import { newMeeting } from './meeting'
+import { saveRecommended } from './recommend'
+import { anotherTime, changeMeeting, type Moved } from './moves'
 import { addRow, whoIsMeant } from './who'
-
-// The hours of a meeting are judged in `src/reading/times.ts` only. Until that file is there, a meeting waits.
-const later: Answer = u => reply(u, 'I cannot answer this yet.')
 
 const today = (now: Date): Question => ({ intent: 'agenda', when: daySpan(isoDate(now)) })
 
@@ -87,7 +87,7 @@ function written(u: Understood, data: AppData, now: Date, kind: Kind, make: () =
   if (unsure) return unsure
   const made = u.text?.trim() ? make() : null
   if (!made) return noText(u, kind, data, now)
-  return finish(u, made, made.draft ? nextAfter(made.draft, { ...u, ...made.topic }, data, now) : goalChips(made.topic?.horizon, data, now), data, now)
+  return finish(u, made, made.next ?? (made.draft ? nextAfter(made.draft, { ...u, ...made.topic }, data, now) : goalChips(made.topic?.horizon, data, now)), data, now)
 }
 
 // ---------- the kinds that are not a meeting ----------
@@ -105,6 +105,13 @@ const dateAnswer: Answer = (u, data, now) => {
   const made = birthday(u, person, data, now)
   if (!made) return noText(u, 'date', data, now)
   return finish(u, made, made.draft ? nextAfter(made.draft, { ...u, ...made.topic }, data, now) : [{ intent: 'birthday', people: [person.id] }, { intent: 'birthday' }], data, now)
+}
+
+/** The draft of a meeting from a line; "Another time" moves the draft that is open. */
+const meetingAnswer: Answer = (u, data, now, zone) => {
+  if (u.intent !== 'other') return written(u, data, now, 'meeting', () => newMeeting(u, data, now))
+  const open = openDraft(data)
+  return open?.draft.kind === 'meeting' ? replaced(u, anotherTime(open.draft, data, now), data, now) : change({ ...u, intent: 'change' }, data, now, zone)
 }
 
 const personAnswer: Answer = (u, data, now) => {
@@ -150,9 +157,8 @@ function nothing(u: Understood, what: keyof typeof WRITE.nothing, data: AppData,
   return reply(u, row ? WRITE.savedAlready : WRITE.nothing[what], row ? [row] : [], follow(u, data, now, today(now), { intent: 'help' }))
 }
 
-const save: Answer = (u, data, now, zone) => {
-  // A time that GURU recommended becomes a meeting: that waits for the hours.
-  if (u.of === 'best-time' || u.of === 'good-time') return later(u, data, now, zone)
+const save: Answer = (u, data, now) => {
+  if (u.of === 'best-time' || u.of === 'good-time') return u.offered?.length ? saveRecommended(u, data, now) : nothing(u, 'save', data, now)
   return openDraft(data) ? { ...reply(u, WRITE.saved), act: 'save-draft' } : nothing(u, 'save', data, now)
 }
 const drop: Answer = (u, data, now) => openDraft(data) ? { ...reply(u, WRITE.notSaved), act: 'drop-draft' } : nothing(u, 'drop', data, now)
@@ -171,14 +177,20 @@ function meaning(draft: Draft, u: Understood, data: AppData): Understood {
   }
 }
 
+/** The draft that replaces the open one, the way it was moved, and what follows. */
+const replaced = (u: Understood, m: Moved, data: AppData, now: Date): Reply =>
+  ({ text: m.text, cards: [draftCard(m.draft), ...m.cards], topic: { intent: 'meeting', people: [], unknown: [], unsure: [], ...m.topic }, act: 'replace-draft', replies: follow(u, data, now, ...m.next) })
+
 const change: Answer = (u, data, now, zone) => {
   if (u.tone && (u.message || u.of === 'say')) return say({ ...u, intent: 'say' }, data, now, zone)
   const open = openDraft(data)
   if (!open) return nothing(u, 'change', data, now)
-  // The hour of a meeting waits for `src/reading/times.ts`.
-  if (open.draft.kind === 'meeting' && u.when) return later(u, data, now, zone)
   const unsure = whoIsMeant(u, data, now)
   if (unsure) return unsure
+  if (open.draft.kind === 'meeting') {
+    const moved = changeMeeting(open.draft, u, livePeople(u, data), data, now)
+    return !moved || typeof moved === 'string' ? reply(u, moved ?? WRITE.cannotChange, [], follow(u, data, now, today(now), { intent: 'help' })) : replaced(u, moved, data, now)
+  }
   const result = changed(open.draft, u, livePeople(u, data), data, now)
   if (!result || typeof result === 'string') return reply(u, result ?? WRITE.cannotChange, [], follow(u, data, now, today(now), { intent: 'help' }))
   const topic = meaning(result.draft, u, data)
@@ -186,6 +198,6 @@ const change: Answer = (u, data, now, zone) => {
 }
 
 export const write: Answers<WriteIntent> = {
-  note: asked(noteAnswer), 'follow-up': asked(followUpAnswer), meeting: later, goal: asked(goalAnswer), date: asked(dateAnswer), 'new-person': asked(personAnswer),
+  note: asked(noteAnswer), 'follow-up': asked(followUpAnswer), meeting: asked(meetingAnswer, { other: true }), goal: asked(goalAnswer), date: asked(dateAnswer), 'new-person': asked(personAnswer),
   rate: asked(rateAnswer), say: asked(say, { other: true }), change: asked(change), save: asked(save), drop: asked(drop),
 }

@@ -10,12 +10,13 @@ import { formatOf } from '../../lib/format'
 import type { AppData, ChatCard, Draft, Horizon, Person } from '../../types'
 import { hourWord, numberWord } from '../phrase'
 import type { Span, Understood } from '../types'
+import type { Question } from '../wording'
 import { cap, daySpan, dayWord, fold, nameOf } from './shared'
 import { addRow } from './who'
 
 type DraftOf<K extends Draft['kind']> = Extract<Draft, { kind: K }>
 /** What the user would expect beside the draft: the sentence, and the rows that lead on. */
-export interface Made { text: string; draft?: Draft; cards?: ChatCard[]; topic?: Partial<Understood> }
+export interface Made { text: string; draft?: Draft; cards?: ChatCard[]; topic?: Partial<Understood>; /** the next questions, when the draft does not have the usual ones */ next?: (Question | null)[] }
 
 export const draftCard = (draft: Draft): ChatCard => ({ type: 'draft', draft, state: 'open' })
 export const HORIZON_GOES: Record<Horizon, string> = { week: 'the week', month: 'this month', year: 'this year', life: 'life' }
