@@ -31,7 +31,7 @@ function past(u: Understood, span: Span, data: AppData, now: Date): Reply {
   const words = spanText(span, data, now), habits = data.goals.filter(g => g.perWeek && g.status !== 'archived' && g.createdAt.slice(0, 10) <= span.to)
   const next: Question[] = [{ intent: 'goals', horizon: 'week' }, { intent: 'goals', horizon: 'month' }]
   if (!habits.length) return reply(u, GOALS.noHabit(words), [], follow(u, data, now, ...next))
-  return reply(u, habits.slice(0, 2).map(g => GOALS.ticks(g.title, ticksIn(g, span), words)).join(' '), [], follow(u, data, now, ...next))
+  return reply(u, habits.slice(0, 2).map(g => GOALS.ticks(g.title, ticksIn(g, span), numberWord(ticksIn(g, span)).toLowerCase(), words)).join(' '), [], follow(u, data, now, ...next))
 }
 
 function sentence(rows: GoalRow[], period: string): string {
@@ -48,7 +48,7 @@ const addGoal = (horizon: Horizon) => rowsCard({ icon: 'goal', title: WRITE.addR
 function current(u: Understood, horizon: Horizon, data: AppData, now: Date): Reply {
   const rows = goalRows(data, horizon, now), span = thisSpan({ kind: horizon === 'life' ? 'year' : horizon, from: '', to: '' }, data, now)
   const others: (Question | null)[] = horizon === 'week' ? [{ intent: 'goals', horizon: 'month' }, { intent: 'best-time', when: daySpan(isoDate(addDays(startOfDay(now), 1))) }, { intent: 'worked', topic: 'hours' }]
-    : [{ intent: 'goals', horizon: 'week' }, horizon === 'life' ? null : { intent: 'day', when: span }, horizon === 'year' ? null : { intent: 'year' }, { intent: 'goals', horizon: 'month' }]
+    : [{ intent: 'goals', horizon: 'week' }, horizon === 'life' || horizon === 'year' ? null : { intent: 'day', when: span }, horizon === 'life' ? null : { intent: 'year' }, { intent: 'goals', horizon: 'month' }]
   return reply(u, sentence(rows, GOALS.period[horizon]), rows.length ? [{ type: 'goal-list', horizon }] : [addGoal(horizon)], follow(u, data, now, ...(rows.length ? others : [{ intent: 'day' }, { intent: 'help' }] as Question[])))
 }
 

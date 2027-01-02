@@ -27,7 +27,7 @@ export const KNOWN = {
 }
 
 export const BACK = {
-  times: (n: string, span: string) => `${n} times ${span}.`,
+  times: (n: string, span: string, names: string) => /^\d/.test(n) ? `You met ${names} ${n} times ${span}.` : `${n} times ${span}.`,
   last: (day: string) => `The last one was on ${day}.`,
   once: (span: string, day: string) => `Once ${span}, on ${day}.`,
   never: (name: string, span: string) => `No meeting with ${name} ${span} is written down.`,
@@ -36,16 +36,15 @@ export const BACK = {
   lastOne: (day: string) => `Your last meeting was ${day}.`,
   nth: (word: string, day: string) => `Your ${word} meeting was ${day}.`,
   none: 'No meeting is written down.',
-  meetings: (n: string, span: string) => `${n} ${n === 'One' ? 'meeting' : 'meetings'} ${span}`,
+  meetings: (n: string, span: string) => /^\d/.test(n) ? `You had ${n} meetings ${span}` : `${n} ${n === 'One' ? 'meeting' : 'meetings'} ${span}`,
   allWell: (n: number) => n === 1 ? ', and it went well.' : n === 2 ? ', and both went well.' : ', and all went well.',
   someWell: (n: string) => `, and ${n} went well.`,
-  plain: '.',
   rated: (rated: string, day: string, matched: string) => `You rated ${rated} ${day}, and ${matched}.`,
   matchedAll: (n: number) => n === 1 ? 'it matched' : n === 2 ? 'both of them matched' : 'all of them matched',
   matchedNone: (n: number) => n === 1 ? 'it did not match' : 'none of them matched',
   matched: (n: string) => `${n} of them matched`,
   noRating: (span: string) => `You did not rate a day ${span}.`,
-  nothing: (span: string) => `Nothing is written down for ${span}.`,
+  nothing: (span: string) => `Nothing is written down for ${span.replace(/^(in|from) /, '')}.`,
   ahead: 'That time has not come yet.',
   met: (names: string, span: string) => `You met ${names} ${span}.`,
   metNobody: (span: string) => `You did not meet anybody ${span}.`,
@@ -55,17 +54,16 @@ export const BACK = {
 
 export const GOALS = {
   open: (n: string) => `${n} ${n === 'One' ? 'is' : 'are'} open.`,
-  done: (n: string) => `${n} ${n === 'One' ? 'is' : 'are'} done`,
   both: (done: string, open: string) => `${done} ${done === 'One' ? 'is' : 'are'} done and ${open.toLowerCase()} ${open === 'One' ? 'is' : 'are'} open.`,
   allDone: 'Every goal is done.',
   needs: (title: string, more: string, times: string) => `“${title}” needs ${more} more ${times}.`,
   none: (period: string) => `You have no goals ${period} yet.`,
   period: { week: 'for this week', month: 'for this month', year: 'for this year', life: 'for life' },
-  ticks: (title: string, n: number, span: string) => `“${title}” has ${n === 0 ? 'no ticks' : n === 1 ? 'one tick' : `${n} ticks`} ${n === 0 ? 'for' : 'in'} ${span}.`,
+  /** `n`: the number as a word, "two". */
+  ticks: (title: string, count: number, n: string, span: string) => `“${title}” has ${count === 0 ? 'no ticks' : count === 1 ? 'one tick' : `${n} ticks`} ${/^(?:last|this|next) /.test(span) ? 'for ' : ''}${span}.`,
   noHabit: (span: string) => `You had no goal to tick ${span}.`,
   tick: 'Tick it below, and it counts for today.',
   unknown: 'I did not find that goal. Here are your goals this week.',
-  over: (n: number, rest: number) => `${n} of ${rest}`,
 }
 
 export const WORKED = {

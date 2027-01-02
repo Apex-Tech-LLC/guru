@@ -39,7 +39,8 @@ function ownStarters(data: AppData, now: Date): Pick[] {
 
 function aboutStarters(p: Person, data: AppData, now: Date): Pick[] {
   const one = [p.id]
-  const time = ask('clock', { intent: 'best-time', people: one }, 'Find a time', data, now) ?? ask('clock', { intent: 'person', people: one }, 'Find a time', data, now)
+  // Without a birthday there is no hour to find: then the first question is who they are.
+  const time = ask('clock', { intent: 'best-time', people: one }, 'Find a time', data, now) ?? ask('star', { intent: 'person', people: one }, 'See who they are', data, now)
   const ready = prepFor(data, now, one) ? ask('check', { intent: 'prep', people: one, next: true }, 'Get ready for a meeting', data, now) : ask('check', { intent: 'open', people: one }, 'See what is open', data, now)
   return [time!, ask('people', { intent: 'person', people: one, situation: 'ask' }, 'Look them up', data, now)!, ready!, write('note', noteFor(p, data), 'Write something down')]
 }

@@ -52,22 +52,22 @@ function ofPeople(u: Understood, span: Span, meetings: Meeting[], data: AppData,
 }
 
 /** "the last one", "the second one": one meeting out of those that have ended. */
-function which(u: Understood, meetings: Meeting[], names: string, data: AppData, now: Date, next: string[]): Reply {
-  const pick = meetings[u.nth! > 0 ? u.nth! - 1 : meetings.length + u.nth!]
+function which(u: Understood, nth: number, meetings: Meeting[], names: string, data: AppData, now: Date, next: string[]): Reply {
+  const pick = meetings[nth > 0 ? nth - 1 : meetings.length + nth]
   if (!pick) return reply(u, names ? BACK.noMeeting(names) : BACK.none, [], next)
-  const day = dayWord(new Date(pick.start), data, now, true), ordinal = u.nth! > 0 ? BACK.ordinal[u.nth! - 1] ?? String(u.nth) : `${BACK.ordinal[-u.nth! - 1] ?? String(-u.nth!)} from last`
-  return reply(u, names ? u.nth === -1 ? BACK.lastMet(names, day) : BACK.nth(ordinal, day) : u.nth === -1 ? BACK.lastOne(day) : BACK.nth(ordinal, day), [agenda([pick])], next)
+  const day = dayWord(new Date(pick.start), data, now, true), ordinal = nth > 0 ? BACK.ordinal[nth - 1] ?? String(nth) : `${BACK.ordinal[-nth - 1] ?? String(-nth)} from last`
+  return reply(u, names ? nth === -1 ? BACK.lastMet(names, day) : BACK.nth(ordinal, day) : nth === -1 ? BACK.lastOne(day) : BACK.nth(ordinal, day), [agenda([pick])], next)
 }
 
-function withPeople(u: Understood, people: Person[], span: Span | undefined, meetings: Meeting[], data: AppData, now: Date): Reply {
+function withPeople(u: Understood, nth: number | undefined, people: Person[], span: Span | undefined, meetings: Meeting[], data: AppData, now: Date): Reply {
   const names = listOf(people.map(p => nameOf(data, p))), first = people[0]
-  const more: (Question | null)[] = meetings.length ? [{ intent: 'open', people: [first.id] }, u.nth && nextMeeting(data, now, first.id) ? { intent: 'prep', people: [first.id] } : null, { intent: 'known', people: [first.id] }, { intent: 'worked' }]
+  const more: (Question | null)[] = meetings.length ? [{ intent: 'open', people: [first.id] }, nth && nextMeeting(data, now, first.id) ? { intent: 'prep', people: [first.id] } : null, { intent: 'known', people: [first.id] }, { intent: 'worked' }]
     : [{ intent: 'person', people: [first.id], situation: 'ask' }, { intent: 'reach' }, { intent: 'agenda' }]
   const next = follow(u, data, now, ...more)
   if (!meetings.length) return reply(u, span ? BACK.never(names, spanText(span, data, now)) : BACK.noMeeting(names), [], next)
-  if (u.nth) return which(u, meetings, names, data, now, next)
+  if (nth) return which(u, nth, meetings, names, data, now, next)
   const words = span ? spanText(span, data, now) : '', last = meetings[meetings.length - 1], lastDay = dateWord(isoDate(new Date(last.start)), data, now)
-  const text = meetings.length === 1 ? BACK.once(words, lastDay) : `${BACK.times(cap(numberWord(meetings.length)), words)} ${BACK.last(lastDay)}`
+  const text = meetings.length === 1 ? BACK.once(words, lastDay) : `${BACK.times(cap(numberWord(meetings.length)), words, names)} ${BACK.last(lastDay)}`
   return reply(u, meetings.length > 8 ? `${text} ${BACK.latestEight}` : text, [agenda(meetings)], next)
 }
 
@@ -80,8 +80,10 @@ export const back: Answer = asked((u, data, now, zone) => {
   const people = livePeople(u, data)
   const meetings = data.meetings.filter(m => ended(m, now) && (!span || inSpan(dayOf(m), span)) && people.every(p => m.attendeeIds.includes(p.id)))
     .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
-  if (people.length) return withPeople(u, people, span, meetings, data, now)
-  if (u.nth) return which(u, meetings, '', data, now, follow(u, data, now, { intent: 'worked' }, { intent: 'goals', horizon: 'week' }, { intent: 'reach' }))
+  // "when did I last meet Dana" asks for the last one, also without the number.
+  const nth = u.nth ?? (people.length && !u.when ? -1 : undefined)
+  if (people.length) return withPeople(u, nth, people, span, meetings, data, now)
+  if (nth) return which(u, nth, meetings, '', data, now, follow(u, data, now, { intent: 'worked' }, { intent: 'goals', horizon: 'week' }, { intent: 'reach' }))
   if (u.what === 'days') return reply(u, ratedText(data, span!, now) ?? BACK.noRating(spanText(span!, data, now)), [], follow(u, data, now, { intent: 'worked' }, { intent: 'goals', horizon: 'week' }, { intent: 'day', when: thisSpan(span!, data, now) }))
   if (u.what === 'people') return ofPeople(u, span!, meetings, data, now)
   return summary(u, span!, meetings, data, now)
