@@ -20,6 +20,7 @@ import { listOf } from '../../screens/me/say'
 import { nextQuestions, type Question } from '../wording'
 import { agendaCards, agendaItems, bounds, planned } from './agenda'
 import { bareDay, coming, daysOf, daySpan, dayWord, noBirthday } from './days'
+import { thatDay } from './shared'
 
 export const yearSpan = (year: number): Span => ({ kind: 'year', from: `${year}-01-01`, to: `${year}-12-31` })
 
@@ -126,7 +127,7 @@ function whenQuestions(u: Parameters<Answer>[0], data: AppData, now: Date, day: 
   const tet: Question = { intent: 'when-is', topic: 'tet' }, moon: Question = { intent: 'when-is', topic: 'full-moon' }
   const today: Question = { intent: 'when-is', when: daySpan(now) }
   if (!day) return [tet, moon, today]
-  const how: Question = { intent: 'day', when: daySpan(day), again: true }
+  const how = thatDay(day, now)
   if (searching) return [how, tet, { intent: 'agenda', when: daySpan(now) }]
   if (!u.topic && !u.lunar) {
     if (isoDate(day) === isoDate(now)) return [moon, tet, { intent: 'day' }]
@@ -253,7 +254,7 @@ function birthdaySentence(u: Understood, data: AppData, now: Date, found: Birthd
 function birthdayQuestions(data: AppData, now: Date, first: Birthday, mine: boolean, next: boolean): Question[] {
   const { p, day } = first
   if (mine) return [
-    { intent: 'day', when: daySpan(day), again: true },
+    thatDay(day, now),
     { intent: 'birthday', next: true },
     { intent: 'year', when: yearSpan(now.getFullYear()) }
   ]
@@ -266,7 +267,7 @@ function birthdayQuestions(data: AppData, now: Date, first: Birthday, mine: bool
     ]
   }
   if (+day >= +addDays(now, 8)) return [
-    { intent: 'day', when: daySpan(day), again: true },
+    thatDay(day, now),
     { intent: 'known', people: [p.id] },
     { intent: 'birthday', next: true }
   ]

@@ -11,7 +11,7 @@ import { dayNumber, readerOf } from '../../reading/shared'
 import { goodTimes, hourOf, rankedDays, takenTimes, workWeek } from '../../reading/times'
 import type { Understood } from '../types'
 import { daysOf, inPart } from './days'
-import { offerHours, ownHours, pickOf, isWork, missingPerson } from './shared'
+import { hoursPerson, offerHours, onlyPerson, ownHours, pickOf, isWork, missingPerson } from './shared'
 
 export interface Match extends SharedWindow { slow: boolean; touchesSlow: boolean }
 let searches = new WeakMap<AppData, Map<string, Match[]>>()
@@ -50,7 +50,7 @@ export function ordinaryTime(times: Match[]): Match | undefined {
 
 /** All free candidates survive until a particular question chooses among them. */
 export function sharedSearch(u: Understood, data: AppData, now: Date, from?: Date, days?: number): Match[] {
-  const person = u.people.length === 1 && data.people.find(p => p.id === u.people[0]), raw = person && personChart(person)
+  const person = onlyPerson(u, data), raw = person && personChart(person)
   if (!person || !raw) return []
   const start = from ?? (u.when ? new Date(Math.max(+now, +startOfDay(parseIsoDate(u.when.from)))) : now)
   const count = days ?? (u.when ? dayNumber(parseIsoDate(u.when.to)) - dayNumber(start) + 1 : 8)
@@ -100,9 +100,8 @@ export function nextShared(u: Understood, data: AppData, now: Date, from: Date):
 
 export function ownPicks(u: Understood, data: AppData, now: Date): ChatPick[] {
   if (u.when && u.when.to < isoDate(now)) return []
-  const p = u.people.length === 1 ? data.people.find(p => p.id === u.people[0]) : undefined
-  const workPerson = data.people.find(p => u.people.includes(p.id) && isWork(p))
-  const within = offerHours(u, data, p ?? workPerson)
+  const p = onlyPerson(u, data), workPerson = data.people.find(p => u.people.includes(p.id) && isWork(p))
+  const within = offerHours(u, data, hoursPerson(u, data))
   const first = u.when ? new Date(Math.max(+startOfDay(now), +bounds(u.when).start)) : startOfDay(now)
   const count = u.when ? dayNumber(parseIsoDate(u.when.to)) - dayNumber(first) + 1 : 14
   if (u.when && u.when.from === u.when.to && u.unit !== 'day') {
@@ -135,9 +134,8 @@ export function ownPicks(u: Understood, data: AppData, now: Date): ChatPick[] {
 }
 
 export function nextOwn(u: Understood, data: AppData, now: Date, from: Date): ChatPick[] {
-  const p = u.people.length === 1 ? data.people.find(p => p.id === u.people[0]) : undefined
   const workPerson = data.people.find(p => u.people.includes(p.id) && isWork(p))
-  const within = offerHours({ ...u, when: undefined }, data, p ?? workPerson)
+  const within = offerHours({ ...u, when: undefined }, data, hoursPerson(u, data))
   for (let i = 0; i < 14; i++) {
     const day = addDays(startOfDay(from), i)
     if (workPerson && !workWeek(data.settings).includes(day.getDay())) continue
@@ -149,7 +147,7 @@ export function nextOwn(u: Understood, data: AppData, now: Date, from: Date): Ch
 export function offeredGood(u: Understood, data: AppData, now: Date, at: string, minutes: number): boolean {
   if (minutes >= 1440 || at.length === 10) return false
   const start = new Date(at)
-  if (u.people.length === 1 && !missingPerson(u, data).text) return exactShared(u, data, now, start, minutes)
+  if (onlyPerson(u, data) && !missingPerson(u, data).text) return exactShared(u, data, now, start, minutes)
   const kind = hourOf(data, start, minutes, now).kind
   return kind === 'best' || kind === 'good'
 }
@@ -163,18 +161,17 @@ export function remaining(u: Understood, data: AppData, now: Date, span: Underst
     : p.start && p.end && Date.parse(o.at) < Date.parse(p.end) && Date.parse(o.at) + o.minutes * 60000 > Date.parse(p.start))
   const clean = { ...u, intent: 'best-time' as const, when: span }
   let picks: ChatPick[]
-  if (u.people.length === 1 && !missingPerson(u, data).text) {
+  if (onlyPerson(u, data) && !missingPerson(u, data).text) {
     picks = strongest(sharedSearch(clean, data, now).filter(goodForBoth)).map(w => sharedPick(w)).filter(free)
   } else {
-    const person = u.people.length === 1 ? data.people.find(p => p.id === u.people[0]) : undefined
-    const workPerson = data.people.find(p => u.people.includes(p.id) && isWork(p))
-    const hours = offerHours(u, data, person ?? workPerson), allowed = new Set(daysOf(span!).map(isoDate))
+    const person = onlyPerson(u, data), workPerson = data.people.find(p => u.people.includes(p.id) && isWork(p))
+    const hours = offerHours(clean, data, hoursPerson(u, data)), allowed = new Set(daysOf(span!).map(isoDate))
     const ranked = rankedDays(data, {
       purpose: u.purpose, personId: person?.id, from: parseIsoDate(span!.from),
       days: dayNumber(parseIsoDate(span!.to)) - dayNumber(parseIsoDate(span!.from)) + 1, hours, work: !!workPerson
     }, now)
     picks = ranked.filter(d => allowed.has(d.date) && (u.unit !== 'day' || d.index.quality !== 'slow'))
-      .flatMap(d => d.times.map(w => pickOf(w))).filter(free)
+      .flatMap(d => d.times.filter(w => inPart(w, span!.part)).map(w => pickOf(w))).filter(free)
   }
   return picks.filter(p => p.date !== rejected).sort((a, b) => Number(dates.has(a.date)) - Number(dates.has(b.date)))
 }

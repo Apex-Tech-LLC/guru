@@ -15,7 +15,7 @@ import { agenda, free } from './agenda'
 import { life, whenIs, year } from './year'
 import { why } from './why'
 export { daySpan, dayWord } from './shared'
-import { daySpan, dayWord } from './shared'
+import { daySpan, dayWord, thatDay } from './shared'
 
 export function daysOf(span: Span): Date[] {
   const from = startOfDay(parseIsoDate(span.from)), count = dayNumber(parseIsoDate(span.to)) - dayNumber(from) + 1
@@ -213,7 +213,7 @@ function manyQuestions(u: Understood, data: AppData, now: Date, left: PlanDay[],
   const tet = span.kind === 'month' && daysOf(span).map(day => almanac(day).lunar).some(l => l.month === 1 && l.day === 1 && !l.leap)
   if (u.pick === 'worst') return [{ intent: 'day', when: span }, weekend, { intent: 'best-time', when: daySpan(now) }]
   if (month) return [
-    { intent: 'day', when: daySpan(parseIsoDate(best.date)), again: true },
+    thatDay(parseIsoDate(best.date), now),
     ...(tet ? [{ intent: 'when-is' as const, topic: 'tet' }] : []),
     nextWeek, { intent: 'when-is', topic: 'full-moon' }
   ]

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { offerHours, ownHours } from '../../../src/ask/answers/shared'
 import type { Understood } from '../../../src/ask/types'
+import type { AppData, ChatPick } from '../../../src/types'
 import { checkReply, inLosAngeles, NOW, sam, talked } from './check'
 import { chooseDays, dailyBest, ordinaryTime, goodForBoth, type Match } from '../../../src/ask/answers/choices'
 import { answer } from '../../../src/ask/answer'
@@ -12,7 +13,8 @@ import { contextOf } from '../../../src/ask/context'
 import { understand } from '../../../src/ask/understand'
 
 beforeEach(() => inLosAngeles())
-afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs() })
+// The pause lets the worker hear Vitest again: a minute of tests without one counts as a lost worker.
+afterEach(async () => { vi.restoreAllMocks(); vi.unstubAllEnvs(); await new Promise(resolve => setImmediate(resolve)) })
 
 describe('the hours in which GURU recommends a time', () => {
   const data = sam(), person = (id: string) => data.people.find(p => p.id === id)
@@ -38,6 +40,10 @@ const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ')
 const question = (fields: Partial<Understood>): Understood => ({ intent: 'best-time', people: [], unknown: [], unsure: [], ...fields })
 const day = (date: string, at?: string) => ({ ...daySpan(parseIsoDate(date)), ...(at ? { at } : {}) })
 const picksOf = (r: ReturnType<typeof answer>) => r.cards.flatMap(c => c.type === 'dates' ? c.picks : [])
+const clock = (p: ChatPick) => {
+  const at = new Date(p.start!)
+  return `${p.date.slice(5)} ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`
+}
 
 describe('hours and days as the user asks about them', () => {
   const cases: [string, Partial<Understood>, string][] = [
@@ -155,7 +161,7 @@ describe('hours and days as the user asks about them', () => {
   it('keeps an asked hour alone when there is no shared alternative', () => {
     for (const time of ['13:20', '15:00']) {
       const data = sam(d => {
-        for (let n = 9; n <= 18; n++) d.meetings.push({ id: `away-${n}`, title: 'Away', start: new Date(2027, 0, n).toISOString(), minutes: 1440, attendeeIds: [] })
+        for (let n = 9; n <= 22; n++) d.meetings.push({ id: `away-${n}`, title: 'Away', start: new Date(2027, 0, n).toISOString(), minutes: 1440, attendeeIds: [] })
       })
       const reply = answer(question({ intent: 'good-time', people: ['priya'], when: day('2027-01-08', time) }), data, NOW)
       expect(reply.text).toBe('It is a good hour for you.')
@@ -281,14 +287,10 @@ describe('what an answer says when the time asked about has nothing, is over or 
     ['a month without a workday left', '01-30T10:00', { ...dana, when: days('2027-01-01', '2027-01-31', 'month') },
       `No workday is left this month. Your next good time to ask Dana is on Wednesday from 1:20 to 2:20 pm.${BOTH}`, '02-03 13:20'],
   ]
-  const first = (reply: ReturnType<typeof answer>) => {
-    const { date, start } = picksOf(reply)[0], at = new Date(start!)
-    return `${date.slice(5)} ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`
-  }
   for (const [name, at, fields, expected, pick] of cases) it(name, () => {
     const now = new Date(`2027-${at}:00-08:00`), data = sam(), reply = answer(question(fields), data, now)
     expect(plain(reply.text)).toBe(expected)
-    expect(first(reply)).toBe(pick)
+    expect(clock(picksOf(reply)[0])).toBe(pick)
     checkReply(reply, data, now)
   })
   it('says the same about a week that is over to somebody without fixed workdays', () => {
@@ -313,6 +315,108 @@ describe('a planned meeting as the moment', () => {
     expect(answer(question({ people: ['linh'], text: 'lunch' }), lunch, NOW).text).toMatch(/^You meet Linh tomorrow at 1,/)
     expect(answer(question({ people: ['linh'], text: 'dinner' }), lunch, NOW).text).not.toContain('You meet')
     for (const text of ['coffee', undefined]) expect(answer(question({ people: ['alex'], text }), sam(), NOW).text).toMatch(/^You meet Alex on Monday at 10:30,/)
+  })
+
+  const meet = (id: string, start: string, other = '') => sam(d => {
+    d.meetings = d.meetings.filter(m => m.id !== other)
+    d.meetings.push({ id: 'x1', title: 'Talk', start: new Date(`2027-${start}:00-08:00`).toISOString(), minutes: 30, attendeeIds: [id] })
+  })
+  const LEAD = 'You meet Dana on Tuesday at 11:30, but that hour is slow for you.'
+  const weak: [string, AppData, Partial<Understood>, string, string, string?][] = [
+    ['a slow hour, the same day asked', meet('dana', '01-12T11:30'), { intent: 'good-time', people: ['dana'], when: day('2027-01-12') },
+      `${LEAD} From 2:50 to 3:50 pm is better.`, '01-12 14:50'],
+    ['a slow hour that is asked about', meet('dana', '01-12T11:30'), { intent: 'good-time', people: ['dana'], when: day('2027-01-12', '11:30') },
+      `${LEAD} From 2:50 to 3:50 pm is better.`, '01-12 14:50'],
+    ['a slow hour in the part of the day', meet('dana', '01-12T11:30'), { people: ['dana'], when: { ...day('2027-01-12'), part: 'morning' } },
+      `${LEAD} From 9:40 to 10:40 am is better.`, '01-12 09:40'],
+    ['an ordinary hour', meet('dana', '01-11T12:30'), { intent: 'good-time', people: ['dana'], when: day('2027-01-11') },
+      'You meet Dana on Monday at 12:30. Your better time is from 2:40 to 3:40 pm.', '01-11 14:40'],
+    ['a day without a better one', meet('dana', '01-15T11:30'), { intent: 'good-time', people: ['dana'], when: day('2027-01-15') },
+      'You meet Dana on Friday, 15 January at 11:30, but that hour is slow for you. Monday, 18 January is better.', '01-18 09:00'],
+    ['a better one before it', meet('dana', '01-15T11:30', 'm1'), { people: ['dana'] },
+      'You meet Dana on Friday, 15 January at 11:30, but that hour is slow for you. Today is better.', '01-07 15:10'],
+    ['the hours of the user alone', meet('minh', '01-12T11:30'), { intent: 'good-time', people: ['minh'], when: day('2027-01-12') },
+      "You meet Minh on Tuesday at 11:30, but that hour is slow for you. From 2:40 to 4 pm is better. I used only your hours, because Minh's birth year is missing.", '01-12 14:40'],
+    ['no ordinary time as the better one', meet('alex', '02-03T10:00'), { people: ['alex'], when: { kind: 'week', from: '2027-01-31', to: '2027-02-06' } },
+      'You meet Alex on Wednesday at 10. Your better time is on Monday, 8 February, from 11:10 am to 12:10 pm.', '02-08 11:10', '01-31T09:00'],
+  ]
+  for (const [name, data, fields, expected, second, at] of weak) it(`names the better time: ${name}`, () => {
+    const now = at ? new Date(`2027-${at}:00-08:00`) : NOW, reply = answer(question({ purpose: 'ask', ...fields }), data, now)
+    expect(plain(reply.text)).toBe(expected)
+    expect(clock(picksOf(reply)[1])).toBe(second)
+    expect(reply.replies[0]).toBe('Add it to my calendar')
+    checkReply(reply, data, now)
+  })
+  it('says so when no better time is left', () => {
+    const data = meet('dana', '01-15T11:30')
+    for (let i = 8; i <= 30; i++) if (i !== 15) {
+      data.meetings.push({ id: `b${i}`, title: 'Offsite', start: new Date(2027, 0, i, 6).toISOString(), minutes: 960, attendeeIds: [] })
+    }
+    const reply = answer(question({ intent: 'good-time', people: ['dana'], purpose: 'ask', when: day('2027-01-15') }), data, NOW)
+    expect(plain(reply.text)).toBe('You meet Dana on Friday, 15 January at 11:30, but that hour is slow for you. No better time stands out.')
+    expect(picksOf(reply)).toHaveLength(1)
+    expect(reply.replies).not.toContain('Add it to my calendar')
+  })
+})
+
+describe('somebody GURU does not know', () => {
+  const OWN = ' I can only match one person at a time, so these are your own good hours.'
+  const cases: [string, Partial<Understood>, string, string][] = [
+    ['beside somebody known, although a meeting stands there', { people: ['dana'], unknown: ['Tom'] },
+      `Your next good time is today from 3:30 to 4:20 pm.${OWN}`, 'Talk with Dana and Tom'],
+    ['at an hour', { intent: 'good-time', people: ['dana'], unknown: ['Tom'], when: day('2027-01-08', '15:00') },
+      `Yes, that is a good hour for you.${OWN}`, 'Talk with Dana and Tom'],
+    ['on a day off', { intent: 'good-time', people: ['dana'], unknown: ['Tom'], when: day('2027-01-10') },
+      `Sunday is not one of your workdays. Your next good time is on Monday from 2:50 to 3:40 pm.${OWN}`, 'Talk with Dana and Tom'],
+    ['for a hard talk', { people: ['priya'], unknown: ['Tom'], purpose: 'hard-talk' },
+      `Your next good time for a hard talk is today from 3:30 to 4:20 pm.${OWN}`, 'Talk with Priya and Tom'],
+    ['twice', { unknown: ['Tom', 'Ann'] }, `Your next good time is today from 3:30 to 4:20 pm.${OWN}`, 'Time with Tom and Ann'],
+    ['alone', { unknown: ['Tom'] },
+      'Your next good time is today from 3:30 to 4:20 pm. I used only your hours, because Tom is not in People yet.', 'Time with Tom']
+  ]
+  for (const [name, fields, expected, title] of cases) it(`counts as one more person: ${name}`, () => {
+    const data = sam(), reply = answer(question({ purpose: 'together', ...fields }), data, NOW), card = reply.cards.find(c => c.type === 'dates')
+    expect(plain(reply.text)).toBe(expected)
+    expect(card).toMatchObject({ title })
+    expect(card).not.toHaveProperty('personId')
+    checkReply(reply, data)
+  })
+  it('joins the title of several people', () => {
+    for (const [people, title] of [[['dana', 'priya', 'alex'], 'Talk with Dana, Priya and Alex'], [['linh', 'mom'], 'Time with Linh and Mom']] as const) {
+      const card = answer(question({ people: [...people], purpose: 'together' }), sam(), NOW).cards.find(c => c.type === 'dates')
+      expect(card).toMatchObject({ title })
+    }
+  })
+})
+
+describe('a second week, and a part of a day', () => {
+  it('prefers a good time of the second week to an ordinary one of the first', () => {
+    const now = new Date('2027-01-31T09:00:00-08:00'), data = sam(), ask = { people: ['alex'], purpose: 'ask' as const }
+    const reply = answer(question(ask), data, now)
+    expect(plain(reply.text)).toBe('Your next good time to ask Alex is on Monday, 8 February, from 11:10 am to 12:10 pm. It is good for both of you.')
+    expect(plain(answer(question({ ...ask, intent: 'good-time', when: day('2027-01-31', '15:00') }), data, now).text))
+      .toBe('It is an ordinary hour. Monday, 8 February, from 11:10 am to 12:10 pm is good for both of you.')
+  })
+  it('goes on inside the part that was asked about, then through the day, then to the days after it', () => {
+    const chains: [Partial<Understood>, [string, string][]][] = [
+      [{ people: ['dana'], purpose: 'ask', when: { ...day('2027-01-08'), part: 'morning' } }, [
+        ['Another time', 'Then tomorrow, from 9:10 to 10:10 am. It is good for both of you.'],
+        ['Another time', 'Those were all the good ones tomorrow morning. Then tomorrow, from 3 to 4 pm. It is good for both of you.'],
+        ['Another time', 'Then tomorrow, from 1:10 to 2:10 pm. It is good for both of you.']]],
+      [{ people: ['dana'], purpose: 'ask', when: { ...day('2027-01-08'), part: 'morning' } }, [
+        ['Another day', 'Then Monday, from 2:40 to 3:40 pm. It is good for both of you.']]],
+      [{ text: 'write the offer', purpose: 'finish', when: { ...day('2027-01-07'), part: 'evening' } }, [
+        ['Another time', 'Then tomorrow, from 10:20 to 10:50 am.']]]
+    ]
+    for (const [fields, steps] of chains) {
+      let data = sam(), reply = answer(question(fields), data, NOW)
+      for (const [label, expected] of steps) {
+        data = talked(data, label, reply)
+        reply = answer(understand(label, contextOf(data, NOW, 'America/Los_Angeles')), data, NOW)
+        expect(plain(reply.text), label).toBe(expected)
+        checkReply(reply, data)
+      }
+    }
   })
 })
 
@@ -361,7 +465,9 @@ describe('an activity stays in its hours through four follow-up choices', () => 
   for (const text of ['breakfast', 'lunch', 'dinner', 'drinks', 'standup', 'brunch']) it(text, () => {
     let count = 0, total = 0
     for (const people of [[], ['linh'], ['dana'], ['dana', 'priya']]) for (const when of spans) {
-      for (const intent of ['best-time', 'good-time'] as const) for (const label of ['Another time', 'Another day']) {
+      // Over several days both are the same question.
+      const intents = when!.kind === 'day' ? ['best-time', 'good-time'] as const : ['best-time'] as const
+      for (const intent of intents) for (const label of ['Another time', 'Another day']) {
         let u = question({ intent, people, when, text }), data = sam()
         const seen = new Set<string>()
         for (let n = 0; n <= 4; n++) {

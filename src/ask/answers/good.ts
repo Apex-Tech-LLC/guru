@@ -18,11 +18,11 @@ import { bestTime, missingPerson, nextOwn, ownPicks, personQuestion, pickOf, pur
   noWorkReply, activityFallback, ordinaryWords } from './best'
 import { bareDay, clockOf, coming, dayAndTime, daysOf, daySpan, dayWord, inPart, noBirthday, timeSubject, timeWords } from './days'
 import { why } from './why'
-import { offerHours, ownHours } from './shared'
+import { hoursPerson, offerHours, onlyPerson, ownHours } from './shared'
 import { sharedSearch, sharedChoices, nextShared, chooseDays, sharedPick } from './choices'
 
 export function exactShared(u: Understood, data: AppData, now: Date, start: Date, minutes: number): boolean {
-  const p = u.people.length === 1 && data.people.find(p => p.id === u.people[0]), raw = p && personChart(p)
+  const p = onlyPerson(u, data), raw = p && personChart(p)
   const r = readerOf(data, now)
   if (!p || !raw || !r.chart) return false
   const kind = hourOf(data, start, minutes, now).kind
@@ -46,7 +46,8 @@ function goodNext(u: Understood, data: AppData, now: Date, picks: ChatPick[], sh
     personQuestion(u, data, now),
     { intent: 'person', people: u.people, situation: 'bad-news' }
   ]
-  if (u.people.length === 1 && personChart(data.people.find(p => p.id === u.people[0])!)) {
+  const only = onlyPerson(u, data)
+  if (only && personChart(only)) {
     return [{ intent: 'save', of: 'good-time' }, personQuestion(u, data, now), { intent: 'other', of: 'good-time' }]
   }
   return [
@@ -66,7 +67,7 @@ function wholeDayWords(u: Understood, data: AppData, now: Date, r: DayReading, e
   const day = parseIsoDate(u.when!.from), name = cap(bareDay(day, data, now))
   const time = { start: new Date(first.start!), end: new Date(first.end!) }
   const range = timeWords(time, data, now), subject = timeSubject(time, data, now)
-  const shared = u.people.length === 1 && !missingPerson(u, data).text
+  const shared = !!onlyPerson(u, data) && !missingPerson(u, data).text
   if (earlier) {
     const lead = comparedDay(name, r, earlier)
     if (first.text) return `${lead} ${cap(subject)} is good for both of you.`
@@ -94,9 +95,8 @@ function wholeDayWords(u: Understood, data: AppData, now: Date, r: DayReading, e
 
 function pastGoodDay(u: Understood, data: AppData, now: Date): Reply {
   const day = parseIsoDate(u.when!.from), r = dayReading(data, day, now)
-  const person = u.people.length === 1 ? data.people.find(p => p.id === u.people[0]) : undefined
   const history = { ...data, meetings: [] }
-  const first = goodTimes(history, day, startOfDay(day), offerHours(u, data, person))[0], text = r.quality === 'strong'
+  const first = goodTimes(history, day, startOfDay(day), offerHours(u, data, hoursPerson(u, data)))[0], text = r.quality === 'strong'
     ? `Yes. ${cap(bareDay(day, data, now))} was a strong day${first ? `, and your best time was ${timeWords(first, data, now)}` : ''}.`
     : `It was a ${r.quality} day.${first ? ` Your best time was ${timeWords(first, data, now)}.` : ''}`
   return {
@@ -114,13 +114,13 @@ function pastGoodDay(u: Understood, data: AppData, now: Date): Reply {
 const wholeDay: Answer = (u, data, now) => {
   const day = parseIsoDate(u.when!.from), r = dayReading(data, day, now)
   const missing = missingPerson(u, data)
-  const person = u.people.length === 1 ? data.people.find(p => p.id === u.people[0]) : undefined
+  const person = onlyPerson(u, data), within = offerHours(u, data, hoursPerson(u, data))
   const draft = openDraft(data)?.draft, comparing = draft?.kind === 'meeting'
   const earlier = comparing ? dayReading(data, new Date(draft.start), now) : null
   if (isoDate(day) < isoDate(now)) return pastGoodDay(u, data, now)
   let picks = person && !missing.text
     ? sharedPicks(u, data, now)
-    : goodTimes(data, day, now, offerHours(u, data, person)).filter(w => inPart(w, u.when?.part)).slice(0, 3).map(w => pickOf(w))
+    : goodTimes(data, day, now, within).filter(w => inPart(w, u.when?.part)).slice(0, 3).map(w => pickOf(w))
   const meeting = meetingFirst(u, data, now, picks)
   if (meeting) return meeting
   const off = noWorkReply(u, data, now)
@@ -155,9 +155,9 @@ const wholeDay: Answer = (u, data, now) => {
   }
   if (!picks.length) {
     picks = nextGood(u, data, now, addDays(day, 1))
-    const raw = goodTimes({ ...data, meetings: [] }, day, startOfDay(day), offerHours(u, data, person))
+    const raw = goodTimes({ ...data, meetings: [] }, day, startOfDay(day), within)
     const over = raw.length > 0 && raw.every(w => w.end <= now)
-    const taken = raw.some(w => w.end > now) && !goodTimes(data, day, now, offerHours(u, data, person)).length
+    const taken = raw.some(w => w.end > now) && !goodTimes(data, day, now, within).length
     const subject = cap(bareDay(day, data, now))
     const ending = over ? `its good hours are over` : taken ? 'your good hours are taken' : 'no hour stands out'
     const join = over ? r.quality === 'strong' ? ', but' : ', and' : taken ? ', and' : ', but'
@@ -180,7 +180,7 @@ const wholeDay: Answer = (u, data, now) => {
 }
 
 function nextGood(u: Understood, data: AppData, now: Date, from: Date): ChatPick[] {
-  if (u.people.length === 1 && !missingPerson(u, data).text) return nextShared(u, data, now, from).slice(0, 1)
+  if (onlyPerson(u, data) && !missingPerson(u, data).text) return nextShared(u, data, now, from).slice(0, 1)
   return nextOwn(u, data, now, from).slice(0, 1)
 }
 
@@ -214,7 +214,7 @@ function busyAlternative(u: Understood, data: AppData, now: Date, start: Date, k
 
 function pastHour(u: Understood, data: AppData, now: Date): Reply {
   const missing = missingPerson(u, data)
-  const picks = (u.people.length === 1 && !missing.text ? nextShared(u, data, now, now) : nextOwn(u, data, now, now)).slice(0, 1)
+  const picks = (onlyPerson(u, data) && !missing.text ? nextShared(u, data, now, now) : nextOwn(u, data, now, now)).slice(0, 1)
   const first = picks[0], aim = purposeOf(u, data)
   let text = 'That time is over.'
   if (first) {
@@ -237,20 +237,21 @@ export const goodTime: Answer = (u, data, now, zone) => {
   if (end <= now) return pastHour(u, data, now)
   const busy = takenTimes(data).filter(b => b.start < end && b.end > start).sort((a, b) => +a.start - +b.start)[0]
   const freeEnd = busy ? new Date(Math.min(+end, +busy.start)) : end, freeStart = new Date(Math.max(+start, +now))
-  const p = u.people.length === 1 ? data.people.find(p => p.id === u.people[0]) : undefined
-  const own = goodTimes(data, start, now, offerHours(u, data, p))
+  const p = onlyPerson(u, data), own = goodTimes(data, start, now, offerHours(u, data, hoursPerson(u, data)))
   const sharedDay = p && !missing.text ? sharedChoices(sharedSearch({ ...u, when: daySpan(start) }, data, now)).filter(p => p.kind === 'good') : []
-  const shared = sharedDay.length ? sharedDay : p && !missing.text
-    ? sharedChoices(sharedSearch({ ...u, when: undefined }, data, now, addDays(startOfDay(start), 1), 8)).filter(p => p.kind === 'good') : []
+  const afterIt = addDays(startOfDay(start), 1)
+  const soon = sharedDay.length || !p || missing.text ? sharedDay
+    : sharedChoices(sharedSearch({ ...u, when: undefined }, data, now, afterIt, 8)).filter(p => p.kind === 'good')
+  const shared = soon.length || !p || missing.text ? soon : nextShared(u, data, now, afterIt)
   const freeMinutes = (+freeEnd - +freeStart) / 60000
   const both = freeMinutes >= 30 && hour.kind !== 'careful' && exactShared(u, data, now, freeStart, freeMinutes)
   const alternative = hour.taken ? own.find(w => w.kind === hour.kind) ?? own[0] : own[0]
-  const after = new Date(Math.max(+now, +addDays(startOfDay(start), 1)))
+  const after = new Date(Math.max(+now, +afterIt))
   const better = p && !missing.text ? shared[0] : (alternative && pickOf(alternative)) ?? nextGood(u, data, now, after)[0]
   let text: string
   let picks: ChatPick[] = []
-  const meetingPicks = !u.when && p && !missing.text ? sharedPicks(u, data, now)
-    : shared.length ? shared : ownPicks({ ...u, when: undefined }, data, now)
+  const meetingPicks = u.when ? better ? [better] : []
+    : p && !missing.text ? sharedPicks(u, data, now) : ownPicks({ ...u, when: undefined }, data, now)
   const meeting = meetingFirst(u, data, now, meetingPicks, u.when ?? span)
   if (meeting) return meeting
   const askedWindow = { start: freeStart, end: freeEnd, kind: both ? 'good' as const : hour.kind ?? 'even', level: 0 }
@@ -297,15 +298,17 @@ function meetingAlternative(first: ChatPick | undefined, start: Date, data: AppD
   return ` If ${bareDay(start, data, now)} is not right, ${next} is good too.`
 }
 
-function ordinaryMeeting(opening: string, first: ChatPick | undefined, slow: boolean, data: AppData, now: Date): string {
+/** A planned meeting at a slow or an ordinary hour: the better time may lie on the same day. */
+function weakMeeting(opening: string, better: ChatPick | undefined, slow: boolean, start: Date, data: AppData, now: Date): string {
   const lead = `${opening}${slow ? ', but that hour is slow for you' : ''}.`
-  if (!first) return lead
-  if (slow) return `${lead} ${cap(bareDay(parseIsoDate(first.date), data, now))} is better.`
-  return `${lead} Your better time is ${dayAndTime({ start: new Date(first.start!), end: new Date(first.end!) }, data, now)}.`
+  if (!better) return `${lead} No better time stands out.`
+  const time = { start: new Date(better.start!), end: new Date(better.end!) }, sameDay = better.date === isoDate(start)
+  if (slow) return `${lead} ${cap(sameDay ? timeSubject(time, data, now) : bareDay(time.start, data, now))} is better.`
+  return `${lead} Your better time is ${sameDay ? timeWords(time, data, now) : dayAndTime(time, data, now)}.`
 }
 
 export function meetingFirst(u: Understood, data: AppData, now: Date, picks: ChatPick[], span: Span | undefined = u.when): Reply | null {
-  if (u.people.length !== 1 || u.intent === 'other') return null
+  if (!onlyPerson(u, data) || u.intent === 'other') return null
   const missing = missingPerson(u, data), { start: from, end } = span ? bounds(span) : { start: now, end: addDays(now, 14) }
   const allowed = span ? new Set(daysOf(span).map(isoDate)) : undefined
   // A meeting at 3 pm is no answer to "When can I have lunch with Dana?".
@@ -316,15 +319,16 @@ export function meetingFirst(u: Understood, data: AppData, now: Date, picks: Cha
   if (!m) return null
   const start = new Date(m.start), finish = new Date(+start + m.minutes * 60000)
   const kind = hourRead(data, start, finish, 'work')?.kind ?? 'even', running = start <= now
-  const rest = picks.filter(p => p.date !== isoDate(start) && (!u.when || daysOf(u.when).some(day => isoDate(day) === p.date))).slice(0,
-    u.when && u.when.from !== u.when.to ? 2 : 1)
+  const weak = kind !== 'best' && kind !== 'good', several = !!u.when && u.when.from !== u.when.to
+  // Beside a good hour another day may stand, unless one day was named. An ordinary time is never the better one.
+  const good = picks.filter(p => p.kind !== 'even' && (weak || (!u.when || several) && p.date !== isoDate(start))).slice(0, several ? 2 : 1)
+  const rest = good.length || !weak || !u.when ? good : nextGood(u, data, now, new Date(Math.max(+now, +parseIsoDate(u.when.from))))
   const first = rest[0], opening = running
     ? `You are with ${nameOf(data, u.people[0])} until ${hourWord(finish, data.settings)}`
     : `You meet ${nameOf(data, u.people[0])} ${dayWord(start, data, now, true, true)} at ${hourWord(start, data.settings)}`
   const use = meetingUse(u, running), alternative = missing.text ? '' : meetingAlternative(first, start, data, now)
-  const text = kind === 'best' || kind === 'good'
-    ? `${opening}, and that is ${kind === 'best' ? 'your best hour' : 'a good hour for you'}. ${use}${alternative}`
-    : ordinaryMeeting(opening, first, kind === 'careful', data, now)
+  const text = weak ? weakMeeting(opening, first, kind === 'careful', start, data, now)
+    : `${opening}, and that is ${kind === 'best' ? 'your best hour' : 'a good hour for you'}. ${use}${alternative}`
   return timeReply(u,
     data,
     now,

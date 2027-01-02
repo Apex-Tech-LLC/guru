@@ -51,6 +51,9 @@ export function daySpan(day: Date | string, at?: string): Span {
   const from = typeof day === 'string' ? day : isoDate(day)
   return { kind: 'day', from, to: from, ...(at ? { at } : {}) }
 }
+/** The question about the day that an answer named. Today keeps its name. */
+export const thatDay = (day: Date, now: Date): Question =>
+  ({ intent: 'day', when: daySpan(day), ...(isoDate(day) === isoDate(now) ? {} : { again: true as const }) })
 /** A reply whose topic is the question itself, with what the answer adds. */
 
 export function reply(u: Understood, text: string, cards: ChatCard[] = [], replies: string[] = [], topic: Partial<Understood> = {}): Reply {
@@ -215,22 +218,32 @@ const PURPOSE_TITLES = {
 }
 
 export function titleFor(u: Understood, data: AppData): string | undefined {
-  const p = u.people.length === 1 ? data.people.find(p => p.id === u.people[0]) : undefined
   if (u.purpose === 'hard-talk'
     && u.people.length + u.unknown.length) return `Talk with ${listOf([...u.people.map(id => nameOf(data, id)), ...u.unknown])}`
   if (u.text?.trim()) return /^sign$/i.test(u.text.trim()) ? 'Sign something' : cap(u.text.trim())
-  if (p) return `${framingFor(p.role) === 'workplace' ? 'Talk' : 'Time'} with ${nameOf(data, p.id)}`
+  if (u.people.length + u.unknown.length) {
+    const work = u.people.some(id => data.people.some(p => p.id === id && isWork(p)))
+    return `${work ? 'Talk' : 'Time'} with ${listOf([...u.people.map(id => nameOf(data, id)), ...u.unknown])}`
+  }
   return u.purpose ? PURPOSE_TITLES[u.purpose] : undefined
 }
 
 export function purposeOf(u: Understood, data: AppData): string {
-  const name = u.people.length === 1 ? nameOf(data, u.people[0]) : undefined
+  const only = onlyPerson(u, data), name = only && nameOf(data, only.id)
   if (!u.people.length && !u.unknown.length && ownHours(u, data)) return 'for it'
   if (!u.purpose) return name && !u.text ? `with ${name}` : ''
   if (u.purpose === 'together' && !name) return ''
   const personal = !['sign', 'launch', 'travel'].includes(u.purpose)
   return purposeWords(u.purpose, personal ? name : undefined)
 }
+
+/** The one person a time is looked for with. Nobody when others come too, also those GURU does not know. */
+export const onlyPerson = (u: Understood, data: AppData): Person | undefined =>
+  u.people.length === 1 && !u.unknown.length ? data.people.find(p => p.id === u.people[0]) : undefined
+
+/** The person whose hours count: the only one, else the first from work. */
+export const hoursPerson = (u: Understood, data: AppData): Person | undefined =>
+  onlyPerson(u, data) ?? data.people.find(p => u.people.includes(p.id) && isWork(p))
 
 /** The hours of what takes place: lunch is at lunch time. Null when it can be at any hour. */
 export const ownHours = (u: Understood, data: AppData): [number, number] | null => activityHours(u.text ?? '', data.settings.waking)
@@ -254,7 +267,7 @@ export const pickOf = (w: Time, text?: string): ChatPick => ({
 })
 
 export function missingPerson(u: Understood, data: AppData): { text: string; cards: ChatCard[] } {
-  if (u.people.length > 1) return { text: 'I can only match one person at a time, so these are your own good hours.', cards: [] }
+  if (u.people.length + u.unknown.length > 1) return { text: 'I can only match one person at a time, so these are your own good hours.', cards: [] }
   const p = data.people.find(p => p.id === u.people[0]), name = p ? nameOf(data, p.id) : u.unknown[0]
   if (!name) return { text: '', cards: [] }
   if (!p) return { text: `I used only your hours, because ${name} is not in People yet.`, cards: [addRow(name)] }
@@ -309,11 +322,13 @@ export function timeNext(u: Understood, data: AppData, now: Date, picks: ChatPic
     { intent: 'best-time', when: daySpan(addDays(day, 1)) },
     { intent: 'agenda', when: daySpan(day) }
   ]
+  // A planned meeting at a weak hour stands beside a better time, and that one can be kept.
+  if (first?.meetingId && picks[1] && (first.kind === 'careful' || first.kind === 'even')) return [save, personQuestion(u, data, now), more]
   if (first?.meetingId) return [personQuestion(u, data, now), { intent: 'person', people: u.people, situation: 'disagree' }, more]
   if (first?.kind === 'even'
     && u.people.length === 1) return [{ ...more, unit: 'day' }, personQuestion(u, data, now), { intent: 'day', when: daySpan(day) }]
   if (u.people.length === 1 && personChart(data.people.find(p => p.id === u.people[0])!)) return [save, personQuestion(u, data, now), more]
   if (u.people.length === 1) return [save, more, { intent: 'open', people: u.people }]
-  if (days) return [save, more, { intent: 'day', when: daySpan(day), again: true }]
+  if (days) return [save, more, thatDay(day, now)]
   return [save, more, { intent: named ? 'day' : 'agenda', when: daySpan(day) }]
 }
