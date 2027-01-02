@@ -645,6 +645,9 @@ export function someoneToReach(data: AppData, now: Date): Reach | null
 export function reachFor(data: AppData, personId: string, now: Date): Reach | null                               // the same sheet, opened from a person's page
 // src/reading/todo.ts: a thing to do in the same words in every list
 export interface ToDoRow { id: string; personId: string | null; text: string; sub: string | null; done: boolean; late: boolean }      // "Dana, since 5 January", "Tomorrow at 10 am", "No day", "Done today"
+export function toDo(data: AppData, now: Date): { rows: ToDoRow[]; more: number }        // Today: the first five open ones and every one ticked today, each in its place
+export function dueOn(data: AppData, date: string, now: Date): ToDoRow[]                 // the page of another day
+export function mine(data: AppData, now: Date)                                           // the sheet `mine`: open ones, the last 20 done ones
 export function toDoRow(item: FollowUp, person: Person | null, now: Date, f: Format, o?: { onToday?: boolean }): ToDoRow              // onToday: no word "today", and a ticked row keeps its words
 ```
 
@@ -798,7 +801,7 @@ that is added opens as an app ([Safari 26](https://webkit.org/blog/17333/)). `na
 
 **In the evening** (no good hour left, and not before 5 pm): "Did today match?" (`askCheckIn`; one tap saves, with `said`; then `record().line` and "Add a note"), How did it go?, To do today, Tomorrow (`tomorrowOf` and the first meeting), Goals, Someone to reach, Do and Skip.
 
-A meeting within the hour is always first. "Did yesterday match?" stands after Next up until noon. Another day says "That day" and "Hours" and has no now. Sections with nothing to say are not there at all. There is no list of past notes: the old inbox became these sections.
+A meeting within the hour is always first. "Did yesterday match?" stands after Next up until noon. Another day says "That day" and "Hours" and has no now: under "That day" stand its meetings, then the reminders that are due on it (`dueOn`). Sections with nothing to say are not there at all. There is no list of past notes: the old inbox became these sections.
 
 - **No birthday** (`blank`): the general leaf, "Add your birthday", and what works already.
 - **No place, or a clock that no longer fits the saved city**: one row "Where are you now? Your hours get sharper."
@@ -865,6 +868,8 @@ An answer keeps what was understood as its `topic`. So "and Monday?", "why?", "a
 - **From a person's page** (`#/ask?about=<id>`) the four starters are about that person, and "she" or "them" mean that person in the first question. After it the address is `#/ask` again, so Back still leads to the person.
 - The first visit has four starters from the user's own day that also work without a birthday and without people. Every starter, chip and example is a question GURU understands; a test proves it.
 - A question it does not know: one honest sentence and three chips that work. Never the same menu twice in a row.
+- **The conversation** keeps its newest 300 messages and draws the newest 30; "Show earlier messages" adds 30 more. Where a new day begins, a quiet line names it ("Yesterday", "Monday, 4 January"), because an answer means its own day when it says "today". The page opens at the newest question, and a new one goes to the top as far as the page allows.
+- **The line you write on** grows with its text up to five lines and takes 1,000 characters. Enter sends, Shift and Enter begin a new line, and what was typed stays there until it was sent, also on another tab or after a reload.
 - The chips stand only under the newest answer and are gone once the next question is asked. Cards that are rows stand together in one box, a draft and a wording have one each.
 - Somebody to write to: one person gets the button "Write to Linh" under the row, several get a small button each. A wording has "Change or send" (the `reach` sheet with these words; without a person the phone's own share sheet) and "Copy".
 - It says plainly what it does not do: the law, taxes, what to buy, luck, the weather, the news, what somebody else thinks or will do, and how to hurt somebody.
