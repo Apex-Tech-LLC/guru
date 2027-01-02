@@ -7,6 +7,8 @@ import { calendarStart, calendarSummary, firstMorning, morningKinds, prepareThir
 import * as file from '../../../src/lib/file'
 import { getData, normalise } from '../../../src/state/store'
 import { buildIcs } from '../../../src/engine/ics'
+import { formatOf } from '../../../src/lib/format'
+import { reminderItem } from '../../../src/engine/calendarPlan'
 
 const now = new Date('2027-01-07T14:08:00-08:00')
 let data: AppData
@@ -17,7 +19,7 @@ it('exports Sam’s real 36 events with private, stable titles and all six indep
   const ready = prepareThirtyDays(data, now)
   expect([ready.first, ready.last]).toEqual(['2027-01-08', '2027-02-06'])
   expect(ready.counts).toEqual({ brief: 30, window: 30, prep: 2, birthday: 2, 'follow-up': 1, date: 1 })
-  expect(calendarSummary(ready, data.settings.morning.kinds, data)).toBe('30 mornings, 2 meetings, 2 birthdays, 1 follow-up and 1 date to remember, from 8 January to 6 February. It shows your plan as it is today.')
+  expect(calendarSummary(ready, data.settings.morning.kinds, data)).toBe('30 mornings, 2 meetings, 2 birthdays, 1 reminder and 1 date to remember, from 8 January to 6 February. It shows your plan as it is today.')
   expect(ready.preview?.title.replaceAll('\u00a0', ' ')).toBe('Steady day, best 10:20 to 10:50 am')
   const save = vi.spyOn(file, 'saveFile').mockResolvedValue('downloaded')
   const pending = thirtyDays(data, now, { kinds: data.settings.morning.kinds, remindBefore: 30 }, ready)
@@ -93,4 +95,32 @@ it('filters preparation by the chosen lead time when today’s earlier reminder 
   expect(ready.counts.prep).toBe(1)
   expect(selectedItems(ready, ['prep'], 10)[0].start).toEqual(at)
   expect(selectedItems(ready, ['prep'], 10, new Date('2027-01-07T07:06:00-08:00'))).toEqual([])
+})
+
+it('puts your own reminders in the file: a timed entry of 15 minutes that rings at its start, or a whole day, and the same event as the one "Put it in my calendar too" makes', () => {
+  data.reminders.push(
+    { id: 'bank', text: 'Call the bank', due: '2027-01-08', at: '10:00', createdAt: now.toISOString() },
+    { id: 'paper', text: 'Buy rice paper', due: '2027-01-09', createdAt: now.toISOString() },
+    { id: 'old', text: 'Over', due: '2027-01-05', createdAt: now.toISOString() },
+    { id: 'done', text: 'Done', due: '2027-01-09', doneAt: now.toISOString(), createdAt: now.toISOString() },
+    { id: 'no-day', text: 'No day', createdAt: now.toISOString() })
+  const ready = prepareThirtyDays(data, now), items = ready.items.filter(i => i.kind === 'follow-up').map(i => i.item)
+  expect(ready.counts['follow-up']).toBe(3)
+  const bank = items.find(i => i.uid === 'follow-up-bank-2027-01-08')!, paper = items.find(i => i.uid === 'follow-up-paper-2027-01-09')!
+  expect(bank).toMatchObject({ title: 'Call the bank', alarms: [0] })
+  expect(bank.allDay).toBeUndefined()
+  expect([bank.start.getHours(), bank.start.getMinutes(), (+bank.end - +bank.start) / 60000]).toEqual([10, 0, 15])
+  expect(paper).toMatchObject({ title: 'Buy rice paper', allDay: true })
+  expect(items.map(i => i.title)).toContain('Mom: Choose a day for lunch')
+  expect(items.map(i => i.title).join()).not.toMatch(/Over|Done|No day/)
+  expect(reminderItem({ id: 'bank', title: 'Call the bank', date: '2027-01-08', at: '10:00' }, bank.note ?? '')).toEqual(bank)
+  data.reminders.splice(1)
+  data.people.forEach(p => { p.followUps = [] })
+  expect(prepareThirtyDays(data, now).rows['follow-up']).toBe(`Call the bank, ${formatOf({ clock: '12' }, 'en-IN').day(new Date(2027, 0, 8))}`)
+})
+it('gives an entry of 15 minutes on the day of a clock change, as the clock of the phone says it', () => {
+  data.reminders.push({ id: 'spring', text: 'After the change', due: '2027-03-14', at: '10:00', createdAt: now.toISOString() })
+  const ready = prepareThirtyDays(data, new Date('2027-03-13T14:00:00-08:00'), '2027-03-14'), item = ready.items.find(i => i.item.uid === 'follow-up-spring-2027-03-14')!.item
+  expect(item.start.toISOString()).toBe('2027-03-14T17:00:00.000Z')
+  expect((+item.end - +item.start) / 60000).toBe(15)
 })

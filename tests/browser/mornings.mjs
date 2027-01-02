@@ -31,7 +31,7 @@ export const checks = {
     await using({ at }, async t => {
       const d = t.page.getByRole('dialog')
       await d.getByText('Choose what goes in', { exact: true }).click()
-      assert.match(await text(t), /30 mornings, 2 meetings, 2 birthdays, 1 follow-up and 1 date to remember, from 8 January to 6 February/)
+      assert.match(await text(t), /30 mornings, 2 meetings, 2 birthdays, 1 reminder and 1 date to remember, from 8 January to 6 February/)
       await d.getByRole('switch', { name: 'Your best time of the day' }).click()
       assert.match(await text(t), /30 mornings, 30 best times, 2 meetings/)
       await d.getByRole('switch', { name: 'A note every morning' }).click()
@@ -49,6 +49,23 @@ export const checks = {
       await tap(t, 'Make the file again')
       assert.equal(await d.getByText('When should it start?', { exact: true }).count(), 0)
       await t.audit('calendar choices and retry')
+    })
+  },
+  async ownRemindersInTheFile() {
+    const data = structuredClone(sample)
+    data.reminders.push({ id: 'bank', text: 'Call the bank', due: '2027-01-10', at: '10:00', createdAt: '2027-01-06T08:00:00.000Z' }, { id: 'rice', text: 'Buy rice paper', due: '2027-01-12', createdAt: '2027-01-06T09:00:00.000Z' })
+    await using({ at, data }, async t => {
+      await t.page.getByRole('dialog').getByText('Choose what goes in', { exact: true }).click()
+      assert.match(await text(t), /3 reminders/)
+      const events = await download(t)
+      const named = title => events.find(c => c.getFirstPropertyValue('summary') === title)
+      const bank = named('Call the bank'), rice = named('Buy rice paper')
+      assert.ok(bank && rice, 'both stand in the file by their words')
+      assert.equal(bank.getFirstProperty('dtstart').type, 'date-time')
+      assert.equal(bank.getFirstPropertyValue('dtend').subtractDate(bank.getFirstPropertyValue('dtstart')).toSeconds(), 15 * 60, 'a quarter of an hour')
+      assert.equal(bank.getFirstPropertyValue('uid').startsWith('follow-up-bank-2027-01-10'), true)
+      assert.equal(bank.getAllSubcomponents('valarm').length, 1, 'it rings at its start')
+      assert.equal(rice.getFirstProperty('dtstart').type, 'date', 'without an hour it is a whole day')
     })
   },
   async earlierEmptyAndBirthday() {

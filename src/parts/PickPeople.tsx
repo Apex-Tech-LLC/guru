@@ -19,6 +19,7 @@ export function PickPeople({
   onChange,
   multi = false,
   onAdd,
+  none,
 }: {
   label: string
   people: Face[]
@@ -26,6 +27,8 @@ export function PickPeople({
   onChange(ids: string[]): void
   multi?: boolean
   onAdd?(name: string): void
+  /** The words of a first chip that stands for nobody ("Just me"): on while `value` is empty, and it leaves room for two people only. */
+  none?: string
 }) {
   const [open, setOpen] = useState(false),
     [query, setQuery] = useState(''),
@@ -50,14 +53,25 @@ export function PickPeople({
   }
   const options = peopleMatches(people, query, value)
   const missing = peopleMatches(people, query, []).length === 0
-  const visible = [
-    ...people.slice(0, 3),
-    ...people.filter((p) => value.includes(p.id) && !people.slice(0, 3).includes(p)),
-  ]
+  const shown = people.slice(0, none ? 2 : 3)
+  const visible = [...shown, ...people.filter((p) => value.includes(p.id) && !shown.includes(p))]
   return (
     <div ref={box}>
       <Group label={label}>
         <div className="g-chips">
+          {none && (
+            <Chip
+              on={value.length === 0}
+              onClick={() => {
+                focus.current = null
+                onChange([])
+                setOpen(false)
+                setQuery('')
+              }}
+            >
+              {none}
+            </Chip>
+          )}
           {visible.map((p) => (
             <Chip
               key={p.id}

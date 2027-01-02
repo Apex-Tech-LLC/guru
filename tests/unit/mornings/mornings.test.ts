@@ -45,6 +45,8 @@ it('caches fourteen complete local mornings with a late title, best-hour end and
   expect(saved.days[0].body).toBeTruthy()
   expect(JSON.stringify(saved)).not.toContain(person.name)
   expect(m.dueToday(data, now)).toBe(1)
+  data.reminders.push({ id: 'own', text: 'Call the bank', due: '2027-01-07', createdAt: now.toISOString() }, { id: 'own-done', text: 'Done', due: '2027-01-07', doneAt: now.toISOString(), createdAt: now.toISOString() }, { id: 'own-late', text: 'Late', due: '2027-01-06', createdAt: now.toISOString() })
+  expect(m.dueToday(data, now)).toBe(2)
   data.profile.sampleBirth = true; await m.saveMornings(data, now); expect(entries.size).toBe(0)
   delete data.profile.birth; await m.saveMornings(data, now); expect(entries.size).toBe(0)
 })

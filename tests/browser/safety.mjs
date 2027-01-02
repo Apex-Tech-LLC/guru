@@ -86,7 +86,7 @@ export const checks = {
           assert.ok(requested.some(url=>url.includes('WhySheet-check-v2.js')),'the updated tab loads the renamed lazy part')
           assert.equal(await other.page.evaluate(()=>window.__pageIdentity),token,'the other tab never reloaded')
           assert.equal(await other.page.getByLabel('Note',{exact:true}).inputValue(),'Half a note while the other tab updates')
-          assert.equal(await other.page.evaluate(()=>JSON.parse(localStorage.getItem('guru.draft.note:linh'))),'Half a note while the other tab updates')
+          assert.deepEqual(await other.page.evaluate(()=>JSON.parse(localStorage.getItem('guru.draft.note:linh'))),{text:'Half a note while the other tab updates',who:'linh',again:false},'the draft holds the words and whom the note is kept with')
           await other.page.getByRole('button',{name:'Reload',exact:true}).click()
           await other.page.locator('meta[name="guru-check-version"][content="2"]').waitFor({state:'attached'})
           assert.equal(await other.page.getByLabel('Note',{exact:true}).inputValue(),'Half a note while the other tab updates')

@@ -50,6 +50,14 @@ export function datesSub(dates: Pick<KeepDate, 'calendar'>[]): string {
   return `${n} ${n === 1 ? 'date' : 'dates'}${lunar ? `, ${lunar} of them lunar` : ''}`
 }
 
+/** The line under "Your notes and reminders": every open reminder, people's too, and your own notes. */
+export function mineSub(data: Pick<AppData, 'people' | 'reminders' | 'notes'>): string {
+  const open = (list: { doneAt?: string }[]) => list.filter(x => !x.doneAt).length
+  const todo = data.people.reduce((n, p) => n + open(p.followUps), open(data.reminders)), notes = data.notes.length
+  const words = [todo ? `${todo} to do` : '', notes ? `${notes} ${notes === 1 ? 'note' : 'notes'}` : ''].filter(Boolean)
+  return words.join(', ') || 'Nothing here yet'
+}
+
 /** Look and clock follow the device until something else is chosen. */
 export const likeMine = (device: Device) => `Like my ${device}`
 export const lookSub = (choice: ThemeChoice, device: Device) => choice === 'light' ? 'Light' : choice === 'dark' ? 'Dark' : likeMine(device)

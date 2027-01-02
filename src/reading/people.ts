@@ -310,9 +310,10 @@ export function reachFor(data: AppData, personId: string, now: Date): Reach | nu
 }
 export function someoneToReach(data: AppData, now: Date): Reach | null {
   const today = isoDate(now), planned = new Set(data.meetings.filter(m => !m.cancelled && overlapsDay(m, now)).flatMap(m => m.attendeeIds))
-  const order = { birthday: 0, 'follow-up': 1, cold: 2 }
+  const order = { birthday: 0, cold: 1 }
+  // A late reminder stands in "To do today" and never makes a person somebody to reach.
   const candidates = whoNeedsYou(data, now).map(({ person: p }) => ({ p, reason: reachReason(p, now) }))
-    .filter((x): x is { p: Person; reason: NonNullable<Reach['reason']> } => !!x.reason && !planned.has(x.p.id) && (!x.p.lastContact || isoDate(new Date(x.p.lastContact)) !== today) && (!x.p.quietUntil || x.p.quietUntil <= today))
+    .filter((x): x is { p: Person; reason: 'birthday' | 'cold' } => (x.reason === 'birthday' || x.reason === 'cold') && !planned.has(x.p.id) && (!x.p.lastContact || isoDate(new Date(x.p.lastContact)) !== today) && (!x.p.quietUntil || x.p.quietUntil <= today))
     .sort((a, b) => order[a.reason] - order[b.reason] || (a.reason === 'cold' ? (a.p.lastContact ?? '').localeCompare(b.p.lastContact ?? '') : a.p.name.localeCompare(b.p.name)))
   return candidates[0] ? reachFor(data, candidates[0].p.id, now) : null
 }

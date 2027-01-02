@@ -9,10 +9,22 @@ export interface PlanInput {
   from?: string
   wake: number
   meetings: { id: string; title: string; start: Date; minutes: number; place?: string; line?: string }[]
-  dates: { id: string; title: string; date: string; kind: 'birthday' | 'follow-up' | 'date' }[]
+  /** `at`, the hour of a reminder: then it is an entry of 15 minutes that rings at its start, else one for the whole day. */
+  dates: { id: string; title: string; date: string; at?: string; kind: 'birthday' | 'follow-up' | 'date' }[]
   kinds: MorningKind[]
   remindBefore: number
   link: string
+}
+
+/** The one event of a reminder, for the 30-day file and for "Put it in my calendar too", so that the two never stand twice in a calendar. */
+export function reminderItem(r: { id: string; title: string; date: string; at?: string }, link: string): CalendarItem {
+  const uid = `follow-up-${r.id}-${r.date}`
+  if (!r.at) {
+    const start = parseIsoDate(r.date, 0)
+    return { uid, title: r.title, start, end: addDays(start, 1), allDay: true, note: link }
+  }
+  const [hour, minute] = r.at.split(':').map(Number), start = parseIsoDate(r.date, hour, minute)
+  return { uid, title: r.title, start, end: new Date(+start + 15 * 60000), note: link, alarms: [0] }
 }
 
 /** A snapshot of the first 30 calendar days, with stable IDs for each item. */
@@ -46,6 +58,7 @@ export function calendarItems(input: PlanInput): CalendarItem[] {
     items.push({ uid: `prep-${m.id}`, title: `Prepare for ${m.title}`, start, end: new Date(+start + Math.min(10, before || 10) * 60000), place: m.place, note: note(m.line, input.link), alarms: [0] })
   }
   for (const date of input.dates.filter(d => within(d.date) && kinds.has(d.kind))) {
+    if (date.kind === 'follow-up') { items.push(reminderItem(date, input.link)); continue }
     const start = parseIsoDate(date.date, 0)
     items.push({ uid: `${date.kind}-${date.id}-${date.date}`, title: date.title, start, end: addDays(start, 1), allDay: true, note: input.link })
   }

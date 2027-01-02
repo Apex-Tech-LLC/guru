@@ -47,7 +47,10 @@ function marksOf(data: AppData, day: Date, r: Reader): Mark[] {
       return { id: m.id, kind: 'meeting', text: `${titleOf(m)}, ${r.f.time(new Date(m.start))}`, personId: null }
     }),
     ...data.people.filter(p => daysToBirthday(p, day) === 0).map((p): Mark => ({ id: `birthday-${p.id}`, kind: 'birthday', text: `${possessive(firstName(p.name))} birthday`, personId: p.id })),
-    ...data.people.flatMap(p => p.followUps.filter(f => !f.doneAt && f.due === date).map((f): Mark => ({ id: f.id, kind: 'follow-up', text: `${f.text}, ${firstName(p.name)}`, personId: p.id }))),
+    ...[{ owner: null, list: data.reminders }, ...data.people.map(p => ({ owner: p, list: p.followUps }))].flatMap(({ owner, list }) => list.filter(f => !f.doneAt && f.due === date).map((f): Mark => ({
+      id: f.id, kind: 'follow-up', personId: owner?.id ?? null,
+      text: [f.text, owner && firstName(owner.name), f.at && r.f.time(parseIsoDate(date, ...f.at.split(':').map(Number) as [number, number]))].filter(Boolean).join(', '),
+    }))),
     ...keepBetween(data.dates, startOfDay(day), atHour(day, 24)).filter(k => k.date === date).map((k): Mark => {
       const kept = data.dates.find(d => d.id === k.id)!, person = data.people.find(p => p.id === kept.personId)
       return { id: k.id, kind: 'date', text: kept.title, personId: person?.id ?? null }
