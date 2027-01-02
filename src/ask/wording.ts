@@ -71,8 +71,8 @@ function aim({ text, purpose }: Question, name: string): string {
   return purpose ? purposeWords(purpose, name) : name && `to talk to ${name}`
 }
 
-/** Only what this user can get an answer to: hours and years need a birthday, the next birthday needs people, and lunar days the lunar calendar. */
-function answerable(q: Question, data: AppData): boolean {
+/** Only what this user can get an answer to: hours and years need a birthday, the next birthday needs people, lunar days the lunar calendar, and getting ready a meeting that is not over yet. */
+function answerable(q: Question, data: AppData, now: Date): boolean {
   const born = !!data.profile.birth, anybody = data.people.length > 0
   switch (q.intent) {
     case 'best-time': case 'good-time': case 'year': case 'life': case 'worked': case 'charts': return born
@@ -80,6 +80,7 @@ function answerable(q: Question, data: AppData): boolean {
     case 'match': return born || (q.people?.length ?? 0) > 1
     case 'birthday': return q.what === 'mine' ? born : anybody
     case 'reach': return anybody
+    case 'prep': return !!q.when || data.meetings.some(m => !m.cancelled && +new Date(m.start) + m.minutes * 60_000 > +now && (q.people ?? []).every(id => m.attendeeIds.includes(id)))
     case 'when-is': return data.settings.lunar || q.topic === 'full-moon' || !!q.text
     default: return true
   }
@@ -92,7 +93,7 @@ export function questionFor(q: Question, data: AppData, now: Date): string | nul
 }
 
 function question(q: Question, data: AppData, now: Date): string | null {
-  if (!answerable(q, data)) return null
+  if (!answerable(q, data, now)) return null
   const today = isoDate(now), over = !!q.when && q.when.to < today
   const names = (q.people ?? []).flatMap(id => data.people.filter(p => p.id === id).map(p => callName(data.people, p))), who = listOf(names)
   /** "on Monday", "this week", "tomorrow at 3 pm" */

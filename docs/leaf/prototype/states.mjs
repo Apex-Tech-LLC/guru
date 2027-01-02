@@ -40,7 +40,7 @@ const talk = (turns, more = () => {}) => d => {
   more(d)
 }
 const open = draft => ({ type: 'draft', state: 'open', draft })
-const lunch = { kind: 'meeting', title: 'Lunch with Linh', start: '2027-01-09T20:00:00.000Z', minutes: 60, personIds: ['linh'], names: [] }
+const walk = { kind: 'meeting', title: 'Walk with Linh', start: '2027-01-09T20:00:00.000Z', minutes: 60, personIds: ['linh'], names: [] }
 const bank = { id: 'bank', text: 'Call the bank', due: '2027-01-08', at: '10:00', createdAt: '2027-01-07T22:00:00.000Z' }
 const asked = talk([
   ['When should I ask Dana for more budget?', 'You meet Dana today at 3, and that is your best hour. Ask then. If today is not right, Tuesday is next.', [{ type: 'dates', purpose: 'ask', personId: 'dana', title: 'Ask Dana for more budget', picks: [
@@ -64,10 +64,10 @@ const askpeople = talk([
   ['Tell Dana I will be late', 'Here are the words. You can change them before they go out.', [{ type: 'words', personId: 'dana', text: 'I will be a little late for our meeting at 3. Please start without me.' }], ['Make it softer', 'What do I say to Dana first?']],
 ])
 const reminded = ['Remind me to call the bank tomorrow at 10', 'You will see it tomorrow when you open GURU. I cannot ring at 10, but your calendar can.', [{ type: 'draft', state: 'saved', savedId: 'bank', draft: { kind: 'follow-up', text: 'Call the bank', due: '2027-01-08', at: '10:00' } }]]
-const atNoon = ['Lunch with Linh on Saturday at noon', 'That hour is slow for you, so expect delays. Your best time on Saturday is from 3:30 to 4:30 pm.']
-const askwrite = talk([reminded, [...atNoon, [open(lunch)], ['Make it 3:30 pm', 'Is Sunday better?']]], d => d.reminders.push(bank))
-const askchanged = talk([reminded, [...atNoon, [{ type: 'draft', state: 'changed', draft: lunch }]],
-  ['Make it 3:30 pm', 'Done. That is your best time of the day.', [open({ ...lunch, start: '2027-01-09T23:30:00.000Z' })], ['Is Sunday better?', 'How does Linh like to be asked?']]], d => d.reminders.push(bank))
+const atNoon = ['Walk with Linh on Saturday at noon', 'That hour is slow for you, so expect delays. Your best time on Saturday is from 3:30 to 4:30 pm.']
+const askwrite = talk([reminded, [...atNoon, [open(walk)], ['Make it 3:30 pm', 'Is Sunday better?']]], d => d.reminders.push(bank))
+const askchanged = talk([reminded, [...atNoon, [{ type: 'draft', state: 'changed', draft: walk }]],
+  ['Make it 3:30 pm', 'Done. That is your best time of the day.', [open({ ...walk, start: '2027-01-09T23:30:00.000Z' })], ['Is Sunday better?', 'How does Linh like to be asked?']]], d => d.reminders.push(bank))
 const askmemory = talk([
   ['What did I write about Linh?', 'One note, from 3 December.', [{ type: 'notes', items: [{ id: 'note-6', personId: 'linh' }] }]],
   ['How are my goals this week?', 'Two are open. “Walk after lunch” needs one more time.', [{ type: 'goal-list', horizon: 'week' }]],
