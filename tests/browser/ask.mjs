@@ -314,7 +314,7 @@ export const checks = {
       await t.audit('nothing said yet')
       await t.page.locator('.g-row').first().click()
       await t.page.waitForFunction(() => JSON.parse(localStorage.getItem('guru.data.v2')).chat.length === 2)
-      assert.equal(await t.page.locator('.g-row').count(), 0, 'the starters go once something is said')
+      assert.equal(await t.page.locator('[data-start] .g-row').count(), 0, 'the starters go once something is said')
     })
     await withApp({ at: '#/ask', data: data(d => { d.profile.name = '' }) }, async t => {
       assert.equal(await t.page.getByText('What do you need to know?', { exact: true }).count(), 1)
