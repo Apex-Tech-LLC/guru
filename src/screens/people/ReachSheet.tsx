@@ -3,6 +3,7 @@ import { Button, DraftNote, Field, Form, Icon, LinkButton, PersonMark, Sheet, Te
 import type { Reach } from '../../reading/people'
 import { reachFor, someoneToReach } from '../../reading/people'
 import { isoDate } from '../../engine/dates'
+import { callName } from '../../engine/names'
 import { markContacted } from '../../state/actions'
 import { useDraft } from '../../state/drafts'
 import { useApp } from '../../state/store'
@@ -11,7 +12,7 @@ import { deviceWord } from '../../lib/device'
 import { readNow, useNow } from '../../lib/now'
 import { tell } from '../../lib/tell'
 import type { SheetProps } from '../../lib/sheet'
-import { Gone, PersonChoice, callName, inDialog } from './support'
+import { Gone, PersonChoice, inDialog } from './support'
 import { canShare, copyAdvice, copyText, mailLink, nextRound, shareText, smsLink, startRound, type Round } from './ways'
 
 /** A card of Ask that has words to send: the message starts with them, and "Try another" goes on to the usual ones. */

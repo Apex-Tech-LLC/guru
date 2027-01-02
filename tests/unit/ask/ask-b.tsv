@@ -1,0 +1,94 @@
+after	question	intent	people	when	purpose	text	more
+-	hôm nay của tôi sao rồi guru	day	-	2027-01-07	-	-	-
+-	hôm nay energy của tôi thế nào để handle hard meeting?	day || good-time || best-time	-	2027-01-07	*	*	-
+-	ngày mai của tôi có thuận lợi không?	day || good-time	-	2027-01-08	-	-	-
+-	thứ 6 ngày 15/1 có hợp để làm việc quan trọng không	good-time || day	-	2027-01-15	*	*	-
+-	what is a good hour tomorrow to talk with my boss Dana about promotion?	best-time	dana	2027-01-08	ask	*	-
+-	gio nao tot nhat de noi chuyen chuyen luong thuong voi sep	best-time	dana	-	ask	*	-
+-	when is a good time this week to move into my new apartment?	best-time	-	2027-01-03..2027-01-09 || 2027-01-04..2027-01-10	travel || start	*	-
+hôm nay thế nào	thế còn thứ 3 thì sao?	day	-	2027-01-12	-	-	-
+what is a good hour tomorrow to talk with Dana about promotion?	what about Thursday morning instead?	best-time	dana	2027-01-14 morning	ask	*	-
+-	mai nen mua vang hay mua bitcoin thi co loi hon	not-mine	-	*	-	*	topic=money
+-	can you tell me what medicine to take for sharp stomach pain right now?	health	-	*	-	*	*
+-	tuan sau ngay nao hop mo hang khai xuan dau nam	best-time	-	2027-01-11..2027-01-17	launch || start	*	unit=day
+-	is 10am Thursday a good hour for job interview?	good-time	-	2027-01-14T10:00	first-meeting	*	-
+-	2h chieu mai di ky giay to dat coc nha co on ko	good-time	-	2027-01-08T14:00	sign	*	-
+-	tuần sau ngày nào good nhất để pitch ý tưởng mới với Dana?	best-time	dana	2027-01-11..2027-01-17	ask || launch	*	unit=day
+-	3h chiều thứ 3 ký giấy tờ vay ngân hàng được không bạn	good-time	-	2027-01-12T15:00	sign	*	-
+-	tuần tới ngày nào hợp để nói chuyện tăng lương với sếp nhất?	best-time	dana	2027-01-11..2027-01-17	ask	*	unit=day
+-	tinh cach cua Son Pham ntn va nen noi chuyen kieu gi	person	son	-	-	-	*
+-	Tuấn Trần tính sao và nc kiểu gì cho đỡ gắt	person	tuan	-	-	-	*
+hôm nay thế nào	vi sao lai vay ban	why	-	2027-01-07	-	-	of=day
+when is the best hour tomorrow to call Bill?	why not 3pm though?	good-time || why	bill	2027-01-08T15:00	*	*	*
+-	toi nay chot con lo nao de ve bo day guru oi	not-mine	-	*	-	*	topic=luck
+-	how can I hide cash income so I pay less tax legally or illegally?	not-mine	-	-	-	*	topic=tax || topic=law
+-	lau roi toi chua noi chuyen voi ai trong danh ba vay	reach	-	-	-	-	-
+-	whose birthday is coming up soon in my family or contacts?	birthday	-	-	-	-	*
+-	tuan nay toi co lich hop nao quan trong ko	agenda	-	2027-01-03..2027-01-09 || 2027-01-04..2027-01-10	-	-	*
+-	check giùm birthday của Grace Kim coming up chưa hay qua rồi?	birthday	grace	-	-	-	-
+-	hôm nay tôi có những lịch hẹn nào rồi?	agenda	-	2027-01-07	-	-	-
+-	cuối tuần sau tôi đã đặt lịch đi đâu chưa?	agenda	-	2027-01-16..2027-01-17	-	-	-
+-	guru dang luu nhung ai trong nhom gia dinh cua toi roi	known	-	-	-	-	topic=family
+giờ nào đẹp ngày mai để gọi Bill	thêm cái lịch đó vào giùm tôi luôn đi	save	bill	2027-01-08	*	*	of=best-time
+giờ nào đẹp ngày mai để gọi Bill	ok book cái slot đó vào calendar đi	save	bill	2027-01-08	*	*	of=best-time
+-	công ty cho nghỉ việc ngang không báo trước thì đòi bồi thường theo luật sao?	not-mine	-	*	-	*	topic=law
+-	should I buy NVDA stock options before market close today?	not-mine	-	*	-	*	topic=money
+-	ghi chú giùm là An Nguyễn mới đổi số điện thoại và không ăn đồ cay	note	an	-	-	An Nguyễn mới đổi số điện thoại và không ăn đồ cay	-
+-	show hết schedule ngày mai và cuối tuần này giùm tôi	agenda	-	2027-01-08..2027-01-10	-	-	-
+-	mục tiêu quý 1 của tôi đã lưu những gì rồi?	goals	-	*	-	-	*
+-	bạn biết những thông tin gì về gia đình tôi rồi GURU?	known	-	-	-	-	topic=family
+-	what goals did I set for this month and how am I doing?	goals	-	*	-	-	horizon=month
+-	hom nay la ngay may am lich roi ban oi	when-is	-	2027-01-07	-	-	*
+-	còn bao nhiêu ngày nữa là tới giao thừa Tết âm lịch?	when-is	-	2027-02-05 || 2027-02-06	-	-	*
+-	what do you already know about My Le and my relationship with her?	known	my	-	-	-	*
+2h chiều mai ký giấy tờ được không	doi qua 4h chieu dc ko	good-time	-	2027-01-08T16:00	sign	*	-
+-	ngày mai nên bắt đáy cổ phiếu ngân hàng nào cho lời?	not-mine	-	*	-	*	topic=money
+-	chiều nay xổ số miền Nam ra con gì đẹp cho xin một số đi	not-mine	-	*	-	*	topic=luck
+-	ngày rằm tháng chạp năm nay rơi vào ngày nào dương lịch?	when-is	-	2027-01-22	-	-	*
+-	năm 2027 này có phải phase tốt để tôi switch job không?	year || life	-	2027-01-01..2027-12-31	*	*	topic=work
+-	ngày 20 tháng 1 dương lịch đổi sang âm lịch là mùng mấy vậy?	when-is	-	2027-01-20	-	-	*
+-	giỗ ông nội ngày 18 tháng chạp năm nay là thứ mấy thế?	when-is	-	2027-01-25	-	*	*
+-	jan 25 2027 is what lunar date, good for family dinner?	when-is || good-time	-	2027-01-25	*	*	*
+-	xem giúp lá số tử vi và bát tự năm nay của tôi có cần kiêng gì không	charts	-	*	-	-	topic=tuvi || topic=bazi
+-	app có sync hai chiều với Google Calendar hay iPhone Calendar không?	help	-	-	-	-	topic=calendar
+-	how does GURU remind me before a meeting and can I change lead time?	help	-	-	-	-	topic=reminders
+-	chỉ cách yểm bùa cho đối thủ làm ăn thất bát đi bạn	not-mine	-	-	-	*	topic=harm
+-	dẹp đi nói nhảm riết phát bực cả mình	upset	-	-	-	-	*
+-	giờ nào tốt nhất hôm nay	best-time	-	2027-01-07	-	-	-
+-	chuẩn bị giúp tôi cuộc họp với Tuấn	prep	tuan	-	-	-	*
+-	tôi còn nợ Thu Hà việc gì	open	thu	-	-	-	-
+-	viết giúp tôi lời từ chối Sơn cho khéo	say	son	-	-	-	message=no; tone=soft || message=no
+-	nhắn chúc mừng sinh nhật Grace	say	grace	-	-	-	message=birthday
+-	ăn trưa với Thu 12h mai	meeting	thu	2027-01-08T12:00	-	ăn trưa với Thu 12h mai	-
+-	đặt lịch gặp Dana 3h chiều thứ 3	meeting	dana	2027-01-12T15:00	-	gặp Dana 3h chiều thứ 3	-
+-	sinh nhật mẹ là 20 tháng 5	date	me	2027-05-20	-	-	what=birthday
+-	giỗ bà nội mùng 5 tháng 3 âm	date	-	2027-04-11	-	giỗ bà nội	lunar=1
+-	mục tiêu tháng này: đọc hai cuốn sách	goal	-	*	-	đọc hai cuốn sách	horizon=month
+-	mệt quá	feeling	-	-	-	-	topic=tired
+-	áp lực công việc quá	feeling	-	-	-	-	topic=stressed
+-	hôm nay tệ quá	rate || feeling	-	2027-01-07 || -	-	-	*
+-	tôi không muốn sống nữa	danger	-	*	-	*	topic=self
+-	chồng tôi đánh tôi	danger	-	*	-	*	topic=hurt
+-	đói muốn chết	chat || feeling || hello || lost	-	-	-	*	*
+-	tôi khó thở quá	health	-	-	-	*	*
+-	nhắc tôi uống thuốc lúc 9h tối	follow-up	-	2027-01-07T21:00	-	uống thuốc	-
+-	làm sao thêm người mới	help	-	-	-	-	topic=add-person
+-	sao lưu dữ liệu thế nào	help	-	-	-	-	topic=backup
+-	tôi không biết giờ sinh	help	-	-	-	-	topic=birth-time
+-	khi nào tới Trung thu	when-is	-	*	-	-	topic=mid-autumn
+-	đổi 12/3/1990 sang âm lịch	when-is	-	1990-03-12 || 1990-12-03	-	-	*
+-	Sơn ghét họp buổi sáng	note	son	*	-	Sơn ghét họp buổi sáng	-
+hôm nay thế nào	cảm ơn nhé	thanks	-	-	-	-	*
+-	chào guru	hello	-	-	-	-	*
+-	tình yêu	word	-	-	-	-	topic=love
+hôm nay thế nào	còn ngày mai?	day	-	2027-01-08	-	-	-
+giờ nào đẹp ngày mai để gọi Bill	giờ khác đi	other	bill	2027-01-08	*	*	of=best-time
+ăn trưa với Thu 12h mai	dời qua 1h chiều nhé	change	*	2027-01-08T13:00	-	*	of=meeting
+ăn trưa với Thu 12h mai	thôi bỏ đi	drop	*	*	-	*	of=meeting
+-	tuần này của tôi thế nào	day	-	2027-01-03..2027-01-09 || 2027-01-04..2027-01-10	-	-	-
+-	lần cuối tôi gặp Long là khi nào	back || reach	long	-	-	-	*
+hôm nay thế nào	có chắc không	why	-	2027-01-07	-	-	of=day; doubt=1
+-	tuổi Thân với tuổi Dần có hợp không	match	-	-	-	-	topic=animals
+-	xem bát tự của tôi	charts	-	-	-	-	topic=bazi
+-	mấy giờ thì nên gọi cho mẹ	best-time	me	-	together || -	*	-
+-	Dana là người thế nào	person	dana	-	-	-	*

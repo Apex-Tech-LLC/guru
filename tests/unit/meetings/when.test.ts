@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { readWhen, readSentence, readPeople } from '../../../src/engine/sentence'
+import { readWhen, readSentence, readPeople, wordOwners } from '../../../src/engine/sentence'
 import { isoDate, hhmm, addDays } from '../../../src/engine/dates'
 import { truthInput, doorInput, doorCells, rows, bare } from './lines'
 const cases: [string, string | null, string | null, string | null, string | null, string | null, string][] = [
@@ -244,4 +244,21 @@ it('keeps an hour with a part but no day as the next moment without a span',()=>
   const r=readWhen('8h tối',{...truthInput,now:new Date(2027,0,7,21)})
   expect(r).toMatchObject({span:null,from:null,to:null,part:'evening'})
   expect(r.start).toEqual(new Date(2027,0,8,20))
+})
+
+it('reads Ask command clauses, recipients, feelings, choices and capitals at the shared doors', () => {
+  const input = { ...truthInput, people: [...truthInput.people, { id: 'minh-pham', name: 'Minh Pham' }, { id: 'son', name: 'Sơn Phạm' }] }
+  expect(readPeople('I was born on 14 March 1990', input)).toMatchObject({ ids: [], unknown: [] })
+  expect(readPeople('I am angry at Dana', input).ids).toEqual(['dana'])
+  expect(readPeople('the one called Tran', input).ids).toEqual(['minh'])
+  expect(readPeople('how do i tell will i need to move our lunch', input).ids).toEqual(['will'])
+  expect(readPeople('will he leave his wife', input).ids).toEqual([])
+  expect(readPeople('viet giup toi loi tu choi son cho kheo', input).ids).toEqual(['son'])
+  for (const line of ['LINH HATES PHONE CALLS', 'linh hates phone calls']) expect(readPeople(line, input).ids).toEqual(['linh'])
+  for (const line of ['LUNCH WITH LINH ON SATURDAY AT NOON', 'ăn trưa với Linh 12h mai'.toUpperCase()]) expect(readWhen(line, input).start?.getHours()).toBe(12)
+  expect(readWhen('Thursday morning', input).daySaid).toBe(true)
+  for (const line of ['add Tom Carter, my new coworker', 'add tom carter, my new coworker', 'ADD TOM CARTER, MY NEW COWORKER']) expect(readPeople(line, input).unknown.map(x => x.toLowerCase())).toEqual(['tom carter'])
+  expect(readPeople('minh da di bo', input).ids).toEqual([])
+  expect(readPeople('Minh đã đi bộ', input).ambiguous).toEqual([{ name: 'Minh', ids: ['minh', 'minh-pham'] }])
+  expect(wordOwners('SEE DANA AT NOON', input, true).map(word => word.text).join(' ')).toBe('SEE DANA AT NOON')
 })

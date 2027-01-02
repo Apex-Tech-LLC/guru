@@ -142,6 +142,16 @@ export function readNames(
     ambiguous: [],
     unknown: [],
   }
+  const choice = phrase(tokens, 0, 'nameChoice')
+  if (ask && choice) {
+    const target = tokens.slice(choice).filter(token => /\p{L}/u.test(token.raw))
+    const matches = people.filter(person => {
+      const label = words(person.name, false)
+      return label.some((_, i) => target.length > 0 && target.every((word, n) => label[i + n] && sameName(word, label[i + n])))
+    }).map(person => person.id)
+    if (matches.length) recordKnownName(state, choice, choice + target.length, matches, '')
+    return state
+  }
   for (let index = 0; index < tokens.length; index++) index = readNameAt(state, index)
   return state
 }
@@ -345,6 +355,8 @@ function nameBlocked(state: NameRead, index: number, found: ReturnType<typeof na
   const nativeContact = bootstrap && nativePrompts.has(tokens[index - 1]?.raw ?? '')
   const calendarName = lookup(tokens, nameStart, weekdays)
   const blocked =
+    (!full && index === 0 && tokens.every(word => word.raw === word.folded) && !!phrase(tokens, index, 'selfClause')) ||
+    (!full && is(raw, 'modalNames') && is(key(tokens, end), 'modalSubject') && !is(previous, grammar.nameVerb)) ||
     (!full && !contact && !!phrase(tokens, index, 'few') && !!lookup(tokens, end, dictionary('calendarUnits'))) ||
     (!full && countedUnit(tokens, index - 1)) ||
     (!full &&
@@ -371,6 +383,7 @@ function nameBlocked(state: NameRead, index: number, found: ReturnType<typeof na
           !(grammar.terms('capitalNames').includes(tokens[index].text) && ids.length)) ||
         (longerTemporal && !contact) ||
         (ordinary &&
+          (!ask || !contact) &&
           !thinking &&
           !addressEnd &&
           !capital(tokens[index].text) &&
@@ -414,6 +427,7 @@ function recordUnknownName(
   const { typed, nameStart, possessive, ids } = found
   const { calendar, longerTemporal, blocked } = context
   let end = found.end
+  const newPerson = is(previous, 'unknownVerb') && tokens.some((_, n) => n > index && !!phrase(tokens, n, 'newPersonTail'))
   if (
     (linked ||
       verbs.includes(previous) ||
@@ -424,9 +438,9 @@ function recordUnknownName(
         !temporal(tokens, nameStart) &&
         is(key(tokens, index + 1), 'personPredicate'))) &&
     typed &&
-    !allCapital &&
-    capital(typed.text) &&
-    !acronym(typed.text) &&
+    (!allCapital || newPerson) &&
+    (capital(typed.text) || newPerson) &&
+    (!acronym(typed.text) || newPerson) &&
     (!calendar || (rawPrompts.has(tokens[index - 1]?.raw ?? '') && !!lookup(tokens, index, months))) &&
     !longerTemporal &&
     !is(k, grammar.noUnknown) &&
@@ -443,7 +457,8 @@ function recordUnknownName(
     end = nameStart + 1
     while (
       end < tokens.length &&
-      capital(tokens[end].text) &&
+      (capital(tokens[end].text) || (newPerson && /^\p{L}+$/u.test(tokens[end].text))) &&
+      !phrase(tokens, end, 'newPersonTail') &&
       !tokens[end].opaque &&
       !lookup(tokens, end, months) &&
       !lookup(tokens, end, weekdays) &&

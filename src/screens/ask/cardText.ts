@@ -1,7 +1,7 @@
 // The words and the decisions of the cards of Ask, without a screen: what a small line says, what "Saved" says, where a row may lead.
 import { parseIsoDate, isoDate } from '../../engine/dates'
 import { nextKeep } from '../../engine/keep'
-import { firstName, possessive } from '../../engine/names'
+import { callName, firstName, possessive } from '../../engine/names'
 import { parseHash, hrefOf } from '../../router'
 import type { CalendarItem } from '../../services/calendarOut'
 import { SHEET_NAMES, type SheetName } from '../../shell/sheets'
@@ -10,7 +10,6 @@ import type { Format } from '../../lib/format'
 import { formatOf } from '../../lib/format'
 import { dayNumber } from '../../reading/shared'
 import { listOf } from '../me/say'
-import { callName } from '../people/support'
 
 type DraftCard = Extract<ChatCard, { type: 'draft' }>
 

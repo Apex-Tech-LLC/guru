@@ -279,7 +279,7 @@
 ? hello
 = hello
 > Hello. What do you need?
-- When is my best hour today? | What is planned today? | Who should I write to?
+- How is today? | How do I add a person? | What else can you do?
 
 # What GURU did not understand
 @ sam
@@ -309,3 +309,17 @@
 = lost text=*
 > I can't answer that one. I know days, hours, the people you added and what you wrote down.
 - When is my best hour today? | What is planned today? | What else can you do?
+
+? that budget thing with dana
+= lost people=dana near=best-time:ask,person:ask,note text="that budget thing with dana"
+> I am not sure what you mean. Is it one of these?
+- When should I ask Dana? | How does Dana like to be asked? | Note on Dana: that budget thing with dana
+?? dana budget
+= lost people=dana near=person:ask,best-time:ask text="dana budget"
+> I did not get that. Is one of these what you mean?
+- How does Dana like to be asked? | When should I ask Dana?
+
+? the rent thing
+= lost near=year:money,not-mine:law text="the rent thing"
+> I did not understand that. Ask about a day, an hour or a person, or tell me what to write down.
+- How is this year for money? | When is my best hour today? | What is planned today?

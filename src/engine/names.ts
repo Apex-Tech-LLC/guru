@@ -19,6 +19,12 @@ export function firstName(name: string): string {
   return words.length > 1 && family(words[0]) && !family(words[words.length - 1]) ? words[words.length - 1] : words[0]
 }
 
+/** How GURU calls somebody: by the first name, or by the whole name when two people share the first one. */
+export function callName(people: { name: string }[], who: { name: string }): string {
+  const first = plain(firstName(who.name))
+  return people.filter(p => plain(firstName(p.name)) === first).length > 1 ? who.name : firstName(who.name)
+}
+
 export function possessive(name: string): string {
   return `${name}${/s$/i.test(name) ? "'" : "'s"}`
 }

@@ -6,13 +6,14 @@ import { useDraft } from '../../state/drafts'
 import { useApp } from '../../state/store'
 import { draftAt, settleDraft } from '../../ask/cards'
 import { goTo, readRoute } from '../../router'
+import { callName } from '../../engine/names'
 import { fold } from '../../engine/places'
 import { readNow, useNow } from '../../lib/now'
 import { tell } from '../../lib/tell'
 import type { SheetProps } from '../../lib/sheet'
 import { CIRCLES, PRONOUNS, ROLES, addLabel, formOf, issues, missing, sourceOptions, toInput, toPatch, untouched, type PersonForm } from './form'
 import { focusField, focusMissing } from '../../lib/focus'
-import { Gone, Problem, callName, saveOnEnter } from './support'
+import { Gone, Problem, saveOnEnter } from './support'
 
 const FIELDS: Record<string, string> = { birthday: '[aria-label="Day"]', year: '[aria-label="Year"]', time: 'input[type="time"]', place: '[aria-label="City"],[aria-label="Change the city"]' }
 const filled = (f: PersonForm) => !!(f.time || f.place || f.org || f.title || f.phone || f.email || f.pronoun || f.lives || f.manual.length)
@@ -51,10 +52,10 @@ function Editor({ person, values, close }: { person: Person | undefined; values:
     if (proposed && person) settleDraft(values.card, person.id)
     clear()
     if (person) { close(); tell(result, 'Saved.'); return }
-    const id = result.value as string, onPeople = readRoute().name === 'people'
+    const id = result.value as string, onPeople = readRoute().name === 'people', added = { name: form.name.trim() }
     close()
     if (onPeople) goTo({ name: 'people', id })
-    tell(result, `${callName([...data.people, { id, name: form.name.trim() }], { id, name: form.name.trim() })} is added.`)
+    tell(result, `${callName([...data.people, added], added)} is added.`)
   }
   const enter = saveOnEnter(save)
   const roles = form.role === 'co-founder' ? [...ROLES, { value: 'co-founder' as const, label: 'Co-founder' }] : ROLES

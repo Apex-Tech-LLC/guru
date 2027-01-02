@@ -7,7 +7,7 @@ import { formatOf } from '../lib/format'
 import { hoursOf } from '../reading/day'
 import { validDay, validHour } from '../state/store'
 import { draftState, readCard } from './cards'
-import { ABILITIES, type Ability, type AskContext, type Intent, type Span, type Understood } from './types'
+import { ABILITIES, type Ability, type AskContext, type Guess, type Intent, type Span, type Understood } from './types'
 
 /** What the sentence reader has to know about the user. Weeks start on the day on which they start in Plan. */
 export function sentenceInput(data: AppData, now: Date): SentenceInput {
@@ -53,6 +53,11 @@ function known<T extends object>(fields: T): Partial<T> {
   return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)) as Partial<T>
 }
 
+/** What decides which question of an ability was meant. */
+const details = (t: Loose): Omit<Guess, 'intent'> => known({
+  purpose: oneOf(t.purpose, PURPOSES), situation: oneOf(t.situation, SITUATIONS), topic: words(t.topic), message: oneOf(t.message, MESSAGES), pick: oneOf(t.pick, ['best', 'worst'] as const),
+})
+
 /** The topic of a stored message. A file from elsewhere can hold anything, so every field is checked; a topic without a known intent is none. */
 export function topicOf(message: ChatMessage | undefined): Understood | null {
   const t = loose(message?.topic), intent = oneOf(t.intent, [...ABILITIES, 'why', 'other'] as readonly Intent[])
@@ -62,16 +67,17 @@ export function topicOf(message: ChatMessage | undefined): Understood | null {
     return at && minutes && Number.isFinite(Date.parse(at)) ? [{ at, minutes, ...known({ meetingId: words(o.meetingId) }) }] : []
   })
   const shown = strings(t.shown), nth = count(t.nth, -1, 50)
+  const near = list(t.near).flatMap(g => { const ability = oneOf(g.intent, ABILITIES); return ability ? [{ intent: ability, ...details(g) }] : [] }).slice(0, 3)
   return {
     intent, people: strings(t.people), unknown: strings(t.unknown),
     unsure: list(t.unsure).flatMap(x => words(x.name) ? [{ name: String(x.name), ids: strings(x.ids) }] : []),
+    ...details(t),
     ...known({
-      of: oneOf(t.of, ABILITIES) as Ability | undefined, when: spanOf(t.when), purpose: oneOf(t.purpose, PURPOSES), situation: oneOf(t.situation, SITUATIONS),
-      text: words(t.text), topic: words(t.topic), pick: oneOf(t.pick, ['best', 'worst'] as const), unit: oneOf(t.unit, ['hour', 'day'] as const), nth: nth || undefined,
-      next: t.next === true || undefined, what: oneOf(t.what, WHATS), message: oneOf(t.message, MESSAGES), tone: oneOf(t.tone, ['short', 'soft'] as const),
+      of: oneOf(t.of, ABILITIES) as Ability | undefined, when: spanOf(t.when), text: words(t.text), unit: oneOf(t.unit, ['hour', 'day'] as const), nth: nth || undefined,
+      next: t.next === true || undefined, what: oneOf(t.what, WHATS), tone: oneOf(t.tone, ['short', 'soft'] as const),
       horizon: oneOf(t.horizon, HORIZONS), perWeek: count(t.perWeek, 1, 7), minutes: length(t.minutes), place: words(t.place),
       lunar: t.lunar === true || undefined, doubt: t.doubt === true || undefined, done: t.done === true || undefined,
-      offered: offered.length ? offered : undefined, shown: shown.length ? shown : undefined,
+      offered: offered.length ? offered : undefined, shown: shown.length ? shown : undefined, near: near.length ? near : undefined,
     }),
   }
 }

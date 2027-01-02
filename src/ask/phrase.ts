@@ -16,6 +16,10 @@ export function momentOf(span: Span): Date | null {
 /** The hour after "at", as people say it when the day is known: "3", "3:30", with the 24-hour clock "15:00". */
 export const hourWord = (d: Date, settings: Pick<Settings, 'clock'>): string => formatOf(settings).time(d).replace(/\u00a0[ap]m$/, '')
 
+const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']
+/** A number at the head of a sentence, which never begins with a digit: "Two people". Above ten the sentence has to begin with something else. */
+export const numberWord = (n: number): string => NUMBERS[n] ?? String(n)
+
 /** The Saturday of the weekend that is running or comes next. */
 function saturday(now: Date): Date {
   const day = now.getDay()
