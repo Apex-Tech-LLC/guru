@@ -71,6 +71,8 @@ export function ownWords(data: AppData, topic: Understood): string[] {
     ...data.people.flatMap(p => [p.name, firstName(p.name), p.org, p.title, p.lives?.name, p.birthSource, ...p.manual, ...lines(p)]),
     ...data.meetings.flatMap(m => [m.title, m.goal, m.place]), ...data.goals.map(g => g.title), ...data.dates.map(d => d.title),
     ...data.reviews.flatMap(r => [r.went_well, r.got_in_way, r.next_focus]),
+    // The name of the AI service, which is also a sign.
+    topic.intent === 'help' ? 'Gemini' : undefined,
   ]
   return [...new Set(all.filter((x): x is string => !!x?.trim()))].sort((a, b) => b.length - a.length)
 }
@@ -79,7 +81,7 @@ export function guruOnly(text: string, own: string[]): string {
   return own.reduce((rest, words) => rest.replace(new RegExp(`(?<![\\p{L}\\p{N}])${words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'giu'), 'X'), text)
 }
 /** Everyday words that only look like words from astrology. */
-const EVERYDAY = /\b(?:to sign|sign then|sign something|full moon|mov(?:e|ing) house)\b/gi
+export const EVERYDAY = /\b(?:to sign|sign then|sign something|full moon|mov(?:e|ing) house)\b/gi
 function wordsOf(card: ChatCard): string[] {
   switch (card.type) {
     case 'day': case 'words': return [card.text]

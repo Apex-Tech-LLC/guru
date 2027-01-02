@@ -1,0 +1,237 @@
+# People. How to read this file: docs/leaf/ASK.md, section 11.
+@ sam
+? How does Linh like to be asked?
+= person people=linh situation=ask
+> Tell Linh why you wanted to ask them in particular.
++ someone linh
+- When should I talk to Linh? | What did I write about Linh? | How do I thank Linh?
+?? Why?
+= why of=person people=linh situation=ask
+> I read it from Linh's birthday. What you wrote about Linh counts more.
+- What did I write about Linh? | When should I talk to Linh? | Is astrology real?
+
+? what makes Dana tick in 1:1s
+= person people=dana situation=cares
+> Knowing exactly which part is Dana's, and when it is due.
++ someone dana
+- What do I say to Dana first? | What if Dana says no? | How do I thank Dana?
+?? what if she says no
+= person people=dana situation=disagree
+> Compare the two plans against the same deadline with Dana.
++ someone dana
+- How do I give Dana bad news? | What is open with Dana? | Get me ready for my 3 pm
+
+? Dana
+= person people=dana
+> Give Dana the number first and the reason second. You meet Dana today at 3.
++ someone dana "Decides fast once a date is named."
+- Get me ready for my 3 pm | What is open with Dana? | What if Dana says no?
+
+? How do I give Minh bad news?
+= person people=minh situation=bad-news
+> Bring Minh the revised date and the reason it moved.
++ someone minh
+- What is open with Minh? | When is Minh's birthday? | When should I talk to Minh?
+
+? How does Tom like to be asked?
+= person unknown=Tom situation=ask
+> I do not know anyone called Tom.
++ rows
+  [people] Add Tom -> sheet person name=Tom
+- Who should I write to? | Whose birthday is next? | What do you know about me?
+
+? How does she like to be asked?
+= person situation=ask
+> Who do you mean?
+- Mom | Priya | Dana
+?? Priya
+= person people=priya situation=ask
+> Describe both options, with a decision date for Priya.
++ someone priya
+- When should I talk to Priya? | What did I write about Priya? | How do I thank Priya?
+
+# Somebody without a birthday, and two people with one name
+@ kim
+? How does Kim like to be asked?
+= person people=kim situation=ask
+> I do not know Kim's birthday yet. Add it, and I can tell you more.
++ rows
+  [people] Add the birthday -> sheet person kim field=birthday
+- Who should I write to? | Whose birthday is next? | What do you know about me?
+
+? When is Kim's birthday?
+= birthday people=kim
+> I do not know Kim's birthday yet.
++ rows
+  [people] Add the birthday -> sheet person kim field=birthday
+- Whose birthday is next? | Who should I write to? | What do you know about me?
+
+@ two-minhs
+? How does Minh like to be asked?
+= person unsure=Minh situation=ask
+> Two people here are called Minh. Which one do you mean?
+- Minh Tran | Minh Pham
+?? Minh Pham
+= person people=minh-pham situation=ask
+> I do not know Minh Pham's birthday yet. Add it, and I can tell you more.
++ rows
+  [people] Add the birthday -> sheet person minh-pham field=birthday
+- Who should I write to? | Whose birthday is next? | What do you know about me?
+
+# The two of you
+@ sam
+? How do Linh and I get on?
+= match people=linh
+> Easy between you: talking and direction. Harder: promises and pace.
++ rows
+  Talking | You can talk for hours. Put the phones away and do it.
+  Direction | You can both be yourselves here. Take turns choosing what you do.
+  Promises | One of you may carry more of the duties. Share them out again.
+  Pace | Small disagreements can grow fast between you. Take ten minutes, then finish the talk.
+- How does Linh like to be asked? | When should I talk to Linh? | What if Linh says no?
+
+? How do Dana and I get on?
+= match people=dana
+> Easy between you: pace and talking. Harder: thanks.
++ rows
+  Pace | You get moving fast together. First decide who does what.
+  Talking | You understand each other quickly. Write the decision down for the people who were not there.
+  Thanks | You may value different parts of the same job. Tell each other which part comes first.
+- What do I say to Dana first? | What if Dana says no? | How do I thank Dana?
+
+? How do Minh and I get on?
+= match people=minh
+> I can compare you only when I know Minh's birth year.
++ rows
+  [people] Add the birth year -> sheet person minh field=year
+- How does Minh like to be asked? | What is open with Minh? | When is Minh's birthday?
+
+? are Minh and Priya a good team
+= match people=minh,priya
+> I can only compare you with one person, not two others.
+- How do Priya and I get on? | What does Priya care about? | Who should I write to?
+
+? tuổi Thân với tuổi Dần có hợp không
+= match topic=animals text=*
+> I do not match people by their animal years. I can compare you with one person by both birthdays.
+- Who should I write to? | Whose birthday is next? | What do you know about me?
+
+# Before a meeting, and what is still to do
+? Get me ready for my 3 pm
+= prep when=2027-01-07T15:00
+> You meet Dana today at 3, in your best hour. Start with “What is the one thing you want me to finish first?”
++ prep m1
+- What is open with Dana? | What if Dana says no? | How do I give Dana bad news?
+
+? Prep me for my next meeting with Priya
+= prep people=priya next
+> You meet Priya tomorrow at 4, in a good hour. Start with “Which part of the cost worries you most?”
++ prep m2
+- What is open with Priya? | What does Priya care about? | What if Priya says no?
+
+? What do I say to Dana first?
+= prep people=dana
+> Start with “What is the one thing you want me to finish first?” Or try “I have one decision I need from you today. Can I start there?”
++ prep m1
+- What is open with Dana? | What if Dana says no? | How do I give Dana bad news?
+
+? What is open with Dana?
+= open people=dana
+> One thing. Do it before you see Dana at 3 today.
++ agenda
+  2027-01-05 follow-up follow-1 dana
+- Get me ready for my 3 pm | What did I write about Dana? | What if Dana says no?
+
+? What is open with Mom?
+= open people=mom
+> One thing, due on Sunday.
++ agenda
+  2027-01-10 follow-up follow-2 mom
+- When should I call Mom? | When is Mom's birthday? | What did I write about Mom?
+
+? What is still open?
+= open
+> Two things are open. One is late.
++ agenda
+  2027-01-05 follow-up follow-1 dana
+  2027-01-10 follow-up follow-2 mom
+- What is planned today? | Who should I write to? | What is coming up?
+
+? any follow ups due this week
+= open when=week:2027-01-03..2027-01-09
+> One thing is due this week, and it is late.
++ agenda
+  2027-01-05 follow-up follow-1 dana
+- What is planned today? | Who should I write to? | What is coming up?
+
+? What is open with Linh?
+= open people=linh
+> Nothing is open with Linh.
+- What did I write about Linh? | When should I talk to Linh? | Who should I write to?
+
+# Birthdays, and who to write to
+? When is Linh's birthday?
+= birthday people=linh
+> Linh turns 37 on Monday, 19 July. That is 193 days from today.
++ agenda
+  2027-07-19 birthday linh
+- How is that day? | What did I write about Linh? | Whose birthday is next?
+
+? When is Minh's birthday?
+= birthday people=minh
+> Minh's birthday is on Wednesday, 13 January. That is 6 days from today.
++ agenda
+  2027-01-13 birthday minh
+- Write a birthday message for Minh | How is that day? | What is open with Minh?
+
+? When is Dana's birthday?
+= birthday people=dana
+> Dana's birthday is tomorrow, 8 January.
++ agenda
+  2027-01-08 birthday dana
+- Write a birthday message for Dana | How is tomorrow? | What do I say to Dana first?
+
+? how many days until my birthday
+= birthday what=mine
+> You turn 37 on Sunday, 14 March. That is 66 days from today.
+- How is that day? | Whose birthday is next? | What is this year about?
+
+? Whose birthday is next?
+= birthday next
+> Dana is next, tomorrow. Then Minh, on Wednesday.
++ agenda
+  2027-01-08 birthday dana
+  2027-01-13 birthday minh
+  2027-05-02 birthday mom
+- Write a birthday message for Dana | When is Linh's birthday? | What is planned tomorrow?
+
+? Who should I write to?
+= reach
+> Write to Linh. A short hello is enough.
++ someone linh "35 days since you talked."
+- Who else? | What did I write about Linh? | When should I write to Linh?
+?? Who else?
+= other of=reach people=linh
+> Alex is next. A short hello is enough there too.
++ someone alex "41 days since you talked."
+- What did I write about Alex? | When should I write to Alex? | Whose birthday is next?
+?? Who else?
+= other of=reach people=alex
+> You talked with everybody else in the last two weeks.
+- Whose birthday is next? | What is open with Dana? | What is planned today?
+
+# Without people
+@ no-people
+? Who should I write to?
+= reach
+> Nobody has been added yet. Add the people you want to keep in touch with.
++ rows
+  [people] Add a person -> sheet person
+- How is today? | When is my best hour today? | What else can you do?
+
+? Get me ready for my next meeting
+= prep next
+> No meeting is planned. I only know the meetings that stand here.
++ rows
+  [plus] Add a meeting -> sheet meeting
+- How is today? | When is my best hour today? | What else can you do?

@@ -202,7 +202,7 @@ describe('the check that every answer goes through', () => {
 
   it('leaves the user’s own words alone', () => {
     const own = sam(d => { d.goals[0].title = 'Embrace the universe!' })
-    checkReply(reply({ text: 'You wrote “Embrace the universe!” as a goal for the week.', topic: meant({ intent: 'goals', text: 'sign the lease, unlock the door!' }), replies: ['How do I sign the lease, unlock the door!'] }), own)
+    checkReply(reply({ text: 'You wrote “Embrace the universe!” as a goal for the week.', topic: meant({ intent: 'goals', text: 'sign the lease, unlock the door!' }), replies: ['When should I sign the lease, unlock the door!'] }), own)
   })
 
   it('stops what must not reach the screen', () => {

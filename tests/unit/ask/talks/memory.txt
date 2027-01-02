@@ -1,0 +1,374 @@
+# What GURU knows and can do. How to read this file: docs/leaf/ASK.md, section 11.
+@ sam
+? What do you know about me?
+= known
+> Your birthday, your birth time within an hour, 6 people, 18 meetings and 8 goals. All of it stays on this phone.
++ rows
+  Born 14 March 1990, about 8:30 am, in Hồ Chí Minh City | Told by you -> #/me
+  You rated 12 of the last 14 days | GURU matched 9 of your last 12 days. -> #/me
+- Which hours work best for me? | What did I write about Linh? | Who can see what I write?
+
+? What did I write about Linh?
+= known people=linh
+> One note, from 3 December.
++ notes
+  note-6 linh
+- How does Linh like to be asked? | When should I talk to Linh? | What is open with Linh?
+
+? What did I write about Dana?
+= known people=dana
+> Two notes about Dana. The newest is from 1 January.
++ someone dana "Decides fast once a date is named."
++ notes
+  note-1 dana
+  note-2 dana
+- What is open with Dana? | What do I say to Dana first? | What if Dana says no?
+
+? What did I write about Mom?
+= known people=mom
+> One line about Mom.
++ someone mom "Likes a call on Sunday mornings."
+- When should I call Mom? | What is open with Mom? | When is Mom's birthday?
+
+? search my notes for moving flats
+= known text="moving flats"
+> One of your notes has “moving flats” in it.
++ notes
+  note-6 linh
+- What did I write about Linh? | When should I talk to Linh? | Who should I write to?
+
+? search my notes for doctor
+= known text="doctor"
+> None of your notes has “doctor” in it.
+- What did I write about Linh? | What is open with Dana? | What do you know about me?
+
+? Who is in my family?
+= known topic=family
+> One person stands here as family: Mom.
++ someone mom "Likes a call on Sunday mornings."
+- When should I call Mom? | When is Mom's birthday? | What is open with Mom?
+
+# Looking back
+? How often did I meet Priya last month?
+= back people=priya when=month:2026-12-01..2026-12-31 what=meetings
+> Five times in December. The last one was on 29 December.
++ agenda
+  2026-12-01 meeting review-2
+  2026-12-08 meeting past-6
+  2026-12-15 meeting review-1
+  2026-12-22 meeting past-2
+  2026-12-29 meeting review-0
+- What is open with Priya? | What did I write about Priya? | Has my timing worked?
+
+? When did I last meet Dana?
+= back people=dana nth=-1 what=meetings
+> You last met Dana on Thursday, 31 December.
++ agenda
+  2026-12-31 meeting past-0
+- What is open with Dana? | What do I say to Dana first? | What did I write about Dana?
+
+? how was last week
+= back when=week:2026-12-27..2027-01-02
+> Two meetings last week, and both went well. You rated six days, and four of them matched.
++ agenda
+  2026-12-29 meeting review-0
+  2026-12-31 meeting past-0
+- Has my timing worked? | What are my goals this week? | How is this week?
+
+? What are my goals this week?
+= goals when=week:2027-01-03..2027-01-09 horizon=week
+> Two are open. “Walk after lunch” needs one more time.
++ goal-list week
+- How are my goals this month? | When is my best hour tomorrow? | Which hours work best for me?
+
+? How are my goals this month?
+= goals when=month:2027-01-01..2027-01-31 horizon=month
+> One is done and one is open.
++ goal-list month
+- What are my goals this week? | How is this month? | What is this year about?
+
+? How were my goals last week?
+= goals when=week:2026-12-27..2027-01-02 horizon=week
+> “Walk after lunch” has no ticks for last week.
+- What are my goals this week? | How are my goals this month?
+
+? I did my walk after lunch
+= goals done when=* text="walk after lunch"
+> Tick it below, and it counts for today.
++ goal-list week walk
+- What are my goals this week? | How is tomorrow?
+
+? Has my timing worked?
+= worked
+> GURU matched 9 of your last 12 days.
++ rows
+  7 of your 9 good meetings were in a best or good hour.
+  Meetings with Priya mostly go well. 4 of 5 did.
+- Which hours work best for me? | Is astrology real? | How is tomorrow?
+
+? Which hours work best for me?
+= worked topic=hours
+> So far your best and good hours do.
++ rows
+  7 of your 9 good meetings were in a best or good hour.
+  Meetings with Priya mostly go well. 4 of 5 did.
+- Has my timing worked? | When is my best hour today? | When is my best hour tomorrow?
+
+# Your charts: the only answers with words from astrology
+? what's my rising sign
+= charts topic=western
+> Your Sun is in Pisces, your Moon is in Libra, and Taurus is rising.
++ rows
+  What drives you | Kindness, music, stories and helping someone who is struggling.
+  What calms you | Making up after an argument, and a tidy, pretty room.
+  How people meet you | As someone calm who does not change their mind quickly.
+  [sun] Show the chart -> sheet chart tab=western
+- Show my Tử Vi | Show my BaZi | Is astrology real?
+
+? Show my Tử Vi
+= charts topic=tuvi
+> You were born in the year Canh Ngọ, the year of the Horse.
++ rows
+  [star] Your Tử Vi -> sheet chart tab=tuvi
+- Show my BaZi | Show my chart | Is astrology real?
+
+? Show my BaZi
+= charts topic=bazi
+> Your four pillars are the year, the month, the day and the hour of your birth.
++ rows
+  [star] Your BaZi -> sheet chart tab=bazi
+- Show my Tử Vi | Show my chart | Is astrology real?
+
+? where in the world would I do well
+= charts topic=places
+> The same birth reads differently in another city. It changes how people meet you and what work rewards.
++ rows
+  [star] Places -> sheet chart tab=places
+- Show my chart | Show my Tử Vi | Is astrology real?
+
+# How GURU works. The texts stand in src/content/talk.ts, and the rows carry the names they have in Me.
+? what can you do
+= help topic=all
+> Ask about days, hours and people, or tell me what to write down. Here are lines you can try.
++ rows
+  [ask] What else GURU can do -> sheet ask-more
+- When is my best hour today? | What is planned today? | Who should I write to?
+
+? How do I add a person?
+= help topic=add-person
+> Start with the name. A birthday helps most, and you can add it later.
++ rows
+  [people] Add a person -> sheet person
+  [down] Import contacts -> sheet contacts
+- Whose birthday is next? | What do you know about me? | What else can you do?
+
+? Can I bring in my contacts?
+= help topic=contacts
+> You choose who comes in. Nothing is saved before you say so.
++ rows
+  [down] Import contacts -> sheet contacts
+- How do I add a person? | Whose birthday is next? | What else can you do?
+
+? How do I change a meeting?
+= help topic=change-meeting
+> Open the meeting, then tap “Change the meeting”. Here is your next one.
++ agenda
+  2027-01-07 meeting m1
+- What is planned today? | Get me ready for my next meeting | What else can you do?
+
+? Does GURU sync with my calendar?
+= help topic=calendar
+> GURU does not sync by itself. You can put your next 30 days into your calendar, and bring a calendar file in here.
++ rows
+  [plan] Put the next 30 days in my calendar | A note every morning, meetings, birthdays -> sheet calendar-out
+  [down] Import a calendar | From a file -> sheet calendar-in
+- Can you remind me? | How do I change a meeting? | What is planned tomorrow?
+
+? import my google calendar
+= help topic=calendar-in
+> Save your calendar as a file first. Then choose that file here, and pick what comes in.
++ rows
+  [down] Import a calendar | From a file -> sheet calendar-in
+- How do I change a meeting? | What is planned tomorrow? | What else can you do?
+
+? Can you remind me?
+= help topic=reminders
+> I cannot ring by myself. What you write down comes up on Today, and your calendar can ring for it.
++ rows
+  [bell] Add a reminder -> sheet follow-up
+  [plan] Put the next 30 days in my calendar | A note every morning, meetings, birthdays -> sheet calendar-out
+- What is open with Dana? | What is planned today? | What else can you do?
+
+? How do I get a note every morning?
+= help topic=mornings
+> Under Me you see how your mornings can reach you on this phone.
++ rows
+  [me] Mornings and calendar -> #/me
+- Can you remind me? | How is tomorrow? | What else can you do?
+
+? Where do I change my birthday?
+= help topic=my-birthday
+> Your birthday stands under Me, with the hour and the place. You can change it here.
++ rows
+  [edit] Edit your birth details -> #/welcome/1?edit
+- What is my rising sign? | How is today? | What do you know about me?
+
+? I do not know my birth time
+= help topic=birth-time
+> That is fine, GURU works without it. A few questions can bring you close to the hour.
++ rows
+  [clock] Your birth time -> #/welcome/2?edit
+- What is my rising sign? | How is today? | What do you know about me?
+
+? How do I save a backup?
+= help topic=backup
+> Tap the line below. You get one file with everything you wrote, so keep it in a safe place.
++ rows
+  [save] Save a backup | The last one is from 3 January -> act backup
+- Who can see what I write? | How do I change a meeting?
+
+? Can I put GURU on my home screen?
+= help topic=install
+> Yes. It opens like an app then, also without the internet.
++ rows
+  [home] Put GURU on your home screen | It opens like an app -> sheet install
+- How do I save a backup? | Who can see what I write? | What else can you do?
+
+? How do I delete everything?
+= help topic=delete
+> This deletes all of it from this phone. Save a backup first if you may want it again.
++ rows
+  [save] Save a backup | The last one is from 3 January -> act backup
+  [trash] Delete everything -> sheet delete-all
+- How do I save a backup? | Who can see what I write? | What else can you do?
+
+? do you use AI
+= help topic=ai
+> No. I answer by myself on this device. With your own key, an AI service can answer what I cannot.
++ rows
+  [star] AI answers | Off. Ask works without it -> sheet ai
+- Who can see what I write? | Is astrology real? | What else can you do?
+
+? Who can see what I write?
+= help topic=privacy
+> Only you, and anyone who opens this phone. What you write stays here.
++ rows
+  [me] Your data -> #/me
+- How do I save a backup? | What do you know about me?
+
+? How do I connect my own server?
+= help topic=server
+> If you run your own GURU server, connect it here.
++ rows
+  [web] Your own GURU server | Not connected -> sheet server
+- How is today? | What else can you do?
+
+? dark mode
+= help topic=look
+> Choose light, dark, or the same as your phone.
++ rows
+  [moon] Light or dark -> sheet look
+- How is today? | What else can you do?
+
+? change my working hours
+= help topic=hours
+> Two things decide which hours I show: when you are up, and when you work.
++ rows
+  [clock] Hours you are up | 7 am to 10 pm -> sheet hours
+  [clock] Work | Monday to Friday, 9 am to 5 pm -> sheet work
+- How is today? | What else can you do?
+
+? I live in Houston now
+= help topic=where text=*
+> Your hours follow the place where you are. Change it here.
++ rows
+  [pin] Where you are now | Los Angeles -> sheet where
+- How is today? | What else can you do?
+
+? Do you speak Vietnamese?
+= help topic=language
+> I understand some Vietnamese, but I answer in English. There is no Vietnamese version yet.
+- How is today? | What else can you do?
+
+? Is astrology real?
+= help topic=about
+> Science does not support it. Take what I say as a hint, and decide for yourself. GURU matched 9 of your last 12 days.
+- Has my timing worked? | Which hours work best for me? | When is my best hour today?
+
+# With an AI key
+@ sam ai
+? What do you know about me?
+= known
+> Your birthday, your birth time within an hour, 6 people, 18 meetings and 8 goals.
++ rows
+  Born 14 March 1990, about 8:30 am, in Hồ Chí Minh City | Told by you -> #/me
+  You rated 12 of the last 14 days | GURU matched 9 of your last 12 days. -> #/me
+- Which hours work best for me? | What did I write about Linh? | Who can see what I write?
+
+? do you use AI
+= help topic=ai
+> Yes, when you are online. Gemini answers then, and I answer by myself without the internet.
++ rows
+  [star] AI answers | On, with Gemini -> sheet ai
+- Who can see what I write? | Is astrology real? | What else can you do?
+
+? Who can see what I write?
+= help topic=privacy
+> Only you, and anyone who opens this phone. With AI answers on, your question and the notes about its people also go to Gemini.
++ rows
+  [star] AI answers | On, with Gemini -> sheet ai
+  [me] Your data -> #/me
+- How do I save a backup? | What do you know about me?
+
+# Where something is missing
+@ kim
+? What did I write about Kim?
+= known people=kim
+> You have not written anything about Kim yet.
++ rows
+  [note] Add a note -> sheet note with=kim
+- How does Kim like to be asked? | Who should I write to? | Whose birthday is next?
+
+? When did I last meet Kim?
+= back people=kim nth=-1 what=meetings
+> No meeting with Kim is written down.
+- How does Kim like to be asked? | Who should I write to? | What is coming up?
+
+@ no-time
+? what's my rising sign
+= charts topic=western
+> Your Sun is in Pisces. For your Rising sign I need the hour of your birth.
++ rows
+  What drives you | Kindness, music, stories and helping someone who is struggling.
+  [clock] Add your birth time -> #/welcome/2?edit
+- Show my Tử Vi | Show my BaZi | Is astrology real?
+
+? Show my Tử Vi
+= charts topic=tuvi
+> You were born in the year Canh Ngọ, the year of the Horse. Tử Vi needs the hour you were born.
++ rows
+  [clock] Add your birth time -> #/welcome/2?edit
+- Show my BaZi | Show my chart | Is astrology real?
+
+@ no-birthday
+? what's my rising sign
+= charts topic=western
+> Add your birthday first, and I can draw your chart.
++ rows
+  [sun] Add your birthday -> #/welcome/1
+- When is Tết? | What is today's lunar date? | Is astrology real?
+
+@ new
+? What do you know about me?
+= known
+> Nothing yet. Add your birthday first, and I can tell you which days and hours are yours.
++ rows
+  [sun] Add your birthday -> #/welcome/1
+- How is today? | Who can see what I write? | What else can you do?
+
+? What are my goals this week?
+= goals when=week:2027-01-03..2027-01-09 horizon=week
+> You have no goals for this week yet.
++ rows
+  [goal] Add a goal -> sheet goal for=week
+- How is today? | What else can you do?
