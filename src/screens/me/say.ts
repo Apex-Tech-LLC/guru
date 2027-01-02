@@ -1,5 +1,5 @@
 // Every sub line of Me. Pure: data, settings and the moment in, a finished sentence out.
-import type { AppData, KeepDate, Place, Profile, Settings } from '../../types'
+import type { AiSettings, AppData, KeepDate, Place, Profile, Settings } from '../../types'
 import { daysBetween, parseIsoDate } from '../../engine/dates'
 import { herePlace } from '../../engine/profile'
 import { changesSince } from '../../lib/backup'
@@ -63,7 +63,9 @@ export const likeMine = (device: Device) => `Like my ${device}`
 export const lookSub = (choice: ThemeChoice, device: Device) => choice === 'light' ? 'Light' : choice === 'dark' ? 'Dark' : likeMine(device)
 export const clockSub = (clock: Settings['clock'], device: Device) => clock === '12' ? '12 hours' : clock === '24' ? '24 hours' : likeMine(device)
 export const calendarAppSub = (app: Settings['calendarApp']) => app === 'google' ? 'Google Calendar' : app === 'file' ? 'Apple, Outlook or another' : 'Asks you the first time'
-export const aiSub = (ai: Settings['ai']) => ai ? `On, with ${ai.kind === 'gemini' ? 'Gemini' : 'OpenAI'}` : 'Off. Ask works without it'
+/** The AI service as a sentence names it. One with an address of its own has no name that GURU knows. */
+export const serviceName = (ai: AiSettings) => ai.kind === 'gemini' ? 'Gemini' : ai.baseUrl ? 'your AI service' : 'OpenAI'
+export const aiSub = (ai: Settings['ai']) => ai ? `On, with ${serviceName(ai)}` : 'Off. Ask works without it'
 export const serverSub = ({ serverUrl, serverToken }: Pick<Settings, 'serverUrl' | 'serverToken'>) => !serverUrl ? 'Not connected' : serverToken ? 'Signed in' : 'Sign in to finish'
 
 const cityOf = (place: Pick<Place, 'name'>) => place.name.split(',')[0]

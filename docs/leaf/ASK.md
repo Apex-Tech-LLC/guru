@@ -214,9 +214,13 @@ The four starters and the lines of the sheet "What else GURU can do" stand in th
 
 The user can add their own key. Without one everything above is the whole of Ask, and nothing in the app suggests that something is missing.
 
-- `understand` and `answer` run first, always. The service is then asked for every intent except the writing ones (other than `say`), `danger`, `health`, `help`, and replies with an `act`. Its words take the place of `text`; cards, chips and topic stay GURU's own.
+- `understand` and `answer` run first, always, and their answer is stored at once, so no question ever stays without one. The service is then asked for every intent except the writing ones (other than `say`), `danger`, `health`, `help`, and replies with an `act`. Its words take the place of `text`; cards, chips and topic stay GURU's own.
+- While it writes, "GURU is writing" stands in the place of that answer. After "Stop", after the next question or when the app was closed meanwhile, GURU's own answer stands there.
 - For `say` the service writes only the message. It becomes the text of the `words` card, and the sentence above stays GURU's.
-- What comes back goes through `guardText`. When the service is slow, offline or refuses, GURU's own answer stands there and one line says so.
+- **What is sent**, and nothing else: the question; the last eight messages; GURU's own answer; the first name of the user, the day and the hour; the day that was asked about as its page shows it (kind, good and slow hours, meetings); for the people in the question their name, their role, how to work with them as it stands on their page, the user's notes about them and what is open with them. Never a birthday, a phone number, an address, a key, or anything about somebody who is not part of the question. Messages about danger and health stay here, and so do the answers to them. For `say` the notes and what is open stay here as well, because what comes back goes to that person.
+- **What it is told**: answer the question in at most 80 words of plain English, without lists; use only what stands there, and say so when something is not known; no words from astrology unless they are switched on; never what somebody thinks or feels; nothing about the future as certain; nothing about the law, taxes, what to buy or illness; about people from work nothing about love; "they" unless a pronoun is given. When somebody may be in danger it answers with the one word DANGER, and GURU's own fixed answer stands there instead.
+- What comes back loses its Markdown signs and goes through `guardText`, with the strictest framing of the people in the question.
+- When the service is offline, slow (20 seconds) or refuses, GURU's own answer stands there, and until the next question one line under it says why: "Gemini took too long, so GURU answered by itself." / "Gemini could not be reached, so …" / "Gemini takes no more questions right now, so …" / "Gemini gave no answer, so …" / "Your key no longer works, so …" with the way to the sheet `ai`.
 
 ## 11. The talk files
 

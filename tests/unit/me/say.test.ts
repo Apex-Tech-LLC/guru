@@ -64,6 +64,7 @@ describe('dates, look, clock and the small rows', () => {
     expect(aiSub(undefined)).toBe('Off. Ask works without it')
     expect(aiSub({ kind: 'gemini', key: 'k' } as never)).toBe('On, with Gemini')
     expect(aiSub({ kind: 'openai', key: 'k' } as never)).toBe('On, with OpenAI')
+    expect(aiSub({ kind: 'openai', key: '', model: 'm', baseUrl: 'https://a.example/v1' })).toBe('On, with your AI service')
     expect(serverSub({})).toBe('Not connected')
     expect(serverSub({ serverUrl: 'https://a.example' })).toBe('Sign in to finish')
     expect(serverSub({ serverUrl: 'https://a.example', serverToken: 't' })).toBe('Signed in')
