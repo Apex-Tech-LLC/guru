@@ -22,6 +22,7 @@ export function after(s: Line): Understood | undefined {
     const u = carry(s, intent, ['save', 'why', 'other'].includes(intent))
     if (of) u.of = of
     if (intent === 'why' && W.doubt.test(k)) u.doubt = true
+    if (intent === 'other' && W.otherDay.test(k)) u.unit = 'day'
     const nth = k.match(W.ordinal)
     if (intent === 'save' && nth) u.nth = W.lastOne.test(nth[0]) ? -1 : W.secondOne.test(nth[0]) ? 2 : 1
     return u

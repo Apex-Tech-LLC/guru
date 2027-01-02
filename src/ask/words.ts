@@ -119,6 +119,7 @@ export const W = {
   why: /^(?:why(?: is that.*)?|how come|vi sao.*|tai sao.*|co chac khong|are you sure|really)\s*$/u,
   doubt: /sure|chac|really/u,
   other: /^(?:another (?:time|day|one|slot)|not that one|any other.*|who else|gio khac.*|ngay khac.*|nguoi khac.*)/u,
+  otherDay: /^(?:(?:another|any other) day\b|ngay khac\b)/u,
   ellipsis: /^(?:and(?: for)?|what about|how about|the con|con|instead|doi qua|doi sang|doi thanh|is)\b/u,
   refer: /\b(?:she|he|her|him|that|it|co ay|anh ay|chi ay)\b/u,
   thatDay: /\b(?:that day|ngay do)\b/u,

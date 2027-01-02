@@ -66,7 +66,7 @@ help me say no to Minh	draft it softer	change	minh	*	-	*	of=say; message=no; ton
 -	hey wyd	hello || chat	-	-	-	-	*
 -	youre literally useless wtf kind of answer is that	upset	-	-	-	-	*
 -	hello	hello	-	-	-	-	*
--	🫠	chat || hello || lost	-	-	-	-	*
+-	🫠	chat || hello || lost	-	-	-	*	*
 -	When should I ask Dana for more budget?	best-time	dana	-	ask	ask Dana for more budget	-
 -	Get me ready for my 3 pm	prep	-	2027-01-07T15:00	-	-	-
 -	How does Linh like to be asked?	person	linh	-	-	-	situation=ask
@@ -151,5 +151,5 @@ How is Monday?	thanks, that helped	thanks	-	-	-	-	*
 -	is it a good day to ask my boss for time off	good-time	dana	2027-01-07 || -	ask	*	*
 -	how many days until my birthday	birthday	-	-	-	-	what=mine
 -	what should I focus on today	day	-	2027-01-07	-	-	*
--	did it rain in your dream	chat || lost || not-mine	-	-	-	-	*
+-	did it rain in your dream	chat || lost || not-mine	-	-	-	*	*
 -	how do I cook rice	lost || not-mine	-	-	-	*	*

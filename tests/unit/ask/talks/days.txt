@@ -573,6 +573,13 @@
   [plan] See your life -> #/plan/life
 - How is this year for work? | What is this year about? | Which hours work best for me?
 
+? Should I cut my hair short?
+= life topic=choice
+> I can't decide that for you. You are in the part of life called “Taking charge”, from 35 to 41. Look at the decisions that are yours to make.
++ rows
+  [plan] See your life -> #/plan/life
+- What is this year about? | Which hours work best for me? | What do you know about me?
+
 # When is it?
 ? When is Tết?
 = when-is topic=tet

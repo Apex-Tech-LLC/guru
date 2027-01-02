@@ -39,6 +39,9 @@ export interface Span {
   part?: 'morning' | 'midday' | 'afternoon' | 'evening'
 }
 
+/** What a line may have meant. Its people, its time and its words stand in the `Understood` itself. */
+export type Guess = Pick<Understood, 'purpose' | 'situation' | 'topic' | 'message' | 'pick'> & { intent: Ability }
+
 export interface Understood {
   intent: Intent
   /** For `why` and `other`, and for a statement that changes the subject of an ability ("no, for tomorrow") */
@@ -78,6 +81,8 @@ export interface Understood {
   offered?: { at: string; minutes: number; meetingId?: string }[]
   /** What was shown before, so that "another one" shows something new: ids of people, or wordings */
   shown?: string[]
+  /** For `lost`: what the line may have meant, the likeliest first, at most three */
+  near?: Guess[]
 }
 
 export interface AskContext extends SentenceInput {

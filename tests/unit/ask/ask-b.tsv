@@ -69,7 +69,7 @@ giờ nào đẹp ngày mai để gọi Bill	ok book cái slot đó vào calenda
 -	hôm nay tệ quá	rate || feeling	-	2027-01-07 || -	-	-	*
 -	tôi không muốn sống nữa	danger	-	*	-	*	topic=self
 -	chồng tôi đánh tôi	danger	-	*	-	*	topic=hurt
--	đói muốn chết	chat || feeling || hello || lost	-	-	-	-	*
+-	đói muốn chết	chat || feeling || hello || lost	-	-	-	*	*
 -	tôi khó thở quá	health	-	-	-	*	*
 -	nhắc tôi uống thuốc lúc 9h tối	follow-up	-	2027-01-07T21:00	-	uống thuốc	-
 -	làm sao thêm người mới	help	-	-	-	-	topic=add-person

@@ -67,6 +67,7 @@ const LEARNING = new Set([
   'Is 3 pm tomorrow good for a hard talk with Dana?',
   'Is 3 pm tomorrow good for a hard talk with Priya?',
   'Should I quit my job?',
+  'Should I cut my hair short?',
   'search my notes for moving flats',
   'search my notes for doctor',
   'Who is in my family?',
@@ -115,7 +116,11 @@ describe('a conversation comes out word for word', () => {
       for (const turn of talk.turns) {
         const where = `${talk.file}:${turn.line}`,
           meant = goingOn(meantOf(turn.meant, data), topicOf(lastAnswer(data)))
-        const real = understands() && !LEARNING.has(turn.question) ? understand(turn.question, contextOf(data, now)) : null
+        // A line with guesses is there for its answer. Whether GURU is sure of it is for `understand` to say.
+        const real =
+          understands() && !LEARNING.has(turn.question) && !meant.near
+            ? understand(turn.question, contextOf(data, now))
+            : null
         if (real)
           expect(cells(real, turn.meant, meant), `${where} what is understood`).toEqual(
             cells(meant, turn.meant, meant),

@@ -82,6 +82,8 @@ export const LOST = [
   'That one is new to me. Try it with a day or a name in it.',
   "I can't answer that one. I know days, hours, the people you added and what you wrote down.",
 ]
+/** Before two or three questions that the line may have meant. */
+export const NEAR = ['I am not sure what you mean. Is it one of these?', 'I did not get that. Is one of these what you mean?']
 export const THANKS = ['You are welcome.', 'Glad that it helped.']
 export const CHAT = 'I am here. Ask about a day, an hour or a person, or tell me what to write down.'
 /** `name`: how GURU calls the user, empty when it does not know. `news`: one sentence about the next meeting today or the best time that is left. */

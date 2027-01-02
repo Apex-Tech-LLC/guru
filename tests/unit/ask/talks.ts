@@ -1,6 +1,6 @@
 // The talk files: conversations with Ask, word for word. docs/leaf/ASK.md, section 11, explains how they are written.
 import { readdirSync, readFileSync } from 'node:fs'
-import type { Span, Understood } from '../../../src/ask/types'
+import type { Ability, Guess, Span, Understood } from '../../../src/ask/types'
 import { isoDate } from '../../../src/engine/dates'
 import type { AppData, ChatCard, ChatLink, Draft, Person, Role } from '../../../src/types'
 import { NOW, ZONE, sam } from './check'
@@ -73,6 +73,19 @@ function spanOf(value: string): Span {
 export const freeIn = (line: string): string[] =>
   [...line.replace(/ text="(.*)"$/, '').matchAll(/(\w+)=\*/g)].map((found) => found[1])
 
+/** `best-time:ask`: an ability and the word that names its question. */
+const DETAIL: Partial<Record<Ability, keyof Guess>> = {
+  'best-time': 'purpose',
+  'good-time': 'purpose',
+  person: 'situation',
+  say: 'message',
+  rate: 'pick',
+}
+function guessOf(value: string): Guess {
+  const [intent, detail] = value.split(':') as [Ability, string | undefined]
+  return { intent, ...(detail ? { [DETAIL[intent] ?? 'topic']: detail } : {}) }
+}
+
 /** The `=` line. A name that belongs to several people gets their ids from the data. */
 export function meantOf(line: string, data: AppData): Understood {
   const [, head, text] = /^(.*?)(?: text="(.*)")?$/.exec(line)!,
@@ -90,9 +103,11 @@ export function meantOf(line: string, data: AppData): Understood {
             ? value.split(',')
             : key === 'unsure'
               ? [{ name: value, ids: data.people.filter((p) => p.name.split(' ').includes(value)).map((p) => p.id) }]
-              : ['nth', 'perWeek', 'minutes'].includes(key)
-                ? Number(value)
-                : value
+              : key === 'near'
+                ? value.split(',').map(guessOf)
+                : ['nth', 'perWeek', 'minutes'].includes(key)
+                  ? Number(value)
+                  : value
   }
   if (text !== undefined) meant.text = text
   return meant as unknown as Understood

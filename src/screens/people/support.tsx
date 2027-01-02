@@ -3,20 +3,12 @@ import '../../styles/screens/people.css'
 import { useMemo, type KeyboardEvent, type ReactNode } from 'react'
 import { Button, Icon, PickPeople, Sheet } from '../../parts'
 import type { Person } from '../../types'
-import { firstName } from '../../engine/names'
 import { initials } from '../../engine/people'
 import { dayKey, type DayKey } from '../../engine/sky'
 import { peopleRows } from '../../reading/people'
 import { useNow } from '../../lib/now'
 import { openSheet } from '../../lib/sheet'
 import { useApp } from '../../state/store'
-
-const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase()
-/** The first name, or the whole name when somebody else has the same first name. */
-export function callName(people: Pick<Person, 'id' | 'name'>[], who: Pick<Person, 'id' | 'name'>): string {
-  const first = firstName(who.name)
-  return people.filter(p => plain(firstName(p.name)) === plain(first)).length > 1 ? who.name : first
-}
 
 /** A sheet that cannot show what it was asked for still shows a dialog, with one sentence and a way out. */
 export function Gone({ title, text, close }: { title: string; text: string; close(): void }) {
