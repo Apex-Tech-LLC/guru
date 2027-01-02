@@ -3,7 +3,7 @@ import type { MeetingRow, Prep } from '../../reading/people'
 import type { askCheckIn } from '../../reading/recap'
 import { isoDate } from '../../engine/dates'
 
-export type TodaySection = 'next' | 'check' | 'debrief' | 'advice' | 'hours' | 'tomorrow' | 'reach' | 'goals' | 'dates' | 'lunar' | 'that-day' | 'already'
+export type TodaySection = 'next' | 'check' | 'debrief' | 'todo' | 'advice' | 'hours' | 'tomorrow' | 'reach' | 'goals' | 'dates' | 'lunar' | 'that-day' | 'already'
 export interface OrderInput {
   now: Date
   reading: Pick<DayReading, 'date' | 'basis' | 'next' | 'windows'>
@@ -11,6 +11,8 @@ export interface OrderInput {
   meetings: Pick<MeetingRow, 'id' | 'start' | 'end' | 'state'>[]
   check: ReturnType<typeof askCheckIn>
   debrief: boolean
+  /** Today: something is due or late or was ticked today. Another day: something is due on it. */
+  todo: boolean
   reach: boolean
   goals: boolean
   dates: boolean
@@ -22,7 +24,7 @@ export interface OrderInput {
 export function orderOf(i: OrderInput): TodaySection[] {
   const { reading: r, now } = i, today = r.date === isoDate(now)
   if (!today) return [
-    ...(i.meetings.length || r.date > isoDate(now) ? ['that-day' as const] : []),
+    ...(i.meetings.length || i.todo || r.date > isoDate(now) ? ['that-day' as const] : []),
     ...(r.basis !== 'none' ? ['advice' as const] : []),
     ...(r.windows.length ? ['hours' as const] : []),
   ]
@@ -38,6 +40,7 @@ export function orderOf(i: OrderInput): TodaySection[] {
     ...(urgent ? already : []),
     ...(check ? ['check' as const] : []),
     ...(i.debrief ? ['debrief' as const] : []),
+    ...(i.todo ? ['todo' as const] : []),
     'tomorrow',
     ...(i.goals ? ['goals' as const] : []),
     ...(i.reach ? ['reach' as const] : []),
@@ -49,6 +52,7 @@ export function orderOf(i: OrderInput): TodaySection[] {
     ...(urgent ? already : []),
     ...(check ? ['check' as const] : []),
     ...(i.debrief ? ['debrief' as const] : []),
+    ...(i.todo ? ['todo' as const] : []),
     ...(r.basis !== 'none' ? ['advice' as const] : []),
     ...(hours ? ['hours' as const] : ['tomorrow' as const]),
     ...(i.reach ? ['reach' as const] : []),
@@ -56,4 +60,11 @@ export function orderOf(i: OrderInput): TodaySection[] {
     ...(i.dates ? ['dates' as const] : []),
     ...(i.lunar ? ['lunar' as const] : []),
   ]
+}
+
+/** The section that opens the second column on a wide screen: the first of those that stand on their own, and Tomorrow when reminders are above it, so that the first column does not grow long. */
+export function secondColumn(list: TodaySection[]): TodaySection | null {
+  const shown = list.filter(section => section !== 'advice')
+  const column = shown.find(section => ['reach', 'goals', 'dates', 'lunar'].includes(section) || (section === 'tomorrow' && shown.includes('todo')))
+  return column && shown.indexOf(column) > 0 ? column : null
 }

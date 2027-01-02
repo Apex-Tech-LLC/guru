@@ -69,7 +69,8 @@ async function registration(): Promise<Registration | undefined> {
 function cacheKey(reg: Registration, name: string): string { return new URL(name, reg.scope).href }
 export function dueToday(data: AppData, now: Date): number {
   const day = isoDate(now)
-  return data.people.filter(p => !p.sample).reduce((n, p) => n + p.followUps.filter(f => !f.doneAt && f.due === day).length, 0)
+  const due = (list: { doneAt?: string; due?: string }[]) => list.filter(f => !f.doneAt && f.due === day).length
+  return data.people.filter(p => !p.sample).reduce((n, p) => n + due(p.followUps), due(data.reminders))
 }
 async function badge(count: number): Promise<void> {
   if (typeof navigator === 'undefined') return

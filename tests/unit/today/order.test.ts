@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { zoneOffsetAt } from '../../../src/engine/dates'
-import { orderOf, type OrderInput } from '../../../src/screens/today/order'
+import { orderOf, secondColumn, type OrderInput } from '../../../src/screens/today/order'
 import type { WindowRow } from '../../../src/reading/day'
 import type { Prep } from '../../../src/reading/people'
 
@@ -9,10 +9,10 @@ const window = (end = 17): WindowRow => ({ id: 'hour', start: time(end - 1), end
 function facts(hour = 14, minute = 0): OrderInput {
   return { now: time(hour, minute), reading: { date: '2027-01-07', basis: 'full', next: window(), windows: [window()] },
     next: { id: 'next' } as Prep, meetings: [], check: { date: hour < 12 ? '2027-01-06' : '2027-01-07', when: hour < 12 ? 'yesterday' : 'today', said: 'strong' },
-    debrief: true, reach: true, goals: true, dates: true, lunar: true, already: false }
+    debrief: true, todo: true, reach: true, goals: true, dates: true, lunar: true, already: false }
 }
-const day = ['next', 'debrief', 'advice', 'hours', 'reach', 'goals', 'dates', 'lunar']
-const evening = ['check', 'debrief', 'tomorrow', 'goals', 'reach', 'advice']
+const day = ['next', 'debrief', 'todo', 'advice', 'hours', 'reach', 'goals', 'dates', 'lunar']
+const evening = ['check', 'debrief', 'todo', 'tomorrow', 'goals', 'reach', 'advice']
 
 describe('the sections someone sees when opening a day', () => {
   it('reuses a city clock across readings without freezing its summer offset', () => {
@@ -50,19 +50,25 @@ describe('the sections someone sees when opening a day', () => {
     expect(orderOf(i)).toEqual(evening)
   })
   it.each(['2027-01-06', '2027-01-08'])('has only the chosen day at %s', date => {
-    const i = facts(); i.reading.date = date
+    const i = facts(); i.reading.date = date; i.todo = false
     i.meetings = [{ id: 'next', start: time(15), end: time(16), state: 'ahead' }]
     expect(orderOf(i)).toEqual(['that-day', 'advice', 'hours'])
     i.meetings = []
     expect(orderOf(i)).toEqual(date < '2027-01-07' ? ['advice', 'hours'] : ['that-day', 'advice', 'hours'])
   })
+  it.each(['2027-01-06', '2027-01-08', '2027-01-11'])('has "That day" at %s when it has only reminders', date => {
+    const i = facts(); i.reading.date = date; i.meetings = []
+    expect(orderOf(i)).toEqual(['that-day', 'advice', 'hours'])
+    i.todo = false
+    expect(orderOf(i)).toEqual(date < '2027-01-07' ? ['advice', 'hours'] : ['that-day', 'advice', 'hours'])
+  })
   it('keeps existing people and plans useful without a birthday', () => {
     const i = facts(); i.reading = { date: '2027-01-07', basis: 'none', next: null, windows: [] }; i.check = null; i.already = true
-    expect(orderOf(i)).toEqual(['already', 'next', 'debrief', 'tomorrow', 'reach', 'goals', 'dates', 'lunar'])
+    expect(orderOf(i)).toEqual(['already', 'next', 'debrief', 'todo', 'tomorrow', 'reach', 'goals', 'dates', 'lunar'])
   })
   it('shows the next steps when nothing has been saved', () => {
     const i = facts(); i.reading = { date: '2027-01-07', basis: 'none', next: null, windows: [] }; i.next = null
-    i.check = null; i.debrief = i.reach = i.goals = i.dates = i.lunar = false; i.already = true
+    i.check = null; i.debrief = i.todo = i.reach = i.goals = i.dates = i.lunar = false; i.already = true
     expect(orderOf(i)).toEqual(['already', 'tomorrow'])
   })
   it.each([7, 14, 20])('puts useful first steps directly below the blank leaf at %i', hour => {
@@ -79,7 +85,21 @@ describe('the sections someone sees when opening a day', () => {
   })
   it('omits every empty section and a question already answered on a previous opening', () => {
     const i = facts(20); i.reading.next = null; i.next = null; i.check = null
-    i.debrief = i.reach = i.goals = i.dates = i.lunar = false
+    i.debrief = i.todo = i.reach = i.goals = i.dates = i.lunar = false
     expect(orderOf(i)).toEqual(['tomorrow', 'advice'])
+  })
+})
+
+describe('where the second column begins on a wide screen', () => {
+  it('begins with the first section that stands on its own', () => {
+    expect(secondColumn(['check', 'tomorrow', 'goals', 'reach'])).toBe('goals')
+    expect(secondColumn(['next', 'advice', 'hours', 'reach'])).toBe('reach')
+  })
+  it('begins with Tomorrow when reminders stand above it', () => {
+    expect(secondColumn(['check', 'debrief', 'todo', 'tomorrow', 'goals', 'reach'])).toBe('tomorrow')
+  })
+  it('has none when nothing stands on its own', () => {
+    expect(secondColumn(['that-day', 'advice', 'hours'])).toBeNull()
+    expect(secondColumn(['reach'])).toBeNull()
   })
 })

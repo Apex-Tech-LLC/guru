@@ -225,12 +225,151 @@ export const checks = {
     await withApp({}, async t => {
       await t.go('#/people/dana')
       await t.page.getByRole('checkbox', { name: 'Done: Send the revised dates' }).click()
-      await toast(t, 'Follow-up done.')
+      await toast(t, 'Done.')
       assert.ok((await saved(t, 'dana')).followUps[0].doneAt)
       await undo(t)
       assert.ok(!(await saved(t, 'dana')).followUps[0].doneAt)
       await t.page.getByRole('button', { name: 'Send the revised dates' }).click()
       assert.equal(await sheet(t).locator('input').first().inputValue(), 'Send the revised dates')
+    })
+  },
+
+  async reminderWordsAndPersonsReminder() {
+    await withApp({}, async t => {
+      await t.go('#/people/dana')
+      assert.equal(await t.page.locator('.g-main').getByText(/follow-?up/i).count(), 0, 'the page says reminder, never follow-up')
+      await t.page.getByRole('button', { name: 'Add a reminder' }).click()
+      assert.ok(await sheet(t).getByRole('heading', { name: 'A reminder' }).isVisible())
+      assert.equal(await sheet(t).getByRole('button', { name: 'Dana', exact: true }).getAttribute('aria-pressed'), 'true', 'it is for the person whose page it was opened on')
+      await sheet(t).getByRole('button', { name: 'Save' }).click()
+      assert.ok(await sheet(t).getByText('Write what needs doing.').isVisible(), 'a blank one says what is missing')
+      await sheet(t).getByLabel('What needs doing?').fill('Send the deck')
+      await sheet(t).getByRole('button', { name: 'Save' }).click()
+      await toast(t, 'Reminder saved.')
+      assert.ok((await saved(t, 'dana')).followUps.some(f => f.text === 'Send the deck'))
+      await t.page.getByRole('checkbox', { name: 'Done: Send the deck' }).waitFor()
+      await t.page.getByRole('button', { name: 'Send the deck' }).click()
+      await sheet(t).getByRole('button', { name: 'Delete' }).click()
+      await toast(t, 'Reminder deleted.')
+      assert.ok(!(await saved(t, 'dana')).followUps.some(f => f.text === 'Send the deck'))
+      await undo(t)
+      assert.ok((await saved(t, 'dana')).followUps.some(f => f.text === 'Send the deck'))
+    })
+  },
+
+  async reminderForSomeoneElseKeepsTheText() {
+    await withApp({ at: '#/today?sheet=follow-up' }, async t => {
+      await sheet(t).getByLabel('What needs doing?').fill('Ask about the keys')
+      await sheet(t).getByRole('button', { name: 'Someone else' }).click()
+      await sheet(t).getByLabel('Name', { exact: true }).fill('Bao')
+      await sheet(t).getByText('Nobody called “Bao” yet.').waitFor()
+      await sheet(t).getByRole('button', { name: 'Add Bao' }).click()
+      await sheet(t).getByLabel('Name', { exact: true }).waitFor()
+      await t.page.keyboard.press('Escape')
+      await sheet(t).waitFor({ state: 'detached' })
+      await t.go('#/today?sheet=follow-up')
+      assert.equal(await sheet(t).getByLabel('What needs doing?').inputValue(), 'Ask about the keys', 'what was typed is still there')
+      await sheet(t).getByRole('button', { name: 'Someone else' }).click()
+      await sheet(t).getByLabel('Name', { exact: true }).fill('Linh')
+      await sheet(t).getByRole('option', { name: /Linh/ }).click()
+      assert.equal(await sheet(t).getByRole('button', { name: 'Linh', exact: true }).getAttribute('aria-pressed'), 'true')
+      await sheet(t).getByRole('button', { name: 'Save' }).click()
+      await toast(t, 'Reminder saved.')
+      assert.ok((await saved(t, 'linh')).followUps.some(f => f.text === 'Ask about the keys'))
+    })
+  },
+
+  async cardsOpenTheSheetWithTheirWords() {
+    const chat = (...cards) => ({ chat: [{ id: 'asked-0', at: '2027-01-07T22:00:00.000Z', from: 'user', text: 'Please' }, { id: 'said-0', at: '2027-01-07T22:00:00.000Z', from: 'guru', text: 'Here.', cards, replies: [], source: 'offline' }] })
+    const reminder = { type: 'draft', state: 'open', draft: { kind: 'follow-up', text: 'Call the bank', due: '2027-01-08', at: '10:00' } }
+    const data = Object.assign(structuredClone(sample), chat(reminder))
+    await withApp({ data, at: '#/ask?sheet=follow-up&card=said-0.0' }, async t => {
+      assert.ok(!decodeURIComponent(t.page.url()).includes('Call the bank'), 'the words of a card never stand in the address')
+      assert.equal(await sheet(t).getByLabel('What needs doing?').inputValue(), 'Call the bank')
+      assert.equal(await sheet(t).getByLabel('At what time?').inputValue(), '10:00')
+      await sheet(t).getByRole('button', { name: 'Save' }).click()
+      await toast(t, 'Reminder saved.')
+      const made = (await t.stored()).reminders.find(r => r.text === 'Call the bank')
+      assert.deepEqual([made.due, made.at], ['2027-01-08', '10:00'])
+      const card = (await t.stored()).chat[1].cards[0]
+      assert.deepEqual([card.state, card.savedId], ['saved', made.id], 'the card says it is saved')
+      await undo(t)
+      assert.equal((await t.stored()).reminders.length, 0)
+      await t.go('#/ask?sheet=follow-up&card=said-0.0')
+      assert.equal(await sheet(t).getByLabel('What needs doing?').inputValue(), 'Call the bank', 'after Undo the card opens again')
+    })
+    const note = { type: 'draft', state: 'open', draft: { kind: 'note', personId: 'linh', text: 'Keys on the 28th', again: { date: '2027-01-28', on: true } } }
+    for (const on of [true, false]) await withApp({ data: Object.assign(structuredClone(sample), chat(note)), at: '#/ask?sheet=note&card=said-0.0' }, async t => {
+      assert.equal(await sheet(t).getByLabel('Note').inputValue(), 'Keys on the 28th')
+      const again = sheet(t).getByRole('switch', { name: /^Show it again on / })
+      assert.equal(await again.getAttribute('aria-checked'), 'true')
+      if (!on) await again.click()
+      await sheet(t).getByRole('button', { name: 'Save' }).click()
+      await toast(t, 'Note saved.')
+      const linh = await saved(t, 'linh')
+      assert.ok(linh.notes.some(n => n.text === 'Keys on the 28th'))
+      assert.equal(linh.followUps.some(f => f.text === 'Keys on the 28th' && f.due === '2027-01-28'), on, on ? 'it comes back on that day' : 'it does not come back')
+    })
+    await withApp({ at: '#/ask?sheet=follow-up&card=said-9.0' }, async t => {
+      await sheet(t).waitFor()
+      assert.equal(await sheet(t).getByLabel('What needs doing?').inputValue(), '', 'a card that is gone leaves an empty sheet')
+      assert.equal(await sheet(t).getByRole('switch').count(), 0)
+    })
+  },
+
+  async reminderInTheCalendarToo() {
+    const reminder = async t => {
+      await sheet(t).getByLabel('What needs doing?').fill('Call the bank')
+      await sheet(t).getByRole('button', { name: 'Tomorrow', exact: true }).click()
+      assert.equal(await sheet(t).getByRole('switch', { name: 'Put it in my calendar too' }).count(), 0, 'no switch before an hour is set')
+      await sheet(t).getByLabel('At what time?').fill('10:00')
+      const calendar = sheet(t).getByRole('switch', { name: 'Put it in my calendar too' })
+      assert.equal(await calendar.getAttribute('aria-checked'), 'false', 'off at first')
+      await calendar.click()
+      await sheet(t).getByRole('button', { name: 'Save' }).click()
+    }
+    const data = app => { const d = structuredClone(sample); d.settings.calendarApp = app; return d }
+    await withApp({ data: data('ask'), at: '#/today?sheet=follow-up' }, async t => {
+      await reminder(t)
+      await sheet(t).getByRole('heading', { name: 'Where do you keep your calendar?' }).waitFor().catch(async () => { await sheet(t).waitFor() })
+      await t.page.waitForTimeout(400)
+      assert.ok(decodeURIComponent(t.page.url()).includes('sheet=calendar-app'), 'the question of which calendar stays open: ' + t.page.url())
+      assert.ok((await t.stored()).reminders.some(r => r.text === 'Call the bank'))
+    })
+    await withApp({ data: data('google'), width: 1280, at: '#/today?sheet=follow-up' }, async t => {
+      await t.page.evaluate(() => { window.__opened = []; window.open = (...args) => { window.__opened.push(args); return null } })
+      await reminder(t)
+      await toast(t, 'Google Calendar is open.')
+      const [opened] = await t.page.evaluate(() => window.__opened)
+      const link = new URL(opened[0])
+      assert.equal(link.hostname, 'calendar.google.com')
+      assert.equal(link.searchParams.get('text'), 'Call the bank')
+      assert.ok(/^20270108T\d{6}/.test(link.searchParams.get('dates')))
+    })
+    await withApp({ data: data('file'), width: 1280, at: '#/today?sheet=follow-up' }, async t => {
+      const [file] = await Promise.all([t.page.waitForEvent('download'), reminder(t)])
+      const ics = readFileSync(await file.path(), 'utf8')
+      assert.match(ics, /SUMMARY:Call the bank/)
+      assert.match(ics, /UID:follow-up-[^\r\n]*-2027-01-08/)
+      assert.match(ics, /BEGIN:VALARM/)
+      const [from, to] = ['DTSTART', 'DTEND'].map(key => ics.match(new RegExp(key + '[^:\\r\\n]*:(\\d{8}T\\d{4})'))[1])
+      assert.equal(Number(to.slice(-4)) - Number(from.slice(-4)), 15, 'a quarter of an hour')
+    })
+  },
+
+  async enterSavesOneLineOnly() {
+    await withApp({ at: '#/today?sheet=follow-up' }, async t => {
+      await sheet(t).getByLabel('What needs doing?').fill('Pay the rent')
+      await sheet(t).getByLabel('What needs doing?').press('Enter')
+      await toast(t, 'Reminder saved.')
+      assert.ok((await t.stored()).reminders.some(r => r.text === 'Pay the rent'))
+    })
+    await withApp({ at: '#/today?sheet=note' }, async t => {
+      await sheet(t).getByLabel('Note').fill('First line')
+      await sheet(t).getByLabel('Note').press('Enter')
+      await sheet(t).getByLabel('Note').pressSequentially('second line')
+      assert.equal(await sheet(t).getByLabel('Note').inputValue(), 'First line\nsecond line')
+      assert.equal((await t.stored()).notes.length, 0, 'Enter in a note only breaks the line')
     })
   },
 

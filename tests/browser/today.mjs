@@ -303,8 +303,87 @@ export const checks = {
     const e = await open({ now: '2027-01-07T20:12:00-08:00' })
     try {
       const titles = await e.page.locator('.g-main .g-sec-h h2').allTextContents()
-      assert.deepEqual(titles, ['Did today match?', 'How did it go?', 'Tomorrow', 'Goals this week', 'Someone to reach'])
+      assert.deepEqual(titles, ['Did today match?', 'How did it go?', 'To do today', 'Tomorrow', 'Goals this week', 'Someone to reach'])
       await e.audit('evening')
     } finally { await close(e) }
+  },
+  async toDoTickedStaysAndComesBack() {
+    const data = sample()
+    data.reminders.push({ id: 'bank', text: 'Call the bank', due: '2027-01-07', at: '10:00', createdAt: '2027-01-05T08:00:00.000Z' }, { id: 'rice', text: 'Buy rice paper', due: '2027-01-07', createdAt: '2027-01-05T09:00:00.000Z' })
+    const t = await open({ data }), p = t.page
+    try {
+      const todo = section(p, 'To do today')
+      assert.match((await todo.getByRole('button', { name: /Call the bank/ }).innerText()).replace(/[\u00a0\u202f]/g, ' '), /Call the bank\s+10 am/)
+      await todo.getByRole('checkbox', { name: 'Done: Call the bank' }).click()
+      await p.locator('.g-toast').filter({ hasText: 'Done.' }).waitFor()
+      assert.ok((await t.stored()).reminders.find(r => r.id === 'bank').doneAt)
+      assert.equal(await todo.getByRole('checkbox', { name: 'Done: Call the bank' }).isChecked(), true, 'the ticked row stays, with its check filled')
+      await p.reload(); await p.locator('.g-app h1').waitFor()
+      assert.equal(await todo.getByRole('checkbox', { name: 'Done: Call the bank' }).isChecked(), true, 'and it is still there after a reload')
+      await todo.getByRole('checkbox', { name: 'Done: Call the bank' }).click()
+      assert.equal((await t.stored()).reminders.find(r => r.id === 'bank').doneAt, undefined, 'the check takes it back')
+      await todo.getByRole('checkbox', { name: 'Done: Buy rice paper' }).click()
+      await p.locator('.g-toast').getByRole('button', { name: 'Undo', exact: true }).click()
+      assert.equal((await t.stored()).reminders.find(r => r.id === 'rice').doneAt, undefined, 'Undo brings it back')
+      await todo.getByRole('button', { name: /Buy rice paper/ }).click()
+      const sheet = p.getByRole('dialog'); await sheet.waitFor()
+      assert.equal(await sheet.getByLabel('What needs doing?').inputValue(), 'Buy rice paper')
+    } finally { await close(t) }
+  },
+  async toDoAddStartsWithToday() {
+    const t = await open(), p = t.page
+    try {
+      await section(p, 'To do today').getByRole('button', { name: 'Add a reminder', exact: true }).click()
+      const sheet = p.getByRole('dialog'); await sheet.waitFor()
+      assert.equal(await sheet.getByRole('button', { name: 'Today', exact: true }).getAttribute('aria-pressed'), 'true')
+      await sheet.getByLabel('What needs doing?').fill('Water the plants')
+      await sheet.getByRole('button', { name: 'Save' }).click(); await sheet.waitFor({ state: 'detached' })
+      assert.equal((await t.stored()).reminders.find(r => r.text === 'Water the plants').due, '2027-01-07')
+      await section(p, 'To do today').getByRole('checkbox', { name: 'Done: Water the plants' }).waitFor()
+    } finally { await close(t) }
+  },
+  async toDoShowsFiveAndCountsTheRest() {
+    const data = sample()
+    data.reminders.push(...Array.from({ length: 7 }, (_, n) => ({ id: `r${n}`, text: `Own ${n + 1}`, due: '2027-01-07', createdAt: `2027-01-05T0${n}:00:00.000Z` })))
+    data.people.forEach(person => { person.followUps = [] })
+    const t = await open({ data }), p = t.page
+    try {
+      const todo = section(p, 'To do today')
+      assert.equal(await todo.getByRole('checkbox').count(), 5)
+      await todo.getByRole('button', { name: '2 more', exact: true }).waitFor()
+      await todo.getByRole('checkbox').first().click()
+      await todo.getByRole('button', { name: '1 more', exact: true }).waitFor()
+      assert.equal(await todo.getByRole('checkbox').count(), 6, 'the ticked one stays, and the next comes up')
+      await todo.getByRole('button', { name: '1 more', exact: true }).click()
+      await p.getByRole('dialog').getByRole('heading', { name: 'Notes and reminders' }).waitFor()
+    } finally { await close(t) }
+  },
+  async thatDayHoldsReminders() {
+    const data = sample()
+    data.reminders.push({ id: 'pass', text: 'Renew the pass', due: '2027-01-15', at: '09:00', createdAt: '2027-01-05T08:00:00.000Z' })
+    const t = await open({ data, at: '#/today/2027-01-15' }), p = t.page
+    try {
+      await dateIs(p, '2027-01-15')
+      await section(p, 'That day').getByRole('checkbox', { name: 'Done: Renew the pass' }).waitFor()
+      await t.go('#/plan/month')
+      await p.locator('[data-date="2027-01-15"]').click()
+      await p.locator('.g-mark-link', { hasText: 'Renew the pass, 9 am' }).click()
+      await p.getByRole('dialog').getByLabel('What needs doing?').waitFor()
+    } finally { await close(t) }
+  },
+  async longReminderWords() {
+    const data = sample(), long = 'Ask Nguyễn Thị Hồng Nhung about the paint and the keys. '.repeat(6).trim()
+    data.reminders.push({ id: 'long', text: long, due: '2027-01-07', createdAt: '2027-01-05T08:00:00.000Z' }, { id: 'word', text: 'W'.repeat(90), due: '2027-01-07', at: '09:00', createdAt: '2027-01-05T09:00:00.000Z' })
+    data.notes.push({ id: 'n-long', at: '2027-01-04T19:00:00.000Z', text: long })
+    const t = await open({ data, width: 320 })
+    try {
+      await t.audit('today with long reminders')
+      for (const [sheet, id] of [['mine'], ['follow-up', 'long'], ['follow-up', 'word'], ['note', 'n-long']]) {
+        await t.call('openSheet', sheet, id ?? null)
+        await t.page.getByRole('dialog').waitFor()
+        await t.audit(`${sheet} with long words`)
+        await t.call('closeSheet'); await t.page.getByRole('dialog').waitFor({ state: 'detached' })
+      }
+    } finally { await close(t) }
   },
 }

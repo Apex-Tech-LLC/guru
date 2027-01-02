@@ -3,6 +3,7 @@ import { Answers, Button, Card, DoSkip, Icon, IconButton, KindTag, LinkButton, M
 import { lunarDay, tomorrowOf, type DayReading } from '../../reading/day'
 import { meetingRows, nextUp, someoneToReach, toDebrief, type MeetingRow } from '../../reading/people'
 import { datesAhead, goalRows } from '../../reading/plan'
+import { dueOn, toDo } from '../../reading/todo'
 import { askCheckIn, record } from '../../reading/recap'
 import { addDays, isoDate, parseIsoDate, startOfDay } from '../../engine/dates'
 import { herePlace } from '../../engine/profile'
@@ -17,6 +18,7 @@ import { goTo } from '../../router'
 import { hasSample, hideUntil, loadSampleAt } from '../../state/actions'
 import { tell } from '../../lib/tell'
 import GoalRow from '../plan/GoalRow'
+import ToDoItem from '../people/ToDoItem'
 
 export const ratings = [
   { value: 'spot_on', label: 'Spot on', shape: 3 },
@@ -37,6 +39,7 @@ export function sectionsFor(data: AppData, r: DayReading, now: Date) {
     next: today ? nextUp(data, now) : null,
     meetings: meetingRows(data, r.date, now),
     debrief: today ? toDebrief(data, now) : null,
+    todo: today ? toDo(data, now) : { rows: dueOn(data, r.date, now), more: 0 },
     reach: today ? someoneToReach(data, now) : null,
     goals: today ? goalRows(data, 'week', now).filter(g => {
       const raw = data.goals.find(x => x.id === g.id)!
@@ -86,6 +89,9 @@ export default function Sections({ section, data, reading: r, now, model: m, che
     }
     case 'debrief': return m.debrief && <Section title="How did it go?"><p className="g-row-t g-under-h"><b>{m.debrief.title}</b><span>{m.debrief.with ? `${m.debrief.when}, with ${m.debrief.with}` : m.debrief.when}</span></p><Answers label="How did it go?" value="" options={[...outcomes]} onChange={said => openSheet('debrief', m.debrief!.id, { said })} /></Section>
     case 'check': return check && <Section title={`Did ${check.when} match?`}><Answers label={`Did ${check.when} match?`} value={rating} options={[...ratings]} onChange={v => onRate(v as PulseRating)} />{rating && <p className="g-sub g-after">{record(data, now).line} <LinkButton onClick={() => openSheet('rate', check.date)}>Add a note</LinkButton></p>}</Section>
+    case 'todo': return <Section title="To do today" end={<IconButton icon="plus" label="Add a reminder" onClick={() => openSheet('follow-up', null, { due: isoDate(readNow()) })} />}>
+      <Rows>{m.todo.rows.map(row => <ToDoItem key={row.id} row={row} />)}{m.todo.more > 0 && <OpenRow title={`${m.todo.more} more`} onClick={() => openSheet('mine')} />}</Rows>
+    </Section>
     case 'advice': return <div className="g-today-advice"><DoSkip do={r.do} skip={r.skip} /></div>
     case 'hours': return <div className="g-hours"><Section title={today ? 'Hours left today' : 'Hours'} end={<LinkButton onClick={() => openSheet('why', r.date)}>Why these</LinkButton>}><Rows>
       {r.windows.filter(w => !today || w.end > now).map(w => <Row key={w.id} lead={<Swatch kind={w.kind} />} title={w.when} sub={w.kind === 'careful' ? `Careful. ${w.title}` : `${words[w.kind]} for ${w.title}`} action={canAdd && w.kind !== 'careful' ? <IconButton icon="add" label={`Add to calendar, ${w.when}`} onClick={() => addWindow(w, r)} /> : null} />)}
@@ -97,7 +103,7 @@ export default function Sections({ section, data, reading: r, now, model: m, che
     }} />}>
       <p className="g-voice is-s g-under-h">{m.tomorrow.line}</p><Rows>{where}{tomorrowRow}{m.tomorrowMeetings.slice(0, 3).map(row => <Meeting key={row.id} row={row} />)}{m.tomorrowMeetings.length > 3 && <OpenRow title={`${m.tomorrowMeetings.length - 3} more meetings`} onClick={() => goTo({ name: 'today', date: m.tomorrow!.date })} />}</Rows>
     </Section>
-    case 'that-day': return <Section title="That day"><Rows>{m.meetings.map(row => <Meeting key={row.id} row={row} />)}{canAdd && <Row lead={<span className="g-ib is-wash" aria-hidden="true"><Icon name="plus" /></span>} title="Add a meeting" onClick={() => addMeeting()} />}</Rows></Section>
+    case 'that-day': return <Section title="That day"><Rows>{m.meetings.map(row => <Meeting key={row.id} row={row} />)}{m.todo.rows.map(row => <ToDoItem key={row.id} row={row} />)}{canAdd && <Row lead={<span className="g-ib is-wash" aria-hidden="true"><Icon name="plus" /></span>} title="Add a meeting" onClick={() => addMeeting()} />}</Rows></Section>
     case 'reach': return m.reach && <Section title="Someone to reach"><div className="g-reach"><OpenRow lead={<PersonMark face={m.reach} />} title={m.reach.name} sub={m.reach.line} href={`#/people/${encodeURIComponent(m.reach.id)}`} />{m.reach.note && <p className="g-voice is-s">{m.reach.note}</p>}<div className="g-btns"><Button kind="quiet" size="s" icon="text" onClick={() => openSheet('reach', m.reach!.id)}>Write to {m.reach.first}</Button><LinkButton onClick={() => tell(hideUntil(m.reach!.id, isoDate(addDays(readNow(), 7))), `${m.reach!.first} comes back in a week.`)}>Not now</LinkButton></div></div></Section>
     case 'goals': return <Section title="Goals this week" end={<IconButton icon="plus" label="Add a goal" onClick={() => openSheet('goal', null, { for: 'week' })} />}><Rows>{m.goals.map(g => <GoalRow key={g.id} row={g} goal={data.goals.find(x => x.id === g.id)!} now={now} />)}</Rows></Section>
     case 'dates': return <Section title="Dates"><Rows>{m.dates.map(d => <Row key={d.id} lead={<MiniLeaf day={d.key} number={d.numeral} size="s" />} title={d.title} sub={d.sub} href={d.personId ? `#/people/${encodeURIComponent(d.personId)}` : undefined} onClick={d.personId ? undefined : event => growLeaf(event.currentTarget.querySelector('.g-mini'), () => goTo({ name: 'today', date: d.date }))} end={d.personId ? <Icon name="right" small className="g-chev" /> : null} />)}</Rows></Section>

@@ -31,7 +31,6 @@
 .g-send .g-ic{color:var(--accent)}
 .g-send:hover{background:var(--lvl)}
 /* What the app adds to the drawings: words people wrote keep their line breaks and never push the page wide */
-.g-note-text{white-space:pre-wrap;overflow-wrap:anywhere}
 .g-keep{min-width:0;overflow-wrap:anywhere}
 .g-sample{display:flex;flex-wrap:wrap;align-items:center;gap:0 .75rem;margin-top:.5rem}
 .g-same{margin-top:1.25rem}

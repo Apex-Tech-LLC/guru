@@ -12,7 +12,7 @@ import CalendarSteps from './CalendarSteps'
 import NotePreview from './NotePreview'
 import { calendarDevice } from './steps'
 
-const labels = ['A note every morning', 'Your best time of the day', 'Before meetings', 'Birthdays', 'Follow-ups', 'Dates to remember']
+const labels = ['A note every morning', 'Your best time of the day', 'Before meetings', 'Birthdays', 'Reminders', 'Dates to remember']
 
 export default function CalendarOutSheet({ close }: SheetProps) {
   const data = useApp(), now = useNow(), [start] = useState(() => calendarStart(data, now))

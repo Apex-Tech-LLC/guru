@@ -119,6 +119,8 @@ export async function open(o = {}) {
       await page.locator('.g-app h1').waitFor()
     },
     async call(name, ...args) {
+      // A page that has just loaded again may not have run its first script yet.
+      await page.waitForFunction(() => window.__guruShell)
       return page.evaluate(({ name, args }) => window.__guruShell[name](...args), { name, args })
     },
     async stored() { return page.evaluate(() => { const raw = localStorage.getItem('guru.data.v2'); try { return JSON.parse(raw ?? 'null') } catch { return raw } }) },
