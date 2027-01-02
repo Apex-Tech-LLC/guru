@@ -1,4 +1,4 @@
-import { toast } from '../parts'
+import { toast } from '../parts/Toast'
 import type { Saved } from '../state/store'
 export function tell(result: Saved<unknown>, words: string): boolean {
   if (result.ok) {

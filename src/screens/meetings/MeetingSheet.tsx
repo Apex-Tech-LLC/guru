@@ -8,6 +8,7 @@ import { formatOf } from '../../lib/format'
 import { useApp } from '../../state/store'
 import { addMeeting, addPerson, deleteMeeting, formPatch, updateMeeting } from '../../state/actions'
 import { useDraft } from '../../state/drafts'
+import { draftAt, settleDraft } from '../../ask/cards'
 import { hoursOf, hourRead } from '../../reading/day'
 import { peopleRows } from '../../reading/people'
 import { addDays, hhmm, isoDate, parseIsoDate } from '../../engine/dates'
@@ -35,13 +36,18 @@ function MeetingForm({ close, id, values, meeting }: SheetProps & { meeting?: Me
     if (parsed.said.time) return parsed
     return readSentence(line,{...input,windows:[parsed.start,...(parsed.said.day ? [] : [addDays(input.now,1)])].flatMap(d => hoursOf(data,d,input.now).windows)})
   }
-  const [initial] = useState(() => {
-    const at = meeting?.start ?? values.at
-    const start = at && Number.isFinite(Date.parse(at)) ? new Date(at) : parser('').start
-    return { line: '', title: meeting?.title ?? values.title ?? '', attendeeIds: meeting?.attendeeIds ?? (values.with ? values.with.split(',').filter(x => data.people.some(p => p.id === x)) : []),
-      date: isoDate(start), time: hhmm(start), minutes: String(meeting?.minutes ?? (Number(values.minutes) || 30)), place: meeting?.place ?? '', manual: [] as string[], newName:'', role:'' }
+  // "Change" on a card of Ask: the sheet starts from what the card proposed, as long as the card is still open.
+  const [proposed] = useState(() => {
+    const card = meeting ? null : draftAt(data, values.card)
+    return card?.kind === 'meeting' ? card : null
   })
-  const [draft, set, clear, left] = useDraft(`meeting:${id ?? 'new'}`, initial)
+  const [initial] = useState(() => {
+    const at = meeting?.start ?? proposed?.start ?? values.at
+    const start = at && Number.isFinite(Date.parse(at)) ? new Date(at) : parser('').start
+    return { line: '', title: meeting?.title ?? proposed?.title ?? values.title ?? '', attendeeIds: meeting?.attendeeIds ?? (proposed ? proposed.personIds.filter(x => data.people.some(p => p.id === x)) : values.with ? values.with.split(',').filter(x => data.people.some(p => p.id === x)) : []),
+      date: isoDate(start), time: hhmm(start), minutes: String(meeting?.minutes ?? proposed?.minutes ?? (Number(values.minutes) || 30)), place: meeting?.place ?? proposed?.place ?? '', manual: [] as string[], newName: proposed?.names[0] ?? '', role:'' }
+  })
+  const [draft, set, clear, left] = useDraft(`meeting:${proposed ? values.card : id ?? 'new'}`, initial)
   const [read, setRead] = useState<Sentence | null>(null), [row, setRow] = useState<string | null>(!typed && !initial.title ? 'title' : null)
   const [error, setError] = useState('')
   const form = useRef<HTMLDivElement>(null), latest = useRef(draft)
@@ -75,7 +81,7 @@ function MeetingForm({ close, id, values, meeting }: SheetProps & { meeting?: Me
     if (!validTime) { setError('Choose a day, time and a length greater than zero.'); setRow('time'); focusMissing(form.current, 'input[type="time"]'); return }
     const input = { title: draft.title.trim(), attendeeIds: draft.attendeeIds, start: start!.toISOString(), minutes, place: draft.place.trim() || undefined }
     const result = opened ? updateMeeting(opened.id, formPatch(opened, { ...opened, ...input })) : addMeeting(input)
-    if (result.ok) { clear(); close() }
+    if (result.ok) { if (proposed) settleDraft(values.card, result.value as string); clear(); close() }
     tell(result, 'Saved. Open it before you go in.')
     if (result.ok && !opened && end! <= readNow()) openSheet('debrief', result.value as string)
   }

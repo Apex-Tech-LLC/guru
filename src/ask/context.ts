@@ -6,7 +6,7 @@ import { readSentence, type Sentence, type SentenceInput } from '../engine/sente
 import { formatOf } from '../lib/format'
 import { hoursOf } from '../reading/day'
 import { validDay, validHour } from '../state/store'
-import { draftState } from './cards'
+import { draftState, readCard } from './cards'
 import { ABILITIES, type Ability, type AskContext, type Guess, type Intent, type Span, type Understood } from './types'
 
 /** What the sentence reader has to know about the user. Weeks start on the day on which they start in Plan. */
@@ -95,10 +95,10 @@ export function contextOf(data: AppData, now: Date, about: string | null = null)
 /** The draft that "save it", "cancel that" and "make it 45 minutes" are about: the newest open one among the last ten messages. */
 export function openDraft(data: AppData): { messageId: string; card: number; draft: Draft } | null {
   for (const message of data.chat.slice(-10).reverse()) {
-    const cards = message.cards ?? []
+    const cards = Array.isArray(message.cards) ? message.cards : []
     for (let card = cards.length - 1; card >= 0; card--) {
-      const found = cards[card]
-      if (found.type === 'draft' && draftState(data, found) === 'open') return { messageId: message.id, card, draft: found.draft }
+      const found = readCard(cards[card])
+      if (found?.type === 'draft' && draftState(data, found) === 'open') return { messageId: message.id, card, draft: found.draft }
     }
   }
   return null

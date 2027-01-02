@@ -1,16 +1,13 @@
 import { inVietnam } from '../engine/places';
 // Changes take an id and the fields a form actually changed.
-import type { AppData, Goal, Horizon, Meeting, Person, PulseRating, Pulse, Review, Settings, Profile, ChatCard, FollowUp, Note, KeepDate, Role, Patch, PersonDraft, CalendarEntry, MeetingField } from '../types';
+import type { AppData, Goal, Horizon, Meeting, Person, PulseRating, Pulse, Review, Settings, Profile, FollowUp, Note, KeepDate, Role, Patch, PersonDraft, CalendarEntry, MeetingField } from '../types';
 import { uid } from '../engine/dates';
 import { goTo, parseHash } from '../router';
 import { canAddGoal } from '../engine/goals';
-import { coachReply, makeMessage } from '../engine/guruCoach';
 import { refreshInbox } from '../engine/inbox';
 import { SAMPLE_BIRTH, sampleMeetings, samplePeople, sampleExtras } from '../engine/sample';
-import { askAi } from '../services/aiProvider';
 import { forgetMornings } from '../pwa/mornings';
-import { commit, failure, rejectChange, getData, setData, normalise, validDay, validHour, validMoment, eraseData, type Saved } from './store';
-import { writeDraft, dropDraft } from './drafts';
+import { commit, failure, rejectChange, normalise, validDay, validHour, validMoment, eraseData, type Saved } from './store';
 export { restoreBackup } from './store';
 const nowIso = () => new Date().toISOString();
 const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -629,71 +626,4 @@ export async function deleteEverything(): Promise<Saved> {
         await forgetMornings();
         return eraseData();
     } catch {return failure('blocked', 'GURU could not remove everything; keep this page open and try again.');}
-}
-// ---------- chat ----------
-let busy = false;
-export function isChatBusy(): boolean {
-    return busy;
-}
-/** Sends a message and adds GURU's answer. Uses the AI key if one is set, and falls back to the offline coach. */
-export async function sendChat(text: string, opts: {
-    navigate?: boolean;
-} = {}): Promise<Saved> {
-    const t = text.trim();
-    if (!t)
-        return failure('invalid', 'Write a message before sending.');
-    if (busy)
-        return failure('invalid', 'GURU is still writing; wait for this answer.');
-    writeDraft('chat', {
-        text: t
-    });
-    if (opts.navigate)
-        goTo({ name: 'ask', about: null });
-    const sent = setData(d => ({
-        ...d, chat: [...d.chat, makeMessage('user', t)]
-    }));
-    if (!sent.ok)
-        return sent;
-    dropDraft('chat');
-    const data = getData(), offline = coachReply(t, data), ai = data.settings.ai;
-    if (ai?.key && navigator.onLine) {
-        busy = true;
-        try {
-            const reply = await askAi(ai, data, t);
-            busy = false;
-            return setData(d => ({
-                ...d, chat: [...d.chat, makeMessage('guru', reply, {
-                        cards: offline.cards, replies: offline.replies, source: 'ai'
-                    })]
-            }));
-        }
-        catch (e) {
-            busy = false;
-            return setData(d => ({
-                ...d, chat: [...d.chat, makeMessage('guru', `${offline.text}\n\n(${(e as Error).message} This answer came from GURU's offline coach.)`, {
-                        cards: offline.cards, replies: offline.replies, source: 'offline'
-                    })]
-            }));
-        }
-        finally {
-            busy = false;
-        }
-    }
-    return setData(d => ({
-        ...d, chat: [...d.chat, makeMessage('guru', offline.text, {
-                cards: offline.cards, replies: offline.replies, source: 'offline'
-            })]
-    }));
-}
-export function pushGuru(text: string, cards?: ChatCard[], replies?: string[]): Saved {
-    return setData((d) => ({
-        ...d, chat: [...d.chat, makeMessage('guru', text, {
-                cards, replies, source: 'offline'
-            })]
-    }));
-}
-export function clearChat(): Saved {
-    return setData((d) => ({
-        ...d, chat: []
-    }));
 }

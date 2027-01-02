@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { AppData, Person } from '../../src/types'
 import { natalChart } from '../../src/engine/astro'
 import { framingFor, guardSections, guardText, hasRomanceWording, pronouns, withPronouns } from '../../src/engine/framing'
-import { coachReply } from '../../src/engine/guruCoach'
+import { answer } from '../../src/ask/answer'
+import { contextOf } from '../../src/ask/context'
+import { understand } from '../../src/ask/understand'
 import { reading } from '../../src/engine/synastry'
 import { emptyData } from '../../src/state/store'
 
@@ -60,11 +62,11 @@ describe('workplace guard', () => {
     expect(guardText('You two are soulmates', 'romantic')).toMatch(/soulmate/i)
   })
 
-  it('refuses a romance question about a boss in Chat', () => {
-    const data: AppData = { ...emptyData(), people: [person('boss')] }
-    const reply = coachReply('Is Dana attracted to me?', data, new Date('2026-11-26T09:00:00'))
-    expect(reply.text).toMatch(/keep this to work/i)
+  it('refuses a romance question about a boss in Ask', () => {
+    const data: AppData = { ...emptyData(), people: [person('boss')] }, now = new Date('2026-11-26T09:00:00')
+    const reply = answer(understand('Is Dana attracted to me?', contextOf(data, now)), data, now)
     expect(hasRomanceWording(reply.text)).toBe(false)
+    expect(reply.text).not.toMatch(/attracted/i)
   })
 
   it('says "they" and "their" when no pronoun is set', () => {

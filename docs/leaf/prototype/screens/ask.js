@@ -1,7 +1,7 @@
 /* Ask: a guide with clear abilities. What you write is an ink bubble, what GURU says stands straight on the page */
 const mine = t => `<p class="g-mine">${t}</p>`
 const says = (t, more = '') => `<div class="g-says"><p class="g-voice is-s">${t}</p>${more}</div>`
-const composer = (ph = 'Ask GURU') => `<form class="g-compose"><div class="g-compose-in"><input aria-label="Ask GURU" placeholder="${ph}"><button type="button" class="g-compose-b" aria-label="Send">${ic('send')}</button></div></form>`
+const composer = (ph = 'Ask GURU') => `<form class="g-compose"><div class="g-compose-in"><textarea rows="1" aria-label="Ask GURU" placeholder="${ph}"></textarea><button type="button" class="g-compose-b" aria-label="Send">${ic('send')}</button></div></form>`
 const OFFLINE = 'Works offline. Ask about days, hours and people, or tell me what to write down.', ONLINE = 'Answers come from Gemini. Your notes go with the question.'
 const askPage = (body, line = OFFLINE) => shell('Ask', `<div class="g-ask">${bar('Ask', ib('more', 'More'))}<div class="g-view"><p class="g-sub g-honest">${line}</p>${body}</div></div>${composer()}`)
 const starter = (icon, t, s) => row({ lead: `<span class="g-start-i">${ic(icon)}</span>`, title: t, sub: s, tag: 'button' })

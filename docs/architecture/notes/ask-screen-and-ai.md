@@ -1,0 +1,7 @@
+Ask: the screen, the chat state and the AI key
+
+`src/ask/chat.ts` now owns the conversation: `send` makes one commit with the question and GURU's answer (from `understand` and `answer`), `saveDraft` turns an open draft card into a note, reminder, meeting, goal, date or birthday and settles the card, and `clearChat` returns an Undo. `src/engine/guruCoach.ts` and the chat part of `src/state/actions.ts` are gone. Cards are read only through `readCard` in `src/ask/cards.ts`; a card or topic that does not fit is left out, never thrown on.
+
+With an AI key and a connection, `send` first answers by itself, then `src/ask/service.ts` decides whether the service is asked (`wantsService`) and `src/services/aiProvider.ts` builds the request: `promptFor` names only what the order allows (no birthday, phone, address or key; nothing from a danger or health exchange), `requestFor` puts the key in a header, `askService` retries once after a 404 by re-running `checkKey`. An answer replaces GURU's own text with `source: 'ai'`; a failure keeps GURU's text and shows a `Why` line. The key lives in `settings.ai` only; the AI sheet holds it in component state, so no draft or backup carries it.
+
+Screens: `src/screens/ask/{Ask,Composer,Cards,DraftCard,AskMoreSheet}.tsx` with words in `cardText.ts`; the goal, date, meeting, person and reach sheets take a `card` value and start from the draft card. Checks: `tests/unit/ask/{chat,ai,cards,cardText}.test.ts` and `tests/browser/ask.mjs`.
