@@ -1,0 +1,101 @@
+after	question	intent	people	when	purpose	text	more
+-	How is today?	day	-	2027-01-07	-	-	-
+How is today?	How is tomorrow?	day	-	2027-01-08	-	-	-
+When should I ask Dana for more budget?	How is tomorrow?	day	-	2027-01-08	-	-	-
+How is next week?	How is Monday?	day	-	2027-01-11	-	-	-
+How is tomorrow?	How is Saturday?	day	-	2027-01-09	-	-	-
+How is today?	How is this weekend?	day	-	2027-01-09..2027-01-10	-	-	-
+How is this weekend?	How is next week?	day	-	2027-01-11..2027-01-17	-	-	-
+How is next week?	How is February?	day	-	2027-02-01..2027-02-28	-	-	-
+When is Tết? => when=2027-02-06	How is that day?	day	-	2027-02-06	-	-	-
+How is February? => offered=2027-02-07+1440,2027-02-09+1440	How is that day?	day	-	2027-02-07	-	-	-
+When is the best time to sign the lease? => offered=2027-01-17T13:30+120,2027-01-07T15:30+50	How is that day?	day	-	2027-01-17	-	-	-
+When is Linh's birthday? => when=2027-07-19	How is that day?	day	*	2027-07-19	-	-	-
+How is today?	What should I avoid today?	day	-	2027-01-07	-	-	topic=skip
+How is tomorrow?	What should I avoid tomorrow?	day	-	2027-01-08	-	-	topic=skip
+How is today?	When is my best hour today?	best-time	-	2027-01-07	-	-	-
+What should I avoid tomorrow?	When is my best hour tomorrow?	best-time	-	2027-01-08	-	-	-
+What do I have on Monday?	When is my best hour on Monday?	best-time	-	2027-01-11	-	-	-
+Is 4 pm tomorrow good for signing the lease?	Which day this week is best for that?	best-time	-	2027-01-04..2027-01-10	sign	signing the lease	unit=day
+When should I have the hard talk with Priya?	Which day this week is best for that?	best-time	priya	2027-01-04..2027-01-10	hard-talk	*	unit=day
+What is this year about?	Which day this week is best to sign?	best-time	-	2027-01-04..2027-01-10	sign	-	unit=day
+Lunch with Linh on Saturday at noon	Is Sunday better?	good-time	linh	2027-01-10	together || -	*	-
+Is 4 pm tomorrow good for signing the lease?	Is Sunday better?	good-time	-	2027-01-10	sign	signing the lease	-
+How is today?	Why?	why	-	2027-01-07	-	-	of=day
+When should I ask Dana for more budget?	Why?	why	dana	-	ask	*	of=best-time
+How does Linh like to be asked?	Why?	why	linh	-	-	-	of=person; situation=ask
+When is my best hour today?	Why is that my best hour?	why	-	2027-01-07	-	-	of=best-time
+When should I ask Dana for more budget? => offered=2027-01-07T15:00+30,2027-01-12T14:50+60	Another time	other	dana	-	ask	ask Dana for more budget	of=best-time
+Is 4 pm tomorrow good for signing the lease?	Another time	other	-	2027-01-08T16:00	sign	signing the lease	of=good-time
+Which day next week is best to sign?	Another day	other	-	2027-01-11..2027-01-17	sign	-	of=best-time; unit=day
+When should I call Mom?	Add it to my calendar	save	mom	-	together	call Mom	of=best-time
+Is 3:30 pm on Saturday a good time for a long walk?	Add it to my calendar	save	-	2027-01-09T15:30	-	a long walk	of=good-time
+How is tomorrow?	What do I have on Monday?	agenda	-	2027-01-11	-	-	-
+How is today?	What is planned today?	agenda	-	2027-01-07	-	-	-
+What is planned today?	What is planned tomorrow?	agenda	-	2027-01-08	-	-	-
+How is today?	What is coming up?	agenda	-	-	-	-	-
+What do I have on Monday?	Am I free on Monday afternoon?	free	-	2027-01-11 afternoon	-	-	-
+How is this month?	When is the next full moon?	when-is	-	-	-	-	topic=full-moon
+How is February?	When is Tết?	when-is	-	-	-	-	topic=tet
+When is Tết?	When is Mid-Autumn?	when-is	-	-	-	-	topic=mid-autumn
+When is Tết?	What is today's lunar date?	when-is	-	2027-01-07	-	-	-
+-	What is this year about?	year	-	2027-01-01..2027-12-31	-	-	-
+What is this year about?	How is this year for work?	year	-	2027-01-01..2027-12-31	-	-	topic=work
+How is this year for work?	How is this year for love?	year	-	2027-01-01..2027-12-31	-	-	topic=love
+How is this year for love?	How is this year for money?	year	-	2027-01-01..2027-12-31	-	-	topic=money
+How is this year for money?	How is this year for health?	year	-	2027-01-01..2027-12-31	-	-	topic=health
+How is this year for health?	How is this year for my home?	year	-	2027-01-01..2027-12-31	-	-	topic=home
+What is this year about?	What is this time of my life about?	life	-	-	-	-	-
+When should I ask Dana for more budget?	What do I say to Dana first?	prep	dana	-	-	-	-
+What is planned today?	Get me ready for my 3 pm	prep	-	2027-01-07T15:00	-	-	-
+When is my next meeting with Dana?	Get me ready for my meeting with Dana	prep	dana	-	-	-	-
+im so tired	Get me ready for my next meeting	prep	-	-	-	-	next=1
+-	How does Linh like to be asked?	person	linh	-	-	-	situation=ask
+What if Dana says no?	How do I give Dana bad news?	person	dana	-	-	-	situation=bad-news
+How does Linh like to be asked?	What does Dana care about?	person	dana	-	-	-	situation=cares
+When should I ask Dana for more budget?	What if Dana says no?	person	dana	-	-	-	situation=disagree
+What does Dana care about?	How do I thank Dana?	person	dana	-	-	-	situation=thanks
+How does Dana like to be asked?	What if Dana goes quiet?	person	dana	-	-	-	situation=quiet
+-	When should I call Mom?	best-time	mom	-	together	call Mom	-
+How does Dana like to be asked?	When should I talk to Dana?	best-time	dana	-	*	*	-
+Who should I write to? => people=linh shown=linh	When should I write to Linh?	best-time	linh	-	*	*	-
+Get me ready for my 3 pm	What is open with Dana?	open	dana	-	-	-	-
+How does Linh like to be asked?	What did I write about Linh?	known	linh	-	-	-	-
+Whose birthday is next?	When is Linh's birthday?	birthday	linh	-	-	-	-
+How is today?	Who should I write to?	reach	-	-	-	-	-
+Who should I write to? => people=linh shown=linh	Who else?	other	*	-	-	-	of=reach
+When is Linh's birthday?	Whose birthday is next?	birthday	-	-	-	-	next=1
+How does Linh like to be asked?	How do Linh and I get on?	match	linh	-	-	-	-
+-	How often did I meet Priya last month?	back	priya	2026-12-01..2026-12-31	-	-	what=meetings
+Whose birthday is next?	Write a birthday message for Dana	say	dana	-	-	-	message=birthday
+-	Tell Dana I will be late	say	dana	-	-	-	message=late
+Lunch with Linh on Saturday at noon	Make it 3:30 pm	change	*	2027-01-09T15:30	*	*	of=meeting
+Lunch with Linh on Saturday at noon	Make it 45 minutes	change	*	*	*	*	of=meeting; minutes=45
+Tell Dana I will be late	Make it softer	change	dana	-	-	*	of=say; message=late; tone=soft
+Tell Dana I will be late	Make it shorter	change	dana	-	-	*	of=say; message=late; tone=short
+Lunch with Linh on Saturday at noon	Save it	save	*	*	*	*	of=meeting
+How is today?	What do you know about me?	known	-	-	-	-	-
+What do you know about me?	Which hours work best for me?	worked	-	-	-	-	topic=hours
+Is astrology real?	Has my timing worked?	worked	-	-	-	-	-
+How is this week?	What are my goals this week?	goals	-	2027-01-04..2027-01-10	-	-	horizon=week
+What are my goals this week?	How are my goals this month?	goals	-	2027-01-01..2027-01-31	-	-	horizon=month
+How do I save a backup?	Who can see what I write?	help	-	-	-	-	topic=privacy
+What is planned today?	How do I change a meeting?	help	-	-	-	-	topic=change-meeting
+Who can see what I write?	How do I save a backup?	help	-	-	-	-	topic=backup
+Who should I write to?	How do I add a person?	help	-	-	-	-	topic=add-person
+How do I add a person?	What else can you do?	help	-	-	-	-	topic=all
+Has my timing worked?	Is astrology real?	help	-	-	-	-	topic=about
+How do I change a meeting?	Can you remind me?	help	-	-	-	-	topic=reminders
+What do you know about me?	What is my rising sign?	charts	-	-	-	-	topic=western
+What is my rising sign?	Show my chart	charts	-	-	-	-	topic=western
+Show my chart	Show my Tử Vi	charts	-	-	-	-	topic=tuvi
+Show my Tử Vi	Show my BaZi	charts	-	-	-	-	topic=bazi
+-	When should I ask Dana for more budget?	best-time	dana	-	ask	ask Dana for more budget	-
+-	Note on Linh: keys on the 28th	note	linh	2027-01-28	-	keys on the 28th	-
+-	Remind me to call the bank tomorrow	follow-up	-	2027-01-08	-	call the bank	-
+-	Is 4 pm tomorrow good for signing the lease?	good-time	-	2027-01-08T16:00	sign	signing the lease	-
+-	How do I give Alex bad news?	person	alex	-	-	-	situation=bad-news
+-	Lunch with Linh on Saturday at noon	meeting	linh	2027-01-09T12:00	-	Lunch with Linh on Saturday at noon	-
+-	I want to read one book a month	goal	-	-	-	read one book a month	horizon=month
+-	Help me say no to Priya	say	priya	-	-	-	message=no
+-	What is 10/3 lunar this year?	when-is	-	2027-04-16	-	-	lunar=1
