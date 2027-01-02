@@ -1,0 +1,656 @@
+# Days and hours. How to read this file: docs/leaf/ASK.md, section 11.
+@ sam
+? How is today?
+= day when=2027-01-07
+> Today is a strong day. Your best time is from 3 to 4:20 pm, for asking for more time or money.
++ day 2027-01-07 level 3
+- Why? | What is planned today? | How is tomorrow?
+?? Why?
+= why of=day when=2027-01-07
+> It is stronger than 51 of the 60 days around it. What you say is easy to understand.
++ rows
+  [sun] Why this day -> sheet why 2027-01-07
+- What should I avoid today? | How is tomorrow? | When is my best hour tomorrow?
+?? có chắc không
+= why of=day when=2027-01-07 doubt
+> No, I only see a tendency. What you know about your day counts more. GURU matched 9 of your last 12 days.
+- Has my timing worked? | Is astrology real? | How is tomorrow?
+
+? How is tomorrow?
+= day when=2027-01-08
+> Tomorrow is a steady day. Your best time is from 10:20 to 10:50 am, for speaking up in a group.
++ day 2027-01-08 level 2
+- Why? | What is planned tomorrow? | How is Saturday?
+?? Why?
+= why of=day when=2027-01-08
+> It is stronger than 42 of the 60 days around it. Good work gets noticed.
++ rows
+  [sun] Why this day -> sheet why 2027-01-08
+- What should I avoid tomorrow? | How is Saturday? | What is planned tomorrow?
+
+? energy check for this saturday
+= day when=2027-01-09
+> Saturday is a steady day. Your best time is from 3:30 to 4:30 pm, for learning something from a friend.
++ day 2027-01-09 level 2
+- Why? | What do I have on Saturday? | How is Sunday?
+
+? How is 15 January?
+= day when=2027-01-15
+> Friday, 15 January is a slow day. Your best time is from 9:20 to 10 pm, for asking someone older for a story.
++ day 2027-01-15 level 0
+- Why? | How is this weekend? | How is next week?
+?? Why?
+= why of=day when=2027-01-15
+> It is quieter than 59 of the 60 days around it. Things take longer than planned.
++ rows
+  [sun] Why this day -> sheet why 2027-01-15
+- How is this weekend? | How is next week? | When is my best hour today?
+
+? How is tomorrow morning?
+= day when=2027-01-08/morning
+> Your best time tomorrow morning is from 10:20 to 10:50 am, for speaking up in a group. Go easy from 11:20 am to 12:30 pm.
++ day 2027-01-08 level 2
+- How is tomorrow? | What is planned tomorrow? | When is my best hour tomorrow?
+
+? how does the rest of my afternoon look
+= day when=2027-01-07/afternoon
+> Your best time this afternoon is from 3 to 4:20 pm, for asking for more time or money.
++ day 2027-01-07 level 3
+- What is planned today? | How is tomorrow? | What should I avoid today?
+
+? How is this evening?
+= day when=2027-01-07/evening
+> An ordinary evening. No hour stands out.
+- What is planned today? | How is tomorrow? | What should I avoid today?
+
+? How is this weekend?
+= day when=weekend:2027-01-09..2027-01-10
+> Both days are steady. Your best time is on Sunday from 2 to 4 pm.
++ day 2027-01-09 level 2
++ day 2027-01-10 level 2
+- What do I have on Saturday? | How is next week? | Who should I write to?
+
+? How is next weekend?
+= day when=weekend:2027-01-16..2027-01-17
+> Saturday is slow and Sunday is strong. Your best time is on Sunday from 1:30 to 3:30 pm.
++ day 2027-01-16 level 1
++ day 2027-01-17 level 3
+- How is this weekend? | How is next week? | How is February?
+
+? How is this week?
+= day when=week:2027-01-03..2027-01-09
+> One strong day left this week: today.
++ day 2027-01-07 level 3
++ rows
+  [plan] See the whole week -> #/plan/week/2027-01-03
+- How is tomorrow? | How is this weekend? | How is next week?
+
+? How is next week?
+= day when=week:2027-01-10..2027-01-16
+> Two strong days: Monday and Wednesday.
++ day 2027-01-11 level 3
++ day 2027-01-13 level 3
++ rows
+  [plan] See the whole week -> #/plan/week/2027-01-10
+- What do I have on Monday? | How is Monday? | How is February?
+
+? how is february looking
+= day when=month:2027-02-01..2027-02-28
+> February has 12 strong days. The strongest is Sunday, 7 February.
++ day 2027-02-07 level 4
++ day 2027-02-09 level 3
++ day 2027-02-26 level 3
++ rows
+  [plan] See the whole month -> #/plan/month/2027-02
+- How is that day? | When is Tết? | How is next week?
+?? How is that day?
+= day when=2027-02-07
+> Sunday, 7 February is a strong day. Your best time is from 1:20 to 2:30 pm, for a long talk over good food.
++ day 2027-02-07 level 4
+- Why? | When is Tết? | How is this weekend?
+
+? How is this month?
+= day when=month:2027-01-01..2027-01-31
+> January has 6 strong days left. The strongest is Sunday, 17 January.
++ day 2027-01-07 level 3
++ day 2027-01-17 level 3
++ day 2027-01-30 level 3
++ rows
+  [plan] See the whole month -> #/plan/month/2027-01
+- How is that day? | How is next week? | When is the next full moon?
+
+? what should I focus on today
+= day when=2027-01-07 topic=do
+> Start with the awkward part. Your best time is from 3 to 4:20 pm.
++ day 2027-01-07 level 3
+- What should I avoid today? | Why? | What is planned today?
+
+? What should I avoid today?
+= day when=2027-01-07 topic=skip
+> Skip another errand when you need to rest. No slow hour is left today.
+- When is my best hour today? | How is tomorrow? | What is planned today?
+
+? What should I avoid tomorrow?
+= day when=2027-01-08 topic=skip
+> Skip solving everyone's problems before breakfast. Go easy from 11:20 am to 12:30 pm and from 5:20 to 6 pm.
+- When is my best hour tomorrow? | How is tomorrow? | What is planned tomorrow?
+
+? What is my worst day next week?
+= day when=week:2027-01-10..2027-01-16 pick=worst
+> Friday, 15 January is the quietest day of next week. Keep it for small things.
++ day 2027-01-15 level 0
+- How is next week? | How is this weekend? | When is my best hour today?
+
+? How was yesterday?
+= day when=2027-01-06
+> Yesterday was a strong day. You said that it matched.
++ day 2027-01-06 level 3
+- How is today? | Has my timing worked? | How is tomorrow?
+
+? When should I ask Dana for more budget?
+= best-time people=dana purpose=ask text="ask Dana for more budget"
+> You meet Dana today at 3, and that is your best hour. Ask then. If today is not right, Tuesday is next.
++ dates ask dana "Ask Dana for more budget"
+  2027-01-07 15:00-15:30 best m1
+  2027-01-12 14:50-15:50 good "Good for both of you"
+- What do I say to Dana first? | What if Dana says no? | Another time
+?? Another time
+= other of=best-time people=dana purpose=ask text="ask Dana for more budget"
+> Then Wednesday, from 3:10 to 4:10 pm. It is good for both of you.
++ dates ask dana "Ask Dana for more budget"
+  2027-01-13 15:10-16:10 good "Good for both of you"
+- Add it to my calendar | What do I say to Dana first? | Another time
+
+? When should I ask Dana for more budget?
+= best-time people=dana purpose=ask text="ask Dana for more budget"
+> You meet Dana today at 3, and that is your best hour. Ask then. If today is not right, Tuesday is next.
++ dates ask dana "Ask Dana for more budget"
+  2027-01-07 15:00-15:30 best m1
+  2027-01-12 14:50-15:50 good "Good for both of you"
+- What do I say to Dana first? | What if Dana says no? | Another time
+?? and Linh?
+= best-time people=linh purpose=ask
+> Your next good time to ask Linh is on Tuesday from 8 to 9 pm. It is good for both of you.
++ dates ask linh "Time with Linh"
+  2027-01-12 20:00-21:00 good "Good for both of you"
+  2027-01-14 19:20-20:20 good "Good for both of you"
+- Add it to my calendar | How does Linh like to be asked? | Another time
+
+? When is my best hour today?
+= best-time when=2027-01-07
+> Your best time today is from 3 to 4:20 pm, for asking for more time or money.
+- Why is that my best hour? | When is my best hour tomorrow? | What is planned today?
+?? Why is that my best hour?
+= why of=best-time when=2027-01-07
+> It is the strongest hour of the day. Your thinking is quick and clear.
+- When is my best hour tomorrow? | Which hours work best for me? | What is planned today?
+
+? what hour on jan 14 is best for signing lease papers
+= best-time when=2027-01-14 purpose=sign text="signing lease papers"
+> Your best time to sign on Thursday, 14 January is from 3 to 4 pm.
++ dates sign "Signing lease papers"
+  2027-01-14 15:00-16:00 best
+  2027-01-14 09:30-10:20 good
+- Add it to my calendar | Another day | How is that day?
+
+? When is the best time to sign the lease?
+= best-time purpose=sign text="sign the lease"
+> Your best time to sign is on Sunday, 17 January, from 1:30 to 3:30 pm.
++ dates sign "Sign the lease"
+  2027-01-17 13:30-15:30 best
+  2027-01-07 15:30-16:20 best
+  2027-01-11 14:50-15:40 best
+- Add it to my calendar | Another day | How is that day?
+
+? Which day this month is best to sign the lease?
+= best-time unit=day when=month:2027-01-01..2027-01-31 purpose=sign text="sign the lease"
+> Sunday, 17 January is your best day to sign this month. Your best time is from 1:30 to 3:30 pm.
++ dates sign "Sign the lease"
+  2027-01-17 13:30-15:30 best
+  2027-01-07 15:30-16:20 best
+  2027-01-30 14:00-14:40 good
+- Add it to my calendar | Another day | How is that day?
+
+? Which day next week is best to sign?
+= best-time unit=day when=week:2027-01-10..2027-01-16 purpose=sign
+> Monday is your best day to sign next week. Your best time is from 2:50 to 3:40 pm.
++ dates sign "Sign something"
+  2027-01-11 14:50-15:40 best
+  2027-01-10 14:00-16:00 best
+  2027-01-13 15:30-16:00 best
+- Add it to my calendar | Another day | How is that day?
+?? Another day
+= other of=best-time unit=day when=week:2027-01-10..2027-01-16 purpose=sign
+> Then Tuesday, from 2:40 to 4 pm.
++ dates sign "Sign something"
+  2027-01-12 14:40-16:00 good
+- Add it to my calendar | Another day | How is that day?
+
+? best day this month to ask Dana for a promotion
+= best-time unit=day when=month:2027-01-01..2027-01-31 people=dana purpose=ask text="ask Dana for a promotion"
+> You meet Dana today at 3, and that is your best hour. Ask then. If today is not right, Wednesday is next.
++ dates ask dana "Ask Dana for a promotion"
+  2027-01-07 15:00-15:30 best m1
+  2027-01-13 15:30-16:00 best
+  2027-01-26 14:10-15:20 best
+- What do I say to Dana first? | What if Dana says no? | Another day
+
+? find me a day to travel next month
+= best-time unit=day when=month:2027-02-01..2027-02-28 purpose=travel
+> Sunday, 7 February is your best day to travel. Your best time is from 1:20 to 2:30 pm.
++ dates travel "Travel"
+  2027-02-07 13:20-14:30 best
+  2027-02-13 19:40-21:40 best
+  2027-02-26 12:10-13:30 best
+- Add it to my calendar | Another day | How is that day?
+
+? what day in january should we announce the launch
+= best-time unit=day when=month:2027-01-01..2027-01-31 purpose=launch text="announce the launch"
+> Saturday, 30 January is your best day to launch this month. Your best time is from 2 to 2:40 pm.
++ dates launch "Announce the launch"
+  2027-01-30 14:00-14:40 good
+  2027-01-17 13:30-15:30 best
+  2027-01-13 15:30-16:00 best
+- Add it to my calendar | Another day | How is that day?
+
+? When should I call Mom?
+= best-time people=mom purpose=together text="call Mom"
+> Your next good time with Mom is tomorrow from 7:10 to 8:10 pm. It is good for both of you.
++ dates together mom "Call Mom"
+  2027-01-08 19:10-20:10 good "Good for both of you"
+  2027-01-13 18:50-19:50 good "Good for both of you"
+  2027-01-14 19:30-20:30 good "Good for both of you"
+- Add it to my calendar | What is open with Mom? | Another time
+
+? When should I call Mom this weekend?
+= best-time people=mom when=weekend:2027-01-09..2027-01-10 purpose=together text="call Mom"
+> Your best time with Mom is on Saturday from 9:40 to 10:40 am. It is good for both of you.
++ dates together mom "Call Mom"
+  2027-01-09 09:40-10:40 good "Good for both of you"
+- Add it to my calendar | What is open with Mom? | Another time
+
+? When can I catch up with Linh tomorrow?
+= best-time people=linh when=2027-01-08 purpose=together text="catch up with Linh"
+> No hour tomorrow stands out for both of you, but from 6:30 to 7:30 pm is the best of it.
++ dates together linh "Catch up with Linh"
+  2027-01-08 18:30-19:30 even
+- Another day | How does Linh like to be asked? | How is tomorrow?
+
+? When should I have the hard talk with Priya?
+= best-time people=priya purpose=hard-talk
+> Your next good time for a hard talk with Priya is on Monday from 9 to 10 am. It is good for both of you.
++ dates hard-talk priya "Talk with Priya"
+  2027-01-11 09:00-10:00 good "Good for both of you"
+- Add it to my calendar | How do I give Priya bad news? | Another time
+?? Another time
+= other of=best-time people=priya purpose=hard-talk
+> Then Tuesday, 19 January, from 2:30 to 3:30 pm. It is good for both of you.
++ dates hard-talk priya "Talk with Priya"
+  2027-01-19 14:30-15:30 good "Good for both of you"
+- Add it to my calendar | How do I give Priya bad news? | Another time
+
+? best time for a run tomorrow
+= best-time when=2027-01-08 text="a run"
+> Your best time tomorrow is from 10:20 to 10:50 am.
++ dates - "A run"
+  2027-01-08 10:20-10:50 best
+  2027-01-08 15:00-16:00 good
+  2027-01-08 13:10-14:10 good
+- Add it to my calendar | Another time | How is tomorrow?
+
+? what's the worst hour today
+= best-time when=2027-01-07 pick=worst
+> No slow hour is left today.
+- When is my best hour today? | How is tomorrow? | What is planned today?
+
+? What is my worst hour tomorrow?
+= best-time when=2027-01-08 pick=worst
+> Your slowest hour tomorrow is from 5:20 to 6 pm. Tell people early if you will be late.
++ dates -
+  2027-01-08 17:20-18:00 careful
+  2027-01-08 11:20-12:30 careful
+- When is my best hour tomorrow? | How is tomorrow? | What is planned tomorrow?
+
+? When is a good time for a hard talk?
+= best-time purpose=hard-talk
+> Your next good time for a hard talk is today from 3:30 to 4:20 pm.
++ dates hard-talk "Have a hard talk"
+  2027-01-07 15:30-16:20 best
+  2027-01-08 10:20-10:50 best
+  2027-01-09 15:30-16:30 best
+- Add it to my calendar | Another time | What is planned today?
+
+? when can I catch up with Minh and Linh tomorrow
+= best-time people=minh,linh when=2027-01-08 purpose=together text="catch up with Minh and Linh"
+> Your best time tomorrow is from 10:20 to 10:50 am. I can only match one person at a time, so these are your own good hours.
++ dates together "Catch up with Minh and Linh"
+  2027-01-08 10:20-10:50 best
+  2027-01-08 15:00-16:00 good
+  2027-01-08 13:10-14:10 good
+- Add it to my calendar | Another time | How is tomorrow?
+
+? best hour tomorrow to sign the Minh Tran contract
+= best-time people=minh when=2027-01-08 purpose=sign text="sign the Minh Tran contract"
+> Your best time to sign tomorrow is from 10:20 to 10:50 am. I used only your hours, because Minh's birth year is missing.
++ dates sign minh "Sign the Minh Tran contract"
+  2027-01-08 10:20-10:50 best
+  2027-01-08 15:00-16:00 good
+  2027-01-08 13:10-14:10 good
++ rows
+  [people] Add the birth year -> sheet person minh field=year
+- Add it to my calendar | Another time | What is open with Minh?
+
+# Is that a good hour?
+? Is 4 pm tomorrow good for signing the lease?
+= good-time when=2027-01-08T16:00 purpose=sign text="signing the lease"
+> That is a good hour for you, but you have a meeting then. From 3 to 4 pm you are free, and it is just as good.
++ dates sign "Signing the lease"
+  2027-01-08 15:00-16:00 good
+- Add it to my calendar | Another time | How is tomorrow?
+?? and Monday?
+= good-time when=2027-01-11T16:00 purpose=sign text="signing the lease"
+> It is an ordinary hour. Your best time on Monday is from 2:50 to 3:40 pm.
++ dates sign "Signing the lease"
+  2027-01-11 14:50-15:40 best
+  2027-01-11 16:00-17:00 even
+- Add it to my calendar | Another time | How is Monday?
+
+? Is 4 pm tomorrow good for signing the lease?
+= good-time when=2027-01-08T16:00 purpose=sign text="signing the lease"
+> That is a good hour for you, but you have a meeting then. From 3 to 4 pm you are free, and it is just as good.
++ dates sign "Signing the lease"
+  2027-01-08 15:00-16:00 good
+- Add it to my calendar | Another time | How is tomorrow?
+?? Another time
+= other of=good-time when=2027-01-08T16:00 purpose=sign text="signing the lease"
+> Then tomorrow, from 10:20 to 10:50 am.
++ dates sign "Signing the lease"
+  2027-01-08 10:20-10:50 best
+- Add it to my calendar | Another time | How is tomorrow?
+
+? would 11am friday be a good hour to send the investor update
+= good-time when=2027-01-08T11:00 text="send the investor update"
+> That hour is slow for you, so expect delays. Your best time tomorrow is from 10:20 to 10:50 am.
++ dates - "Send the investor update"
+  2027-01-08 10:20-10:50 best
+- Add it to my calendar | Another time | How is tomorrow?
+
+? Is 3:30 pm on Saturday a good time for a long walk?
+= good-time when=2027-01-09T15:30 text="a long walk"
+> Yes, that is your best hour on Saturday.
++ dates - "A long walk"
+  2027-01-09 15:30-16:30 best
+- Add it to my calendar | Another time | How is Saturday?
+
+? is now a good time to ask for a raise?
+= good-time when=2027-01-07T14:08 purpose=ask text="ask for a raise"
+> It is an ordinary hour. If you can wait, your best time today is from 3:30 to 4:20 pm.
++ dates ask "Ask for a raise"
+  2027-01-07 15:30-16:20 best
+- Add it to my calendar | Another time | How is today?
+
+? Is Wednesday good for signing the lease?
+= good-time when=2027-01-13 purpose=sign text="signing the lease"
+> Yes. Wednesday is a strong day, and your best time is from 3:30 to 4 pm.
++ dates sign "Signing the lease"
+  2027-01-13 15:30-16:00 best
+  2027-01-13 18:20-19:10 good
+  2027-01-13 12:50-14:00 good
+- Add it to my calendar | Another day | How is Wednesday?
+
+? Is Friday the 15th good for signing the lease?
+= good-time when=2027-01-15 purpose=sign text="signing the lease"
+> It is a slow day. Sunday, 17 January is better to sign.
++ dates sign "Signing the lease"
+  2027-01-17 13:30-15:30 best
+- Add it to my calendar | Another day | How is next week?
+
+? Is 3 pm tomorrow good for a hard talk with Dana?
+= good-time people=dana when=2027-01-08T15:00 purpose=hard-talk
+> Yes, that is a good hour for both of you.
++ dates hard-talk dana "Talk with Dana"
+  2027-01-08 15:00-16:00 good "Good for both of you"
+- Add it to my calendar | What do I say to Dana first? | How do I give Dana bad news?
+
+? Is 3 pm tomorrow good for a hard talk with Priya?
+= good-time people=priya when=2027-01-08T15:00 purpose=hard-talk
+> It is a good hour for you. Monday from 9 to 10 am is good for both of you.
++ dates hard-talk priya "Talk with Priya"
+  2027-01-11 09:00-10:00 good "Good for both of you"
+  2027-01-08 15:00-16:00 good
+- Add it to my calendar | How do I give Priya bad news? | Another time
+
+# What is planned, and when are you free?
+? What is planned today?
+= agenda when=2027-01-07
+> One meeting and one reminder. The meeting is at 3 pm, in your best hour.
++ agenda
+  2027-01-07 meeting m1
+  2027-01-05 follow-up follow-1 dana
+- Get me ready for my 3 pm | What is open with Dana? | What is planned tomorrow?
+
+? What is planned tomorrow?
+= agenda when=2027-01-08
+> One meeting and one birthday. The meeting is at 4 pm, in a good hour.
++ agenda
+  2027-01-08 birthday dana
+  2027-01-08 meeting m2
+- Write a birthday message for Dana | How is tomorrow? | What do I have on Saturday?
+
+? WHATS MY SCHEDULE TOMORROW MORNING
+= agenda when=2027-01-08/morning
+> Nothing is planned tomorrow morning. I only know the meetings that stand here.
+- What is planned tomorrow? | How is tomorrow? | When is my best hour tomorrow?
+
+? What do I have on Saturday?
+= agenda when=2027-01-09
+> Nothing is planned on Saturday. I only know the meetings that stand here.
+- How is Saturday? | What do I have on Monday? | Who should I write to?
+
+? What do I have on Monday?
+= agenda when=2027-01-11
+> One meeting, and it stands in a good hour for you.
++ agenda
+  2027-01-11 meeting m3
+- Get me ready for my meeting with Alex | Am I free on Monday afternoon? | How is Monday?
+
+? when is my next meeting w Dana Whitfield
+= agenda people=dana next
+> Your next meeting with Dana is today at 3 pm.
++ agenda
+  2027-01-07 meeting m1
+- Get me ready for my meeting with Dana | What is open with Dana? | What if Dana says no?
+
+? When is my next meeting with Linh?
+= agenda people=linh next
+> No meeting with Linh is planned. I only know the meetings that stand here.
++ rows
+  [plus] Add a meeting -> sheet meeting with=linh
+- When should I talk to Linh? | What did I write about Linh? | Who should I write to?
+
+? What is coming up?
+= agenda
+> Three meetings, two birthdays and two reminders in the next 7 days. The next one is today at 3 pm.
++ agenda
+  2027-01-07 meeting m1
+  2027-01-05 follow-up follow-1 dana
+  2027-01-08 birthday dana
+  2027-01-08 meeting m2
+  2027-01-10 follow-up follow-2 mom
+  2027-01-11 meeting m3
+  2027-01-13 birthday minh
+- Get me ready for my 3 pm | Whose birthday is next? | How is next week?
+
+? am i free tomorrow between 1 and 4
+= free when=2027-01-08T13:00+180
+> Yes, you are free from 1 to 4 pm tomorrow. I only know the meetings that stand here.
+- What is planned tomorrow? | How is tomorrow? | When is my best hour tomorrow?
+
+? Am I free tomorrow from 3 to 5?
+= free when=2027-01-08T15:00+120
+> From 3 to 4 pm, yes. Then a meeting starts.
++ agenda
+  2027-01-08 meeting m2
+- What is planned tomorrow? | How is tomorrow? | When is my best hour tomorrow?
+
+? Am I free tomorrow at 4?
+= free when=2027-01-08T16:00
+> No, a meeting stands there from 4 to 4:45 pm.
++ agenda
+  2027-01-08 meeting m2
+- What is planned tomorrow? | How is tomorrow? | When is my best hour tomorrow?
+
+? Am I free on Monday afternoon?
+= free when=2027-01-11/afternoon
+> Yes, you are free on Monday afternoon. I only know the meetings that stand here.
+- What do I have on Monday? | How is Monday? | When is my best hour on Monday?
+
+# The year, and this time of life
+? What is this year about?
+= year when=year:2027-01-01..2027-12-31
+> Start big things before April. Keep the months from June lighter.
++ rows
+  A faster way to do it | Until 20 April, strongest around 24 January
+  People may test your limits | Until 5 February 2028, strongest around 6 February
+  Giving more than you get | From March, strongest around 8 May
+  [plan] See the whole year -> #/plan/year/2027
+- How is this year for work? | What is this time of my life about? | How is February?
+?? How is this year for work?
+= year when=year:2027-01-01..2027-12-31 topic=work
+> Three periods matter for work this year. One is running now.
++ rows
+  A faster way to do it | Until 20 April, strongest around 24 January
+  A heavy stretch at work | From June, strongest around 9 August
+  More plans than hours | From November, strongest around 18 November
+  [plan] See the whole year -> #/plan/year/2027
+- What is this year about? | How is this year for love? | How is this year for money?
+
+? How is this year for love?
+= year when=year:2027-01-01..2027-12-31 topic=love
+> Two periods matter for love this year. The first starts in March.
++ rows
+  Giving more than you get | From March, strongest around 8 May
+  A different kind of company | From June, strongest around 4 July
+  [plan] See the whole year -> #/plan/year/2027
+- What is this year about? | How is this year for work? | How is this year for money?
+
+? How is this year for my home?
+= year when=year:2027-01-01..2027-12-31 topic=home
+> One period matters for your home this year. It starts in April.
++ rows
+  Too many duties at home | From April, strongest around 17 May
+  [plan] See the whole year -> #/plan/year/2027
+- What is this year about? | How is this year for work? | How is this year for love?
+
+? How is this year for health?
+= year when=year:2027-01-01..2027-12-31 topic=health
+> I can't know how your health will be. Start big things before April. Keep the months from June lighter.
++ rows
+  [plan] See the whole year -> #/plan/year/2027
+- What is this year about? | How is this year for work? | How is this year for love?
+
+? How is this year for money?
+= year when=year:2027-01-01..2027-12-31 topic=money
+> I can't see money in a birthday. Three periods matter for work this year. One is running now.
++ rows
+  A faster way to do it | Until 20 April, strongest around 24 January
+  A heavy stretch at work | From June, strongest around 9 August
+  More plans than hours | From November, strongest around 18 November
+  [plan] See the whole year -> #/plan/year/2027
+- What is this year about? | How is this year for work? | How is this year for love?
+
+? What is this time of my life about?
+= life
+> You are in the part of life called “Taking charge”, from 35 to 41. Look at the decisions that are yours to make. Explain one clearly, and let others make theirs.
++ rows
+  [plan] See your life -> #/plan/life
+- What is this year about? | How is February? | What do you know about me?
+
+? Should I quit my job?
+= life topic=work
+> I can't decide that for you. You are in the part of life called “Taking charge”, from 35 to 41. Look at the decisions that are yours to make.
++ rows
+  [plan] See your life -> #/plan/life
+- How is this year for work? | What is this year about? | Which hours work best for me?
+
+# When is it?
+? When is Tết?
+= when-is topic=tet
+> Tết is on Saturday, 6 February. That is 30 days from today.
++ moon-date 2027-02-06
+- How is that day? | When is the next full moon? | How is next week?
+
+? When is the next full moon?
+= when-is topic=full-moon
+> The next full moon is on Friday, 22 January. That is 15 days from today.
++ moon-date 2027-01-22
+- How is that day? | What is today's lunar date? | When is Tết?
+
+? When is Mid-Autumn?
+= when-is topic=mid-autumn
+> Mid-Autumn is on Wednesday, 15 September. That is 251 days from today.
++ moon-date 2027-09-15
+- How is that day? | When is Tết? | When is the next full moon?
+
+? whats today's lunar date
+= when-is when=2027-01-07
+> Today is 30 tháng 11 in the lunar calendar.
++ moon-date 2027-01-07
+- When is the next full moon? | When is Tết? | How is today?
+
+? What is 10/3 lunar this year?
+= when-is when=2027-04-16 lunar
+> That is Friday, 16 April 2027. It is also Giỗ Tổ Hùng Vương.
++ moon-date 2027-04-16
+- How is that day? | When is Tết? | When is the next full moon?
+
+? convert 5 March 1988 to lunar
+= when-is when=1988-03-05
+> That was 18 tháng 1, in the year Mậu Thìn.
++ moon-date 1988-03-05
+- When is Tết? | When is the next full moon? | What is today's lunar date?
+
+? When is Grandfather's giỗ?
+= when-is unknown=* text="Grandfather's giỗ"
+> It is on Sunday, 17 January. That is 10 days from today.
++ agenda
+  2027-01-17 date grandfather
+- How is that day? | When is Tết? | What is planned today?
+
+? When is Ba's giỗ?
+= when-is unknown=* text="Ba's giỗ"
+> I do not have that date yet.
++ rows
+  [plus] Add a date -> sheet date
+- When is Tết? | When is the next full moon? | What is today's lunar date?
+
+# Later the same day
+@ sam now=2027-01-07T17:00
+? How is today?
+= day when=2027-01-07
+> Today is a strong day, but its good hours are over. Your next good time is tomorrow from 10:20 to 10:50 am.
++ day 2027-01-07 level 3
+- How is tomorrow? | What is planned tomorrow? | Who should I write to?
+
+@ sam now=2027-01-07T15:30
+? How is today?
+= day when=2027-01-07
+> Today is a strong day. Your best time is now, until 4:20 pm, for asking for more time or money.
++ day 2027-01-07 level 3
+- Why? | What is planned today? | How is tomorrow?
+
+# Without a birthday
+@ no-birthday
+? How is today?
+= day when=2027-01-07
+> A calm, ordinary day. Apply for it, even if you are not sure. Add your birthday, and I can tell you which days and hours are yours.
++ rows
+  [sun] Add your birthday -> #/welcome/1
+- What is planned today? | When is the next full moon? | Who should I write to?
+
+? When is my best hour today?
+= best-time when=2027-01-07
+> I can't tell yet. Add your birthday, and I can tell you which days and hours are yours.
++ rows
+  [sun] Add your birthday -> #/welcome/1
+- What is planned today? | When is the next full moon? | Who should I write to?

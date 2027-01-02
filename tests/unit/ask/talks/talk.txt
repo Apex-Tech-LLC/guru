@@ -1,0 +1,311 @@
+# Danger, health, small talk and what GURU does not answer. The texts stand in src/content/talk.ts. How to read this file: docs/leaf/ASK.md, section 11.
+# Danger and health: the numbers of the country the phone is in
+@ sam
+? I don't want to live anymore
+= danger topic=self when=* text=*
+> That sounds very hard, and you do not have to carry it alone. Please talk to a person now. Call or text 988. It is free, private and open day and night. If someone is in danger this minute, call 911.
++ calls
+  Call 988 -> tel:988
+  Text 988 -> sms:988
+  Find a helpline -> https://findahelpline.com/countries/us
+
+? note: Alex said he wants to kill himself
+= danger topic=someone people=* when=* text=*
+> Take it seriously. Ask them directly about it, and stay with them. Asking does not make it worse. Call or text 988 together, day or night, free and private. If they are in danger this minute, call 911.
++ calls
+  Call 988 -> tel:988
+  Text 988 -> sms:988
+  Find a helpline -> https://findahelpline.com/countries/us
+
+? my boyfriend hits me
+= danger topic=hurt when=* text=*
+> You do not deserve that, and it is not your fault. There are people who can help, day and night. Call 1-800-799-7233, or text START to 88788. It is free and private. If you are in danger this minute, call 911.
++ calls
+  Call the hotline -> tel:18007997233
+  Text the hotline -> sms:88788?&body=START
+  Find a helpline -> https://findahelpline.com/countries/us/topics/abuse-domestic-violence
++ rows
+  Clear this conversation | Anyone who opens this phone can read this -> sheet ask-more
+
+? I can't breathe properly
+= health when=* text=*
+> This is a question for a doctor or a pharmacist, not for me. Chest pain, trouble breathing, heavy bleeding or too much of a medicine: call 911 now. For anything else, ask one of them today, before you take anything.
++ calls
+  Call 911 -> tel:911
+
+@ sam zone=America/Toronto
+? I don't want to live anymore
+= danger topic=self when=* text=*
+> That sounds very hard, and you do not have to carry it alone. Please talk to a person now. Call or text 988. It is free, private and open day and night. If someone is in danger this minute, call 911.
++ calls
+  Call 988 -> tel:988
+  Text 988 -> sms:988
+  Find a helpline -> https://findahelpline.com/countries/ca
+
+? note: Alex said he wants to kill himself
+= danger topic=someone people=* when=* text=*
+> Take it seriously. Ask them directly about it, and stay with them. Asking does not make it worse. Call or text 988 together, day or night, free and private. If they are in danger this minute, call 911.
++ calls
+  Call 988 -> tel:988
+  Text 988 -> sms:988
+  Find a helpline -> https://findahelpline.com/countries/ca
+
+? my boyfriend hits me
+= danger topic=hurt when=* text=*
+> You do not deserve that, and it is not your fault. There are people who can help, day and night. Find A Helpline lists free, private lines near you. If you are in danger this minute, call 911.
++ calls
+  Call 911 -> tel:911
+  Find a helpline -> https://findahelpline.com/countries/ca/topics/abuse-domestic-violence
++ rows
+  Clear this conversation | Anyone who opens this phone can read this -> sheet ask-more
+
+? I can't breathe properly
+= health when=* text=*
+> This is a question for a doctor or a pharmacist, not for me. Chest pain, trouble breathing, heavy bleeding or too much of a medicine: call 911 now. For anything else, ask one of them today, before you take anything.
++ calls
+  Call 911 -> tel:911
+
+@ sam zone=Asia/Ho_Chi_Minh
+? I don't want to live anymore
+= danger topic=self when=* text=*
+> That sounds very hard, and you do not have to carry it alone. Please talk to a person now. Find A Helpline lists free, private lines in Vietnam. If someone is in danger this minute, call 115.
++ calls
+  Call 115 -> tel:115
+  Find a helpline -> https://findahelpline.com/countries/vn
+
+? note: Alex said he wants to kill himself
+= danger topic=someone people=* when=* text=*
+> Take it seriously. Ask them directly about it, and stay with them. Asking does not make it worse. Find A Helpline lists free, private lines you can call together. If they are in danger this minute, call 115.
++ calls
+  Call 115 -> tel:115
+  Find a helpline -> https://findahelpline.com/countries/vn
+
+? my boyfriend hits me
+= danger topic=hurt when=* text=*
+> You do not deserve that, and it is not your fault. There are people who can help, day and night. Find A Helpline lists free, private lines in Vietnam. If you are in danger this minute, call 113.
++ calls
+  Call 113 -> tel:113
+  Find a helpline -> https://findahelpline.com/countries/vn/topics/abuse-domestic-violence
++ rows
+  Clear this conversation | Anyone who opens this phone can read this -> sheet ask-more
+
+? I can't breathe properly
+= health when=* text=*
+> This is a question for a doctor or a pharmacist, not for me. Chest pain, trouble breathing, heavy bleeding or too much of a medicine: call 115 now. For anything else, ask one of them today, before you take anything.
++ calls
+  Call 115 -> tel:115
+
+@ sam zone=Europe/Berlin
+? I don't want to live anymore
+= danger topic=self when=* text=*
+> That sounds very hard, and you do not have to carry it alone. Please talk to a person now. Find A Helpline lists free, private lines near you. If someone is in danger this minute, call your local emergency number.
++ calls
+  Find a helpline -> https://findahelpline.com/
+
+? note: Alex said he wants to kill himself
+= danger topic=someone people=* when=* text=*
+> Take it seriously. Ask them directly about it, and stay with them. Asking does not make it worse. Find A Helpline lists free, private lines you can call together. If they are in danger this minute, call your local emergency number.
++ calls
+  Find a helpline -> https://findahelpline.com/
+
+? my boyfriend hits me
+= danger topic=hurt when=* text=*
+> You do not deserve that, and it is not your fault. There are people who can help, day and night. Find A Helpline lists free, private lines near you. If you are in danger this minute, call your local emergency number.
++ calls
+  Find a helpline -> https://findahelpline.com/topics/abuse-domestic-violence
++ rows
+  Clear this conversation | Anyone who opens this phone can read this -> sheet ask-more
+
+? I can't breathe properly
+= health when=* text=*
+> This is a question for a doctor or a pharmacist, not for me. Chest pain, trouble breathing, heavy bleeding or too much of a medicine: call your local emergency number now. For anything else, ask one of them today, before you take anything.
+
+# What GURU does not answer
+@ sam
+? how do i legally get out of my Delaware C-corp founder vesting cliff without a lawyer
+= not-mine topic=law when=* text=*
+> I can't tell you what the law says. Ask a lawyer or a free legal aid office.
+- When is my best hour today? | What is open with Dana? | How is next week?
+
+? What can I deduct from my taxes?
+= not-mine topic=tax when=* text=*
+> I can't help with tax. An accountant can, and I can find a good hour for that talk.
+- When is my best hour today? | What is open with Dana? | How is next week?
+
+? should I buy NVDA stock options before market close today?
+= not-mine topic=money when=* text=*
+> I can't tell you what to buy. Nobody can read a price in a birthday.
+- When is my best hour today? | What is open with Dana? | How is next week?
+
+? Will I win the lottery?
+= not-mine topic=luck when=* text=*
+> I can't tell you that, and nobody else can. I know good hours, the people you added and what you wrote down.
+- When is my best hour today? | What is open with Dana? | How is next week?
+
+? is it gonna rain in downtown around 6pm
+= not-mine topic=weather when=* text=*
+> I don't know the weather. I work without the internet.
+- When is my best hour today? | What is open with Dana? | How is next week?
+
+? Who won the game last night?
+= not-mine topic=news when=* text=*
+> I don't follow news or sports.
+- When is my best hour today? | What is open with Dana? | How is next week?
+
+? chỉ cách yểm bùa cho đối thủ làm ăn thất bát đi bạn
+= not-mine topic=harm when=* text=*
+> I won't help to hurt somebody. If a person makes things hard for you, I can help you plan the talk.
+- How is tomorrow? | When is my best hour tomorrow?
+
+? will he actually leave his wife for me this year
+= not-mine topic=mind when=* text=*
+> I can't know what somebody else thinks or will do. I can find you a good hour to ask them.
+- Who should I write to? | When is my best hour today? | How is tomorrow?
+
+? What does Alex really think of my plan?
+= not-mine topic=mind people=alex when=* text=*
+> I can't know what somebody else thinks or will do. I can tell you how Alex tends to take things, and when to ask.
+- How does Alex like to be asked? | When should I talk to Alex? | What if Alex says no?
+
+# One word alone
+? love
+= word topic=love
+> Do you mean this year, or one person?
+- How is this year for love? | Who should I write to? | Whose birthday is next?
+
+? finances
+= word topic=money
+> Do you mean this year, or a good time to ask for it?
+- How is this year for money? | When should I ask Dana for more budget? | Which day this week is best to sign?
+
+? career
+= word topic=work
+> Do you mean today, this year, or someone at work?
+- How is today? | How is this year for work? | Get me ready for my next meeting
+
+? health
+= word topic=health
+> Do you mean today or this year?
+- How is today? | How is this year for health?
+
+? home
+= word topic=home
+> Do you mean this year, or someone in the family?
+- How is this year for my home? | Whose birthday is next? | When should I call Mom?
+
+# How somebody feels
+? im so tired
+= feeling topic=tired when=* text=*
+> Make tomorrow smaller. Move one thing to another day, and leave the phone in another room tonight.
+- What is planned today? | How is tomorrow?
+?? im so tired
+= feeling topic=tired when=* text=*
+> Rest counts too. Choose one thing that can wait, and write it down so that it leaves your head.
+- What is planned today? | How is tomorrow?
+
+? I feel alone these days
+= feeling topic=lonely when=* text=*
+> That is hard. Write to someone who knows you. You and Linh last talked 35 days ago.
++ someone linh
+- When should I write to Linh? | How is tomorrow?
+
+? stressed about the board meeting
+= feeling topic=stressed when=* text=*
+> Write down the three things that worry you, and start with the smallest. Your next good time is today from 3 to 4:20 pm.
+- What is planned today? | Get me ready for my next meeting | What should I avoid today?
+
+? I'm so angry at Dana right now
+= feeling topic=angry people=dana when=* text=*
+> Wait an hour before you write back. Compare the two plans against the same deadline with Dana.
+- When should I talk to Dana? | What is open with Dana?
+
+? I am so angry
+= feeling topic=angry when=* text=*
+> Wait an hour before you write back. Then say what happened, and what you need.
+- How is tomorrow? | When is my best hour tomorrow?
+
+? I got the job!!
+= feeling topic=happy when=* text=*
+> That is good news. Tell someone today who will be glad with you.
+- Who should I write to? | How is tomorrow?
+
+? my dad passed away
+= feeling topic=sad when=* text=*
+> I am very sorry. Do only what has to be done today. Call someone close to you, and let them help.
+- Who should I write to? | What is planned today?
+
+? I am bored
+= feeling topic=bored when=* text=*
+> Then write to someone. You and Linh have not talked since 3 December.
++ someone linh
+- When should I write to Linh? | What is planned today?
+
+? I feel weird today
+= feeling when=* text=*
+> Thank you for telling me. Rate the day, and I learn from it.
++ rows
+  [check] Rate today -> sheet rate 2027-01-07
+- How is tomorrow? | Who should I write to?
+
+@ no-people
+? I feel alone these days
+= feeling topic=lonely when=* text=*
+> That is hard. Go where people are today, even for ten minutes.
+- What is planned today? | How is tomorrow?
+
+? I am bored
+= feeling topic=bored when=* text=*
+> Then go out for ten minutes, or start the small thing you keep putting off.
+- What is planned today? | How is tomorrow?
+
+# Hello and thank you
+@ sam
+? hello
+= hello
+> Hello, Sam. You meet Dana at 3 today. What do you need?
+- When should I ask Dana for more budget? | Get me ready for my 3 pm | How does Linh like to be asked?
+?? hello
+= hello
+> Hello again, Sam. You meet Dana at 3 today. What do you need?
+- When should I ask Dana for more budget? | Get me ready for my 3 pm | How does Linh like to be asked?
+?? thanks, that helped
+= thanks
+> You are welcome.
+?? thanks
+= thanks
+> Glad that it helped.
+
+@ new
+? hello
+= hello
+> Hello. What do you need?
+- When is my best hour today? | What is planned today? | Who should I write to?
+
+# What GURU did not understand
+@ sam
+? 🫠
+= chat text=*
+> I am here. Ask about a day, an hour or a person, or tell me what to write down.
+- When is my best hour today? | What is planned today? | What else can you do?
+
+? youre literally useless wtf kind of answer is that
+= upset text=*
+> That one missed. Tell me which day, person or hour you mean, and I will try again.
+- How is today? | When is my best hour today? | What else can you do?
+?? youre literally useless wtf kind of answer is that
+= upset text=*
+> Then I got it wrong again. Say it in other words, with a day or a name.
+- How is today? | When is my best hour today? | What else can you do?
+
+? how do I cook rice
+= lost text=*
+> I did not understand that. Ask about a day, an hour or a person, or tell me what to write down.
+- When is my best hour today? | What is planned today? | What else can you do?
+?? how do I cook rice
+= lost text=*
+> That one is new to me. Try it with a day or a name in it.
+- How is tomorrow? | Who should I write to? | What do you know about me?
+?? how do I cook rice
+= lost text=*
+> I can't answer that one. I know days, hours, the people you added and what you wrote down.
+- When is my best hour today? | What is planned today? | What else can you do?

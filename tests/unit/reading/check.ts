@@ -9,7 +9,9 @@ export function checkText(text: string, astro = false): void {
   expect(text.trim(), 'a visible text field is not empty').not.toBe('')
   expect(text).not.toMatch(BANNED)
   expect(text, 'Keep am and pm with their number').not.toMatch(/\d (?:am|pm)\b/i)
-  expect(text).not.toMatch(/undefined|NaN|\bnull\b|\{[^}]+\}| {2}|\.\.|\b1 (days|meetings|times|hours)\b|\bon today\b|\b(am|pm) \1\b/i)
+  expect(text).not.toMatch(/undefined|NaN|\bnull\b|\{[^}]+\}| {2}|\.\.|\b1 (days|meetings|times|hours)\b|\b(am|pm) \2\b/i)
+  // "On Today" is the screen.
+  expect(text).not.toMatch(/\bon today\b/)
   if (!astro) expect(text).not.toMatch(ASTROLOGY)
 }
 

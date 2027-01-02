@@ -1,0 +1,274 @@
+# Writing down. Nothing is saved before "Save". How to read this file: docs/leaf/ASK.md, section 11.
+@ sam
+? Note on Linh: keys on the 28th
+= note people=linh when=2027-01-28 text="keys on the 28th"
+> I will keep this with Linh.
++ draft note linh "Keys on the 28th" again 2027-01-28 on
+- How does Linh like to be asked? | When should I talk to Linh? | Who should I write to?
+
+? Linh hates phone calls
+= note people=linh text="Linh hates phone calls"
+> I will keep this with Linh.
++ draft note linh "Linh hates phone calls"
+- How does Linh like to be asked? | When should I talk to Linh? | Who should I write to?
+
+? Note: the spare key is with the neighbour
+= note text="the spare key is with the neighbour"
+> I will keep this in your notes.
++ draft note "The spare key is with the neighbour"
+- What is planned today? | Who should I write to? | What do you know about me?
+
+? Note on Tom: likes green tea
+= note unknown=Tom text="likes green tea"
+> I do not know Tom yet, so this goes to your own notes.
++ draft note "Tom: likes green tea"
++ rows
+  [people] Add Tom -> sheet person name=Tom
+- Who should I write to? | Whose birthday is next? | What do you know about me?
+
+? Remind me to call the bank tomorrow at 10
+= follow-up when=2027-01-08T10:00 text="call the bank"
+> You will see it tomorrow when you open GURU. I cannot ring at 10, but your calendar can.
++ draft follow-up "Call the bank" 2027-01-08 10:00
+- What is planned tomorrow? | How is tomorrow?
+
+? Remind me to send Dana the revised dates tomorrow
+= follow-up people=dana when=2027-01-08 text="send Dana the revised dates"
+> You will see it tomorrow when you open GURU.
++ draft follow-up dana "Send Dana the revised dates" 2027-01-08
+- What is open with Dana? | What do I say to Dana first?
+
+? Remind me to pay rent on the 15th
+= follow-up when=2027-01-15 text="pay rent"
+> You will see it on Friday, 15 January when you open GURU.
++ draft follow-up "Pay rent" 2027-01-15
+- How is that day? | What is coming up?
+
+? Remind me to buy rice paper
+= follow-up text="buy rice paper"
+> It has no day yet, so you find it under Me. Say a day, and it comes up on Today.
++ draft follow-up "Buy rice paper"
+- What is planned today? | What is planned tomorrow?
+?? on Saturday
+= change of=follow-up when=2027-01-09 text=*
+> Done. You will see it on Saturday when you open GURU.
++ draft follow-up "Buy rice paper" 2027-01-09
+! replace-draft
+- How is Saturday? | What do I have on Saturday?
+
+# A meeting, and what can be done with its draft
+? Lunch with Linh on Saturday at noon
+= meeting people=linh when=2027-01-09T12:00 text="Lunch with Linh on Saturday at noon"
+> That hour is slow for you, so expect delays. Your best time on Saturday is from 3:30 to 4:30 pm.
++ draft meeting "Lunch with Linh" 2027-01-09 12:00+60 linh
+- Make it 3:30 pm | Is Sunday better?
+?? Make it 3:30 pm
+= change of=meeting when=2027-01-09T15:30 people=* purpose=* text=*
+> Done. That is your best time of the day.
++ draft meeting "Lunch with Linh" 2027-01-09 15:30+60 linh
+! replace-draft
+- Is Sunday better? | How does Linh like to be asked?
+?? Save it
+= save of=meeting people=* when=* purpose=* text=*
+> Saved.
+! save-draft
+
+? Lunch with Linh on Saturday at noon
+= meeting people=linh when=2027-01-09T12:00 text="Lunch with Linh on Saturday at noon"
+> That hour is slow for you, so expect delays. Your best time on Saturday is from 3:30 to 4:30 pm.
++ draft meeting "Lunch with Linh" 2027-01-09 12:00+60 linh
+- Make it 3:30 pm | Is Sunday better?
+?? Is Sunday better?
+= good-time people=linh when=2027-01-10 text="Lunch with Linh"
+> Sunday is a steady day too. No hour stands out for both of you, but from 2:50 to 3:50 pm is the best of it.
++ dates - linh "Lunch with Linh"
+  2027-01-10 14:50-15:50 even
+- How is Sunday? | How does Linh like to be asked? | What do I have on Sunday?
+
+? Lunch with Linh on Saturday at noon
+= meeting people=linh when=2027-01-09T12:00 text="Lunch with Linh on Saturday at noon"
+> That hour is slow for you, so expect delays. Your best time on Saturday is from 3:30 to 4:30 pm.
++ draft meeting "Lunch with Linh" 2027-01-09 12:00+60 linh
+- Make it 3:30 pm | Is Sunday better?
+?? cancel that
+= drop of=meeting people=* when=* purpose=* text=*
+> Not saved.
+! drop-draft
+
+? Save it
+= save
+> There is nothing open to save.
+- What is planned today? | What else can you do?
+
+? cancel that
+= drop
+> There is nothing open to cancel.
+- What is planned today? | What else can you do?
+
+? Call with Alex on Tuesday at 3 pm
+= meeting people=alex when=2027-01-12T15:00 text="Call with Alex on Tuesday at 3 pm"
+> That is a good hour for you.
++ draft meeting "Call with Alex" 2027-01-12 15:00+30 alex
+- How does Alex like to be asked? | How is Tuesday? | What do I have on Tuesday?
+?? Make it 45 minutes
+= change of=meeting minutes=45 people=* when=* purpose=* text=*
+> Done. It takes 45 minutes now.
++ draft meeting "Call with Alex" 2027-01-12 15:00+45 alex
+! replace-draft
+- How does Alex like to be asked? | How is Tuesday? | What do I have on Tuesday?
+
+? Coffee with Tom on Tuesday at 3 pm
+= meeting unknown=Tom when=2027-01-12T15:00 text="Coffee with Tom on Tuesday at 3 pm"
+> That is a good hour for you. I do not know Tom yet, so only the name stands there.
++ draft meeting "Coffee with Tom" 2027-01-12 15:00+30 "Tom"
+- How is Tuesday? | What do I have on Tuesday?
+
+? Coffee with Priya tomorrow at 4
+= meeting people=priya when=2027-01-08T16:00 text="Coffee with Priya tomorrow at 4"
+> You already have a meeting then. From 3 to 4 pm you are free, and that is a good hour for you.
++ draft meeting "Coffee with Priya" 2027-01-08 16:00+30 priya
+- Make it 3 pm | What is planned tomorrow? | How is tomorrow?
+
+? Coffee with Priya tomorrow
+= meeting people=priya when=2027-01-08 text="Coffee with Priya tomorrow"
+> You gave no hour, so I chose 10:20 am. That is your best time tomorrow.
++ draft meeting "Coffee with Priya" 2027-01-08 10:20+30 priya
+- Make it 3 pm | What is planned tomorrow? | How is tomorrow?
+
+# A time GURU recommended becomes a meeting
+? When should I ask Dana for more budget?
+= best-time people=dana purpose=ask text="ask Dana for more budget"
+> You meet Dana today at 3, and that is your best hour. Ask then. If today is not right, Tuesday is next.
++ dates ask dana "Ask Dana for more budget"
+  2027-01-07 15:00-15:30 best m1
+  2027-01-12 14:50-15:50 good "Good for both of you"
+- What do I say to Dana first? | What if Dana says no? | Another time
+?? Another time
+= other of=best-time people=dana purpose=ask text="ask Dana for more budget"
+> Then Wednesday, from 3:10 to 4:10 pm. It is good for both of you.
++ dates ask dana "Ask Dana for more budget"
+  2027-01-13 15:10-16:10 good "Good for both of you"
+- Add it to my calendar | What do I say to Dana first? | Another time
+?? Add it to my calendar
+= save of=best-time people=dana when=* purpose=ask text="ask Dana for more budget"
+> That is a good hour for both of you.
++ draft meeting "Ask Dana for more budget" 2027-01-13 15:10+60 dana
+- What do I say to Dana first? | What if Dana says no?
+
+? When should I ask Dana for more budget?
+= best-time people=dana purpose=ask text="ask Dana for more budget"
+> You meet Dana today at 3, and that is your best hour. Ask then. If today is not right, Tuesday is next.
++ dates ask dana "Ask Dana for more budget"
+  2027-01-07 15:00-15:30 best m1
+  2027-01-12 14:50-15:50 good "Good for both of you"
+- What do I say to Dana first? | What if Dana says no? | Another time
+?? Add the first one to my calendar
+= save of=best-time nth=1 people=dana when=* purpose=ask text="ask Dana for more budget"
+> Today at 3 is planned already. Tuesday from 2:50 to 3:50 pm is good for both of you.
++ draft meeting "Ask Dana for more budget" 2027-01-12 14:50+60 dana
+- What do I say to Dana first? | What if Dana says no?
+
+# Goals, dates, people and days
+? I want to read one book a month
+= goal horizon=month text="read one book a month"
+> It goes to your goals for this month.
++ draft goal month "Read one book a month"
+- How are my goals this month? | What are my goals this week?
+
+? I want to run three times a week
+= goal horizon=week perWeek=3 text="run three times a week"
+> It goes to your goals for the week. Tick it each time you do it.
++ draft goal week "Run" perWeek 3
+- What are my goals this week? | Which hours work best for me?
+
+? goal: sleep before midnight on weeknights
+= goal horizon=* when=* text="sleep before midnight on weeknights"
+> It goes to your goals for the week.
++ draft goal week "Sleep before midnight on weeknights"
+- What are my goals this week? | Which hours work best for me?
+
+? Mom's birthday is May 3
+= date people=mom when=2027-05-03 what=birthday
+> I have 2 May for Mom. Save this to change it.
++ draft birthday mom 5-3
+- When is Mom's birthday? | Whose birthday is next?
+
+? Grandpa's giỗ is 10/12 lunar
+= date when=2027-01-17 lunar text="Grandpa's giỗ"
+> The next one is on Sunday, 17 January. That is 10 days from today.
++ draft date lunar 12-10 "Grandpa's giỗ"
+- How is that day? | When is Tết?
+
+? our anniversary is June 12
+= date when=2027-06-12 text="our anniversary"
+> The next one is on Saturday, 12 June. That is 156 days from today.
++ draft date solar 6-12 "Our anniversary"
+- How is that day? | Whose birthday is next?
+
+? add Tom, my new coworker
+= new-person unknown=Tom text="Tom"
+> Tap the line below, and add what you know. A birthday helps most.
++ rows
+  [people] Add Tom -> sheet person name=Tom
+- Whose birthday is next? | Who should I write to?
+
+? today was great
+= rate when=2027-01-07 pick=best
+> Good to hear. Did it match what I said about today?
++ rows
+  [check] Rate today -> sheet rate 2027-01-07
+- How is tomorrow? | Has my timing worked?
+
+? hôm nay tệ quá
+= rate when=2027-01-07 pick=worst
+> I am sorry to hear that. Did it match what I said about today?
++ rows
+  [check] Rate today -> sheet rate 2027-01-07
+- How is tomorrow? | Has my timing worked?
+
+# Words to send
+? Tell Dana I will be late
+= say people=dana message=late
+> Here are the words. You can change them before they go out.
++ words dana "I will be a little late for our meeting at 3. Please start without me."
+- Make it softer | What do I say to Dana first?
+?? Make it softer
+= change of=say people=dana message=late tone=soft text=*
+> Here is a softer one.
++ words dana "I am sorry, Dana. I will be a little late for our meeting at 3. Please start without me."
+- Make it shorter | What do I say to Dana first?
+?? Make it shorter
+= change of=say people=dana message=late tone=short text=*
+> Here is a shorter one.
++ words dana "I am a little late for 3. Please start."
+- Make it softer | What do I say to Dana first?
+
+? Write a birthday message for Dana
+= say people=dana message=birthday
+> Here are the words. You can change them before they go out.
++ words dana *
+- Make it softer | Make it shorter
+
+? Help me say no to Priya
+= say people=priya message=no
+> Here are the words. You can change them before they go out.
++ words priya "Thank you for asking, Priya. I can't take this on now."
+- Make it softer | Make it shorter
+?? another one
+= other of=say people=priya message=no
+> Here is another one.
++ words priya "Sorry, Priya. I can't do this one."
+- Make it softer | Make it shorter
+
+? say sorry to Mom for missing her call
+= say people=mom message=sorry text=*
+> Here are the words. You can change them before they go out.
++ words mom "I am sorry, Mom. I did not handle that well."
+- Make it softer | Make it shorter
+
+@ kim
+? Kim's birthday is 4 May
+= date people=kim when=2027-05-04 what=birthday
+> I will keep this birthday with Kim.
++ draft birthday kim 5-4
+- Whose birthday is next? | How does Kim like to be asked?

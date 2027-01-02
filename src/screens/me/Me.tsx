@@ -9,6 +9,7 @@ import Chart from './Chart'
 import Mornings from './Mornings'
 import { Record, Worked } from './Record'
 import Settings from './Settings'
+import WroteDown from './WroteDown'
 import YourData from './YourData'
 import '../../styles/screens/me.css'
 
@@ -39,6 +40,7 @@ export default function Me(_props: ScreenProps<'me'>) {
       </div>
       <div className="g-b">
         <Mornings />
+        <WroteDown />
         <Settings />
         <YourData />
         <About />

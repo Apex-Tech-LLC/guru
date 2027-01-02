@@ -15,7 +15,7 @@ import { saveCheckIn } from '../../state/actions'
 import HomeNote from '../../shell/HomeNote'
 import DayLeaf, { oldLeaf } from './DayLeaf'
 import Sections, { sectionsFor } from './Sections'
-import { orderOf } from './order'
+import { orderOf, secondColumn } from './order'
 import '../../styles/screens/today.css'
 
 let lastTear: string | null = null, fromWelcome = false
@@ -50,10 +50,8 @@ export default function Today({ route }: ScreenProps<'today'>) {
   const [answered, setAnswered] = useState<{ check: NonNullable<ReturnType<typeof askCheckIn>>; rating: PulseRating } | null>(null)
   const candidate = model.check ?? (answered?.check.date === (shownNow.getHours() < 12 ? isoDate(addDays(shownNow, -1)) : isoDate(shownNow)) ? answered.check : null)
   const list = orderOf({ now: shownNow, reading, next: model.next, meetings: model.meetings, check: candidate,
-    debrief: !!model.debrief, reach: !!model.reach, goals: !!model.goals.length, dates: !!model.dates.length, lunar: !!model.lunar, already: model.already })
-  const right = list.filter(section => section !== 'advice')
-  const column = right.find(section => ['reach', 'goals', 'dates', 'lunar'].includes(section))
-  const startsColumn = column && right.indexOf(column) > 0 ? column : null
+    debrief: !!model.debrief, todo: !!model.todo.rows.length, reach: !!model.reach, goals: !!model.goals.length, dates: !!model.dates.length, lunar: !!model.lunar, already: model.already })
+  const startsColumn = secondColumn(list)
   useInk(dayKey(parseIsoDate(date)), { top: 'ink' })
 
   useEffect(() => {

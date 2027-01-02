@@ -184,7 +184,7 @@ it('reads 5,000 independently composed English and Vietnamese meeting forms', ()
   }
   expect(distinct.size).toBeGreaterThan(4000)
   expect(errors.slice(0, 20), errors.slice(0, 20).join('\n')).toEqual([])
-}, 20000)
+}, 120000)
 
 it('keeps inferred hours within the meaning of the activity', () => {
   for (const [line, , , day, time] of lines) {

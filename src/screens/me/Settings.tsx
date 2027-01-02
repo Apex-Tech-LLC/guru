@@ -8,7 +8,7 @@ import { useTheme } from '../../lib/theme'
 import { useInstall, useInstalledNow } from '../../pwa/install'
 import { updateSettings } from '../../state/actions'
 import { useApp } from '../../state/store'
-import { clockSub, datesSub, hoursSub, installRow, lookSub, whereSub, workSub } from './say'
+import { clockSub, hoursSub, installRow, lookSub, whereSub, workSub } from './say'
 
 /** A switch works at once and needs no toast, only a sentence when it could not be saved. */
 function switched(patch: Parameters<typeof updateSettings>[0]) {
@@ -24,7 +24,6 @@ export default function Settings() {
     <OpenRow title="Where you are now" sub={whereSub(data.profile, now, device)} onClick={() => openSheet('where')} />
     <OpenRow title="Hours you are up" sub={hoursSub(s)} onClick={() => openSheet('hours')} />
     <OpenRow title="Work" sub={workSub(s)} onClick={() => openSheet('work')} />
-    <OpenRow title="Dates to remember" sub={datesSub(data.dates)} onClick={() => openSheet('dates')} />
     <OpenRow title="Light or dark" sub={lookSub(look, device)} onClick={() => openSheet('look')} />
     <OpenRow title="Clock" sub={clockSub(s.clock, device)} onClick={() => openSheet('clock')} />
     <SwitchRow title="Vietnamese lunar calendar" on={s.lunar} onChange={lunar => switched({ lunar })} />
