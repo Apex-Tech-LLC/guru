@@ -20,6 +20,11 @@ const plain = (text: string) => text.replaceAll('\u00a0', ' ')
 const stored = (topic: unknown): ChatMessage => ({ id: 'a', at: NOW.toISOString(), from: 'guru', text: 'An answer', topic: topic as Understood })
 
 describe('the table of abilities', () => {
+  it('passes the people and unknown names of a writing request through to its own ability', () => {
+    const data = sam(), note = vi.spyOn(ANSWERS, 'note').mockReturnValue(reply()), u = meant({ intent: 'note', people: ['dana'], unknown: ['Tom'], text: 'Tom will send Dana the dates' })
+    answer(u, data, NOW)
+    expect(note).toHaveBeenCalledWith(u, data, NOW, expect.any(String))
+  })
   it('has exactly one place for every intent', () => {
     expect(new Set(ABILITIES).size).toBe(ABILITIES.length)
     expect(Object.keys(ANSWERS).sort()).toEqual([...ABILITIES].sort())
@@ -28,9 +33,13 @@ describe('the table of abilities', () => {
 
   it('sends "why?" and "another one" to the ability that gave the answer before', () => {
     const data = sam(), day = vi.spyOn(ANSWERS, 'day').mockReturnValue(reply({ text: 'From day' })), lost = vi.spyOn(ANSWERS, 'lost').mockReturnValue(reply({ text: 'From lost' }))
+    const help = vi.spyOn(ANSWERS, 'help').mockReturnValue(reply({ text: 'From help' }))
     expect(answer(meant({ intent: 'why', of: 'day' }), data, NOW).text).toBe('From day')
     expect(answer(meant({ intent: 'other', of: 'day' }), data, NOW).text).toBe('From day')
-    expect(answer(meant({ intent: 'why' }), data, NOW).text).toBe('From lost')
+    expect(answer(meant({ intent: 'why' }), data, NOW).text).toBe('From help')
+    expect(answer(meant({ intent: 'why', of: 'agenda' }), data, NOW).text).toBe('From help')
+    expect(help).toHaveBeenLastCalledWith(expect.objectContaining({ intent: 'help', topic: 'about' }), data, NOW, expect.any(String))
+    expect(answer(meant({ intent: 'other' }), data, NOW).text).toBe('From lost')
     // A statement that changes the subject keeps its own intent.
     expect(answer(meant({ intent: 'day', of: 'lost' }), data, NOW, 'Asia/Ho_Chi_Minh').text).toBe('From day')
     expect(day).toHaveBeenLastCalledWith(expect.anything(), data, NOW, 'Asia/Ho_Chi_Minh')

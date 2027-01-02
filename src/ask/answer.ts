@@ -6,11 +6,36 @@ import { people } from './answers/people'
 import { talk } from './answers/talk'
 import { write } from './answers/write'
 import type { Ability, Answers, Reply, Understood } from './types'
+import { isoDate } from '../engine/dates'
+import { whoIsMeant } from './answers/who'
+import { bounds } from './answers/agenda'
 
 export const ANSWERS: Answers<Ability> = { ...days, ...people, ...write, ...memory, ...talk }
 
 /** "Why?" and "another one" go to the ability that gave the answer before. */
 export function answer(u: Understood, data: AppData, now: Date, zone = Intl.DateTimeFormat().resolvedOptions().timeZone): Reply {
-  const ability = u.intent === 'why' || u.intent === 'other' ? u.of ?? 'lost' : u.intent
-  return ANSWERS[ability](u, data, now, zone)
+  let question = { ...u, people: u.people.filter(id => data.people.some(p => p.id === id)) }
+  let ability: Ability
+  if (u.intent === 'why') ability = u.of && ['day', 'best-time', 'good-time', 'person', 'match', 'reach'].includes(u.of) ? u.of : 'help'
+  else if (u.intent === 'other') ability = u.of ?? 'lost'
+  else ability = u.intent
+  if (u.intent === 'why' && ability === 'help') question = { ...question, intent: 'help', topic: 'about' }
+  if (u.intent === 'other' && u.of && !['best-time', 'good-time', 'reach', 'say'].includes(u.of)) question = { ...question, intent: u.of }
+  const span = question.when, past = span && (span.to < isoDate(now) || bounds(span).end <= now)
+  if (ability === 'day' && u.intent !== 'why') {
+    if (past && span.from !== span.to) ability = 'back'
+    else if (span?.kind === 'year') ability = 'year'
+    if (ability !== 'day') question = { ...question, intent: ability }
+  }
+  if (ability === 'good-time' && question.intent === 'good-time' && span && span.from !== span.to) { ability = 'best-time'; question = { ...question, intent: ability, unit: 'day' } }
+  if (ability === 'free' && past) { ability = 'agenda'; question = { ...question, intent: ability } }
+  const aboutPeople = ['person', 'match', 'prep', 'open', 'birthday', 'reach', 'agenda', 'best-time', 'good-time'].includes(ability)
+  if (['day', 'year', 'life'].includes(ability)) question = { ...question, people: [], unknown: [], unsure: [] }
+  if (aboutPeople) {
+    const needed = (ability === 'person' || ability === 'match') && question.topic !== 'animals' || ['agenda', 'open', 'birthday', 'prep', 'reach'].includes(ability) && question.unknown.length > 0 && !question.people.length ? 1 : 0
+    const unclear = whoIsMeant(question, data, now, needed)
+    if (unclear) return unclear
+    if (question.people.length && !['best-time', 'good-time'].includes(ability)) question = { ...question, unknown: [] }
+  }
+  return ANSWERS[ability](question, data, now, zone)
 }

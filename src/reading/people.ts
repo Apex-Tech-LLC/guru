@@ -25,7 +25,7 @@ export interface PersonReading extends Face {
   lens: 'work' | 'personal'; numeral: number | null; sub: string; born: string | null; countdown: string
   next: (MeetingRow & { until: string | null; hour: HourRead | null }) | null
   open: FollowRow[]; today: string; now: { kind: HourKind; text: string } | null
-  shared: { start: Date; end: Date; key: DayKey; numeral: number; when: string; level: number }[]
+  shared: { start: Date; end: Date; key: DayKey; numeral: number; when: string; level: number; mine: number; theirs: number }[]
   rows: TraitRow[]; more: TraitRow[]; pair: { easy: TraitRow[]; hard: TraitRow[] }
   signs: { sun: string | null; moon: string | null; rising: string | null; missing: string | null }
   facts: FactRow[]; notes: { id: string; text: string; when: string }[]; keep: string | null
@@ -184,23 +184,23 @@ function pairs(p: Person, chart: NatalChart | null, r: Reader, used: Set<string>
   return result
 }
 
-function shared(p: Person, chart: NatalChart | null, r: Reader): PersonReading['shared'] {
+export function shared(p: Person, chart: NatalChart | null, r: Reader, from = r.now, days = 8, taken: { start: Date; end: Date }[] = []): PersonReading['shared'] {
   if (!chart || !r.chart || !p.birth?.date) return []
   const settings = r.data.settings, work = lensOf(p) === 'work'
   const me = { chart: r.chart, place: r.place }, them = { chart, place: p.lives,
     hours: work ? settings.workHours : [8, 21] as [number, number], weekdays: work ? settings.workdays : [0, 1, 2, 3, 4, 5, 6] }
-  const opts = { tune: r.tuneFor(r.now) }
+  const opts = { tune: r.tuneFor(r.now), taken }
   let windows: SharedWindow[]
-  if (lensOf(p) === 'work') windows = sharedTimes(me, them, r.now, 8, { ...opts, hours: settings.workHours, weekdays: settings.workdays })
+  if (lensOf(p) === 'work') windows = sharedTimes(me, them, from, days, { ...opts, hours: settings.workHours, weekdays: settings.workdays })
   else windows = [
-    ...sharedTimes(me, them, r.now, 8, { ...opts, hours: [18, 21], weekdays: settings.workdays }),
-    ...sharedTimes(me, them, r.now, 8, { ...opts, hours: [9, 21], weekdays: [0, 1, 2, 3, 4, 5, 6].filter(d => !settings.workdays.includes(d)) }),
+    ...sharedTimes(me, them, from, days, { ...opts, hours: [18, 21], weekdays: settings.workdays }),
+    ...sharedTimes(me, them, from, days, { ...opts, hours: [9, 21], weekdays: [0, 1, 2, 3, 4, 5, 6].filter(d => !settings.workdays.includes(d)) }),
   ]
   windows.sort((a, b) => b.level - a.level || a.start.getTime() - b.start.getTime())
-  const best: SharedWindow[] = [], days = new Set<string>()
+  const best: SharedWindow[] = [], dates = new Set<string>()
   for (const w of windows) {
-    if (days.has(isoDate(w.start))) continue
-    days.add(isoDate(w.start)); best.push(w)
+    if (dates.has(isoDate(w.start))) continue
+    dates.add(isoDate(w.start)); best.push(w)
     if (best.length === 3) break
   }
   for (const w of windows) {
@@ -208,7 +208,7 @@ function shared(p: Person, chart: NatalChart | null, r: Reader): PersonReading['
     if (best.some(b => b.start < w.end && b.end > w.start)) continue
     best.push(w)
   }
-  return best.sort((a, b) => a.start.getTime() - b.start.getTime()).map(w => ({ start: w.start, end: w.end, key: dayKey(w.start), numeral: w.start.getDate(), when: when(r, w.start, w.end), level: w.level }))
+  return best.sort((a, b) => a.start.getTime() - b.start.getTime()).map(w => ({ ...w, key: dayKey(w.start), numeral: w.start.getDate(), when: when(r, w.start, w.end) }))
 }
 
 export function personReading(data: AppData, personId: string, now: Date): PersonReading | null {

@@ -18,10 +18,11 @@ import { keepBetween, nextKeep } from '../engine/keep'
 import { milestones } from '../engine/milestones'
 import { firstName, possessive } from '../engine/names'
 import { daysToBirthday } from '../engine/people'
-import { myChart } from '../engine/profile'
+import { certainChart, personChart } from '../engine/synastry'
 import { dayKey, moonPhase, type DayKey } from '../engine/sky'
-import { dayReading, hoursOf, type WindowRow } from './day'
+import { dayReading, type WindowRow } from './day'
 import { atHour, cap, dayNumber, kindOf, levelOf, readerOf, sumsOf, titleOf, type Level, type Quality, type Reader, type State } from './shared'
+import { goodTimes, hoursFor } from './times'
 
 export interface Mark { id: string; kind: 'meeting' | 'birthday' | 'follow-up' | 'date'; text: string; personId: string | null }
 export interface PlanDay {
@@ -283,18 +284,18 @@ function reasonText(reason: DateReason, day: Date, quality: Quality, person: Per
   return null
 }
 
-export function datePicks(data: AppData, ask: { purpose: Purpose; personId?: string; days: 14 | 30 | 90 }, now: Date): PickRow[] {
+export function datePicks(data: AppData, ask: { purpose?: Purpose; personId?: string; days: number; from?: Date }, now: Date): PickRow[] {
   const r = readerOf(data, now)
   if (!r.chart) return []
-  const candidate = data.people.find(p => p.id === ask.personId), other = candidate ? myChart({ name: candidate.name, birth: candidate.birth?.date ? { ...candidate.birth, date: candidate.birth.date, dateTier: candidate.birth.dateTier ?? 'not_public', timeTier: candidate.birth.timeTier ?? 'not_public', placeTier: candidate.birth.placeTier ?? 'not_public' } : undefined }) : null
+  const candidate = data.people.find(p => p.id === ask.personId), raw = candidate && personChart(candidate), other = raw ? certainChart(raw, candidate!.birth!) : null
   const person = other ? candidate : undefined, work = person && framingFor(person.role) === 'workplace', s = data.settings
-  const picks = findDates({ chart: r.chart, place: r.place, purpose: ask.purpose, from: now, days: ask.days,
+  const picks = findDates({ chart: r.chart, place: r.place, purpose: ask.purpose, from: ask.from ?? now, days: ask.days,
     hours: s.waking, workHours: s.workHours, workdays: s.workdays, person: other ? { chart: other, place: person?.lives } : undefined,
     weekdays: work ? s.workdays : undefined, within: work ? s.workHours : person ? [18, 21] : undefined, tune: r.tuneFor(addDays(now, 2)), count: 3 })
   const used = new Set<string>(), usedSentences = new Set<string>()
   return picks.map(p => {
     const day = parseIsoDate(p.date), reasons = [...p.reasons]
-    if (p.retrograde && ['sign', 'launch', 'travel'].includes(ask.purpose)) reasons.push({ body: 'Check', value: -1 })
+    if (p.retrograde && ask.purpose && ['sign', 'launch', 'travel'].includes(ask.purpose)) reasons.push({ body: 'Check', value: -1 })
     const further = sumsOf(p.index.parts, WHY_DAY).filter(([, value]) => value > 0).map(([body, value]) => ({ body, value }))
     const seen = new Set<string>()
     const sentences = [...reasons, ...further, { body: 'Day', value: p.index.score - 50 }].flatMap(reason => {
@@ -322,9 +323,7 @@ export function datePicks(data: AppData, ask: { purpose: Purpose; personId?: str
     choice?.rows.forEach(row => usedSentences.add(row.text))
     used.add(text)
     const personalHours: [number, number] = s.workdays.includes(day.getDay()) ? [18, 21] : [9, 21]
-    const personalWindow = person && !work ? hoursOf(data, day, now).windows.filter(w => w.kind !== 'careful' && w.start >= now
-      && w.start >= atHour(day, personalHours[0]) && w.end <= atHour(day, personalHours[1])).sort((a, b) => b.level - a.level)[0] : null
-    const offered = person && !work ? personalWindow : p.window
+    const offered = goodTimes(data, day, now, person && !work ? personalHours : hoursFor(data, ask.purpose, person))[0]
     const window = offered ? { start: offered.start, end: offered.end, when: r.f.range(offered.start, offered.end) } : null
     return { date: p.date, key: dayKey(day), numeral: day.getDate(), title: r.f.day(day, { weekday: true }),
       sub: `${kindOf(p.index.quality)}${window ? `, best ${window.when}` : ''}`, text, window, fit: p.fit }
