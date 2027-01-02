@@ -26,11 +26,14 @@ export const KNOWN = {
   noFamily: 'Nobody is added as family yet. A person\'s role is on their page.',
 }
 
+/** The time as the subject of "for ...": "on 20 December" becomes "20 December". */
+const bare = (span: string): string => span.replace(/^(?:in|from|on) /, '')
+
 export const BACK = {
   times: (n: string, span: string, names: string) => /^\d/.test(n) ? `You met ${names} ${n} times ${span}.` : `${n} times ${span}.`,
   last: (day: string) => `The last one was on ${day}.`,
   once: (span: string, day: string) => `Once ${span}, on ${day}.`,
-  never: (name: string, span: string) => `No meeting with ${name} is written down for ${span.replace(/^(in|from) /, '')}.`,
+  never: (name: string, span: string) => `No meeting with ${name} is written down for ${bare(span)}.`,
   counted: (names: string, n: string) => `You met ${names} ${n} times`,
   countedOnce: (names: string, day: string) => `You met ${names} once, on ${day}`,
   lastSeven: 'in the last seven days',
@@ -48,7 +51,7 @@ export const BACK = {
   matchedNone: (n: number) => n === 1 ? 'it did not match' : 'none of them matched',
   matched: (n: string) => `${n} of them matched`,
   noRating: (span: string) => `You did not rate a day ${span}.`,
-  nothing: (span: string) => `Nothing is written down for ${span.replace(/^(in|from) /, '')}.`,
+  nothing: (span: string) => `Nothing is written down for ${bare(span)}.`,
   ahead: 'That time has not come yet.',
   met: (names: string, span: string) => `You met ${names} ${span}.`,
   metNobody: (span: string) => `You did not meet anybody ${span}.`,
@@ -100,8 +103,7 @@ export const CHARTS = {
   theirSun: (name: string, sign: string) => `${name} Sun is in ${sign}`,
   theirMoon: (sign: string) => `the Moon is in ${sign}`,
   bornIn: (name: string, year: string, animal: string) => `${name} was born in the year ${year}, the year of the ${animal}.`,
-  theirBirthday: (name: string) => `I need ${name} birthday for that.`,
-  theirYear: (name: string) => `I need ${name} birth year for that.`,
+  their: { birthday: (name: string) => `I need ${name} birthday for that.`, year: (name: string) => `I need ${name} birth year for that.`, time: (name: string) => `I need ${name} birth time for that.` },
   addFor: { birthday: (name: string) => `Add ${name} birthday`, year: (name: string) => `Add ${name} birth year`, time: (name: string) => `Add ${name} birth time` },
   rows: { show: 'Show the chart', tuvi: 'Your Tử Vi', bazi: 'Your BaZi', places: 'Places', time: 'Add your birth time', city: 'Add your birth city', birthday: 'Add your birthday' },
 }

@@ -169,13 +169,15 @@ export function changed(draft: Draft, u: Understood, people: Person[], data: App
   switch (draft.kind) {
     case 'follow-up': {
       const { due, at, over } = dueFor(u.when, now), keep = at ?? draft.at, moved = !!due && !over
+      if (over) return WRITE.changeOver
       return settle(draft, moved, [
         ...moved && (due !== draft.due || keep !== draft.at) ? [{ patch: { due, at: keep }, detail: seenWords(due!, keep, data, now) }] : [],
         ...withPerson(draft.personId),
       ])
     }
     case 'note': {
-      const day = dueFor(u.when, now).due, moved = !!day && day > isoDate(now)
+      const { due: day, over } = dueFor(u.when, now), moved = !!day && day > isoDate(now)
+      if (over) return WRITE.changeOver
       return settle(draft, moved, [
         ...moved && draft.again?.date !== day ? [{ patch: { again: { date: day!, on: true } }, detail: WRITE.seenAgain(dayWord(parseIsoDate(day!), data, now, true)) }] : [],
         ...withPerson(draft.personId),

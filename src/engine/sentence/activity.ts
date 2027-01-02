@@ -7,8 +7,10 @@ import { dictionary } from './words'
 const DESCRIBES = new Set([
   'planning', 'plan', 'plans', 'menu', 'review', 'tickets', 'ticket', 'prep', 'preparation', 'budget', 'invitations', 'invitation', 'invites',
   'playlist', 'reservation', 'reservations', 'booking', 'bookings', 'ideas', 'list', 'notes', 'costs', 'cost', 'bill', 'recipe', 'recipes',
-  'photos', 'supplies', 'decorations', 'checklist', 'ke', 'thuc',
+  'photos', 'supplies', 'decorations', 'checklist',
 ])
+/** In Vietnamese the thing that is described comes first: "kế hoạch tiệc" (party plan), "thực đơn ăn tối" (dinner menu), "danh sách", "chi phí", "vé". */
+const HEADS = new Set(['hoach', 'don', 'sach', 'phi', 'vé'])
 /** What the user says about the time is no activity: "before lunch", "after dinner". */
 const TIME_WORDS = new Set(['before', 'after', 'until', 'till', 'truoc', 'sau'])
 /** "Show" as a verb: the word after it is a person, a pronoun or an article. */
@@ -18,6 +20,7 @@ function takesPlace(tokens: Word[], index: number, end: number): boolean {
   if (TIME_WORDS.has(tokens[index - 1]?.folded)) return false
   // Without its marks, "nhậu" (drinks) is "nhau" (each other): it is drinks at the start of a line or after "đi" (go) only.
   if (tokens[index].raw === 'nhau' && index > 0 && tokens[index - 1].folded !== 'di') return false
+  if (HEADS.has(tokens[index - 1]?.folded) || tokens[index - 1]?.raw === 'vé') return false
   const next = tokens[end]
   if (next && DESCRIBES.has(next.folded)) return false
   if (tokens[index].folded !== 'show' || !next) return true

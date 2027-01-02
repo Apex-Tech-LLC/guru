@@ -146,7 +146,8 @@ export const WRITE = {
   savedAlready: 'It is saved already. You can change it here.',
   /** The row under `savedAlready`, by the kind of the draft that was saved. */
   changeRow: { note: 'Change the note', 'follow-up': 'Change the reminder', meeting: 'Change the meeting', goal: 'Change the goal', date: 'Change the date', birthday: 'Change the birthday' },
-  done: (detail: string) => `Done. ${detail}`,
+  /** A change of two fields has up to four sentences. Where more than three follow, "Done." falls away. */
+  done: (detail: string) => (detail.match(/[.?](?=\s|$)/g)?.length ?? 0) > 3 ? detail : `Done. ${detail}`,
   cannotChange: 'Tap “Change” to do that.',
 
   noteMine: 'I will keep this in your notes.',
@@ -163,6 +164,7 @@ export const WRITE = {
   cannotRing: (at: string) => `I cannot ring at ${at}, but your calendar can.`,
   noDay: 'It has no day yet, so you find it under Me. Say a day, and it comes up on Today.',
   dayOver: 'That day is over, so it has no day yet. Say one, and it comes up on Today.',
+  changeOver: 'That day is over, so it stays as it is. Say a day that is still ahead.',
 
   goalGoes: (time: string) => `It goes to your goals for ${time}.`,
   goalTick: 'Tick it each time you do it.',

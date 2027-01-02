@@ -180,3 +180,34 @@ describe('the first questions, without a boss and at the end of the day', () => 
     expect(ask('What can you do', data, { now, zone }).reply.replies).toEqual(expect.arrayContaining(['What is planned today?']))
   })
 })
+
+describe('the next questions under a meeting that was written down', () => {
+  const lines = ['Coffee with Priya tomorrow', 'Lunch with Linh on Saturday', 'Call with Alex today at 3 pm', 'Call with Alex yesterday at 3 pm', 'Meeting with Priya tomorrow at 3 pm', 'Meeting with Tom tomorrow at 3 pm', 'Call with Alex tomorrow at 11 pm', 'Schedule a call with Alex', 'Dinner with Mom at 7 pm', 'Standup tomorrow']
+
+  it.each(lines)('%s: up to three, none twice, each understood as the question it is', line => {
+    const { data, now, zone } = worldOf('sam')
+    const { reply, data: after } = ask(line, data, { now, zone, sentences: 4 })
+    const chips = reply.replies.map(plain)
+    expect(chips.length).toBeGreaterThan(0)
+    expect(chips.length).toBeLessThanOrEqual(3)
+    expect(new Set(chips).size).toBe(chips.length)
+    for (const chip of chips) {
+      const u = understand(chip, contextOf(after, now))
+      expect(u.intent, `"${chip}" after "${line}"`).not.toBe('lost')
+    }
+  })
+
+  it('an hour that is taken leads to the hour that is free, and a time that is over leads to tomorrow', () => {
+    const { data, now, zone } = worldOf('sam')
+    expect(plain(ask('Call with Alex today at 3 pm', data, { now, zone, sentences: 4 }).reply.replies[0])).toBe('Make it 3:30 pm')
+    expect(ask('Call with Alex yesterday at 3 pm', data, { now, zone, sentences: 4 }).reply.replies[0]).toBe('Make it tomorrow')
+  })
+
+  it('"Make it 3 pm" under a chosen hour is a change of that meeting', () => {
+    const { data, now, zone } = worldOf('sam')
+    const { reply, data: after } = ask('Coffee with Priya tomorrow', data, { now, zone })
+    const next = ask(reply.replies[0], after, { now, zone, sentences: 4 })
+    expect(next.u.intent).toBe('change')
+    expect(next.reply.cards.find(c => c.type === 'draft')).toMatchObject({ draft: { kind: 'meeting', title: 'Coffee with Priya' } })
+  })
+})

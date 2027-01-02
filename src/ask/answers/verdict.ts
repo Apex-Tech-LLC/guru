@@ -91,7 +91,8 @@ const isSameDay = (a: Date, b: Date): boolean => +startOfDay(a) === +startOfDay(
 export function judge(data: AppData, now: Date, spot: Spot, how: How): Verdict {
   const hour = hourOf(data, spot.start, spot.minutes, now), f = formatOf(data.settings)
   if (hour.end <= now) return { state: 'over', hour: M.over }
-  if (!readerOf(data, now).chart) return { state: 'blind', hour: M.blind }
+  // Without a birthday it cannot say what the hour is, but what stands in the calendar it can.
+  if (!readerOf(data, now).chart) return hour.taken ? { state: 'taken', hour: M.taken } : { state: 'blind', hour: M.blind }
   if (!hour.kind) {
     const [from, to] = hourSpan(data.settings.waking)
     return { state: 'outside', hour: M.outside(f.time(atHour(spot.start, from)), f.time(atHour(spot.start, to))) }

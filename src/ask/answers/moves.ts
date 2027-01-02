@@ -15,6 +15,7 @@ type MeetingDraft = Extract<Draft, { kind: 'meeting' }>
 /** A meeting that was moved or changed: the draft, what to say, and the next questions. `topic` is the meeting as a question. */
 export interface Moved { draft: Draft; text: string; cards: ChatCard[]; topic: Partial<Understood>; next: (Question | null)[] }
 
+/** "Done." is the first of the sentences that must be said to fall away, when there are more than three. */
 const DONE = WRITE.done('').trim()
 const sameDay = (a: Date, b: Date): boolean => isoDate(a) === isoDate(b)
 
@@ -44,7 +45,7 @@ export function changeMeeting(draft: MeetingDraft, u: Understood, people: Person
   }
   const v = judged({ kind: 'changed', before: { start: old.start, kind: hourOf(data, old.start, old.minutes, now).kind } })
   const details = result && !result.same ? [result.detail] : []
-  const text = fit([[DONE, 0], ...details.map((d): [string, number] => [d, 1]), [v.hour, 0], [v.better?.text, 2], [v.next, 1], [strangersOf(next), 0]])
+  const text = fit([[DONE, 0.5], ...details.map((d): [string, number] => [d, 1]), [v.hour, 0], [v.better?.text, 2], [v.next, 1], [strangersOf(next), 0]])
   return moved(next, v, text, u.when?.at && sameDay(old.start, start) ? 'hour' : 'named', data, now)
 }
 
@@ -57,6 +58,6 @@ export function anotherTime(draft: MeetingDraft, data: AppData, now: Date): Move
   const before = { start: old.start, kind: hourOf(data, old.start, old.minutes, now).kind }
   const v = judge(data, now, spotOf(next, data), { kind: 'changed', before })
   const when = sameDay(old.start, start) ? `at ${at}` : `${dayWord(start, data, now, true)} at ${at}`
-  return moved(next, v, fit([[DONE, 0], [WRITE.meeting.itIs(when), 0], [v.hour, 0], [v.better?.text, 2], [v.next, 1], [strangersOf(next), 0]]), 'chosen', data, now)
+  return moved(next, v, fit([[DONE, 0.5], [WRITE.meeting.itIs(when), 0], [v.hour, 0], [v.better?.text, 2], [v.next, 1], [strangersOf(next), 0]]), 'chosen', data, now)
 }
 
