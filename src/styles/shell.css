@@ -26,6 +26,8 @@
 .g-tab[aria-current="page"] .g-tab-d{background:var(--fill);color:#fff;box-shadow:none}
 .g-tab[aria-current="page"] .g-tab-d::before{background:rgb(0 0 0/.3)}
 .g-rail-w{display:none}
+/* What gets the focus or is scrolled to stands above the tabs, not behind them */
+@media (max-width:699.98px){html:has(.g-tabs){scroll-padding-bottom:calc(4.5rem + env(safe-area-inset-bottom,0px))}}
 /* Somebody is typing: the tabs step aside and the button of a step page stands on the keyboard */
 @media (max-width:699.98px){[data-kb] .g-tabs{display:none}}
 [data-kb] .g-step-f{bottom:var(--kb);padding-bottom:.75rem}
@@ -34,7 +36,7 @@
   .g-app{--side:1.75rem}
   .g-shell{flex-direction:row}
   .g-main{padding-bottom:3rem}
-  .g-tabs{position:sticky;top:0;inset:auto;align-self:flex-start;flex-direction:column;gap:.25rem;width:5.5rem;height:100dvh;flex:none;padding:1rem .25rem;box-shadow:1px 0 0 var(--line)}
+  .g-tabs{position:sticky;inset:0 auto auto;align-self:flex-start;flex-direction:column;gap:.25rem;width:5.5rem;height:100dvh;flex:none;padding:1rem .25rem;box-shadow:1px 0 0 var(--line)}
   .g-tab{flex:none;min-height:4.25rem;border-radius:1rem}
   .g-rail-w{display:block;text-align:center;font:800 1.1875rem/1 var(--f-num);letter-spacing:.01em;color:var(--accent);padding:.25rem 0 1rem}
   .g-toast{bottom:1.5rem}

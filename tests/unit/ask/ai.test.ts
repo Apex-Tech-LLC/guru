@@ -103,12 +103,26 @@ describe('what leaves the phone', () => {
     expect(all).not.toContain('Prefers a short message')
   })
 
-  it('words to send carry the person but not what the user wrote or what is open with them', async () => {
-    const { prompt, all } = await send('Tell Dana I will be late', u('say', { people: ['dana'], message: 'late' }), 'I will be late.')
+  it('words to send carry the person but nothing the user wrote about them and nothing that is open', async () => {
+    const data = sam()
+    data.people[0].manual = ['Gets loud when a date slips']
+    const own = await send('How do I ask Dana for more budget?', u('person', { people: ['dana'] }), 'Ask early.', [], data)
+    expect(own.all, 'an answer for the user knows it').toContain('Gets loud when a date slips')
+    const { prompt, all } = await send('Tell Dana I will be late', u('say', { people: ['dana'], message: 'late' }), 'I will be late.', [], data)
     expect(prompt.system).toContain('Dana Example')
+    expect(prompt.system).toContain('How to work with Dana')
+    expect(all).not.toContain('Gets loud when a date slips')
     expect(all).not.toContain('Prefers a short message')
     expect(all).not.toContain('Send the budget sheet')
     never(all)
+  })
+
+  it('tells the service to say DANGER in every case, and keeps words from astrology to questions about the own chart', async () => {
+    const day = (await send('How is today?', u('day'), 'A steady day.')).prompt.system, chart = (await send('What is my sun sign?', u('charts', { topic: 'western' }), 'Your sun is in Gemini.')).prompt.system
+    const words = (await send('Tell Dana goodbye', u('say', { people: ['dana'] }), 'Goodbye.')).prompt.system
+    for (const system of [day, chart, words]) expect(system).toContain('answer with the one word DANGER')
+    expect(day).toContain('Use no words from astrology.')
+    expect(chart).not.toContain('Use no words from astrology.')
   })
 
   it('carries the last eight messages, and nothing said about danger or health after a conversation about it', async () => {
@@ -173,6 +187,17 @@ describe('asking', () => {
     ['a wrong key', () => status(400, '{"error":{"details":[{"reason":"API_KEY_INVALID"}]}}'), 'key'],
     ['no words', () => ok('  '), 'empty'],
   ] as const)('says why for %s', async (_, response, why) => { expect(await ask(vi.fn().mockImplementation(async () => response()))).toEqual({ ok: false, why }) })
+  it('asks the same model once more, without "think a little", when the model does not know that', async () => {
+    const fake = vi.fn().mockResolvedValueOnce(status(400, '{"error":{"message":"Thinking level is not supported for this model."}}')).mockResolvedValueOnce(ok('Ask her early.'))
+    expect(await ask(fake)).toEqual({ ok: true, text: 'Ask her early.' })
+    const [first, second] = fake.mock.calls.map(call => ({ url: String(call[0]), body: JSON.parse((call[1] as RequestInit).body as string) }))
+    expect(second.url).toBe(first.url)
+    expect(first.body).toHaveProperty('generationConfig')
+    expect(second.body).toEqual({ systemInstruction: first.body.systemInstruction, contents: first.body.contents })
+    const no = vi.fn().mockImplementation(async () => status(400))
+    expect(await ask(no)).toEqual({ ok: false, why: 'empty' })
+    expect(no).toHaveBeenCalledTimes(2)
+  })
   it('falls back to "danger" so that GURU gives its own answer', async () => { expect(await ask(vi.fn().mockResolvedValue(ok('DANGER')))).toEqual({ ok: false, why: 'danger' }) })
   it('is too slow after twenty seconds', async () => {
     await load()

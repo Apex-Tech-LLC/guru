@@ -73,7 +73,7 @@ export function stopWriting(): void {
 }
 
 const LOST: Understood = { intent: 'lost', people: [], unknown: [], unsure: [] }
-const DANGER: Understood = { intent: 'danger', people: [], unknown: [], unsure: [] }
+const DANGER: Understood = { intent: 'danger', topic: 'self', people: [], unknown: [], unsure: [] }
 const SORRY: Reply = { text: 'I cannot answer this yet.', cards: [], replies: [], topic: LOST }
 
 /** `answer` that never throws: what went wrong is logged and the answer is the one of `lost`. */

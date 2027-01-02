@@ -87,12 +87,13 @@ function agendaRows(card: Extract<ChatCard, { type: 'agenda' }>, c: Ctx): ReactN
 
 function datesRows(card: Extract<ChatCard, { type: 'dates' }>, c: Ctx): ReactNode[] {
   return card.picks.flatMap((pick, i): ReactNode[] => {
-    if (pick.meetingId && !meetingRow(c, pick.meetingId)) return []
+    const meeting = pick.meetingId ? meetingRow(c, pick.meetingId) : undefined
+    if (pick.meetingId && !meeting) return []
     const day = parseIsoDate(pick.date), timed = !!pick.start && !!pick.end
     const near = dayNumber(day) - dayNumber(c.now), named = near >= 2 && near <= 6 ? dayName(day) : dayWord(day, c.now, c.f)
     const when = timed ? `${capital(named)}, ${c.f.range(new Date(pick.start!), new Date(pick.end!))}` : c.f.day(day, { weekday: true, year: year(day, c) })
     const lead = timed ? <Swatch kind={pick.kind ?? 'good'} /> : <MiniLeaf day={dayKey(day)} number={day.getDate()} size="s" />
-    if (pick.meetingId) return [<OpenRow key={i} lead={lead} title={when} sub={pick.text} onClick={() => openSheet('prep', pick.meetingId!)} />]
+    if (meeting) return [<OpenRow key={i} lead={lead} title={when} sub={pick.text ?? meeting.title} onClick={() => openSheet('prep', meeting.id)} />]
     if (!timed) return [<OpenRow key={i} lead={lead} title={when} sub={pick.text} onClick={event => growLeaf(event.currentTarget.querySelector('.g-mini'), () => goTo({ name: 'today', date: pick.date }))} />]
     const add = () => { const item = pickItem(card, pick, readNow(), c.data.settings.remindBefore); if (item) addTo(item) }
     return [<Row key={i} lead={lead} title={when} sub={pick.text} action={pickItem(card, pick, c.now, c.data.settings.remindBefore) ? <IconButton icon="add" label={`Add to calendar, ${when}`} onClick={add} /> : undefined} />]

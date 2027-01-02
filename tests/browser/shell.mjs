@@ -349,6 +349,36 @@ export const checks = {
       await t.page.getByRole('button', { name: /^Back to people$/i }).click()
       await t.page.waitForFunction(() => document.activeElement?.classList.contains('g-main'))
     })
+    // From 700px the tabs are a rail. It stays where it is while the page scrolls
+    for (const width of [768, 1280]) await withApp({ width, height: 700 }, async t => {
+      await t.page.addStyleTag({ content: '.g-main::after{content:"";display:block;height:2000px}' })
+      await t.page.evaluate(() => scrollTo(0, 900))
+      assert.ok(await t.page.evaluate(() => scrollY) > 800)
+      assert.equal(await t.page.evaluate(() => Math.round(document.querySelector('.g-tabs').getBoundingClientRect().top)), 0, 'the rail stays, ' + width + ' wide')
+    })
+  },
+  async focusInView() {
+    // With the Tab key nothing that has the focus stands behind the tabs of a phone
+    await withApp({ height: 640 }, async t => {
+      for (const at of ['#/today', '#/plan/week', '#/people', '#/me']) {
+        await t.go(at)
+        await t.page.evaluate(() => { scrollTo(0, 0); document.querySelector('.g-main').focus({ preventScroll: true }) })
+        let inside = 0
+        for (let i = 0; i < 45; i++) {
+          await t.page.keyboard.press('Tab')
+          const on = await t.page.evaluate(() => {
+            const el = document.activeElement
+            if (!el?.closest('.g-main')) return null
+            const box = el.getBoundingClientRect(), tabs = document.querySelector('.g-tabs').getBoundingClientRect()
+            return { name: el.getAttribute('aria-label') || el.textContent.trim().slice(0, 60), hidden: box.height < tabs.top && box.bottom > tabs.top + 1 }
+          })
+          if (!on) break
+          inside++
+          assert.ok(!on.hidden, `${at}: "${on.name}" has the focus and stands behind the tabs`)
+        }
+        assert.ok(inside >= 5, `${at}: only ${inside} things got the focus`)
+      }
+    })
   },
   async clockAndTheme() {
     await withApp({ clock: true, now: '2027-01-07T23:59:20-08:00' }, async t => {

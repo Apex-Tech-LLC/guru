@@ -63,6 +63,7 @@ export const checks = {
       await withApp({ at: state.at, data: data(state.user) }, async t => {
         await talk(t).waitFor()
         await t.audit(name)
+        if (name === 'ask') assert.match((await talk(t).innerText()).replace(/\s+/g, ' '), /Today, 3 to 3:30 pm One to one with Dana/i, 'a time in which a meeting stands names the meeting')
         const links = await talk(t).locator('a[href]').evaluateAll(as => as.map(a => ({ href: a.getAttribute('href'), target: a.target, rel: a.rel })))
         for (const { href, target, rel } of links) {
           assert.match(href, /^(?:#\/|tel:|sms:|mailto:|https:\/\/)/, `${name}: a link that leads somewhere unknown: ${href}`)
@@ -250,6 +251,29 @@ export const checks = {
   },
 
   // ---------- a person's page leads here ----------
+
+  async focus() {
+    // With the Tab key nothing that has the focus stands behind the line you write on or behind the tabs
+    for (const width of [390, 1280]) await withApp({ at: '#/ask', width, height: 700, data: data(STATES.ask.user) }, async t => {
+      await talk(t).waitFor()
+      await t.page.evaluate(() => { scrollTo(0, 0); document.querySelector('.g-main').focus({ preventScroll: true }) })
+      let inside = 0
+      for (let i = 0; i < 40; i++) {
+        await t.page.keyboard.press('Tab')
+        const at = await t.page.evaluate(() => {
+          const el = document.activeElement
+          if (!el?.closest('.g-talk')) return { done: !!el?.closest('.g-compose') }
+          const box = el.getBoundingClientRect(), line = document.querySelector('.g-compose').getBoundingClientRect()
+          return { name: el.getAttribute('aria-label') || el.textContent.trim(), hidden: box.bottom > line.top + 1 || box.top < 0 }
+        })
+        if (at.done) break
+        if (!at.name) continue
+        inside++
+        assert.ok(!at.hidden, `${width} wide: "${at.name}" has the focus and stands behind something`)
+      }
+      assert.ok(inside >= 6, `${width} wide: only ${inside} things of the conversation got the focus`)
+    })
+  },
 
   async about() {
     await withApp({ at: '#/people/linh' }, async t => {
@@ -592,13 +616,13 @@ export const checks = {
   },
 
   async danger() {
-    // The stand-ins do not know danger, so a conversation about it is stored: nothing of it may leave the phone
+    // A stored conversation about danger and health: nothing of it may leave the phone with the next question
     const secret = 'I do not want to live anymore'
     const chat = said([[secret, 'Please talk to a person now. Call or text 988.', [], [], { intent: 'danger', people: [], unknown: [], unsure: [] }], ['My chest hurts', 'See a doctor today.', [], [], { intent: 'health', people: [], unknown: [], unsure: [] }]])
     await withApp({ at: '#/ask', data: data(withKey, chat) }, async t => {
       const bodies = []
       await t.context.route(SERVICE, route => { bodies.push(route.request().postData()); return route.fulfill(gemini('Fine.')) })
-      await ask(t, 'What is the weather like?')
+      await ask(t, 'How is tomorrow?')
       await t.page.getByText('Fine.', { exact: true }).waitFor()
       const sent = bodies.join('\n')
       for (const word of [secret, 'Call or text 988', 'chest hurts', 'See a doctor']) assert.ok(!sent.includes(word), `"${word}" stays on the phone`)

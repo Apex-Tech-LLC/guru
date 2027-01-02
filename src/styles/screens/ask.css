@@ -34,6 +34,9 @@
   .g-compose{inset:auto 0 0 5.5rem;padding-bottom:1.25rem}
 }
 [data-kb] .g-compose{bottom:var(--kb);padding-bottom:.5rem}
+/* What gets the focus stands above the line, not behind it */
+html:has(.g-compose){scroll-padding-bottom:calc(var(--compose,4.75rem) + .5rem)}
+@media (max-width:699.98px){html:has(.g-compose){scroll-padding-bottom:calc(4rem + env(safe-area-inset-bottom,0px) + var(--compose,4.75rem) + .5rem)}}
 /* While an answer is written. Only with an AI key */
 .g-wait{grid-template-columns:auto 1fr auto;align-items:center;max-width:none}
 /* A toast stands above the line, however tall it has grown */

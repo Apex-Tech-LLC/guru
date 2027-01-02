@@ -62,6 +62,7 @@ function historyOf(messages: ChatMessage[]): Turn[] {
 /** The strictest way to speak about the people of a question. */
 const framingOf = (data: AppData, ids: string[]) => ids.some(id => framingFor(data.people.find(p => p.id === id)?.role) === 'workplace') ? 'workplace' as const : 'platonic' as const
 
+const DANGER = 'When somebody may be in danger or may hurt themselves, answer with the one word DANGER and nothing else.'
 const RULES = [
   'You are GURU, a calm and practical guide for days, hours and people.',
   'Answer the question in at most 80 words of plain English, without lists.',
@@ -70,13 +71,14 @@ const RULES = [
   'Say nothing about the law, taxes, what to buy or illness.',
   'About people from work, say nothing about love or romance.',
   'Use "they" for a person, unless a pronoun is given below.',
-  'When somebody may be in danger or may hurt themselves, answer with the one word DANGER and nothing else.',
+  DANGER,
 ]
 const WRITE_RULES = [
   'You are GURU. Write only the message that the user can send, in at most 60 words of plain English, in the user\'s own voice.',
   'Write no greeting to GURU and no explanation. Use only what stands below.',
   'Say nothing about what somebody else thinks or feels. About people from work, say nothing about love or romance.',
   'Use "they" for a person, unless a pronoun is given below.',
+  DANGER,
 ]
 
 /** Everything that is sent, as text: what the service is told and the conversation. A test reads this to see what leaves the phone. */
@@ -98,14 +100,15 @@ export function promptFor({ question, history, understood, reply, data, now }: Q
   for (const id of ids) {
     const p = data.people.find(x => x.id === id)!, r = personReading(data, id, now)
     lines.push(`Person: ${p.name}, ${ROLE_LABEL[p.role]}.${p.pronoun ? ` Pronoun: ${p.pronoun}.` : ''}`)
-    for (const row of r?.rows ?? []) lines.push(`How to work with ${firstName(p.name)}: ${row.title}. ${row.text}`)
+    // For a message the answer goes to that person, so everything the user wrote about them stays here.
+    for (const row of r?.rows ?? []) if (!write || !row.id.startsWith('manual-')) lines.push(`How to work with ${firstName(p.name)}: ${row.title}. ${row.text}`)
     if (r?.keep) lines.push(r.keep)
-    // What comes back goes to that person, so what the user wrote stays here.
     if (write) continue
     for (const note of p.notes.slice(-5)) lines.push(`The user's note about ${firstName(p.name)}: ${note.text}`)
     for (const item of p.followUps.filter(x => !x.doneAt).slice(0, 5)) lines.push(`Open with ${firstName(p.name)}: ${item.text}`)
   }
-  const rules = (write ? WRITE_RULES : RULES).concat(write || astro ? [] : ['Use no words from astrology.'])
+  // An answer about the user's own chart names its signs, so the service may as well.
+  const rules = (write ? WRITE_RULES : RULES).concat(write || astro || abilityOf(understood) === 'charts' ? [] : ['Use no words from astrology.'])
   return { system: `${rules.join('\n')}\n\n${lines.join('\n')}`, turns: [...historyOf(history), { role: 'user', text: question }] }
 }
 
@@ -133,8 +136,8 @@ export function cleanAnswer(raw: string, { understood, reply, data }: Pick<Quest
 
 // ---------- one request to each kind of service ----------
 
-/** The request for one model. The key goes into a header, never into an address. No `temperature`, `top_p` or `top_k`, and little thinking. */
-export function requestFor(ai: Service, model: string, { system, turns }: Prompt): { url: string; init: RequestInit } {
+/** The request for one model. The key goes into a header, never into an address. No `temperature`, `top_p` or `top_k`, and little thinking, unless `plain`. */
+export function requestFor(ai: Service, model: string, { system, turns }: Prompt, plain = false): { url: string; init: RequestInit } {
   if (ai.kind === 'gemini') return {
     url: `${GOOGLE}/${encodeURIComponent(model)}:generateContent`,
     init: {
@@ -142,7 +145,7 @@ export function requestFor(ai: Service, model: string, { system, turns }: Prompt
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents: turns.map(t => ({ role: t.role === 'user' ? 'user' : 'model', parts: [{ text: t.text }] })),
-        generationConfig: { thinkingConfig: { thinkingLevel: 'low' } },
+        ...(plain ? {} : { generationConfig: { thinkingConfig: { thinkingLevel: 'low' } } }),
       }),
     },
   }
@@ -151,7 +154,7 @@ export function requestFor(ai: Service, model: string, { system, turns }: Prompt
     url: `${(other ? ai.baseUrl! : OPENAI).replace(/\/+$/, '')}/chat/completions`,
     init: {
       method: 'POST', headers: { 'content-type': 'application/json', ...(ai.key ? { authorization: `Bearer ${ai.key}` } : {}) },
-      body: JSON.stringify({ model, messages: [{ role: 'system', content: system }, ...turns.map(t => ({ role: t.role, content: t.text }))], ...(other ? {} : { reasoning_effort: 'low' }) }),
+      body: JSON.stringify({ model, messages: [{ role: 'system', content: system }, ...turns.map(t => ({ role: t.role, content: t.text }))], ...(other || plain ? {} : { reasoning_effort: 'low' }) }),
     },
   }
 }
@@ -190,10 +193,15 @@ async function once(ai: Service, model: string, prompt: Prompt, signal: AbortSig
   const timer = setTimeout(() => { timedOut = true; inner.abort() }, seconds * 1000)
   try {
     if (signal?.aborted) return { kind: 'aborted' }
-    const { url, init } = requestFor(ai, model, prompt)
-    const response = await fetch(url, { ...init, signal: inner.signal })
+    const ask = (plain: boolean) => { const { url, init } = requestFor(ai, model, prompt, plain); return fetch(url, { ...init, signal: inner.signal }) }
+    let response = await ask(false)
     if (response.ok) return { kind: 'ok', text: await reads(ai, response) }
     if (await wrongKey(ai, response)) return { kind: 'key' }
+    // A model that does not know how to think only a little says 400. It is asked once more without that.
+    if (response.status === 400 && !isOther(ai)) {
+      response = await ask(true)
+      if (response.ok) return { kind: 'ok', text: await reads(ai, response) }
+    }
     return [400, 403, 404, 429].includes(response.status) ? { kind: 'skip', status: response.status } : { kind: 'down' }
   } catch {
     return timedOut ? { kind: 'slow' } : signal?.aborted ? { kind: 'aborted' } : offline() ? { kind: 'offline' } : { kind: 'down' }
