@@ -1,0 +1,21 @@
+after	question	intent	people	when	purpose	text	more
+-	How does Minh like to be asked?	person	~Minh	-	-	-	situation=ask
+How does Minh like to be asked?	Minh Pham	person	minh-pham	-	-	-	situation=ask
+How does Minh like to be asked?	the one called Tran	person	minh	-	-	-	situation=ask
+How does Minh like to be asked?	How is tomorrow?	day	-	2027-01-08	-	-	-
+-	When should I ask Minh for a loan?	best-time	~Minh	-	ask || sign	ask Minh for a loan	-
+When should I ask Minh for a loan?	Minh Tran	best-time	minh	-	ask || sign	ask Minh for a loan	-
+-	Lunch with Minh tomorrow at noon	meeting	~Minh	2027-01-08T12:00	-	Lunch with Minh tomorrow at noon	-
+Lunch with Minh tomorrow at noon	Minh Pham	meeting	minh-pham	2027-01-08T12:00	-	Lunch with Minh tomorrow at noon	-
+-	Note on Minh Tran: likes green tea	note	minh	-	-	likes green tea	-
+-	Minh Pham's birthday is June 12	date	minh-pham	2027-06-12	-	-	what=birthday
+@linh	how does she like to be asked	person	linh	-	-	-	situation=ask
+@linh	when should I call?	best-time	linh	-	together || -	*	-
+@linh	what did I write down	known	linh	-	-	-	-
+@linh	when is her birthday	birthday	linh	-	-	-	-
+@linh	write a birthday message	say	linh	-	-	-	message=birthday
+@linh	note: moving in March	note	linh	2027-03-01	-	moving in March	-
+@dana	what if she says no	person	dana	-	-	-	situation=disagree
+@dana	what is open	open	dana	-	-	-	-
+@dana	When should I ask Priya for help?	best-time	priya	-	ask	ask Priya for help	-
+@dana	How is next week?	day	*	2027-01-11..2027-01-17	-	-	-

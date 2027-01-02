@@ -47,6 +47,12 @@ export const english: Table = {
     aest: 10,
   },
   syntax: {
+    nameChoice: list('the one called|the one named|the person called|the person named'),
+    newPersonTail: list('my new|new coworker|new friend|new person'),
+    personAt: list('angry at|mad at|annoyed at|furious at|upset at'),
+    modalNames: list('will|may'),
+    modalSubject: list('i|you|he|she|we|they|it|there'),
+    firstPerson: ['i'],
     rangeKeep: ['or', 'to'],
     openWords: list(
       'an|at|to|on|in|do|go|no|so|me|he|be|my|by|buy|try|the|then|them|than|that|not|can|man|men|ten|pen|tin' +
@@ -161,9 +167,9 @@ export const english: Table = {
     placeStop: list('with|at|on|in|tomorrow|today|about|for|next|last|this'),
     nameBlock: list('the|a|an|my|our|your|his|her|their|this|that'),
     pronoun: list('me|you|him|her|us|them'),
-    nameAfter: list('about|for|re|on'),
+    nameAfter: list('about|for|re|on|i|we|you|he|she|they'),
     namePrompt: list('with|w|w/|and|&|+'),
-    nameVerb: list('to|for'),
+    nameVerb: list('to|for|tell'),
     nameThinking: list('like|want|say|think|feel|need'),
     moveVerb: list('push|move|moved|reschedule|change|switch|delay|postpone|prepone|shift|bring forward'),
     moveTo: ['to'],
@@ -197,7 +203,7 @@ export const english: Table = {
     products: list('google|google calendar|iphone|outlook|gmail|excel|facebook|tiktok|amazon|uber'),
     personPredicate: list('is|was|has|hates|wants|likes|loves|needs|said|says|feels|thinks|prefers|works|lives'),
     unknownVerb: ['add'],
-    noUnknown: list('the|my|our|a|an|it|hr|vpn|mum|family'),
+    noUnknown: list('i|the|my|our|a|an|it|hr|vpn|mum|family'),
     address: list('dr|mr|mrs|ms|prof|boss|client|investor|my manager|uncle|aunt|auntie'),
     celebration: list('birthday|bday|party|wedding|anniversary|graduation|farewell'),
     join: list('and|&|with|w'),
