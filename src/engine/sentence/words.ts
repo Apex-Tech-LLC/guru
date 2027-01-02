@@ -123,6 +123,7 @@ export type Table = {
   halves: Record<string, number>
   counts: string[]
   meals: Record<string, [number, number]>
+  occasions: Record<string, 'morning' | 'evening'>
   spans: Record<string, string>
   spanUnits: Record<string, 'week' | 'month' | 'year'>
   lunarMonths: Record<string, number>

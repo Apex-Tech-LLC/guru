@@ -1,4 +1,4 @@
-import type { AppData, Person, Purpose } from '../types'
+import type { AppData, Person, Purpose, Settings } from '../types'
 import { addDays, isoDate, parseIsoDate, startOfDay } from '../engine/dates'
 import { findDates } from '../engine/finddate'
 import { framingFor } from '../engine/framing'
@@ -27,12 +27,15 @@ export function freePart<T extends Taken>(data: AppData, time: T, now: Date): T 
 
 export function goodTimes(data: AppData, day: Date, now: Date, within?: [number, number]): Time[] {
   const limits = within && hourSpan(within).map(h => atHour(day, h))
-  return hoursOf(data, day, now).windows.filter(w => w.kind !== 'careful' && w.end > now
-    && (!limits || w.start >= limits[0] && w.end <= limits[1]))
-    .flatMap(w => { const free = freePart(data, w, now); return free ? [free] : [] })
+  const cut = <T extends Taken>(w: T): T => limits ? { ...w, start: new Date(Math.max(+w.start, +limits[0])), end: new Date(Math.min(+w.end, +limits[1])) } : w
+  return hoursOf(data, day, now).windows.filter(w => w.kind !== 'careful' && w.end > now)
+    .flatMap(w => { const free = freePart(data, cut(w), now); return free ? [free] : [] })
     .sort((a, b) => Number(b.kind === 'best') - Number(a.kind === 'best') || b.level - a.level || +a.start - +b.start)
     .map(({ start, end, kind, level }) => ({ start, end, kind, level }))
 }
+
+/** The days on which people from work can be met. Without fixed work days Monday to Friday stand in. */
+export const workWeek = (settings: Settings): number[] => settings.workdays.length ? settings.workdays : [1, 2, 3, 4, 5]
 
 export function hoursFor(data: AppData, purpose?: Purpose, person?: Person): [number, number] | undefined {
   if (person) return framingFor(person.role) === 'workplace' ? data.settings.workHours : undefined

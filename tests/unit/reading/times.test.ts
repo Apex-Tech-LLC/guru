@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { addDays, isoDate, parseIsoDate } from '../../../src/engine/dates'
 import { atHour } from '../../../src/reading/shared'
-import { freePart, goodTimes, hourOf, hoursFor, rankedDays } from '../../../src/reading/times'
+import { freePart, goodTimes, hourOf, hoursFor, rankedDays, workWeek } from '../../../src/reading/times'
 import { inLosAngeles, NOW, sam } from '../ask/check'
 
 beforeEach(() => inLosAngeles())
@@ -28,6 +28,20 @@ describe('a free hour is useful for the meeting the user wants to make', () => {
     expect(goodTimes(data, parseIsoDate('2027-01-10'), NOW, [8, 20]).map(w => [f(w.start), f(w.end)])).toEqual([['14:00', '16:00'], ['08:10', '08:40']])
     expect(hourOf(data, at(16), 60, NOW).taken).toBe(true)
     expect(hourOf(data, at(3), 60, NOW).kind).toBeNull()
+  })
+  it('cuts a good time at the hours that were asked for, and drops it below half an hour', () => {
+    const data = sam(), f = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+    const inside = (date: string, hours: [number, number]) => goodTimes(data, parseIsoDate(date), NOW, hours).map(w => [f(w.start), f(w.end), w.kind])
+    expect(inside('2027-01-08', [11.5, 14])).toEqual([['13:10', '14:00', 'good']])
+    expect(inside('2027-01-08', [10, 13])).toEqual([['10:20', '10:50', 'best']])
+    expect(inside('2027-01-08', [10.5, 13.5])).toEqual([])
+    expect(inside('2027-01-09', [11.5, 14])).toEqual([])
+    expect(inside('2027-01-10', [18, 22])).toEqual([['21:20', '22:00', 'good']])
+  })
+  it('lets Monday to Friday stand in for work days that are not fixed', () => {
+    expect(workWeek(sam().settings)).toEqual([1, 2, 3, 4, 5])
+    expect(workWeek(sam(d => { d.settings.workdays = [0, 2, 6] }).settings)).toEqual([0, 2, 6])
+    expect(workWeek(sam(d => { d.settings.workdays = [] }).settings)).toEqual([1, 2, 3, 4, 5])
   })
   it('ranks neighbouring days independently and respects work and personal hours', () => {
     const data = sam(), from = parseIsoDate('2027-01-10')

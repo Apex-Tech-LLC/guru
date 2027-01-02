@@ -290,6 +290,7 @@ export const vietnamese: Table = {
     'ăn trưa': [11.5, 14],
     'ăn tối': [18, 21],
   },
+  occasions: {},
   spans: aliases({
     'tuần này': 'week',
     'tuần sau|tuần tới': 'week+1',

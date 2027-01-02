@@ -173,7 +173,7 @@ describe('planning from the same day leaf', () => {
       const picks = datePicks(data, { purpose: 'ask', days: 14 }, now)
       expect(picks).toHaveLength(3)
       for (const p of picks) {
-        expect(p.sub).toBe('Steady day'); expect(p.text).not.toContain('Your whole day is strong')
+        expect(p.sub).toMatch(/^Steady day(, best |$)/); expect(p.text).not.toContain('Your whole day is strong')
         checkText(p.text)
       }
       expect(picks[0].text).toContain('though the day itself is ordinary')

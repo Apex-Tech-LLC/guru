@@ -45,7 +45,7 @@ export function answer(u: Understood, data: AppData, now: Date, zone = Intl.Date
     }
   }
   if (u.intent === 'why' && ability === 'help') question = { ...question, intent: 'help', topic: 'about' }
-  if (u.intent === 'other' && u.of && !['best-time', 'good-time', 'reach', 'say'].includes(u.of)) question = { ...question, intent: u.of }
+  if (u.intent === 'other' && u.of && !['best-time', 'good-time', 'reach', 'say', 'meeting'].includes(u.of)) question = { ...question, intent: u.of }
   const span = question.when
   const past = span && (span.to < isoDate(now) || bounds(span).end <= now)
   if (ability === 'day' && u.intent !== 'why') {

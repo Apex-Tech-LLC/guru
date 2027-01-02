@@ -2,6 +2,7 @@
 import { addDays, daysBetween, dayName, isoDate, parseIsoDate, startOfDay } from '../../engine/dates'
 import { framingFor } from '../../engine/framing'
 import { callName, possessive } from '../../engine/names'
+import { activityHours } from '../../engine/sentence/activity'
 import { hourSpan } from '../../engine/tide'
 import { daysSinceContact } from '../../engine/people'
 import { personSigns, personChart } from '../../engine/synastry'
@@ -16,7 +17,7 @@ import type { Reply, Span, Understood } from '../types'
 export const fold = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase()
 export { cap } from '../../reading/shared'
 import { cap } from '../../reading/shared'
-import type { Time } from '../../reading/times'
+import { hoursFor, type Time } from '../../reading/times'
 import { listOf } from '../../screens/me/say'
 import { addRow } from './who'
 
@@ -229,6 +230,13 @@ export function purposeOf(u: Understood, data: AppData): string {
   const personal = !['sign', 'launch', 'travel'].includes(u.purpose)
   return purposeWords(u.purpose, personal ? name : undefined)
 }
+
+/** The hours of what takes place: lunch is at lunch time. Null when it can be at any hour. */
+export const ownHours = (u: Understood, data: AppData): [number, number] | null => activityHours(u.text ?? '', data.settings.waking)
+
+/** The hours in which GURU may recommend a time: those of what takes place, else those of the purpose or the person. */
+export const offerHours = (u: Understood, data: AppData, person?: Person): [number, number] | undefined =>
+  ownHours(u, data) ?? hoursFor(data, u.purpose, person)
 
 export const pickOf = (w: Time, text?: string): ChatPick => ({
   date: isoDate(w.start),
