@@ -12,6 +12,11 @@ import { whoIsMeant } from './answers/who'
 import { bounds } from './answers/agenda'
 
 export const ANSWERS: Answers<Ability> = { ...days, ...people, ...write, ...memory, ...talk }
+function peopleNeeded(ability: Ability, u: Understood): number {
+  const person = (ability === 'person' || ability === 'match') && u.topic !== 'animals'
+  const named = ['agenda', 'open', 'birthday', 'prep', 'reach'].includes(ability) && u.unknown.length > 0 && !u.people.length
+  return person || named ? 1 : 0
+}
 
 /** "Why?" and "another one" go to the ability that gave the answer before. */
 export function answer(u: Understood, data: AppData, now: Date, zone = Intl.DateTimeFormat().resolvedOptions().timeZone): Reply {
@@ -25,33 +30,18 @@ export function answer(u: Understood, data: AppData, now: Date, zone = Intl.Date
   if (u.people.length && !question.people.length && !WRITE_INTENTS.includes(ability as never)) {
     return {
       text: 'That person is not in People any more.',
-
       cards: [],
-
-
       replies: nextQuestions([
         { intent: 'reach' },
-
         { intent: 'birthday', next: true },
-
         { intent: 'known' },
-
         { intent: 'agenda' },
-
         { intent: 'day' }
-
       ],
-
         question,
-
         data,
-
         now),
-
-
       topic: question,
-
-
     }
   }
   if (u.intent === 'why' && ability === 'help') question = { ...question, intent: 'help', topic: 'about' }
@@ -74,18 +64,7 @@ export function answer(u: Understood, data: AppData, now: Date, zone = Intl.Date
   const aboutPeople = ['person', 'match', 'prep', 'open', 'birthday', 'reach', 'agenda', 'best-time', 'good-time'].includes(ability)
   if (['day', 'year', 'life'].includes(ability)) question = { ...question, people: [], unknown: [], unsure: [] }
   if (aboutPeople) {
-    const needed = (ability === 'person'
-      || ability === 'match')
-      && question.topic !== 'animals'
-
-      || ['agenda', 'open', 'birthday', 'prep', 'reach'].includes(ability)
-      && question.unknown.length > 0
-
-      && !question.people.length
-
-      ? 1
-
-      : 0
+    const needed = peopleNeeded(ability, question)
     const unclear = whoIsMeant(question, data, now, needed)
     if (unclear) return unclear
     if (question.people.length && !['best-time', 'good-time'].includes(ability)) question = { ...question, unknown: [] }

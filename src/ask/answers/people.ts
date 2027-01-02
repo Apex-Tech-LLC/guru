@@ -165,11 +165,11 @@ const prep: Answer = (u, data, now) => {
   const intro = `${words} ${dayWord(start, data, now, true, true)} at ${hourWord(start, data.settings)}${hour}.`
   const text = prepSentence(u, data, now, start, !!m, intro, block.openers)
   const ids = chosen.attendeeIds.filter(id => data.people.some(p => p.id === id)), primary = block.face?.id ?? ids[0]
-  const nextMeeting = u.next && !u.when
+  const forNextMeeting = u.next && !u.when
   const questions: Question[] = [
     { intent: 'open', people: primary ? [primary] : [] },
-    { intent: 'person', people: primary ? [primary] : [], situation: nextMeeting ? 'cares' : 'disagree' },
-    { intent: 'person', people: primary ? [primary] : [], situation: nextMeeting ? 'disagree' : 'bad-news' }
+    { intent: 'person', people: primary ? [primary] : [], situation: forNextMeeting ? 'cares' : 'disagree' },
+    { intent: 'person', people: primary ? [primary] : [], situation: forNextMeeting ? 'disagree' : 'bad-news' }
   ]
   if (u.when && !at && candidates[1]) {
     const next = new Date(candidates[1].start)
