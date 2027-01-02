@@ -1,11 +1,12 @@
 // What the answers of writing, memory and talk have in common: who is meant, how a day is named, and who GURU suggests.
-import { daysBetween, dayName, isoDate, parseIsoDate } from '../../engine/dates'
+import { addDays, daysBetween, dayName, isoDate, parseIsoDate, startOfDay } from '../../engine/dates'
 import { framingFor } from '../../engine/framing'
 import { callName } from '../../engine/names'
 import { daysSinceContact } from '../../engine/people'
 import { personSigns } from '../../engine/synastry'
 import { formatOf } from '../../lib/format'
 import type { AppData, ChatCard, Meeting, Person } from '../../types'
+import { spanWords } from '../phrase'
 import { nextQuestions, questionFor, type Question } from '../wording'
 import type { Reply, Span, Understood } from '../types'
 
@@ -87,7 +88,24 @@ export function timePerson(data: AppData, now: Date): Person | undefined {
 
 /** "3 January" or "3 January 2026": a day as the user's region writes it, with its year when it is another year. */
 export function dateWord(iso: string, data: AppData, now: Date): string {
-  const day = parseIsoDate(iso)
-  return formatOf(data.settings).day(day, { year: day.getFullYear() !== now.getFullYear() })
+  const day = parseIsoDate(iso), n = daysBetween(now, day)
+  return formatOf(data.settings).day(day, { year: n > 0 ? day.getFullYear() !== now.getFullYear() : n < -365 })
+}
+
+/** A time as `spanWords` says it, but a year that is over only has its year after more than a year. */
+export function spanText(span: Span, data: AppData, now: Date): string {
+  const text = spanWords(span, data, now)
+  return span.to <= isoDate(now) && daysBetween(parseIsoDate(span.from), now) <= 365 ? text.replace(/,? \d{4}/g, '') : text
 }
 export const isToday = (iso: string, now: Date): boolean => iso === isoDate(now)
+
+/** The time of the same kind that holds today: the next questions of "last week" go on with "this week". */
+export function thisSpan(span: Span, data: AppData, now: Date): Span {
+  const today = startOfDay(now), day = isoDate(today)
+  switch (span.kind) {
+    case 'week': { const from = addDays(today, -((today.getDay() - formatOf(data.settings).weekStart + 7) % 7)); return { kind: 'week', from: isoDate(from), to: isoDate(addDays(from, 6)) } }
+    case 'month': { const [y, m] = day.split('-').map(Number); return { kind: 'month', from: `${y}-${String(m).padStart(2, '0')}-01`, to: isoDate(new Date(y, m, 0)) } }
+    case 'year': return { kind: 'year', from: `${day.slice(0, 4)}-01-01`, to: `${day.slice(0, 4)}-12-31` }
+    default: return daySpan(day)
+  }
+}
