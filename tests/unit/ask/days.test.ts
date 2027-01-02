@@ -237,6 +237,18 @@ it('drops stale person references without answering a different question and pre
     expect(spy).toHaveBeenCalledWith(u, data, NOW, expect.any(String)); spy.mockRestore()
   }
 })
+it('keeps weekend alternatives and lunar searches on the requested weekend days (11)', () => {
+  for (const [from, to] of [['2027-01-01', '2027-01-31'], ['2027-02-01', '2027-02-28'], ['2027-03-01', '2027-03-31']]) {
+    const data = sam(), when = { kind: 'weekend' as const, from, to }
+    const first = answer(q('best-time', { when, unit: 'day', purpose: 'travel' }), data, NOW)
+    const next = answer({ ...first.topic, intent: 'other', of: 'best-time' }, data, NOW)
+    for (const card of next.cards) if (card.type === 'dates') for (const pick of card.picks) expect([0, 6]).toContain(parseIsoDate(pick.date).getDay())
+    const moon = answer(q('when-is', { when, topic: 'full-moon' }), data, NOW)
+    for (const card of moon.cards) if (card.type === 'moon-date') expect([0, 6]).toContain(parseIsoDate(card.date).getDay())
+    if (from === '2027-01-01') expect(moon.text).toBe('No full moon falls in that time.')
+    checkReply(next, data); checkReply(moon, data)
+  }
+})
 it('does not offer saving or alternatives when no time is named or offered (14)', () => {
   const data = fullDay()
   data.meetings = Array.from({ length: 40 }, (_, i) => ({ id: `all-${i}`, title: 'Busy', start: new Date(2027, 0, 7 + i).toISOString(), minutes: 1440, attendeeIds: [] }))

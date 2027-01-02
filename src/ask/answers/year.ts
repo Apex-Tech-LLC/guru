@@ -68,7 +68,8 @@ export const whenIs: Answer = (u, data, now) => {
     else { text = 'I do not have that date yet.'; cards = [{ type: 'rows', items: [{ icon: 'plus', title: 'Add a date', to: { sheet: 'date' } }] }] }
   } else if (u.topic === 'full-moon') {
     const phases = findLunarPhases(toTT(jdFromDate(from)), toTT(jdFromDate(end)), { phases: ['full-moon'] })
-    const first = phases[0]
+    const allowed = u.when ? new Set(daysOf(u.when).map(isoDate)) : undefined
+    const first = phases.find(p => !allowed || allowed.has(isoDate(new Date((p.jdUT - 2440587.5) * 86400000))))
     if (first) day = new Date((first.jdUT - 2440587.5) * 86400000)
     text = day ? `${u.when ? 'The full moon' : 'The next full moon'}${u.when ? ` ${spanWords(u.when, data, now)}` : ''} is ${fullDate(day, data, now, !u.when && day.getFullYear() !== now.getFullYear())}.${Math.abs(dayNumber(day) - dayNumber(now)) >= 2 ? ` ${dateDistance(day, now)}` : ''}` : 'No full moon falls in that time.'
   } else if (u.topic === 'tet' || u.topic === 'mid-autumn') {

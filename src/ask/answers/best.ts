@@ -129,7 +129,7 @@ function another(u: Understood, data: AppData, now: Date): Reply {
   const old = u.offered ?? [], named = !!u.when && u.when.from === u.when.to, clean = { ...u, intent: 'best-time' as const, when: u.when ? { ...u.when, at: undefined, minutes: undefined } : undefined }
   const exclude = (p: ChatPick) => !old.some(o => u.unit === 'day' ? isoDate(new Date(o.at)) === p.date : o.at === p.start || o.meetingId && o.meetingId === p.meetingId)
   const broad = clean.when && clean.when.from !== clean.when.to
-  let picks = (u.people.length === 1 && !missingPerson(u, data).text && u.unit !== 'day' ? sharedPicks(clean, data, now) : broad ? rankedDays(data, { purpose: u.purpose, personId: u.people[0], from: parseIsoDate(clean.when!.from), days: dayNumber(parseIsoDate(clean.when!.to)) - dayNumber(parseIsoDate(clean.when!.from)) + 1 }, now).flatMap(d => d.time ? [pickOf(d.time)] : []) : ownPicks(clean, data, now)).filter(exclude)
+  let picks = (u.people.length === 1 && !missingPerson(u, data).text && u.unit !== 'day' ? sharedPicks(clean, data, now) : broad ? rankedDays(data, { purpose: u.purpose, personId: u.people[0], from: parseIsoDate(clean.when!.from), days: dayNumber(parseIsoDate(clean.when!.to)) - dayNumber(parseIsoDate(clean.when!.from)) + 1 }, now).filter(d => daysOf(clean.when!).some(day => isoDate(day) === d.date)).flatMap(d => d.time ? [pickOf(d.time)] : []) : ownPicks(clean, data, now)).filter(exclude)
   if (!named && !u.when && old.length) {
     const from = addDays(startOfDay(new Date(Math.max(...old.map(o => +new Date(o.at))))), 1)
     picks = (u.people.length === 1 && !missingPerson(u, data).text ? sharedPicks({ ...clean, when: undefined }, data, now, from, 8) : []).filter(exclude)
