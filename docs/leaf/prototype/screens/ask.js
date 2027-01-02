@@ -53,10 +53,10 @@ const plan3 = (kind, text) => `<div class="g-card g-draft"><p class="g-sub">${ki
 S.askwrite = ({ v } = {}) => ({ day: 'thu', v, html: askPage(`<div class="g-talk">
 ${mine('Remind me to call the bank tomorrow at 10')}
 ${says('You will see it tomorrow when you open GURU. I cannot ring at 10, but your calendar can.', timeCard([row({ lead: `<span class="g-start-i">${ic('check')}</span>`, title: 'Call the bank', sub: 'Saved for tomorrow at 10 am', end: ib('add', 'Add to calendar'), tag: 'div' })]))}
-${mine('Lunch with Linh on Saturday at noon')}
-${says('That hour is slow for you, so expect delays. Your best time on Saturday is from 3:30 to 4:30 pm.', v === 'changed' ? '<p class="g-sub">Changed below.</p>' : plan3('Meeting on Saturday, 9 January, 12 to 1 pm', 'Lunch with Linh'))}
+${mine('Walk with Linh on Saturday at noon')}
+${says('That hour is slow for you, so expect delays. Your best time on Saturday is from 3:30 to 4:30 pm.', v === 'changed' ? '<p class="g-sub">Changed below.</p>' : plan3('Meeting on Saturday, 9 January, 12 to 1 pm', 'Walk with Linh'))}
 ${v === 'changed' ? `${mine('Make it 3:30 pm')}
-${says('Done. That is your best time of the day.', plan3('Meeting on Saturday, 9 January, 3:30 to 4:30 pm', 'Lunch with Linh'))}
+${says('Done. That is your best time of the day.', plan3('Meeting on Saturday, 9 January, 3:30 to 4:30 pm', 'Walk with Linh'))}
 ${nextq('Is Sunday better?', 'How does Linh like to be asked?')}` : nextq('Make it 3:30 pm', 'Is Sunday better?')}</div>`) })
 /* What GURU keeps for you: notes as they were typed, goals that can be ticked, and the way to a place in the app */
 S.askmemory = () => ({ day: 'thu', html: askPage(`<div class="g-talk">

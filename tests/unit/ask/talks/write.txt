@@ -57,15 +57,15 @@
 - How is Saturday? | What do I have on Saturday?
 
 # A meeting, and what can be done with its draft
-? Lunch with Linh on Saturday at noon
-= meeting people=linh when=2027-01-09T12:00 text="Lunch with Linh on Saturday at noon"
+? Walk with Linh on Saturday at noon
+= meeting people=linh when=2027-01-09T12:00 text="Walk with Linh on Saturday at noon"
 > That hour is slow for you, so expect delays. Your best time on Saturday is from 3:30 to 4:30 pm.
-+ draft meeting "Lunch with Linh" 2027-01-09 12:00+60 linh
++ draft meeting "Walk with Linh" 2027-01-09 12:00+60 linh
 - Make it 3:30 pm | Is Sunday better?
 ?? Make it 3:30 pm
 = change of=meeting when=2027-01-09T15:30 people=* purpose=* text=*
 > Done. That is your best time of the day.
-+ draft meeting "Lunch with Linh" 2027-01-09 15:30+60 linh
++ draft meeting "Walk with Linh" 2027-01-09 15:30+60 linh
 ! replace-draft
 - Is Sunday better? | How does Linh like to be asked?
 ?? Save it
@@ -73,27 +73,57 @@
 > Saved.
 ! save-draft
 
-? Lunch with Linh on Saturday at noon
-= meeting people=linh when=2027-01-09T12:00 text="Lunch with Linh on Saturday at noon"
+? Walk with Linh on Saturday at noon
+= meeting people=linh when=2027-01-09T12:00 text="Walk with Linh on Saturday at noon"
 > That hour is slow for you, so expect delays. Your best time on Saturday is from 3:30 to 4:30 pm.
-+ draft meeting "Lunch with Linh" 2027-01-09 12:00+60 linh
-- Make it 3:30 pm | Is Sunday better?
-?? Is Sunday better?
-= good-time people=linh when=2027-01-10 text="Lunch with Linh"
-> Sunday is a steady day too. No hour stands out for both of you, but from 2:50 to 3:50 pm is the best of it.
-+ dates - linh "Lunch with Linh"
-  2027-01-10 14:50-15:50 even
-- How is Sunday? | How does Linh like to be asked? | What do I have on Sunday?
-
-? Lunch with Linh on Saturday at noon
-= meeting people=linh when=2027-01-09T12:00 text="Lunch with Linh on Saturday at noon"
-> That hour is slow for you, so expect delays. Your best time on Saturday is from 3:30 to 4:30 pm.
-+ draft meeting "Lunch with Linh" 2027-01-09 12:00+60 linh
++ draft meeting "Walk with Linh" 2027-01-09 12:00+60 linh
 - Make it 3:30 pm | Is Sunday better?
 ?? cancel that
 = drop of=meeting people=* when=* purpose=* text=*
 > Not saved.
 ! drop-draft
+
+? Lunch with Linh on Saturday at noon
+= meeting people=linh when=2027-01-09T12:00 text="Lunch with Linh on Saturday at noon"
+> That hour is slow for you, so expect delays. It is easier from 1:10 to 2 pm.
++ draft meeting "Lunch with Linh" 2027-01-09 12:00+60 linh
+- Make it 1:10 pm | Is Sunday better?
+?? Make it 1:10 pm
+= change of=meeting when=2027-01-09T13:10 people=* purpose=* text=*
+> Done. That hour is easier for you.
++ draft meeting "Lunch with Linh" 2027-01-09 13:10+60 linh
+! replace-draft
+- Is Sunday better? | How does Linh like to be asked?
+
+? Lunch with Linh on Saturday at noon
+= meeting people=linh when=2027-01-09T12:00 text="Lunch with Linh on Saturday at noon"
+> That hour is slow for you, so expect delays. It is easier from 1:10 to 2 pm.
++ draft meeting "Lunch with Linh" 2027-01-09 12:00+60 linh
+- Make it 1:10 pm | Is Sunday better?
+?? Is Sunday better?
+= good-time people=linh when=2027-01-10 text="Lunch with Linh"
+> Sunday is a steady day too. No hour stands out for both of you, but from 1 to 2 pm is the best of it.
++ dates - linh "Lunch with Linh"
+  2027-01-10 13:00-14:00 even
+- How is Sunday? | How does Linh like to be asked? | What do I have on Sunday?
+
+? Dinner with Linh at 7 tomorrow
+= meeting people=linh when=2027-01-08T19:00 text="Dinner with Linh at 7 tomorrow"
+> That works. It is an ordinary hour for you.
++ draft meeting "Dinner with Linh" 2027-01-08 19:00+60 linh
+- How does Linh like to be asked? | How is tomorrow? | What is planned tomorrow?
+
+? Lunch with Linh tomorrow
+= meeting people=linh when=2027-01-08 text="Lunch with Linh tomorrow"
+> You gave no hour, so I chose 1:10 pm. That is a good hour for you.
++ draft meeting "Lunch with Linh" 2027-01-08 13:10+60 linh
+- What is planned tomorrow? | How is tomorrow? | How does Linh like to be asked?
+
+? Dinner with Mom on Sunday
+= meeting people=mom when=2027-01-10 text="Dinner with Mom on Sunday"
+> You gave no hour, so I chose 6 pm.
++ draft meeting "Dinner with Mom" 2027-01-10 18:00+60 mom
+- What do I have on Sunday? | How is Sunday? | How does Mom like to be asked?
 
 ? Save it
 = save
@@ -258,7 +288,7 @@
 = other of=say people=priya message=no
 > Here is another one.
 + words priya "Sorry, Priya. I can't do this one."
-- Make it softer | Make it shorter
+- Make it softer
 
 ? say sorry to Mom for missing her call
 = say people=mom message=sorry text=*
