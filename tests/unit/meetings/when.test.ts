@@ -259,6 +259,6 @@ it('reads Ask command clauses, recipients, feelings, choices and capitals at the
   expect(readWhen('Thursday morning', input).daySaid).toBe(true)
   for (const line of ['add Tom Carter, my new coworker', 'add tom carter, my new coworker', 'ADD TOM CARTER, MY NEW COWORKER']) expect(readPeople(line, input).unknown.map(x => x.toLowerCase())).toEqual(['tom carter'])
   expect(readPeople('minh da di bo', input).ids).toEqual([])
-  expect(readPeople('Minh đã đi bộ', input).ids).toEqual(['minh'])
+  expect(readPeople('Minh đã đi bộ', input).ambiguous).toEqual([{ name: 'Minh', ids: ['minh', 'minh-pham'] }])
   expect(wordOwners('SEE DANA AT NOON', input, true).map(word => word.text).join(' ')).toBe('SEE DANA AT NOON')
 })
