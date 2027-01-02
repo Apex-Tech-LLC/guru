@@ -51,6 +51,7 @@ export function personQuestion(u: Understood, data: AppData, now: Date): Questio
 }
 export function timeNext(u: Understood, data: AppData, now: Date, picks: ChatPick[]): Question[] {
   const first = picks[0], day = first ? parseIsoDate(first.date) : now, title = titleFor(u, data), named = !!u.when && u.when.from === u.when.to
+  if (!first) return [{ intent: 'agenda', when: u.when }, ...(u.people.length === 1 ? [personQuestion(u, data, now)] : []), { intent: 'day', when: daySpan(addDays(now, 1)) }, { intent: 'help' }]
   const days = u.unit === 'day' || u.of !== 'good-time' && !!u.purpose && ['sign', 'launch', 'travel', 'start', 'first-meeting'].includes(u.purpose) && !u.people.length
   const more: Question = { intent: 'other', of: 'best-time', ...(days ? { unit: 'day' } : {}) }, save: Question = { intent: 'save', of: 'best-time' }
   if (!title) return [{ intent: 'why', of: 'best-time', again: true }, { intent: 'best-time', when: daySpan(addDays(day, 1)) }, { intent: 'agenda', when: daySpan(day) }]
