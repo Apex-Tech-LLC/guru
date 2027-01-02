@@ -28,6 +28,10 @@ describe('the hours in which GURU recommends a time', () => {
     expect(offerHours(asked({ purpose: 'together' }), data, person('linh'))).toBeUndefined()
     expect(offerHours(asked({ text: 'a run' }), data)).toBeUndefined()
   })
+  it('keeps an activity in the part of the day that was asked about', () => {
+    expect(offerHours(asked({ text: 'lunch', when: { kind: 'day', from: '2027-01-11', to: '2027-01-11', part: 'afternoon' } }), data)).toEqual([12, 14])
+    expect(offerHours(asked({ text: 'standup', when: { kind: 'day', from: '2027-01-11', to: '2027-01-11', part: 'afternoon' } }), data)).toEqual([12, 12])
+  })
 })
 
 const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ')
@@ -93,6 +97,15 @@ describe('hours and days as the user asks about them', () => {
       expect(picksOf(reply)[0]).toMatchObject({ kind: 'good', text: 'Good for both of you' })
     }
   })
+  it('judges a shared yes over the free part that will stand in its card (1,21)', () => {
+    for (const minute of [40, 45]) {
+      const data = sam(d => { d.meetings.push({ id: 'next', title: 'Next', start: `2027-01-08T15:${minute}:00-08:00`, minutes: 15, attendeeIds: [] }) })
+      const reply = answer(question({ intent: 'good-time', people: ['dana'], when: day('2027-01-08', '15:00'), purpose: 'ask' }), data, NOW)
+      expect(reply.text).toBe('Yes, that is a good hour for both of you.')
+      expect(reply.topic.offered?.[0].minutes).toBe(minute)
+      expect(picksOf(reply)[0].kind).toBe('good')
+    }
+  })
   it('uses for it only for activities with hours, and keeps ordinary shared explanations true (11, why)', () => {
     for (const text of ['coffee', 'a walk', 'a call', 'a run']) {
       const u = question({ text, when: day('2027-01-08'), purpose: 'together' }), reply = answer(u, sam(), NOW)
@@ -110,6 +123,15 @@ describe('hours and days as the user asks about them', () => {
       const data = sam(d => { d.meetings.push({ id: 'lunch', title: 'Lunch', start: `${date}T11:30:00-08:00`, minutes: 150, attendeeIds: [] }) })
       const reply = answer(question({ intent: 'good-time', text: 'lunch', when: day(date) }), data, NOW)
       expect(plain(reply.text)).toBe(`${prefix} Your next good time for it is on Wednesday from 12:50 to 2 pm.`)
+    }
+  })
+  it('does not call a clock mismatch or an empty activity window taken (18)', () => {
+    for (const tz of ['Asia/Tokyo', 'Europe/London']) {
+      const data = sam(d => { d.settings.workHours = [9, 10]; d.people.find(p => p.id === 'dana')!.lives = { name: tz, lat: 35, lon: 139, tz } })
+      for (const intent of ['best-time', 'good-time'] as const) {
+        const reply = answer(question({ intent, people: ['dana'], when: day('2027-01-08') }), data, NOW)
+        expect(reply.text).not.toContain('taken')
+      }
     }
   })
   it('keeps an asked hour alone when there is no shared alternative (22)', () => {
@@ -156,10 +178,14 @@ describe('hours and days as the user asks about them', () => {
       let data = sam(), reply = answer(question(fieldsOf), data, NOW)
       const seen = new Set(reply.topic.offered?.map(o => label === 'Another day' ? isoDate(new Date(o.at)) : o.at))
       for (let n = 0; n < 12; n++) {
+        const previous = picksOf(reply)[0], original = fieldsOf.when
         data = talked(data, n ? label : 'When?', reply)
         const u = understand(label, contextOf(data, NOW, 'America/Los_Angeles'))
         if (label === 'Another day') expect(u.unit).toBe('day')
         reply = answer(u, data, NOW)
+        if (previous && original && (previous.date < original.from || previous.date > original.to)) {
+          expect(reply.text).not.toMatch(/only good one|all the good ones/)
+        }
         const first = picksOf(reply)[0]
         if (!first) { expect(reply.text).toBe('No other good time stands out.'); break }
         const key = label === 'Another day' ? first.date : first.start!

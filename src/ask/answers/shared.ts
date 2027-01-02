@@ -236,8 +236,14 @@ export function purposeOf(u: Understood, data: AppData): string {
 export const ownHours = (u: Understood, data: AppData): [number, number] | null => activityHours(u.text ?? '', data.settings.waking)
 
 /** The hours in which GURU may recommend a time: those of what takes place, else those of the purpose or the person. */
-export const offerHours = (u: Understood, data: AppData, person?: Person): [number, number] | undefined =>
-  ownHours(u, data) ?? hoursFor(data, u.purpose, person)
+export function offerHours(u: Understood, data: AppData, person?: Person): [number, number] | undefined {
+  const hours = ownHours(u, data), part = u.when?.part
+  if (!hours) return hoursFor(data, u.purpose, person)
+  if (!part) return hours
+  const limits = { morning: [0, 12], midday: [11, 14], afternoon: [12, 18], evening: [18, 24] }[part]
+  const from = Math.max(hours[0], limits[0])
+  return [from, Math.max(from, Math.min(hours[1], limits[1]))]
+}
 
 export const pickOf = (w: Time, text?: string): ChatPick => ({
   date: isoDate(w.start),

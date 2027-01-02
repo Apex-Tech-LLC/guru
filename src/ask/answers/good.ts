@@ -28,7 +28,7 @@ export function exactShared(u: Understood, data: AppData, now: Date, start: Date
   const kind = hourOf(data, start, minutes, now).kind
   if (!kind || kind === 'careful') return false
   const work = framingFor(p.role) === 'workplace', end = new Date(+start + minutes * 60000)
-  if (work && !workWeek(data.settings).includes(start.getDay()) && !u.when?.at) return false
+  if (work && !workWeek(data.settings).includes(start.getDay())) return false
   const hours: [number, number] = [start.getHours() + start.getMinutes() / 60, end.getHours() + end.getMinutes() / 60]
   const windows = sharedTimes({ chart: r.chart, place: r.place },
     { chart: certainChart(raw, p.birth!), place: p.lives, hours: [8, 21], weekdays: undefined },
@@ -155,7 +155,8 @@ const wholeDay: Answer = (u, data, now) => {
     picks = nextGood(u, data, now, addDays(day, 1))
     const raw = goodTimes({ ...data, meetings: [] }, day, startOfDay(day), offerHours(u, data, person))
     const over = raw.length > 0 && raw.every(w => w.end <= now)
-    const taken = raw.some(w => w.end > now), subject = cap(bareDay(day, data, now))
+    const taken = raw.some(w => w.end > now) && !goodTimes(data, day, now, offerHours(u, data, person)).length
+    const subject = cap(bareDay(day, data, now))
     const ending = over ? `its good hours are over` : taken ? 'your good hours are taken' : 'no hour stands out'
     const join = over ? r.quality === 'strong' ? ', but' : ', and' : taken ? ', and' : ', but'
     let text = `${subject} is a ${r.quality} day${join} ${ending}.`
@@ -235,12 +236,15 @@ export const goodTime: Answer = (u, data, now, zone) => {
   const missing = missingPerson(u, data), hour = hourOf(data, start, minutes, now)
   const end = hour.end
   if (end <= now) return pastHour(u, data, now)
+  const busy = takenTimes(data).filter(b => b.start < end && b.end > start).sort((a, b) => +a.start - +b.start)[0]
+  const freeEnd = busy ? new Date(Math.min(+end, +busy.start)) : end, freeStart = new Date(Math.max(+start, +now))
   const p = u.people.length === 1 ? data.people.find(p => p.id === u.people[0]) : undefined
   const own = goodTimes(data, start, now, offerHours(u, data, p))
   const sharedDay = p && !missing.text ? sharedChoices(sharedSearch({ ...u, when: daySpan(start) }, data, now)).filter(p => p.kind === 'good') : []
   const shared = sharedDay.length ? sharedDay : p && !missing.text
     ? sharedChoices(sharedSearch({ ...u, when: undefined }, data, now, addDays(startOfDay(start), 1), 8)).filter(p => p.kind === 'good') : []
-  const both = exactShared(u, data, now, start, minutes)
+  const freeMinutes = (+freeEnd - +freeStart) / 60000
+  const both = freeMinutes >= 30 && hour.kind !== 'careful' && exactShared(u, data, now, freeStart, freeMinutes)
   const alternative = hour.taken ? own.find(w => w.kind === hour.kind) ?? own[0] : own[0]
   const after = new Date(Math.max(+now, +addDays(startOfDay(start), 1)))
   const better = p && !missing.text ? shared[0] : (alternative && pickOf(alternative)) ?? nextGood(u, data, now, after)[0]
@@ -250,8 +254,6 @@ export const goodTime: Answer = (u, data, now, zone) => {
     : shared.length ? shared : ownPicks({ ...u, when: undefined }, data, now)
   const meeting = meetingFirst(u, data, now, meetingPicks, u.when ?? span)
   if (meeting) return meeting
-  const busy = takenTimes(data).filter(b => b.start < end && b.end > start).sort((a, b) => +a.start - +b.start)[0]
-  const freeEnd = busy ? new Date(Math.min(+end, +busy.start)) : end, freeStart = new Date(Math.max(+start, +now))
   const askedWindow = { start: freeStart, end: freeEnd, kind: both ? 'good' as const : hour.kind ?? 'even', level: 0 }
   const asked: ChatPick = pickOf(askedWindow, both ? 'Good for both of you' : undefined)
   if (!hour.kind) {

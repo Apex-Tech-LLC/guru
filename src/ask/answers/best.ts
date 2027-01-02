@@ -65,8 +65,10 @@ import { meetingFirst } from './good'
 
 function another(u: Understood, data: AppData, now: Date): Reply {
   const old = u.offered ?? [], single = u.when?.from === u.when?.to
-  const goodInSpan = old.filter(o => u.when && isoDate(new Date(o.at)) >= u.when.from && isoDate(new Date(o.at)) <= u.when.to
-    && offeredGood(u, data, now, o.at, o.minutes))
+  const latest = old[0] && isoDate(new Date(old[0].at))
+  const stillInside = latest && u.when && latest >= u.when.from && latest <= u.when.to
+  const goodInSpan = stillInside ? old.filter(o => isoDate(new Date(o.at)) >= u.when!.from
+    && isoDate(new Date(o.at)) <= u.when!.to && offeredGood(u, data, now, o.at, o.minutes)) : []
   let picks = u.when && goodInSpan.length ? remaining(u, data, now, { ...u.when, at: undefined, minutes: undefined }) : []
   let prefix = ''
   if (!picks.length) {
@@ -146,14 +148,14 @@ export function noWorkReply(u: Understood, data: AppData, now: Date): Reply | nu
 
 export function activityFallback(u: Understood, data: AppData, now: Date): ChatPick | null {
   if (u.people.length === 1 && !missingPerson(u, data).text || !u.when || u.when.from !== u.when.to) return null
-  const hours = ownHours(u, data)
+  const hours = ownHours(u, data) && offerHours(u, data)
   if (!hours) return null
   const time = ordinaryPart(data, parseIsoDate(u.when.from), now, hours)
   return time ? pickOf(time) : null
 }
 
 export function ordinaryWords(u: Understood, data: AppData, now: Date, first: ChatPick, named = true): string {
-  const day = new Date(first.start!), end = new Date(first.end!), hours = ownHours(u, data)!
+  const day = new Date(first.start!), end = new Date(first.end!), hours = offerHours(u, data)!
   const startHour = day.getHours() + day.getMinutes() / 60, endHour = end.getHours() + end.getMinutes() / 60
   const all = startHour === hours[0] && endHour === hours[1] || +day === +now && endHour === hours[1]
   const when = named ? ` ${spanWords(u.when!, data, now)}` : ''
@@ -176,7 +178,12 @@ function noTimePrefix(u: Understood, data: AppData, now: Date, day: Date, over: 
     }
   }
   if (isoDate(day) === isoDate(now)) return 'No good hour is left today. '
-  return `Your good hours ${dayWord(day, data, now, true, true)} are taken. `
+  const person = data.people.find(p => p.id === u.people[0]), within = offerHours(u, data, person)
+  const raw = goodTimes({ ...data, meetings: [] }, day, startOfDay(day), within)
+  if (raw.length && !goodTimes(data, day, now, within).length) {
+    return `Your good hours ${dayWord(day, data, now, true, true)} are taken. `
+  }
+  return `${cap(bareDay(day, data, now))} is a ${dayReading(data, day, now).quality} day, but no hour stands out. `
 }
 
 function bestSentence(u: Understood, data: AppData, now: Date, picks: ChatPick[], prefix: string, earlierShared = false): string {
