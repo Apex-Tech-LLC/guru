@@ -27,6 +27,7 @@ import { tell } from '../../lib/tell'
 import type { SheetProps } from '../../lib/sheet'
 import type { KeepDate } from '../../types'
 import { focusMissing } from '../../lib/focus'
+import { draftAt, settleDraft } from '../../ask/cards'
 import { enterSave, Mini } from './helpers'
 import '../../styles/screens/plan.css'
 export const lunarMonths = [
@@ -48,17 +49,23 @@ export default function DateSheet({ id, values, close }: SheetProps) {
   const data = useApp(),
     now = useNow(),
     [opened] = useState(() => data.dates.find((d) => d.id === id)),
+    // "Change" on a card of Ask: the sheet starts from what the card proposed, as long as the card is still open.
+    [proposed] = useState(() => {
+      const card = id ? null : draftAt(data, values.card)
+      return card?.kind === 'date' ? card : null
+    }),
     initial = {
-      title: opened?.title ?? '',
-      calendar: opened?.calendar ?? 'solar',
-      month: opened?.month ?? now.getMonth() + 1,
-      day: opened ? String(opened.day) : '',
-      leap: !!opened?.leap,
+      title: opened?.title ?? proposed?.title ?? '',
+      calendar: opened?.calendar ?? proposed?.calendar ?? 'solar',
+      month: opened?.month ?? proposed?.month ?? now.getMonth() + 1,
+      day: opened ? String(opened.day) : proposed ? String(proposed.day) : '',
+      leap: !!(opened?.leap ?? proposed?.leap),
       personId:
         opened?.personId ??
+        (data.people.some((p) => p.id === proposed?.personId) ? proposed?.personId : undefined) ??
         (data.people.some((p) => p.id === values.with) ? values.with : ''),
     }
-  const [draft, set, clear, left] = useDraft(`date:${id ?? 'new'}`, initial),
+  const [draft, set, clear, left] = useDraft(`date:${proposed ? values.card : id ?? 'new'}`, initial),
     [tried, attempt] = useState(false),
     [picking, pick] = useState(false),
     [error, fail] = useState(''),
@@ -113,6 +120,7 @@ export default function DateSheet({ id, values, close }: SheetProps) {
           )
         : addDate(input)
     if (result.ok) {
+      if (proposed) settleDraft(values.card, result.value as string)
       clear()
       close()
     } else fail(result.message)

@@ -4,6 +4,7 @@ import type { Person } from '../../types'
 import { addPerson, updatePerson } from '../../state/actions'
 import { useDraft } from '../../state/drafts'
 import { useApp } from '../../state/store'
+import { draftAt, settleDraft } from '../../ask/cards'
 import { goTo, readRoute } from '../../router'
 import { fold } from '../../engine/places'
 import { readNow, useNow } from '../../lib/now'
@@ -20,9 +21,14 @@ function Editor({ person, values, close }: { person: Person | undefined; values:
   const data = useApp(), now = useNow()
   const [opened] = useState(() => formOf(person, values.name?.trim() ?? ''))
   // Each name has its own draft, so an interrupted Kim never turns up in the form for Tom.
-  const [key] = useState(() => person ? `person:${person.id}` : opened.name ? `person:new:${fold(opened.name)}` : 'person:new')
-  const [draft, setForm, clear, left] = useDraft<PersonForm>(key, opened)
-  const form: PersonForm = { ...opened, ...draft }
+  // "Change" on a card of Ask: the birthday starts as the card proposed it, as long as the card is still open.
+  const [proposed] = useState(() => {
+    const card = person ? draftAt(data, values.card) : null
+    return card?.kind === 'birthday' && card.personId === person?.id ? { ...opened, birthday: `${card.year ? `${String(card.year).padStart(4, '0')}-` : '--'}${String(card.month).padStart(2, '0')}-${String(card.day).padStart(2, '0')}` } : null
+  })
+  const [key] = useState(() => proposed ? `person:${values.card}` : person ? `person:${person.id}` : opened.name ? `person:new:${fold(opened.name)}` : 'person:new')
+  const [draft, setForm, clear, left] = useDraft<PersonForm>(key, proposed ?? opened)
+  const form: PersonForm = { ...(proposed ?? opened), ...draft }
   const [tried, setTried] = useState(false), [wrong, setWrong] = useState<string | null>(null)
   const role = useRef<HTMLDivElement>(null)
   const set = (patch: Partial<PersonForm>) => setForm({ ...form, ...patch })
@@ -39,9 +45,10 @@ function Editor({ person, values, close }: { person: Person | undefined; values:
     if (lack === 'name') return focusMissing(document.querySelector('[role="dialog"]'), 'input')
     if (lack === 'role') return focusMissing(role.current, 'button')
     const at = readNow()
-    if (person && untouched(opened, form, at)) { clear(); close(); return }
+    if (person && untouched(opened, form, at)) { if (proposed) settleDraft(values.card, person.id); clear(); close(); return }
     const result = person ? updatePerson(person.id, toPatch(opened, form, at)) : addPerson(toInput(form, at))
     if (!result.ok) { tell(result, ''); return }
+    if (proposed && person) settleDraft(values.card, person.id)
     clear()
     if (person) { close(); tell(result, 'Saved.'); return }
     const id = result.value as string, onPeople = readRoute().name === 'people'
