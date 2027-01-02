@@ -89,6 +89,11 @@ export const CHAT = 'I am here. Ask about a day, an hour or a person, or tell me
 /** `name`: how GURU calls the user, empty when it does not know. `news`: one sentence about the next meeting today or the best time that is left. */
 export const hello = (name: string, news: string | null, again: boolean) => [`Hello${again ? ' again' : ''}${name ? `, ${name}` : ''}.`, news, 'What do you need?'].filter(Boolean).join(' ')
 
+const WAIT = 'Wait an hour before you write back.'
+/** With somebody: the wait, and what the page of that person says for a disagreement. */
+export const angryWith = (line: string) => `${WAIT} ${line}`
+export const goodTime = (when: string) => `Your next good time is today from ${when}.`
+export const meetAt = (names: string, at: string) => names ? `You meet ${names} at ${at} today.` : `You have a meeting at ${at} today.`
 export const FEELING = {
   tired: [
     'Make tomorrow smaller. Move one thing to another day, and leave the phone in another room tonight.',
@@ -96,7 +101,7 @@ export const FEELING = {
   ],
   lonely: 'That is hard. Go where people are today, even for ten minutes.',
   stressed: 'Write down the three things that worry you, and start with the smallest.',
-  angry: 'Wait an hour before you write back. Then say what happened, and what you need.',
+  angry: `${WAIT} Then say what happened, and what you need.`,
   happy: 'That is good news. Tell someone today who will be glad with you.',
   sad: 'I am very sorry. Do only what has to be done today. Call someone close to you, and let them help.',
   bored: 'Then go out for ten minutes, or start the small thing you keep putting off.',

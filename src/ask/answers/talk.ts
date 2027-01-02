@@ -1,4 +1,8 @@
-import { TALK_INTENTS, type Answer, type Answers, type TalkIntent } from '../types'
+import type { Answers, TalkIntent } from '../types'
+import { feeling } from './feeling'
+import { notMine, word } from './outside'
+import { danger, health } from './safety'
+import { chat, hello, lost, thanks, upset } from './small'
 
-const later: Answer = u => ({ text: 'I cannot answer this yet.', cards: [], replies: [], topic: u })
-export const talk = Object.fromEntries(TALK_INTENTS.map(intent => [intent, later])) as Answers<TalkIntent>
+/** Talk, and what GURU does not answer: one answer for each intent. */
+export const talk: Answers<TalkIntent> = { danger, health, 'not-mine': notMine, word, feeling, hello, thanks, chat, upset, lost }

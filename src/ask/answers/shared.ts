@@ -99,6 +99,18 @@ export function spanText(span: Span, data: AppData, now: Date): string {
 }
 export const isToday = (iso: string, now: Date): boolean => iso === isoDate(now)
 
+/** The week that follows the one that holds today. */
+export function nextWeek(data: AppData, now: Date): Span {
+  const week = thisSpan({ kind: 'week', from: '', to: '' }, data, now)
+  return { kind: 'week', from: isoDate(addDays(parseIsoDate(week.from), 7)), to: isoDate(addDays(parseIsoDate(week.to), 7)) }
+}
+
+/** The month before the one that holds today. */
+export function lastMonth(now: Date): Span {
+  const first = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+  return { kind: 'month', from: isoDate(first), to: isoDate(new Date(first.getFullYear(), first.getMonth() + 1, 0)) }
+}
+
 /** The time of the same kind that holds today: the next questions of "last week" go on with "this week". */
 export function thisSpan(span: Span, data: AppData, now: Date): Span {
   const today = startOfDay(now), day = isoDate(today)
