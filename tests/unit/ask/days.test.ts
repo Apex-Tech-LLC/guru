@@ -26,9 +26,7 @@ it('reads the complete days and people conversations from their meanings', () =>
       const meant = meantOf(turn.meant, data), last = topicOf(lastAnswer(data))
       const u = last && ['why', 'other', 'save'].includes(meant.intent) ? { ...meant, offered: last.offered, shown: last.shown } : meant
       const reply = answer(u, data, world.now, world.zone), plain = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ')
-      // Review point 19 supersedes the old empty-reach sentence; the owner's talk file stays intact.
-      const text = talk.file === 'people.txt' && turn.line === 218 ? 'Nobody needs a message from you right now.' : turn.text
-      const actual = { text: plain(reply.text), cards: reply.cards.flatMap(lines).map(plain), replies: reply.replies.map(plain) }, expected = { text, cards: turn.cards, replies: turn.replies }
+      const actual = { text: plain(reply.text), cards: reply.cards.flatMap(lines).map(plain), replies: reply.replies.map(plain) }, expected = { text: turn.text, cards: turn.cards, replies: turn.replies }
       if (JSON.stringify(actual) !== JSON.stringify(expected)) differences.push({ at: `${talk.file}:${turn.line}`, question: turn.question, actual, expected })
       data = talked(data, turn.question, reply)
     }

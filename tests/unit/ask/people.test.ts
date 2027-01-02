@@ -156,7 +156,7 @@ it('uses past birthday and contact wording for yesterday, today and earlier days
     expect(why.text).toContain(suffix)
   }
   const reach = answer(q('reach', { people: ['dana'] }), samData, NOW)
-  expect(reach.text).toBe('You talked with Dana today, so there is no hurry. Write to Dana. A short hello is enough.')
+  expect(reach.text).toBe('You talked with Dana today, so there is no hurry. A short hello is enough.')
   checkReply(reach, samData)
 })
 it('names all attendees of an unnamed prep and only the person when one is named (18)', () => {

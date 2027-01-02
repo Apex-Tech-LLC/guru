@@ -281,7 +281,7 @@ const reach: Answer = (u, data, now, zone) => {
     && reachFor(data, candidates[0].id, now)
     : u.people[0] ? reachFor(data, u.people[0], now) : someoneToReach(data, now)
   if (!r) {
-    const text = 'Nobody needs a message from you right now.'
+    const text = `Nobody ${other ? 'else ' : ''}needs a message from you right now.`
     return {
       text,
       cards: [],
@@ -298,7 +298,7 @@ const reach: Answer = (u, data, now, zone) => {
     ? `You talked with ${name} today, so there is no hurry.`
     : days === 1 ? `You talked with ${name} yesterday, so there is no hurry.` : ''
   const action = other ? `${name} is next. A short hello is enough there too.` : `Write to ${name}. A short hello is enough.`
-  const text = contact ? `${contact} ${action}` : action, more = candidates.some(p => p.id !== r.id)
+  const text = contact ? `${contact} A short hello is enough.` : action, more = candidates.some(p => p.id !== r.id)
   const questions: Question[] = other
     ? [
       { intent: 'known', people: [r.id] },
