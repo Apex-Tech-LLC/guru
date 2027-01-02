@@ -145,6 +145,15 @@ describe('hours and days as the user asks about them', () => {
       expect(new Date(picksOf(reply)[0].start!).getDate()).toBe(8)
     }
   })
+  it('answers several slow days with the shared hour they still hold (16,19)', () => {
+    for (const intent of ['best-time', 'good-time'] as const) {
+      const reply = answer(question({ intent, people: ['mom'], purpose: 'together',
+        when: { kind: 'days', from: '2027-01-15', to: '2027-01-16' } }), sam(), NOW)
+      expect(reply.text).toMatch(/^Your best time with Mom is /)
+      expect(reply.text).toContain('It is good for both of you.')
+      expect(picksOf(reply)[0]).toMatchObject({ date: '2027-01-16', kind: 'good', text: 'Good for both of you' })
+    }
+  })
   it('keeps an elapsed shared hour’s true next time and the workday explanation on Saturday (4,13,24)', () => {
     for (const intent of ['best-time', 'good-time'] as const) {
       const now = new Date('2027-01-09T14:08:00-08:00'), data = sam()

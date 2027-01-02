@@ -263,7 +263,9 @@ export const bestTime: Answer = (u, data, now, zone) => {
   const day = new Date(first.start!)
   let text = bestSentence(u, data, now, picks, prefix, matches.some(w => goodForBoth(w) && isoDate(w.start) < first.date))
   if (missing.text) text += ` ${missing.text}`
-  if (u.when && u.when.from !== u.when.to && picks.every(p => dayReading(data, parseIsoDate(p.date), now).quality === 'slow')) {
+  const bySharedTimes = p && !missing.text && u.unit !== 'day'
+  if (!bySharedTimes && u.when && u.when.from !== u.when.to
+    && picks.every(p => dayReading(data, parseIsoDate(p.date), now).quality === 'slow')) {
     const forWhat = purposeOf(u, data).replace(/^to (\w+)(.*)$/,
       (_, verb: string, rest: string) => `for ${verb === 'finish' ? 'finishing' : `${verb}ing`}${rest}`)
     const named = cap(bareDay(day, data, now))
