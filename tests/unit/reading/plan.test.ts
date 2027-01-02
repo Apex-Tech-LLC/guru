@@ -219,6 +219,18 @@ describe('planning from the same day leaf', () => {
     expect(monthReading(data, 2027, 0, now).turning.find(t => t.id.startsWith('d-'))?.title).toBe(title)
   })
 
+  it('shows your own reminders of a day, and ends the text with the hour, also for a person\'s', () => {
+    const data = sampleData(), now = new Date(2027, 0, 8, 7)
+    data.settings.clock = '12'
+    data.reminders = [{ id: 'bank', text: 'Call the bank', due: '2027-01-08', at: '10:00', createdAt: now.toISOString() }, { id: 'paper', text: 'Buy rice paper', due: '2027-01-08', createdAt: now.toISOString() },
+      { id: 'done', text: 'Done', due: '2027-01-08', doneAt: now.toISOString(), createdAt: now.toISOString() }]
+    data.people.push({ id: 'dana2', name: 'Dana Whitfield', role: 'coworker', circle: 'active', notes: [], manual: [], createdAt: now.toISOString(), followUps: [
+      { id: 'dates', text: 'Send the revised dates', due: '2027-01-08', at: '10:00', createdAt: now.toISOString() }, { id: 'plain', text: 'Send the deck', due: '2027-01-08', createdAt: now.toISOString() }] })
+    const marks = planDay(data, now, now).marks.filter(m => m.kind === 'follow-up')
+    expect(marks.map(m => [m.id, m.personId, m.text.replace(/\u00a0/g, ' ')])).toEqual([
+      ['bank', null, 'Call the bank, 10 am'], ['paper', null, 'Buy rice paper'], ['dates', 'dana2', 'Send the revised dates, Dana, 10 am'], ['plain', 'dana2', 'Send the deck, Dana']])
+  })
+
   it('guards person templates before literal name insertion and adds too only to a strong day', () => {
     const now = new Date(2027, 0, 7)
     const quality = ['strong', 'steady', 'slow'] as const

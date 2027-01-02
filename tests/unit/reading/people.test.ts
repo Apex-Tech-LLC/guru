@@ -88,6 +88,17 @@ describe('people before a conversation', () => {
     }
   })
 
+  it('does not name somebody only because a reminder is late: that stands in "To do today". A birthday still counts', () => {
+    const data = sampleData(SAMPLE_BIRTH), friend = person({ id: 'late', name: 'Dana', lastContact: now.toISOString(), followUps: [{ id: 'f', text: 'Send the dates', due: '2027-01-05', createdAt: now.toISOString() }] })
+    data.people = [friend]
+    expect(someoneToReach(data, now)).toBeNull()
+    expect(reachFor(data, 'late', now)?.reason).toBe('follow-up')
+    data.people = [{ ...friend, lastContact: undefined, birth: { monthDay: '01-07', dateTier: 'estimated' } }]
+    expect(someoneToReach(data, now)).toMatchObject({ first: 'Dana', reason: 'birthday' })
+    data.people = []
+    expect(someoneToReach(data, now)).toBeNull()
+  })
+
   it('offers Linh, excludes meetings and contact today and quiet weeks, and sends birthday messages only today', () => {
     const data = sample()
     expect(reachFor(data, 'sample-dana', now)?.messages.every(t => !t.includes('Send the revised dates'))).toBe(true)

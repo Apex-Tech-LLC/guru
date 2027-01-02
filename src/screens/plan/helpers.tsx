@@ -132,7 +132,7 @@ export function Marks({
             {mark.text}
           </>
         )
-        return interactive && (mark.kind === 'meeting' || mark.personId) ? (
+        return interactive && (mark.kind === 'meeting' || mark.kind === 'follow-up' || mark.personId) ? (
           <button
             className="g-fact g-mark-link"
             type="button"
@@ -140,7 +140,9 @@ export function Marks({
             onClick={() =>
               mark.kind === 'meeting'
                 ? openSheet('prep', mark.id)
-                : goTo({ name: 'people', id: mark.personId })
+                : mark.kind === 'follow-up'
+                  ? openSheet('follow-up', mark.id)
+                  : goTo({ name: 'people', id: mark.personId })
             }
           >
             {inner}
