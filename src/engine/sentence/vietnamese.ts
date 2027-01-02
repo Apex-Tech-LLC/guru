@@ -12,6 +12,7 @@ export const vietnamese: Table = {
   syntax: {
     nameChoice: list('người tên|người có tên|người họ'),
     newPersonTail: list('đồng nghiệp mới|người bạn mới'),
+    selfClause: list('mình đã|mình đang|mình sẽ|mình muốn|mình không'),
     nameVerb: list('chối|cho'),
     nameAfter: list('cho|vì|rằng|là'),
     rangeKeep: ['đến', 'tới'],
