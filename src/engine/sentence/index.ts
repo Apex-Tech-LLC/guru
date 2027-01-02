@@ -585,7 +585,7 @@ export function wordOwners(
   return p.w.map((w, i) => {
     const owner = p.selected.find((s) => i >= s.a && i < s.b)
     return {
-      text: w.text,
+      text: text.slice(w.a, w.b),
       from: w.a,
       to: w.b,
       owner: owner?.kind ?? 'title',

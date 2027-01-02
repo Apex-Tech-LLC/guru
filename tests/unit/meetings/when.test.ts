@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { readWhen, readSentence, readPeople } from '../../../src/engine/sentence'
+import { readWhen, readSentence, readPeople, wordOwners } from '../../../src/engine/sentence'
 import { isoDate, hhmm, addDays } from '../../../src/engine/dates'
 import { truthInput, doorInput, doorCells, rows, bare } from './lines'
 const cases: [string, string | null, string | null, string | null, string | null, string | null, string][] = [
@@ -260,4 +260,5 @@ it('reads Ask command clauses, recipients, feelings, choices and capitals at the
   for (const line of ['add Tom Carter, my new coworker', 'add tom carter, my new coworker', 'ADD TOM CARTER, MY NEW COWORKER']) expect(readPeople(line, input).unknown.map(x => x.toLowerCase())).toEqual(['tom carter'])
   expect(readPeople('minh da di bo', input).ids).toEqual([])
   expect(readPeople('Minh đã đi bộ', input).ids).toEqual(['minh'])
+  expect(wordOwners('SEE DANA AT NOON', input, true).map(word => word.text).join(' ')).toBe('SEE DANA AT NOON')
 })
