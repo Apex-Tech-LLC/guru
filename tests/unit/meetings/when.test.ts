@@ -257,4 +257,5 @@ it('reads Ask command clauses, recipients, feelings, choices and capitals at the
   for (const line of ['LINH HATES PHONE CALLS', 'linh hates phone calls']) expect(readPeople(line, input).ids).toEqual(['linh'])
   for (const line of ['LUNCH WITH LINH ON SATURDAY AT NOON', 'ăn trưa với Linh 12h mai'.toUpperCase()]) expect(readWhen(line, input).start?.getHours()).toBe(12)
   expect(readWhen('Thursday morning', input).daySaid).toBe(true)
+  for (const line of ['add Tom Carter, my new coworker', 'add tom carter, my new coworker', 'ADD TOM CARTER, MY NEW COWORKER']) expect(readPeople(line, input).unknown.map(x => x.toLowerCase())).toEqual(['tom carter'])
 })

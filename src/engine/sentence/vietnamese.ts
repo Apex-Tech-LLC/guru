@@ -11,6 +11,7 @@ export const vietnamese: Table = {
   zones: {},
   syntax: {
     nameChoice: list('người tên|người có tên|người họ'),
+    newPersonTail: list('đồng nghiệp mới|người bạn mới'),
     nameVerb: list('chối|cho'),
     nameAfter: list('cho|vì|rằng|là'),
     rangeKeep: ['đến', 'tới'],

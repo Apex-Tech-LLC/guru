@@ -49,9 +49,9 @@ function goal(s: Line): Understood | undefined {
 function newPerson(s: Line): Understood | undefined {
   const head = s.key.match(W.newPerson)
   if (!head) return
-  const from = head[0].indexOf(head[1]), name = s.slice(from, from + head[1].length)
-  const read = readPeople(name, s.context)
-  return result(s, 'new-person', { people: read.ids, unknown: read.ids.length || read.ambiguous.length ? [] : [name], unsure: read.ambiguous, text: name })
+  const name = s.who.unknown[0]
+  if (!name) return result(s, 'person')
+  return result(s, 'new-person', { text: name })
 }
 function date(s: Line): Understood | undefined {
   if (!W.dateTell.test(s.key) || !s.when || (!W.isTell.test(s.key) && !W.lunar.test(s.key))) return
@@ -64,11 +64,8 @@ function say(s: Line): Understood | undefined {
   let text: string | undefined
   if (!W.sayOnly.test(s.key) && !message) {
     const head = s.key.match(W.sayRecipient) ?? s.key.match(W.say)!
-    let rest = tail(s, head[0].length)
-    for (let n = 1; n <= even(rest).key.split(' ').length; n++) {
-      const v = even(rest), cut = v.key.split(' ').slice(0, n).join(' ').length
-      if (readPeople(v.slice(0, cut), s.context).ids.length) { rest = v.slice(cut + 1); break }
-    }
+    const recipient = readPeople(s.text, s.context, true).mentions?.[0]
+    const rest = recipient ? s.text.slice(recipient.to).replace(W.glue, '').trim() : tail(s, head[0].length)
     if (rest) text = rest
   }
   return timed(s, 'say', { ...(message ? { message } : {}), ...(tone ? { tone } : {}), ...(text ? { text } : {}) })

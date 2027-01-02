@@ -48,6 +48,7 @@ export const english: Table = {
   },
   syntax: {
     nameChoice: list('the one called|the one named|the person called|the person named'),
+    newPersonTail: list('my new|new coworker|new friend|new person'),
     personAt: list('angry at|mad at|annoyed at|furious at|upset at'),
     modalNames: list('will|may'),
     modalSubject: list('i|you|he|she|we|they|it|there'),

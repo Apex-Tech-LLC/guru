@@ -426,6 +426,7 @@ function recordUnknownName(
   const { typed, nameStart, possessive, ids } = found
   const { calendar, longerTemporal, blocked } = context
   let end = found.end
+  const newPerson = is(previous, 'unknownVerb') && tokens.some((_, n) => n > index && !!phrase(tokens, n, 'newPersonTail'))
   if (
     (linked ||
       verbs.includes(previous) ||
@@ -436,9 +437,9 @@ function recordUnknownName(
         !temporal(tokens, nameStart) &&
         is(key(tokens, index + 1), 'personPredicate'))) &&
     typed &&
-    !allCapital &&
-    capital(typed.text) &&
-    !acronym(typed.text) &&
+    (!allCapital || newPerson) &&
+    (capital(typed.text) || newPerson) &&
+    (!acronym(typed.text) || newPerson) &&
     (!calendar || (rawPrompts.has(tokens[index - 1]?.raw ?? '') && !!lookup(tokens, index, months))) &&
     !longerTemporal &&
     !is(k, grammar.noUnknown) &&
@@ -455,7 +456,8 @@ function recordUnknownName(
     end = nameStart + 1
     while (
       end < tokens.length &&
-      capital(tokens[end].text) &&
+      (capital(tokens[end].text) || (newPerson && /^\p{L}+$/u.test(tokens[end].text))) &&
+      !phrase(tokens, end, 'newPersonTail') &&
       !tokens[end].opaque &&
       !lookup(tokens, end, months) &&
       !lookup(tokens, end, weekdays) &&

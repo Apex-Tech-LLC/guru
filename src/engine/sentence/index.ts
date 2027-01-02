@@ -549,13 +549,17 @@ function clippedFrame(frame: [number, number], input: SentenceInput): [number, n
 export function readPeople(
   text: string,
   input: SentenceInput,
-): { ids: string[]; unknown: string[]; ambiguous: Sentence['ambiguous'] } {
-  const { names } = prepare(text, input, true)
+  positions = false,
+): { ids: string[]; unknown: string[]; ambiguous: Sentence['ambiguous']; mentions?: { from: number; to: number }[] } {
+  const { names, w } = prepare(text, input, true)
   const original = (name: string) => {
     const index = text.toLowerCase().indexOf(name.toLowerCase())
     return index < 0 ? name : text.slice(index, index + name.length)
   }
-  return { ids: names.attendeeIds, unknown: names.unknown.map(original), ambiguous: names.ambiguous.map(x => ({ ...x, name: original(x.name) })) }
+  return {
+    ids: names.attendeeIds, unknown: names.unknown.map(original), ambiguous: names.ambiguous.map(x => ({ ...x, name: original(x.name) })),
+    ...(positions ? { mentions: names.reserved.map(p => ({ from: w[p.a].a, to: w[p.b - 1].b })) } : {}),
+  }
 }
 export function readWhen(text: string, input: SentenceInput): When {
   const p = parse(text, input, true, readQueryDays),
