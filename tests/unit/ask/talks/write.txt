@@ -146,6 +146,12 @@
 + draft meeting "Call with Alex" 2027-01-12 15:00+45 alex
 ! replace-draft
 - How does Alex like to be asked? | How is Tuesday? | What do I have on Tuesday?
+?? Make it Monday
+= change of=meeting when=2027-01-11T15:00 people=* purpose=* text=*
+> Done. That is your best hour on Monday.
++ draft meeting "Call with Alex" 2027-01-11 15:00+45 alex
+! replace-draft
+- How does Alex like to be asked? | How is Monday? | What do I have on Monday?
 
 ? Coffee with Tom on Tuesday at 3 pm
 = meeting unknown=Tom when=2027-01-12T15:00 text="Coffee with Tom on Tuesday at 3 pm"
@@ -164,6 +170,54 @@
 > You gave no hour, so I chose 10:20 am. That is your best time tomorrow.
 + draft meeting "Coffee with Priya" 2027-01-08 10:20+30 priya
 - Make it 3 pm | What is planned tomorrow? | How is tomorrow?
+?? Another time
+= other of=meeting people=priya when=* text=*
+> Done. It is at 3 pm now. That is a good hour for you.
++ draft meeting "Coffee with Priya" 2027-01-08 15:00+30 priya
+! replace-draft
+- Make it 1:10 pm | What is planned tomorrow? | How is tomorrow?
+
+? Block 2 hours for the report tomorrow
+= meeting when=2027-01-08+120 minutes=120 text="Block 2 hours for the report tomorrow"
+> You gave no hour, so I chose 1:10 pm. That is a good hour for you.
++ draft meeting "The report" 2027-01-08 13:10+120
+- What is planned tomorrow? | How is tomorrow?
+
+? Lunch with Linh tomorrow at 3:30 pm
+= meeting people=linh when=2027-01-08T15:30 text="Lunch with Linh tomorrow at 3:30 pm"
+> That is a good hour for you. Your next meeting begins at 4, before this one ends.
++ draft meeting "Lunch with Linh" 2027-01-08 15:30+60 linh
+- Make it 30 minutes | How does Linh like to be asked? | How is tomorrow?
+
+? Lunch with Linh today at noon
+= meeting people=linh when=2027-01-07T12:00 text="Lunch with Linh today at noon"
+> That time is over. Change the day, or save it if it took place.
++ draft meeting "Lunch with Linh" 2027-01-07 12:00+60 linh
+- Make it tomorrow | How does Linh like to be asked? | How is today?
+?? Make it tomorrow
+= change of=meeting when=2027-01-08T12:00 people=* purpose=* text=*
+> Done. That hour is slow for you, so expect delays. Your best time for it tomorrow is from 1:10 to 2 pm.
++ draft meeting "Lunch with Linh" 2027-01-08 12:00+60 linh
+! replace-draft
+- Make it 1:10 pm | Is Saturday better?
+
+? Breakfast with Alex tomorrow at 6:30 am
+= meeting people=alex when=2027-01-08T06:30 text="Breakfast with Alex tomorrow at 6:30 am"
+> I only look at the hours you are up, from 7 am to 10 pm.
++ draft meeting "Breakfast with Alex" 2027-01-08 06:30+60 alex
+- How does Alex like to be asked? | How is tomorrow? | What is planned tomorrow?
+
+? Team call every Tuesday at 3 pm
+= meeting when=2027-01-12T15:00 text="Team call every Tuesday at 3 pm"
+> I can only keep one meeting, so this is the first one. That is a good hour for you.
++ draft meeting "Team call" 2027-01-12 15:00+30
+- How is Tuesday? | What do I have on Tuesday?
+
+? Lunch with Tom and Ann on Monday at noon
+= meeting unknown=Tom,Ann when=2027-01-11T12:00 text="Lunch with Tom and Ann on Monday at noon"
+> That works. It is an ordinary hour for you. I do not know Tom and Ann yet, so only their names stand there.
++ draft meeting "Lunch with Tom and Ann" 2027-01-11 12:00+60 "Tom" "Ann"
+- How is Monday? | What do I have on Monday?
 
 # A time GURU recommended becomes a meeting
 ? When should I ask Dana for more budget?
@@ -295,6 +349,15 @@
 > Here are the words. You can change them before they go out.
 + words mom "I am sorry, Mom. I did not handle that well."
 - Make it softer | Make it shorter
+
+@ no-birthday
+? Lunch with Linh tomorrow at 1 pm
+= meeting people=linh when=2027-01-08T13:00 text="Lunch with Linh tomorrow at 1 pm"
+> I can say whether it is a good hour when I know your birthday.
++ draft meeting "Lunch with Linh" 2027-01-08 13:00+60 linh
++ rows
+  [sun] Add your birthday -> #/welcome/1
+- How does Linh like to be asked? | How is tomorrow? | What is planned tomorrow?
 
 @ kim
 ? Kim's birthday is 4 May

@@ -187,8 +187,9 @@ function question(q: Question, data: AppData, now: Date): string | null {
 
     case 'say': return q.message ? SAY[q.message](who && ` ${who}`) : null
     case 'change': {
-      const at = q.when && momentOf(q.when)
-      return at ? `Make it ${formatOf(data.settings).time(at)}` : q.minutes ? `Make it ${q.minutes} minutes` : q.tone ? `Make it ${q.tone === 'soft' ? 'softer' : 'shorter'}` : null
+      // With an hour: another hour on the day of the draft. Without one: another day at the same hour.
+      const at = q.when && momentOf(q.when), to = at ? formatOf(data.settings).time(at) : q.when && subject(q.when)
+      return to ? `Make it ${to}` : q.minutes ? `Make it ${q.minutes} minutes` : q.tone ? `Make it ${q.tone === 'soft' ? 'softer' : 'shorter'}` : null
     }
     case 'save': return q.of === 'best-time' || q.of === 'good-time' ? 'Add it to my calendar' : 'Save it'
     case 'why': return q.again && q.of === 'best-time' ? 'Why is that my best hour?' : 'Why?'

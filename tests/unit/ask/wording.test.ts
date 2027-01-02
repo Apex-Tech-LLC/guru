@@ -89,8 +89,10 @@ describe('one wording for each next question', () => {
           // After "Which one do you mean?" and "Who do you mean?" the names stand alone.
           if (data.people.some((p) => p.name === chip || p.name.split(' ')[0] === chip)) continue
           const u = understand(chip, contextOf(data, world.now)),
-            words = (q: Question) => plain(questionFor(q, data, world.now))
-          if (words(u) !== chip && words({ ...u, again: true }) !== chip)
+            words = (q: Question) => plain(questionFor(q, data, world.now)),
+            // "Make it tomorrow" is read with the hour of the draft, which the chip does not name.
+            dayOnly = { ...u, when: u.when && { ...u.when, at: undefined } }
+          if (words(u) !== chip && words({ ...u, again: true }) !== chip && !(u.intent === 'change' && words(dayOnly) === chip))
             errors.push(`${talk.file}:${turn.line} "${chip}" -> ${u.intent}: "${words(u)}", "${words({ ...u, again: true })}"`)
         }
       }
@@ -132,6 +134,9 @@ describe('questions that stand alone', () => {
     ['How was last week?', { intent: 'back', when: { kind: 'week', from: '2026-12-27', to: '2027-01-02' } }],
     ['Say that I will be late', { intent: 'say', message: 'late' }],
     ['How do I delete everything?', { intent: 'help', topic: 'delete' }],
+    ['Make it 3:30 pm', { intent: 'change', of: 'meeting', when: day('2027-01-08', { at: '15:30' }) }],
+    ['Make it tomorrow', { intent: 'change', of: 'meeting', when: day('2027-01-08') }],
+    ['Make it Monday', { intent: 'change', of: 'meeting', when: day('2027-01-11') }],
     // Not offered: what is over, what has no short words, and what GURU does not answer.
     [null, { intent: 'free', when: day('2027-01-06') }],
     [null, { intent: 'day', when: { kind: 'days', from: '2027-01-11', to: '2027-01-17' } }],
