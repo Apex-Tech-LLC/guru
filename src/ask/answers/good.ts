@@ -83,7 +83,8 @@ function wholeDayWords(u: Understood, data: AppData, now: Date, r: DayReading, e
   }
   if (ownHours(u, data)) {
     if (first.kind === 'even') return ordinaryWords(u, data, now, first)
-    return `Your best time for it ${dayWord(day, data, now, true, true)} is ${range}.`
+    const aim = purposeOf(u, data)
+    return `Your best time${aim ? ` ${aim}` : ''} ${dayWord(day, data, now, true, true)} is ${range}.`
   }
   if (u.when?.part) return `Yes. Your best time ${spanWords(u.when, data, now)} is ${range}.`
   if (r.quality === 'strong') return `Yes. ${name} is a strong day, and your best time is ${range}.`
@@ -267,7 +268,9 @@ export const goodTime: Answer = (u, data, now, zone) => {
     : `It is ${hour.kind === 'best' || hour.kind === 'good' ? 'a good hour for you' : 'an ordinary hour'}.`
   else if (hour.kind === 'best') { text = `Yes, that is your best hour ${dayWord(start, data, now, true, true)}.`; picks = [asked] }
   else if (hour.kind === 'good') { text = 'Yes, that is a good hour for you.'; picks = [asked] }
-  else text = hour.kind === 'careful' ? 'That hour is slow for you, so expect delays.' : 'It is an ordinary hour.'
+  else text = hour.kind === 'careful'
+    ? u.people.length || u.unknown.length ? 'That hour is slow for you.' : 'That hour is slow for you, so expect delays.'
+    : 'It is an ordinary hour.'
   if (!picks.length) {
     if (better && !hour.taken) text += alternativeWords(u, data, now, start, hour.kind, better)
     if (better) picks.push(better)

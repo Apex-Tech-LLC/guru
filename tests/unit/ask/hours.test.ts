@@ -117,6 +117,24 @@ describe('hours and days as the user asks about them', () => {
       expect(why.text).toMatch(new RegExp(people.length ? '^It is an ordinary hour, but the best one for both of you that day\\.' : '^It is an ordinary hour\\.'))
     }
   })
+  it('retains missing-person explanations without calling a named activity for it (11)', () => {
+    for (const fields of [{ people: ['minh'] }, { unknown: ['Tom'] }]) for (const intent of ['best-time', 'good-time'] as const) {
+      const reply = answer(question({ ...fields, intent, text: 'lunch', when: day('2027-01-11') }), sam(), NOW)
+      expect(reply.text).not.toContain('for it')
+      expect(reply.text).toContain('I used only your hours')
+      expect(reply.cards.some(c => c.type === 'rows')).toBe(true)
+    }
+    const good = answer(question({ intent: 'good-time', people: ['minh'], text: 'lunch', when: day('2027-01-08') }), sam(), NOW)
+    expect(good.text).not.toContain('for it')
+    expect(good.text).toContain('I used only your hours')
+  })
+  it('uses the person slow-hour sentence even when matching is unavailable (23)', () => {
+    for (const fields of [{ people: ['minh'] }, { people: ['minh', 'linh'] }, { unknown: ['Tom'] }]) {
+      const reply = answer(question({ ...fields, intent: 'good-time', when: day('2027-01-08', '11:00') }), sam(), NOW)
+      expect(reply.text).toMatch(/^That hour is slow for you\./)
+      expect(reply.text).not.toContain('expect delays')
+    }
+  })
   it('distinguishes taken good hours from a day with no good activity hour (18)', () => {
     for (const [date, prefix] of [['2027-01-08', 'Tomorrow is a steady day, and your good hours are taken.'],
       ['2027-01-10', 'Sunday is a steady day, but no hour stands out.']]) {

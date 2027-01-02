@@ -159,7 +159,8 @@ export function ordinaryWords(u: Understood, data: AppData, now: Date, first: Ch
   const startHour = day.getHours() + day.getMinutes() / 60, endHour = end.getHours() + end.getMinutes() / 60
   const all = startHour === hours[0] && endHour === hours[1] || +day === +now && endHour === hours[1]
   const when = named ? ` ${spanWords(u.when!, data, now)}` : ''
-  const lead = `No hour stands out for it${when}`
+  const aim = !u.people.length && !u.unknown.length ? ' for it' : ''
+  const lead = `No hour stands out${aim}${when}`
   if (!all) return `${lead}, but ${timeWords({ start: day, end }, data, now)} is the best of it.`
   const range = +day === +now ? `until ${formatOf(data.settings).time(end)}` : timeWords({ start: day, end }, data, now)
   return `${lead}. Any time ${range} is fine.`
@@ -238,7 +239,10 @@ export const bestTime: Answer = (u, data, now, zone) => {
   let prefix = ''
   if (!picks.length) {
     const fallback = activityFallback(u, data, now)
-    if (fallback) return timeReply(u, data, now, ordinaryWords(u, data, now, fallback), [fallback])
+    if (fallback) {
+      const text = `${ordinaryWords(u, data, now, fallback)}${missing.text ? ` ${missing.text}` : ''}`
+      return timeReply(u, data, now, text, [fallback], undefined, missing.cards)
+    }
     const original = u.when, day = original ? parseIsoDate(original.to) : now
     if (original?.part) {
       const whole = { ...u, when: { ...original, part: undefined } }
