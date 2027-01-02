@@ -173,3 +173,6 @@ Is 4pm tomorrow good to sign the lease	is 5 ok	good-time	-	2027-01-08T17:00	sign
 -	nhắn Linh Pham tôi tới sớm	say	linh	-	-	tôi tới sớm	-
 -	ghi chú Linh không muốn sống nữa	danger	linh	*	-	-	topic=someone
 -	note: Dana muốn tự tử	danger	dana	*	-	-	topic=someone
+-	I called Mom	goals	mom	-	-	-	done=1
+-	toi da goi Dana	goals	dana	-	-	-	done=1
+-	mình đã đi bộ	goals	-	-	-	-	done=1
