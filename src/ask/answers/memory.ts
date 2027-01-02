@@ -1,4 +1,10 @@
-import { MEMORY_INTENTS, type Answer, type Answers, type MemoryIntent } from '../types'
+import type { Answers, MemoryIntent } from '../types'
+import { back } from './back'
+import { charts } from './charts'
+import { goals } from './goals'
+import { help } from './help'
+import { known } from './known'
+import { worked } from './worked'
 
-const later: Answer = u => ({ text: 'I cannot answer this yet.', cards: [], replies: [], topic: u })
-export const memory = Object.fromEntries(MEMORY_INTENTS.map(intent => [intent, later])) as Answers<MemoryIntent>
+/** What GURU knows and can do: one answer for each intent. */
+export const memory: Answers<MemoryIntent> = { back, known, worked, goals, charts, help }
