@@ -225,6 +225,7 @@ export function titleFor(u: Understood, data: AppData): string | undefined {
 
 export function purposeOf(u: Understood, data: AppData): string {
   const name = u.people.length === 1 ? nameOf(data, u.people[0]) : undefined
+  if (!name && ownHours(u, data)) return 'for it'
   if (!u.purpose) return name && !u.text ? `with ${name}` : ''
   if (u.purpose === 'together' && !name) return ''
   const personal = !['sign', 'launch', 'travel'].includes(u.purpose)

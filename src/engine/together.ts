@@ -8,42 +8,57 @@ export interface SharedWindow { start: Date; end: Date; level: number; mine: num
 interface PersonTiming { chart: NatalChart | null; place?: LatLon | null; hours?: [number, number]; weekdays?: number[] }
 
 export function sharedTimes(me: PersonTiming, them: PersonTiming, from: Date, days: number,
-  opts: { hours: [number, number]; weekdays: number[]; tune?: Tuning; taken?: { start: Date; end: Date }[]; minutes?: number }): SharedWindow[] {
+  opts: {
+    hours: [number, number]; weekdays: number[]; tune?: Tuning; taken?: { start: Date; end: Date }[]
+    minutes?: number; lengths?: number[]; all?: boolean; localClock?: boolean; avoid?: { start: Date; end: Date }[]
+  }): SharedWindow[] {
   const [begin, finish] = hourSpan(opts.hours)
   if (!me.chart || !them.chart || finish <= begin || Math.floor(days) <= 0) return []
   const candidates: SharedWindow[] = []
-  for (let i = finish > 24 ? -1 : 0; i < Math.max(0, Math.floor(days)); i++) {
+  for (let i = finish > 24 ? -1 : 0;i < Math.max(0, Math.floor(days));i++) {
     const day = addDays(from, i)
     if (!opts.weekdays.includes(day.getDay())) continue
-    const options = { from: opts.hours[0], to: opts.hours[1] }
+    // A named time can begin between samples or end after midnight. Sample past its end,
+    // and avoid floating-point hour fractions truncating a whole minute in Date.setHours.
+    const preciseHour = (hour: number) => (Math.round(hour * 60) + .000001) / 60
+    const options = opts.minutes ? { from: preciseHour(begin), to: preciseHour((finish + 1 / 6) % 24) }
+      : { from: opts.hours[0], to: opts.hours[1] }
     const mine = dayTide(me.chart, day, me.place ?? undefined, { ...options, tune: opts.tune })
     const theirs = dayTide(them.chart, day, them.place ?? undefined, options)
-    for (let j = 0; j < mine.points.length; j++) {
-      const first = mine.points[j], endTime = first.t + Math.min(opts.minutes ?? 60, (finish - begin) * 60) * 60000
-      const start = new Date(first.t), end = new Date(endTime)
-      if (start < from || endTime > mine.points[mine.points.length - 1].t || endTime - first.t < 1800000) continue
-      if (opts.taken?.some(t => start < t.end && end > t.start)) continue
-      const a = mine.points.filter(p => p.t >= first.t && p.t <= endTime)
-      const b = theirs.points.filter(p => p.t >= first.t && p.t <= endTime)
-      if (them.place) {
-        const hours = them.hours ?? [8, 21]
-        if ([...a.map(p => p.t), endTime].some(t => {
-          const clock = clockAtPlace(new Date(t), them.place!)
-          const [startHour, endHour] = hourSpan(hours)
-          const afterMidnight = endHour > 24 && clock.minute < startHour * 60
-          const minute = clock.minute + (afterMidnight ? 1440 : 0)
-          const weekday = new Date(Date.UTC(clock.year, clock.month - 1, clock.day - (afterMidnight ? 1 : 0))).getUTCDay()
-          return minute < startHour * 60 || minute > endHour * 60 || !!them.weekdays && !them.weekdays.includes(weekday)
-        })) continue
+    const daily: SharedWindow[] = []
+    for (const length of opts.lengths ?? [opts.minutes ?? 60]) {
+      if (opts.avoid && daily.some(w => !opts.avoid!.some(s => s.start < w.end && s.end > w.start))) break
+      for (let j = 0;j < mine.points.length;j++) {
+        const first = mine.points[j], endTime = first.t + Math.min(length, Math.round((finish - begin) * 60)) * 60000
+        const start = new Date(first.t), end = new Date(endTime)
+        if (start < from || endTime > mine.points[mine.points.length - 1].t || endTime - first.t < 1800000) continue
+        if (opts.taken?.some(t => start < t.end && end > t.start)) continue
+        const a = mine.points.filter(p => p.t >= first.t && p.t <= endTime)
+        const b = theirs.points.filter(p => p.t >= first.t && p.t <= endTime)
+        if (them.place && opts.localClock !== false) {
+          const hours = them.hours ?? [8, 21]
+          if ([...a.map(p => p.t), endTime].some(t => {
+            const clock = clockAtPlace(new Date(t), them.place!)
+            const [startHour, endHour] = hourSpan(hours)
+            const afterMidnight = endHour > 24 && clock.minute < startHour * 60
+            const minute = clock.minute + (afterMidnight ? 1440 : 0)
+            const weekday = new Date(Date.UTC(clock.year, clock.month - 1, clock.day - (afterMidnight ? 1 : 0))).getUTCDay()
+            return minute < startHour * 60 || minute > endHour * 60 || !!them.weekdays && !them.weekdays.includes(weekday)
+          })) continue
+        }
+        if (!a.length || !b.length) continue
+        const mineLevel = a.reduce((sum, p) => sum + p.level, 0) / a.length
+        const theirLevel = b.reduce((sum, p) => sum + p.level, 0) / b.length
+        daily.push({
+          start, end, mine: mineLevel, theirs: theirLevel,
+          level: .6 * Math.min(mineLevel, theirLevel) + .4 * (mineLevel + theirLevel) / 2
+        })
       }
-      if (!a.length || !b.length) continue
-      const mineLevel = a.reduce((sum, p) => sum + p.level, 0) / a.length
-      const theirLevel = b.reduce((sum, p) => sum + p.level, 0) / b.length
-      candidates.push({ start, end, mine: mineLevel, theirs: theirLevel,
-        level: .6 * Math.min(mineLevel, theirLevel) + .4 * (mineLevel + theirLevel) / 2 })
     }
+    candidates.push(...daily)
   }
   candidates.sort((a, b) => b.level - a.level || a.start.getTime() - b.start.getTime())
+  if (opts.all) return candidates
   const result: SharedWindow[] = [], dates = new Set<string>()
   for (const candidate of candidates) {
     const day = isoDate(candidate.start)

@@ -20,6 +20,18 @@ import { takenTimes } from '../../../src/reading/times'
 import { withDeviceZone } from '../../fixtures/leaf/chart'
 
 describe('planning from the same day leaf', () => {
+  it('keeps monthly activity picks inside their hours before comparing the days', () => withDeviceZone('America/Los_Angeles', () => {
+    const data = sam()
+    for (const hours of [[11.5, 14], [18, 21]] as [number, number][]) {
+      const picks = datePicks(data, { from: NOW, days: 24, hours }, NOW)
+      expect(picks.length).toBeGreaterThan(0)
+      expect(picks.every(p => p.window)).toBe(true)
+      for (const pick of picks) {
+        expect(pick.window!.start.getHours() + pick.window!.start.getMinutes() / 60).toBeGreaterThanOrEqual(hours[0])
+        expect(pick.window!.end.getHours() + pick.window!.end.getMinutes() / 60).toBeLessThanOrEqual(hours[1])
+      }
+    }
+  }))
   it('offers free hours in Find a good day over an explicit range, with the same certain chart as People', () => {
     withDeviceZone('America/Los_Angeles', () => {
       const data = sam()

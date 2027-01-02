@@ -9,38 +9,32 @@ import { hourSpan } from '../../engine/tide'
 import { formatOf } from '../../lib/format'
 import { dayReading, hourRead, type DayReading } from '../../reading/day'
 import { atHour, cap, readerOf } from '../../reading/shared'
-import { goodTimes, hourOf, hoursFor, takenTimes } from '../../reading/times'
+import { goodTimes, hourOf, takenTimes, workWeek } from '../../reading/times'
 import { openDraft } from '../context'
 import { hourWord, momentOf, spanWords } from '../phrase'
 import type { Answer, Reply, Span, Understood } from '../types'
 import { nextQuestions, type Question } from '../wording'
-import { bestTime, missingPerson, nextOwn, ownPicks, personQuestion, pickOf, purposeOf, sharedPicks, timeNext, timeReply } from './best'
+import { bestTime, missingPerson, nextOwn, ownPicks, personQuestion, pickOf, purposeOf, sharedPicks, timeNext, timeReply,
+  noWorkReply, activityFallback, ordinaryWords } from './best'
 import { bareDay, clockOf, coming, daysOf, daySpan, dayWord, inPart, noBirthday, timeWords } from './days'
 import { why } from './why'
+import { offerHours, ownHours } from './shared'
+import { sharedSearch, sharedChoices, nextShared, chooseDays, sharedPick } from './choices'
 
 export function exactShared(u: Understood, data: AppData, now: Date, start: Date, minutes: number): boolean {
   const p = u.people.length === 1 && data.people.find(p => p.id === u.people[0]), raw = p && personChart(p)
   const r = readerOf(data, now)
   if (!p || !raw || !r.chart) return false
+  const kind = hourOf(data, start, minutes, now).kind
+  if (!kind || kind === 'careful') return false
   const work = framingFor(p.role) === 'workplace', end = new Date(+start + minutes * 60000)
-  if (work
-    && (!data.settings.workdays.includes(start.getDay())
-      || start < atHour(start, data.settings.workHours[0])
-      || end > atHour(start, data.settings.workHours[1]))) return false
-  const hours: [number, number] = [
-    start.getHours() + start.getMinutes() / 60,
-    end.getHours() + end.getMinutes() / 60 + (isoDate(end) !== isoDate(start) ? 24 : 0)
-  ]
+  if (work && !workWeek(data.settings).includes(start.getDay()) && !u.when?.at) return false
+  const hours: [number, number] = [start.getHours() + start.getMinutes() / 60, end.getHours() + end.getMinutes() / 60]
   const windows = sharedTimes({ chart: r.chart, place: r.place },
-    {
-      chart: certainChart(raw, p.birth!),
-      place: p.lives,
-      hours: work ? data.settings.workHours : [8, 21],
-      weekdays: work ? data.settings.workdays : undefined
-    },
+    { chart: certainChart(raw, p.birth!), place: p.lives, hours: [8, 21], weekdays: undefined },
     start,
     1,
-    { hours, weekdays: [start.getDay()], tune: r.tuneFor(now), taken: takenTimes(data), minutes })
+    { hours, weekdays: [start.getDay()], tune: r.tuneFor(now), taken: takenTimes(data), minutes, localClock: !ownHours(u, data), all: true })
   return windows.some(w => +w.start === +start && +w.end === +end && w.mine >= 50 && w.theirs >= 50)
 }
 
@@ -76,10 +70,20 @@ function wholeDayWords(u: Understood, data: AppData, now: Date, r: DayReading, e
     const lead = comparedDay(name, r, earlier)
     if (first.text) return `${lead} ${cap(range)} is good for both of you.`
     if (shared) return `${lead} No hour stands out for both of you, but ${range} is the best of it.`
+    if (first.kind === 'even' && ownHours(u, data)) return `${lead} ${ordinaryWords(u, data, now, first, false)}`
     return `${lead} Your best time is ${range}.`
   }
   if (shared && first.kind === 'even') {
     return `No hour ${spanWords(u.when!, data, now)} stands out for both of you, but ${range} is the best of it.`
+  }
+  if (shared && first.text) {
+    if (r.quality === 'strong') return `Yes. ${name} is a strong day, and ${range} is good for both of you.`
+    if (r.quality === 'slow') return `It is a slow day, but ${range} is good for both of you.`
+    return `It is a steady day. ${cap(range)} is good for both of you.`
+  }
+  if (ownHours(u, data)) {
+    if (first.kind === 'even') return ordinaryWords(u, data, now, first)
+    return `Your best time for it ${dayWord(day, data, now, true, true)} is ${range}.`
   }
   if (u.when?.part) return `Yes. Your best time ${spanWords(u.when, data, now)} is ${range}.`
   if (r.quality === 'strong') return `Yes. ${name} is a strong day, and your best time is ${range}.`
@@ -90,7 +94,7 @@ function pastGoodDay(u: Understood, data: AppData, now: Date): Reply {
   const day = parseIsoDate(u.when!.from), r = dayReading(data, day, now)
   const person = u.people.length === 1 ? data.people.find(p => p.id === u.people[0]) : undefined
   const history = { ...data, meetings: [] }
-  const first = goodTimes(history, day, startOfDay(day), hoursFor(data, u.purpose, person))[0], text = r.quality === 'strong'
+  const first = goodTimes(history, day, startOfDay(day), offerHours(u, data, person))[0], text = r.quality === 'strong'
     ? `Yes. ${cap(bareDay(day, data, now))} was a strong day${first ? `, and your best time was ${timeWords(first, data, now)}` : ''}.`
     : `It was a ${r.quality} day.${first ? ` Your best time was ${timeWords(first, data, now)}.` : ''}`
   return {
@@ -112,35 +116,51 @@ const wholeDay: Answer = (u, data, now) => {
   const draft = openDraft(data)?.draft, comparing = draft?.kind === 'meeting'
   const earlier = comparing ? dayReading(data, new Date(draft.start), now) : null
   if (isoDate(day) < isoDate(now)) return pastGoodDay(u, data, now)
-  let picks = person
-    && !missing.text
+  let picks = person && !missing.text
     ? sharedPicks(u, data, now)
-    : goodTimes(data, day, now, hoursFor(data, u.purpose, person)).filter(w => inPart(w, u.when?.part)).slice(0, 3).map(w => pickOf(w))
+    : goodTimes(data, day, now, offerHours(u, data, person)).filter(w => inPart(w, u.when?.part)).slice(0, 3).map(w => pickOf(w))
   const meeting = meetingFirst(u, data, now, picks)
   if (meeting) return meeting
+  const off = noWorkReply(u, data, now)
+  if (off) return off
   if (!picks.length && u.when?.part) {
     const next = bestTime({ ...u, intent: 'best-time' }, data, now, '')
     return { ...next, topic: { ...next.topic, intent: 'good-time' } }
   }
-  if (!picks.length || !comparing && !u.when?.part && r.quality === 'slow') {
-    const from = addDays(day, 1)
-    if (!comparing && r.quality === 'slow') {
-      picks = ownPicks({ ...u, when: { kind: 'days', from: isoDate(from), to: isoDate(addDays(from, 13)) } }, data, now).slice(0, 1)
-      if (picks[0]) return timeReply(u,
-        data,
-        now,
-        `It is a slow day. ${cap(bareDay(new Date(picks[0].start!), data, now))} is better${purposeOf(u, data) ? ` ${purposeOf(u, data)}` : ''}.`,
-        picks,
-        goodNext(u, data, now, picks),
-        missing.cards)
+  if (!picks.length) {
+    const fallback = activityFallback(u, data, now)
+    if (fallback) picks = [fallback]
+  }
+  const hasShared = picks.some(p => p.text === 'Good for both of you')
+  if (!comparing && !u.when?.part && r.quality === 'slow' && !hasShared) {
+    const from = new Date(Math.max(+startOfDay(now), +addDays(day, -7)))
+    const span = { kind: 'days' as const, from: isoDate(from), to: isoDate(addDays(day, 14)) }
+    const clean = { ...u, when: span }
+    const qualities = new Map<string, boolean>()
+    const notSlow = (day: Date) => {
+      const date = isoDate(day)
+      if (!qualities.has(date)) qualities.set(date, dayReading(data, day, now).quality !== 'slow')
+      return qualities.get(date)!
     }
-    picks = nextGood(u, data, now, from)
-    const first = picks[0]
-    const raw = goodTimes({ ...data, meetings: [] }, day, startOfDay(day), hoursFor(data, u.purpose, person))
-    const over = raw.length > 0 && raw.every(w => w.end <= now), state = over ? 'over' : 'taken'
-    const subject = cap(bareDay(day, data, now))
-    let text = `${subject} is a ${r.quality} day${r.quality === 'strong' ? ', but' : ', and'} ${over ? 'its' : 'your'} good hours are ${state}.`
-    if (first) text += ` ${nextSentence(u, data, now, first, true)}`
+    picks = person && !missing.text
+      ? chooseDays(sharedSearch(clean, data, now).filter(w => notSlow(w.start))).map(w => sharedPick(w))
+      : ownPicks(clean, data, now).filter(p => dayReading(data, parseIsoDate(p.date), now).quality !== 'slow')
+    picks = picks.slice(0, 1)
+    const aim = u.purpose === 'together' ? '' : purposeOf(u, data)
+    const text = picks[0] ? `It is a slow day. ${cap(bareDay(new Date(picks[0].start!), data, now))} is better${aim ? ` ${aim}` : ''}.`
+      : 'It is a slow day. No other good time stands out.'
+    return timeReply(u, data, now, `${text}${missing.text ? ` ${missing.text}` : ''}`, picks, goodNext(u, data, now, picks), missing.cards)
+  }
+  if (!picks.length) {
+    picks = nextGood(u, data, now, addDays(day, 1))
+    const raw = goodTimes({ ...data, meetings: [] }, day, startOfDay(day), offerHours(u, data, person))
+    const over = raw.length > 0 && raw.every(w => w.end <= now)
+    const taken = raw.some(w => w.end > now), subject = cap(bareDay(day, data, now))
+    const ending = over ? `its good hours are over` : taken ? 'your good hours are taken' : 'no hour stands out'
+    const join = over ? r.quality === 'strong' ? ', but' : ', and' : taken ? ', and' : ', but'
+    let text = `${subject} is a ${r.quality} day${join} ${ending}.`
+    if (picks[0]) text += ` ${nextSentence(u, data, now, picks[0], true)}`
+    else if (person && !missing.text) text += ' No other good time stands out.'
     if (missing.text) text += ` ${missing.text}`
     return timeReply(u, data, now, text, picks, goodNext(u, data, now, picks), missing.cards)
   }
@@ -157,10 +177,7 @@ const wholeDay: Answer = (u, data, now) => {
 }
 
 function nextGood(u: Understood, data: AppData, now: Date, from: Date): ChatPick[] {
-  if (u.people.length === 1 && !missingPerson(u, data).text) {
-    const shared = sharedPicks({ ...u, when: undefined }, data, now, from, 8, true).filter(p => p.kind === 'good')
-    if (shared.length) return shared.slice(0, 1)
-  }
+  if (u.people.length === 1 && !missingPerson(u, data).text) return nextShared(u, data, now, from).slice(0, 1)
   return nextOwn(u, data, now, from).slice(0, 1)
 }
 
@@ -173,7 +190,10 @@ function nextSentence(u: Understood, data: AppData, now: Date, pick: ChatPick, p
 function alternativeWords(u: Understood, data: AppData, now: Date, start: Date, kind: string | null, better: ChatPick): string {
   const from = new Date(better.start!), to = new Date(better.end!)
   const range = formatOf(data.settings).range(from, to)
-  if (better.text) return ` ${cap(bareDay(from, data, now))} from ${range} is good for both of you.`
+  if (better.text) {
+    const name = isoDate(from) === isoDate(start) ? '' : `${cap(bareDay(from, data, now))}${/\d/.test(bareDay(from, data, now)) ? ',' : ''} `
+    return ` ${name || 'From '}${name ? 'from ' : ''}${range} is good for both of you.`
+  }
   if (better.date !== isoDate(start)) return ` ${nextSentence(u, data, now, better)}`
   const wait = isoDate(start) === isoDate(now) && kind === 'even' && from > start
   const lead = wait ? 'If you can wait, your' : 'Your'
@@ -185,21 +205,22 @@ function busyAlternative(u: Understood, data: AppData, now: Date, start: Date, k
     if (!better.text) return ` ${nextSentence(u, data, now, better, true)}`
     return alternativeWords(u, data, now, start, kind, better)
   }
+  if (better.text) return alternativeWords(u, data, now, start, kind, better)
   const range = formatOf(data.settings).range(new Date(better.start!), new Date(better.end!))
   const asGood = kind === 'good' && better.kind === 'good' ? ', and it is just as good' : ''
   return ` From ${range} you are free${asGood}.`
 }
 
 function pastHour(u: Understood, data: AppData, now: Date): Reply {
-  const missing = missingPerson(u, data), f = formatOf(data.settings), picks = (u.people.length === 1
-    && !missing.text ? sharedPicks({ ...u, when: undefined }, data, now) : nextOwn(u, data, now, now)).slice(0, 1)
+  const missing = missingPerson(u, data), f = formatOf(data.settings)
+  const picks = (u.people.length === 1 && !missing.text ? nextShared(u, data, now, now) : nextOwn(u, data, now, now)).slice(0, 1)
   const first = picks[0], aim = purposeOf(u, data)
   let text = 'That time is over.'
   if (first) {
     const day = dayWord(new Date(first.start!), data, now, true, true)
     const range = f.range(new Date(first.start!), new Date(first.end!))
     text += ` Your next good time${aim ? ` ${aim}` : ''} is ${day} from ${range}.`
-  }
+  } else text += ' No other good time stands out.'
   if (missing.text) text += ` ${missing.text}`
   return timeReply(u, data, now, text, picks, undefined, missing.cards)
 }
@@ -215,31 +236,33 @@ export const goodTime: Answer = (u, data, now, zone) => {
   const end = hour.end
   if (end <= now) return pastHour(u, data, now)
   const p = u.people.length === 1 ? data.people.find(p => p.id === u.people[0]) : undefined
-  const own = goodTimes(data, start, now, hoursFor(data, u.purpose, p))
-  const shared = p && !missing.text ? sharedPicks({ ...u, when: undefined }, data, now).filter(p => p.kind === 'good') : []
+  const own = goodTimes(data, start, now, offerHours(u, data, p))
+  const sharedDay = p && !missing.text ? sharedChoices(sharedSearch({ ...u, when: daySpan(start) }, data, now)).filter(p => p.kind === 'good') : []
+  const shared = sharedDay.length ? sharedDay : p && !missing.text
+    ? sharedChoices(sharedSearch({ ...u, when: undefined }, data, now, addDays(startOfDay(start), 1), 8)).filter(p => p.kind === 'good') : []
   const both = exactShared(u, data, now, start, minutes)
   const alternative = hour.taken ? own.find(w => w.kind === hour.kind) ?? own[0] : own[0]
-  let better = shared[0] ?? (alternative
-    && pickOf(alternative)) ?? nextGood(u, data, now, new Date(Math.max(+now, +addDays(startOfDay(start), 1))))[0]
+  const after = new Date(Math.max(+now, +addDays(startOfDay(start), 1)))
+  const better = p && !missing.text ? shared[0] : (alternative && pickOf(alternative)) ?? nextGood(u, data, now, after)[0]
   let text: string
   let picks: ChatPick[] = []
-  const meeting = meetingFirst(u, data, now, shared.length ? shared : ownPicks({ ...u, when: undefined }, data, now), span)
+  const meetingPicks = !u.when && p && !missing.text ? sharedPicks(u, data, now)
+    : shared.length ? shared : ownPicks({ ...u, when: undefined }, data, now)
+  const meeting = meetingFirst(u, data, now, meetingPicks, u.when ?? span)
   if (meeting) return meeting
   const busy = takenTimes(data).filter(b => b.start < end && b.end > start).sort((a, b) => +a.start - +b.start)[0]
   const freeEnd = busy ? new Date(Math.min(+end, +busy.start)) : end, freeStart = new Date(Math.max(+start, +now))
-  const asked: ChatPick = pickOf({ start: freeStart, end: freeEnd, kind: hour.kind ?? 'even', level: 0 }, both ? 'Good for both of you' : undefined)
+  const askedWindow = { start: freeStart, end: freeEnd, kind: both ? 'good' as const : hour.kind ?? 'even', level: 0 }
+  const asked: ChatPick = pickOf(askedWindow, both ? 'Good for both of you' : undefined)
   if (!hour.kind) {
     const [a, b] = hourSpan(data.settings.waking)
     text = `I only look at the hours you are up, from ${f.time(atHour(start, a))} to ${f.time(atHour(start, b))}.`
   } else if (hour.taken) {
-    text = `${hour.kind === 'best'
-      || hour.kind === 'good' ? 'That is a good hour for you, but you have a meeting then' : 'You have a meeting then'}.`
+    text = `${hour.kind === 'best' || hour.kind === 'good' ? 'That is a good hour for you, but you have a meeting then' : 'You have a meeting then'}.`
     if (better) text += busyAlternative(u, data, now, start, hour.kind, better)
   } else if (both) { text = 'Yes, that is a good hour for both of you.'; picks = [asked] }
-  else if (p
-    && !missing.text) text = `It is ${hour.kind === 'best'
-      || hour.kind === 'good' ? 'a good' : hour.kind === 'careful' ? 'a slow' : 'an ordinary'} hour${hour.kind === 'best'
-        || hour.kind === 'good' ? ' for you' : ''}.`
+  else if (p && !missing.text) text = hour.kind === 'careful' ? 'That hour is slow for you.'
+    : `It is ${hour.kind === 'best' || hour.kind === 'good' ? 'a good hour for you' : 'an ordinary hour'}.`
   else if (hour.kind === 'best') { text = `Yes, that is your best hour ${dayWord(start, data, now, true, true)}.`; picks = [asked] }
   else if (hour.kind === 'good') { text = 'Yes, that is a good hour for you.'; picks = [asked] }
   else text = hour.kind === 'careful' ? 'That hour is slow for you, so expect delays.' : 'It is an ordinary hour.'
@@ -281,25 +304,18 @@ export function meetingFirst(u: Understood, data: AppData, now: Date, picks: Cha
   if (u.people.length !== 1 || u.intent === 'other') return null
   const missing = missingPerson(u, data), { start: from, end } = span ? bounds(span) : { start: now, end: addDays(now, 14) }
   const allowed = span ? new Set(daysOf(span).map(isoDate)) : undefined
-  const m = planned(data, now, u.people).find(m => m.attendeeIds.length === 1
-    && new Date(m.start) < end
-    && meetingEnd(m) > from
-    && (!allowed
-      || allowed.has(isoDate(new Date(m.start)))))
+  const m = planned(data, now, u.people).find(m => m.attendeeIds.length === 1 && new Date(m.start) < end && meetingEnd(m) > from
+    && (!allowed || allowed.has(isoDate(new Date(m.start)))))
   if (!m) return null
   const start = new Date(m.start), finish = new Date(+start + m.minutes * 60000)
   const kind = hourRead(data, start, finish, 'work')?.kind ?? 'even', running = start <= now
-  const rest = picks.filter(p => p.date !== isoDate(start)
-    && (!u.when
-      || daysOf(u.when).some(day => isoDate(day) === p.date))).slice(0,
-        u.when
-          && u.when.from !== u.when.to ? 2 : 1)
+  const rest = picks.filter(p => p.date !== isoDate(start) && (!u.when || daysOf(u.when).some(day => isoDate(day) === p.date))).slice(0,
+    u.when && u.when.from !== u.when.to ? 2 : 1)
   const first = rest[0], opening = running
     ? `You are with ${nameOf(data, u.people[0])} until ${hourWord(finish, data.settings)}`
     : `You meet ${nameOf(data, u.people[0])} ${dayWord(start, data, now, true, true)} at ${hourWord(start, data.settings)}`
   const use = meetingUse(u, running), alternative = missing.text ? '' : meetingAlternative(first, start, data, now)
-  const text = kind === 'best'
-    || kind === 'good'
+  const text = kind === 'best' || kind === 'good'
     ? `${opening}, and that is ${kind === 'best' ? 'your best hour' : 'a good hour for you'}. ${use}${alternative}`
     : ordinaryMeeting(opening, first, kind === 'careful', data, now)
   return timeReply(u,

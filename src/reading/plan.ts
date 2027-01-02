@@ -22,7 +22,7 @@ import { certainChart, personChart } from '../engine/synastry'
 import { dayKey, moonPhase, type DayKey } from '../engine/sky'
 import { dayReading, type WindowRow } from './day'
 import { atHour, cap, dayNumber, kindOf, levelOf, readerOf, sumsOf, titleOf, type Level, type Quality, type Reader, type State } from './shared'
-import { goodTimes, hoursFor } from './times'
+import { goodTimes, hoursFor, workWeek } from './times'
 
 export interface Mark { id: string; kind: 'meeting' | 'birthday' | 'follow-up' | 'date'; text: string; personId: string | null }
 export interface PlanDay {
@@ -284,14 +284,26 @@ function reasonText(reason: DateReason, day: Date, quality: Quality, person: Per
   return null
 }
 
-export function datePicks(data: AppData, ask: { purpose?: Purpose; personId?: string; days: number; from?: Date }, now: Date): PickRow[] {
+export function datePicks(data: AppData,
+  ask: { purpose?: Purpose; personId?: string; days: number; from?: Date; hours?: [number, number]; work?: boolean }, now: Date): PickRow[] {
   const r = readerOf(data, now)
   if (!r.chart) return []
   const candidate = data.people.find(p => p.id === ask.personId), raw = candidate && personChart(candidate), other = raw ? certainChart(raw, candidate!.birth!) : null
-  const person = other ? candidate : undefined, work = person && framingFor(person.role) === 'workplace', s = data.settings
+  const person = candidate, work = ask.work || person && framingFor(person.role) === 'workplace', s = data.settings
+  const times = new Map<string, ReturnType<typeof goodTimes>>()
+  const timesFor = (day: Date) => {
+    const date = isoDate(day), saved = times.get(date)
+    if (saved) return saved
+    const personal: [number, number] = s.workdays.includes(day.getDay()) ? [18, 21] : [9, 21]
+    const windows = goodTimes(data, day, now, ask.hours ?? (person && !work ? personal : hoursFor(data, ask.purpose, person)))
+    times.set(date, windows)
+    return windows
+  }
   const picks = findDates({ chart: r.chart, place: r.place, purpose: ask.purpose, from: ask.from ?? now, days: ask.days,
     hours: s.waking, workHours: s.workHours, workdays: s.workdays, person: other ? { chart: other, place: person?.lives } : undefined,
-    weekdays: work ? s.workdays : undefined, within: work ? s.workHours : person ? [18, 21] : undefined, tune: r.tuneFor(addDays(now, 2)), count: 3 })
+    weekdays: work ? workWeek(s) : undefined, within: ask.hours ?? (work ? s.workHours : person ? [18, 21] : undefined),
+    tune: r.tuneFor(addDays(now, 2)), count: 3, windows: false,
+    ...(ask.hours ? { available: (day: Date) => timesFor(day).length > 0 } : {}) })
   const used = new Set<string>(), usedSentences = new Set<string>()
   return picks.map(p => {
     const day = parseIsoDate(p.date), reasons = [...p.reasons]
@@ -322,8 +334,7 @@ export function datePicks(data: AppData, ask: { purpose?: Purpose; personId?: st
     const text = choice?.text ?? `${r.f.day(day)}: ${WHY_DATE.Day[p.index.quality]}.`
     choice?.rows.forEach(row => usedSentences.add(row.text))
     used.add(text)
-    const personalHours: [number, number] = s.workdays.includes(day.getDay()) ? [18, 21] : [9, 21]
-    const offered = goodTimes(data, day, now, person && !work ? personalHours : hoursFor(data, ask.purpose, person))[0]
+    const offered = timesFor(day)[0]
     const window = offered ? { start: offered.start, end: offered.end, when: r.f.range(offered.start, offered.end) } : null
     return { date: p.date, key: dayKey(day), numeral: day.getDate(), title: r.f.day(day, { weekday: true }),
       sub: `${kindOf(p.index.quality)}${window ? `, best ${window.when}` : ''}`, text, window, fit: p.fit }

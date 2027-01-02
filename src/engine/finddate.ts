@@ -18,6 +18,8 @@ interface Input {
   chart: NatalChart; place?: LatLon | null; purpose?: Purpose; from: Date; days: number; weekdays?: number[]
   hours?: [number, number]; workHours?: [number, number]; workdays?: number[]; within?: [number, number]
   person?: { chart: NatalChart | null; place?: LatLon | null }; tune?: Tuning; count?: number
+  available?: (day: Date) => boolean
+  windows?: boolean
 }
 
 export function findDates(input: Input): DatePick[] {
@@ -58,6 +60,7 @@ export function findDates(input: Input): DatePick[] {
       reasons: reasons.sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 3), retrograde } })
   }
   const count = Math.max(0, Math.min(candidates.length, Math.floor(input.count ?? 3)))
+  const weight = candidates.map(c => c.pick.fit + (input.available?.(c.day) ? 10000 : 0))
   // Cardinality comes before fit: a greedy high score can consume both neighbours of a needed date.
   const previous = candidates.map((c, i) => {
     let j = i - 1
@@ -67,7 +70,7 @@ export function findDates(input: Input): DatePick[] {
   const dp = Array.from({ length: candidates.length + 1 }, () => Array<number>(count + 1).fill(-Infinity))
   for (const row of dp) row[0] = 0
   for (let i = 1; i <= candidates.length; i++) for (let k = 1; k <= count; k++)
-    dp[i][k] = Math.max(dp[i - 1][k], dp[previous[i - 1]][k - 1] + candidates[i - 1].pick.fit)
+    dp[i][k] = Math.max(dp[i - 1][k], dp[previous[i - 1]][k - 1] + weight[i - 1])
   let k = count, i = candidates.length
   while (k && dp[i][k] === -Infinity) k--
   const picked: typeof candidates = []
@@ -75,7 +78,7 @@ export function findDates(input: Input): DatePick[] {
     if (dp[i][k] === dp[i - 1][k]) { i--; continue }
     picked.push(candidates[i - 1]); i = previous[i - 1]; k--
   }
-  for (const candidate of picked) {
+  for (const candidate of input.windows === false ? [] : picked) {
     const tide = dayTide(input.chart, candidate.day, input.place ?? undefined, {
       from: input.hours?.[0], to: input.hours?.[1], workHours: input.workHours, workdays: input.workdays, tune: input.tune,
     })
@@ -86,5 +89,6 @@ export function findDates(input: Input): DatePick[] {
     })
     candidate.pick.window = tide.good.find(w => w.start >= input.from && (!within || (w.start >= within[0] && w.end <= within[1]))) ?? null
   }
-  return picked.sort((a, b) => b.pick.fit - a.pick.fit || a.day.getTime() - b.day.getTime()).map(p => p.pick)
+  return picked.sort((a, b) => (input.available ? Number(input.available(b.day)) - Number(input.available(a.day)) : 0)
+    || b.pick.fit - a.pick.fit || a.day.getTime() - b.day.getTime()).map(p => p.pick)
 }
