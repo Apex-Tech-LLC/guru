@@ -384,7 +384,7 @@ export const english: Table = {
     lunch: [11.5, 14],
     'dinner|supper': [18, 21],
   }),
-  occasions: aliases({ standup: 'morning', 'drinks|party|concert|show|theatre|movie|cinema': 'evening' }),
+  occasions: aliases({ standup: 'morning', 'afternoon tea': 'afternoon', 'drinks|party|concert|show|theatre|movie|cinema': 'evening' }),
   spans: {
     'next week': 'week+1',
     'next wk': 'week+1',

@@ -47,6 +47,8 @@ export interface SentenceInput {
   weekStart?: number
   busy?: Busy[]
   windows?: Busy[]
+  /** how long a meeting takes when the line does not say: half an hour */
+  minutes?: number
   /** the question looks back: a weekday, a date or a month without a year is the last one */
   back?: boolean
 }
@@ -192,6 +194,7 @@ interface Parsed {
   chosen: Date
   frame: [number, number] | null
   firstFree: boolean
+  partSaid: boolean
   attendeeIds: string[]
   ambiguous: Sentence['ambiguous']
   unknown: string[]
@@ -493,6 +496,7 @@ function parse(text: string, input: SentenceInput, ask = false, calendar = readD
     chosen: chosen,
     frame: part?.frame ? clippedFrame(part.frame, input) : part ? partFrame(part.value!, input) : frame.frame,
     firstFree: !!part?.frame,
+    partSaid: !!part,
     attendeeIds: names.attendeeIds.filter((id) => peopleIds.includes(id)),
     ambiguous: names.ambiguous,
     unknown: names.unknown,
@@ -502,7 +506,7 @@ function parse(text: string, input: SentenceInput, ask = false, calendar = readD
 }
 export function readSentence(text: string, input: SentenceInput): Sentence {
   const p = parse(text, input),
-    minutes = p.minutes ?? 30
+    minutes = p.minutes ?? input.minutes ?? 30
   let start =
     p.start ??
     chooseHour(
@@ -514,6 +518,7 @@ export function readSentence(text: string, input: SentenceInput): Sentence {
       !!p.dayValue?.past,
       p.dayValue?.weekday === undefined,
       p.firstFree,
+      p.partSaid,
     )
   if (!p.start && p.dayValue?.weekday !== undefined && !p.dayValue.past && isoDate(start) !== isoDate(p.chosen)) {
     start = chooseHour(addDays(p.chosen, 7), minutes, input, true, p.frame, false)
