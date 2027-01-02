@@ -146,6 +146,41 @@ describe('questions that stand alone', () => {
       expect(plain(questionFor(q, sam(), NOW))).toBe(words)
     })
 
+  it('offers only what this user can get an answer to', () => {
+    const words = (q: Question, change: (data: AppData) => void) => plain(questionFor(q, sam(change), NOW))
+    const unborn = (data: AppData) => void delete data.profile.birth,
+      alone = (data: AppData) => void (data.people = []),
+      western = (data: AppData) => void (data.settings.lunar = false)
+    const week = { kind: 'week', from: '2027-01-10', to: '2027-01-16' } as const
+    for (const q of [
+      { intent: 'best-time', people: ['dana'] },
+      { intent: 'good-time', purpose: 'sign', when: day('2027-01-11') },
+      { intent: 'day', when: day('2027-01-08', { at: '16:00' }) },
+      { intent: 'day', pick: 'worst', when: week },
+      { intent: 'match', people: ['dana'] },
+      { intent: 'birthday', what: 'mine' },
+      { intent: 'year' },
+      { intent: 'life' },
+      { intent: 'worked' },
+      { intent: 'charts' },
+    ] satisfies Question[]) {
+      expect(words(q, () => {}), q.intent).not.toBeNull()
+      expect(words(q, unborn), q.intent).toBeNull()
+    }
+    expect(words({ intent: 'day' }, unborn)).toBe('How is today?')
+    expect(words({ intent: 'match', people: ['minh', 'priya'] }, unborn)).toBe('How do Minh and Priya get on?')
+    for (const q of [{ intent: 'reach' }, { intent: 'birthday' }] satisfies Question[]) {
+      expect(words(q, unborn), q.intent).not.toBeNull()
+      expect(words(q, alone), q.intent).toBeNull()
+    }
+    for (const q of [{ intent: 'when-is', topic: 'tet' }, { intent: 'when-is', topic: 'mid-autumn' }, { intent: 'when-is', when: day('2027-01-07') }] satisfies Question[]) {
+      expect(words(q, () => {}), q.topic).not.toBeNull()
+      expect(words(q, western), q.topic).toBeNull()
+    }
+    expect(words({ intent: 'when-is', topic: 'full-moon' }, western)).toBe('When is the next full moon?')
+    expect(words({ intent: 'when-is', text: 'the anniversary' }, western)).toBe('When is the anniversary?')
+  })
+
   it('calls people by their first name, and by the whole one when two share it', () => {
     const { data } = worldOf('two-minhs')
     expect(questionFor({ intent: 'person', people: ['minh'], situation: 'thanks' }, data, NOW)).toBe('How do I thank Minh Tran?')

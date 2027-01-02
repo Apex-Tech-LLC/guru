@@ -279,7 +279,7 @@
 ? hello
 = hello
 > Hello. What do you need?
-- When is my best hour today? | What is planned today? | Who should I write to?
+- How is today? | How do I add a person? | What else can you do?
 
 # What GURU did not understand
 @ sam

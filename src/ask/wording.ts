@@ -71,6 +71,20 @@ function aim({ text, purpose }: Question, name: string): string {
   return purpose ? purposeWords(purpose, name) : name && `to talk to ${name}`
 }
 
+/** Only what this user can get an answer to: hours and years need a birthday, the next birthday needs people, and lunar days the lunar calendar. */
+function answerable(q: Question, data: AppData): boolean {
+  const born = !!data.profile.birth, anybody = data.people.length > 0
+  switch (q.intent) {
+    case 'best-time': case 'good-time': case 'year': case 'life': case 'worked': case 'charts': return born
+    case 'day': return born || q.pick !== 'worst'
+    case 'match': return born || (q.people?.length ?? 0) > 1
+    case 'birthday': return q.what === 'mine' ? born : anybody
+    case 'reach': return anybody
+    case 'when-is': return data.settings.lunar || q.topic === 'full-moon' || !!q.text
+    default: return true
+  }
+}
+
 /** One meaning as the question a user would type, or null when GURU does not offer it. */
 export function questionFor(q: Question, data: AppData, now: Date): string | null {
   const words = question(q, data, now)
@@ -78,6 +92,7 @@ export function questionFor(q: Question, data: AppData, now: Date): string | nul
 }
 
 function question(q: Question, data: AppData, now: Date): string | null {
+  if (!answerable(q, data)) return null
   const today = isoDate(now), over = !!q.when && q.when.to < today
   const names = (q.people ?? []).flatMap(id => data.people.filter(p => p.id === id).map(p => callName(data.people, p))), who = listOf(names)
   /** "on Monday", "this week", "tomorrow at 3 pm" */
