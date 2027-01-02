@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { answer } from '../../../src/ask/answer'
 import { daySpan } from '../../../src/ask/answers/days'
+import { dateDistance } from '../../../src/ask/answers/year'
+import { missingPerson } from '../../../src/ask/answers/best'
+import { addDays, isoDate, parseIsoDate } from '../../../src/engine/dates'
 import type { Understood } from '../../../src/ask/types'
 import { checkReply, inLosAngeles, NOW, sam } from './check'
 
@@ -76,7 +79,7 @@ describe('people answers keep the person and the actual record together', () => 
   })
   it('removes a deleted person before asking who is meant', () => {
     const data = sam(), reply = answer(q('person', { people: ['deleted'], situation: 'ask' }), data, NOW)
-    expect(reply.text).toBe('Who do you mean?')
+    expect(reply.text).toBe('That person is not in People any more.')
     expect(reply.topic.people).toEqual([])
     checkReply(reply, data)
   })
@@ -102,11 +105,113 @@ describe('people answers keep the person and the actual record together', () => 
   })
   it('keeps an empty reach result storable and never invents a recent contact', () => {
     const data = sam(d => { d.people.forEach(p => { p.lastContact = NOW.toISOString() }) }), reply = answer(q('reach'), data, NOW)
-    expect(reply.text).toBe('You talked with everybody else in the last two weeks.')
+    expect(reply.text).toBe('Nobody needs a message from you right now.')
     checkReply(reply, data)
     data.people.forEach(p => { delete p.lastContact })
     const unknown = answer(q('reach'), data, NOW)
-    expect(unknown.text).toBe('I have no person to suggest from the contact dates here.')
+    expect(unknown.text).toBe('Nobody needs a message from you right now.')
     checkReply(unknown, data)
   })
+})
+
+it('includes overdue work first when the asked range contains today (7)', () => {
+  const data = sam(d => { d.reminders = []; d.people.forEach(p => { p.followUps = [] }) })
+  data.reminders.push({ id: 'late-1', text: 'Send it', due: '2027-01-05', createdAt: '2027-01-01' })
+  let reply = answer(q('open', { when: daySpan(NOW) }), data, NOW)
+  expect(reply.text).toBe('Nothing is due today, but one thing is late.')
+  data.reminders.push({ id: 'late-2', text: 'Check it', due: '2027-01-06', createdAt: '2027-01-02' }, { id: 'due', text: 'Do it', due: isoDate(NOW), createdAt: '2027-01-03' })
+  reply = answer(q('open', { when: daySpan(NOW) }), data, NOW)
+  expect(reply.text).toBe('One thing is due today, and two are late.')
+  expect(reply.cards[0]).toMatchObject({ type: 'agenda', items: [{ id: 'late-1' }, { id: 'late-2' }, { id: 'due' }] })
+  const future = answer(q('open', { when: daySpan(addDays(NOW, 1)) }), data, NOW)
+  expect(future.text).toBe('Nothing is due tomorrow.')
+  data.reminders = []
+  expect(answer(q('open', { when: daySpan(NOW) }), data, NOW).text).toBe('Nothing is open.')
+})
+it('describes current meetings and the next later meeting truthfully (2)', () => {
+  const now = new Date('2027-01-07T15:10:00-08:00'), data = sam()
+  const u = q('agenda', { people: ['dana'], next: true })
+  expect(plain(answer(u, data, now).text)).toBe('You are with Dana until 3:30. No other meeting with Dana is planned.')
+  data.meetings.push({ id: 'next-dana', title: 'Review', start: '2027-01-11T10:00:00-08:00', minutes: 30, attendeeIds: ['dana'] })
+  const next = answer(u, data, now)
+  expect(plain(next.text)).toBe('You are with Dana until 3:30. Your next meeting with Dana is on Monday at 10 am.')
+  expect(next.cards[0]).toMatchObject({ type: 'agenda', items: [{ id: 'm1' }, { id: 'next-dana' }] })
+  data.meetings.find(m => m.id === 'm1')!.cancelled = true
+  expect(plain(answer(u, data, now).text)).toBe('Your next meeting with Dana is on Monday at 10 am.')
+})
+it('uses past birthday and contact wording for yesterday, today and earlier days (13)', () => {
+  const now = new Date('2027-05-03T14:08:00-07:00'), data = sam(d => { d.people = d.people.filter(p => p.id === 'mom'); d.people[0].birth = { date: '1962-05-02' } })
+  const u = q('birthday', { when: daySpan(addDays(now, -1)) })
+  expect(answer(u, data, now).text).toBe('Mom turned 65 yesterday.')
+  data.people[0].role = 'coworker'; data.people[0].name = 'Alex'
+  expect(answer(u, data, now).text).toBe("Alex's birthday was yesterday.")
+  const none = answer(q('birthday', { when: daySpan(addDays(now, -2)) }), data, now)
+  expect(none.text).toBe('Nobody had a birthday on 1 May.')
+  expect(none.cards).toEqual([])
+  for (const [offset, text] of [[-1, 'That was yesterday.'], [-2, 'That was 2 days ago.'], [0, 'That is today.']] as const) expect(dateDistance(addDays(NOW, offset), NOW)).toBe(text)
+  const samData = sam()
+  for (const [id, offset, suffix] of [['dana', 0, 'today.'], ['minh', -1, 'yesterday.'], ['alex', -3, '3 days since you talked with Alex.']] as const) {
+    samData.people.find(p => p.id === id)!.lastContact = addDays(NOW, offset).toISOString()
+    const why = answer(q('why', { of: 'reach', people: [id] }), samData, NOW)
+    expect(why.text).toContain(suffix)
+  }
+  const reach = answer(q('reach', { people: ['dana'] }), samData, NOW)
+  expect(reach.text).toBe('You talked with Dana today, so there is no hurry. Write to Dana. A short hello is enough.')
+  checkReply(reach, samData)
+})
+it('names all attendees of an unnamed prep and only the person when one is named (18)', () => {
+  const data = sam(), when = daySpan(addDays(NOW, 1))
+  const unnamed = answer(q('prep', { when }), data, NOW)
+  expect(plain(unnamed.text)).toMatch(/^You meet Minh and Priya tomorrow at 4, in a good hour\./)
+  for (const id of ['minh', 'priya']) {
+    const named = answer(q('prep', { when, people: [id] }), data, NOW)
+    expect(plain(named.text)).toMatch(new RegExp(`^You meet ${id === 'minh' ? 'Minh' : 'Priya'} tomorrow at 4,`))
+  }
+})
+it('says nobody needs a message when contact dates give no suggestion (19)', () => {
+  for (const contact of [NOW.toISOString(), addDays(NOW, -3).toISOString(), undefined]) {
+    const data = sam(d => { d.people.forEach(p => { p.lastContact = contact }) })
+    const reply = answer(q('reach'), data, NOW)
+    expect(reply.text).toBe('Nobody needs a message from you right now.')
+    checkReply(reply, data)
+  }
+})
+it('uses the shared possessive rule in missing-birthday and why answers (22)', () => {
+  const data = sam(d => { const p = d.people.find(p => p.id === 'minh')!; p.name = 'James'; delete p.birth })
+  const u = q('best-time', { people: ['minh'] })
+  expect(missingPerson(u, data).text).toBe("I used only your hours, because James' birthday is missing.")
+  const why = answer(q('why', { of: 'person', people: ['minh'] }), data, NOW)
+  expect(why.text).toBe("I read it from James' birthday. What you wrote about James counts more.")
+})
+it('includes a first-day morning meeting and excludes the morning after every named span (2)', () => {
+  const spans = [
+    daySpan(parseIsoDate('2027-01-11')),
+    { kind: 'days' as const, from: '2027-01-11', to: '2027-01-13' },
+    { kind: 'week' as const, from: '2027-01-11', to: '2027-01-17' },
+    { kind: 'weekend' as const, from: '2027-01-09', to: '2027-01-10' },
+    { kind: 'month' as const, from: '2027-02-01', to: '2027-02-28' },
+    { kind: 'year' as const, from: '2028-01-01', to: '2028-12-31' },
+  ]
+  for (const span of spans) for (const intent of ['best-time', 'good-time', 'agenda', 'prep', 'free'] as const) {
+    const start = parseIsoDate(span.from); start.setHours(9)
+    const outside = addDays(parseIsoDate(span.to), 1); outside.setHours(9)
+    const data = sam(d => { d.meetings = [
+      { id: 'inside', title: 'Inside', start: start.toISOString(), minutes: 30, attendeeIds: ['dana'] },
+      { id: 'outside', title: 'Outside', start: outside.toISOString(), minutes: 30, attendeeIds: ['dana'] },
+    ] })
+    const reply = answer(q(intent, { when: span, people: ['dana'], purpose: 'ask' }), data, NOW)
+    if (intent === 'good-time' && span.from !== span.to) continue
+    expect(reply.cards.some(c => c.type === 'prep' && c.meetingId === 'inside' || c.type === 'dates' && c.picks.some(p => p.meetingId === 'inside') || c.type === 'agenda' && c.items.some(i => i.id === 'inside')), `${intent} ${span.kind}: ${reply.text}`).toBe(true)
+    expect(JSON.stringify(reply.cards)).not.toContain('outside')
+  }
+  for (const span of spans.filter(span => span.kind !== 'year')) {
+    const first = parseIsoDate(span.from), after = addDays(parseIsoDate(span.to), 1)
+    const data = sam(d => { d.dates = [
+      { id: 'first', title: 'First anniversary', month: first.getMonth() + 1, day: first.getDate(), calendar: 'solar', createdAt: NOW.toISOString() },
+      { id: 'after', title: 'After anniversary', month: after.getMonth() + 1, day: after.getDate(), calendar: 'solar', createdAt: NOW.toISOString() },
+    ] })
+    const reply = answer(q('when-is', { when: span, text: 'anniversary' }), data, NOW)
+    expect(reply.cards[0]).toMatchObject({ type: 'agenda', items: [{ id: 'first', date: span.from }] })
+    expect(JSON.stringify(reply.cards)).not.toContain('after')
+  }
 })

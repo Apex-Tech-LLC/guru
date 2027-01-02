@@ -42,10 +42,13 @@ export function hoursFor(data: AppData, purpose?: Purpose, person?: Person): [nu
 export function hourOf(data: AppData, start: Date, minutes: number, now: Date) {
   const end = new Date(+start + minutes * 60000), [from, to] = hourSpan(data.settings.waking)
   const wakingDay = to > 24 && start.getHours() + start.getMinutes() / 60 < to - 24 ? addDays(start, -1) : start
-  const awake = start >= atHour(wakingDay, from) && end <= atHour(wakingDay, to)
-  const busy = takenTimes(data).filter(t => t.end > start && t.start < end).sort((a, b) => +a.start - +b.start)
+  const awake = start >= atHour(wakingDay, from) && start < atHour(wakingDay, to)
+  const finish = awake ? new Date(Math.min(+end, +atHour(wakingDay, to))) : end
+  const busy = takenTimes(data).filter(t => t.end > start && t.start < finish).sort((a, b) => +a.start - +b.start)
   const freeUntil = busy.length ? new Date(Math.max(+start, Math.min(+end, +busy[0].start))) : end
-  return { kind: awake ? hourRead(data, start, end, 'work')?.kind ?? null : null,
+  const readKind = awake ? hourRead(data, start, finish, 'work')?.kind ?? null : null
+  const starting = readKind === 'even' ? hoursOf(data, start, now).windows.find(w => w.start <= start && w.end > start) : undefined
+  return { kind: starting?.kind ?? readKind, end: finish,
     taken: busy.length > 0 && +freeUntil - +start < 1800000, best: goodTimes(data, startOfDay(start), now)[0] ?? null }
 }
 

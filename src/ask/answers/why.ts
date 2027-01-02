@@ -1,5 +1,6 @@
 import { addDays, isoDate, parseIsoDate } from '../../engine/dates'
 import { daysSinceContact } from '../../engine/people'
+import { possessive } from '../../engine/names'
 import { personChart } from '../../engine/synastry'
 import { dayReading, hourRead, hoursOf, whyDay } from '../../reading/day'
 import { WHY_HOUR } from '../../content/why'
@@ -30,10 +31,11 @@ export const why: Answer = (u, data, now) => {
     const text = `No, I only see a tendency. What you know about ${aboutPerson ? name : 'your day'} counts more.${!aboutPerson && r.rated ? ` ${r.line}` : ''}`
     return { text, cards: [], replies: nextQuestions(aboutPerson ? [{ intent: 'known', people: u.people }, { intent: 'best-time', people: u.people }, { intent: 'help', topic: 'about' }] : [{ intent: 'worked' }, { intent: 'help', topic: 'about' }, { intent: 'day', when: daySpan(addDays(now, 1)) }], u, data, now), topic }
   }
-  if (ability === 'person' || ability === 'match') return { text: `I read it from ${name}'s birthday. What you wrote about ${name} counts more.`, cards: [], replies: nextQuestions([{ intent: 'known', people: u.people }, { intent: 'best-time', people: u.people }, { intent: 'help', topic: 'about' }], u, data, now), topic }
+  if (ability === 'person' || ability === 'match') return { text: `I read it from ${possessive(name)} birthday. What you wrote about ${name} counts more.`, cards: [], replies: nextQuestions([{ intent: 'known', people: u.people }, { intent: 'best-time', people: u.people }, { intent: 'help', topic: 'about' }], u, data, now), topic }
   if (ability === 'reach') {
     const days = person ? daysSinceContact(person, now) : null
-    return { text: days === null ? `You have not recorded a talk with ${name}.` : `It has been ${days} ${days === 1 ? 'day' : 'days'} since you talked with ${name}.`, cards: [], replies: nextQuestions([{ intent: 'known', people: u.people }, { intent: 'best-time', people: u.people }, { intent: 'other', of: 'reach' }], u, data, now), topic }
+    const text = days === null ? `You have not recorded a talk with ${name}.` : days === 0 ? `You talked with ${name} today.` : days === 1 ? `You talked with ${name} yesterday.` : `It has been ${days} days since you talked with ${name}.`
+    return { text, cards: [], replies: nextQuestions([{ intent: 'known', people: u.people }, { intent: 'best-time', people: u.people }, { intent: 'other', of: 'reach' }], u, data, now), topic }
   }
   if (ability === 'best-time' || ability === 'good-time') {
     const windows = hoursOf(data, day, now).windows, hour = !first ? windows.find(w => w.kind === 'best') : undefined

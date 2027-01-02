@@ -16,6 +16,16 @@ import { life, whenIs, year } from './year'
 import { why } from './why'
 
 export const daySpan = (day: Date): Span => ({ kind: 'day', from: isoDate(day), to: isoDate(day) })
+export function daysOf(span: Span): Date[] {
+  const from = startOfDay(parseIsoDate(span.from)), count = dayNumber(parseIsoDate(span.to)) - dayNumber(from) + 1
+  return Array.from({ length: count }, (_, i) => addDays(from, i))
+    .filter(day => span.kind !== 'weekend' || day.getDay() === 0 || day.getDay() === 6)
+}
+export const clockOf = (day: Date): string => `${String(day.getHours()).padStart(2, '0')}:${String(day.getMinutes()).padStart(2, '0')}`
+export function ofSpan(span: Span, data: AppData, now: Date): string {
+  const words = spanWords(span, data, now)
+  return /^(?:in |from |on )/.test(words) ? words : `of ${words}`
+}
 export function dayWord(day: Date, data: AppData, now: Date): string {
   const n = dayNumber(day) - dayNumber(now), f = formatOf(data.settings)
   return n >= -1 && n <= 6 ? f.relative(day, now) : `on ${f.day(day, { weekday: true, year: n < 0 ? n < -365 : day.getFullYear() !== now.getFullYear() })}`
@@ -58,7 +68,13 @@ const slowWords = (windows: WindowRow[], data: AppData) => `Go easy ${listOf(win
 
 const oneDay: Answer = (u, data, now) => {
   const day = parseIsoDate(u.when?.from ?? isoDate(now)), r = dayReading(data, day, now), span = u.when ?? daySpan(day)
-  if (!r.quality) return noBirthday({ ...u, when: span }, data, now, r.say)
+  if (!r.quality) {
+    if (u.topic === 'do' || u.topic === 'skip') {
+      const line = u.topic === 'do' ? r.do[0] : `Skip ${r.skip[0].charAt(0).toLowerCase() + r.skip[0].slice(1)}`
+      return noBirthday({ ...u, when: span }, data, now, line)
+    }
+    return noBirthday({ ...u, when: span }, data, now, r.say)
+  }
   const past = isoDate(day) < isoDate(now), subject = cap(bareDay(day, data, now)), windows = r.windows.filter(w => w.end > now && inPart(w, span.part))
   const good = windows.filter(w => w.kind !== 'careful').sort((a, b) => Number(b.kind === 'best') - Number(a.kind === 'best') || b.level - a.level)
   const best = good[0], slow = windows.filter(w => w.kind === 'careful'), cards = dayCard(r)
@@ -71,7 +87,7 @@ const oneDay: Answer = (u, data, now) => {
   }
   const bestSays = best ? `${timeWords(best, data, now)}, for ${best.title.replace(/\.$/, '')}.` : 'No hour stands out.'
   if (u.topic === 'skip') { text = `Skip ${r.skip[0].charAt(0).toLowerCase() + r.skip[0].slice(1)} ${slow.length ? slowWords(slow, data) : `No slow hour is left ${spanWords(daySpan(day), data, now)}.`}`; cards.length = 0 }
-  else if (u.topic === 'do') text = `${r.do[0]}${best ? ` Your best time is ${timeWords(best, data, now)}.` : ' No hour stands out.'}`
+  else if (u.topic === 'do') text = `${r.do[0]}${best ? ` Your best time is ${timeWords(best, data, now)}.` : isoDate(day) === isoDate(now) ? ' No good hour is left today.' : ' No hour stands out.'}`
   else if (span.part) {
     const over = atHour(day, partHours(span.part)[1]) <= now, all = r.windows.filter(w => w.kind !== 'careful' && w.end > now).sort((a, b) => b.level - a.level)[0]
     text = over ? `${cap(spanWords(span, data, now))} is over.${all ? ` Your best time ${dayWord(day, data, now)} is ${timeWords(all, data, now)}, for ${all.title.replace(/\.$/, '')}.` : ' No hour stands out.'}` : best ? `Your best time ${spanWords(span, data, now)} is ${bestSays}${slow.length ? ` ${slowWords(slow, data)}` : ''}` : `An ordinary ${span.part}. No hour stands out.`
@@ -87,13 +103,20 @@ const oneDay: Answer = (u, data, now) => {
 
 const manyDays: Answer = (u, data, now) => {
   const span = u.when!, from = parseIsoDate(span.from), count = dayNumber(parseIsoDate(span.to)) - dayNumber(from) + 1
-  const all = Array.from({ length: count }, (_, i) => planDay(data, addDays(from, i), now)), left = all.filter(d => d.when !== 'past'), ranked = [...left].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)), strong = left.filter(d => d.quality === 'strong')
+  const all = daysOf(span).map(day => planDay(data, day, now)), left = all.filter(d => d.when !== 'past'), ranked = [...left].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)), strong = left.filter(d => d.quality === 'strong')
   const month = span.kind === 'month' || count > 14, best = ranked[0], label = spanWords(span, data, now), named = (date: string) => bareDay(parseIsoDate(date), data, now)
   if (!best) return { text: 'That time is over.', cards: [], replies: nextQuestions([{ intent: 'day' }], u, data, now), topic: u }
   if (best.quality === null) return noBirthday(u, data, now)
   let selected = strong.length ? strong.slice(0, 3) : [best], text: string
-  if (u.pick === 'worst') { selected = [ranked.at(-1)!]; text = `${cap(named(selected[0].date))} is the quietest day of ${label}. Keep it for small things.` }
-  else if (span.kind === 'weekend') {
+  if (u.topic === 'do' || u.topic === 'skip') {
+    const chosen = u.topic === 'do' ? best : [...left].sort((a, b) => (a.score ?? 0) - (b.score ?? 0))[0]
+    const single = oneDay({ ...u, when: daySpan(parseIsoDate(chosen.date)) }, data, now, '')
+    const lead = u.topic === 'do' ? `${cap(named(chosen.date))} is your best day ${label}.` : `${cap(named(chosen.date))} is the quietest day ${ofSpan(span, data, now)}.`
+    const advice = u.topic === 'skip' ? `Skip ${dayReading(data, parseIsoDate(chosen.date), now).skip[0].replace(/^./, c => c.toLowerCase())}` : single.text
+    return { ...single, text: `${lead} ${advice}`, cards: dayCard(dayReading(data, parseIsoDate(chosen.date), now)), topic: { ...u, offered: [{ at: chosen.date, minutes: 1440 }] } }
+  }
+  if (u.pick === 'worst') { selected = [[...left].sort((a, b) => (a.score ?? 0) - (b.score ?? 0))[0]]; text = `${cap(named(selected[0].date))} is the quietest day ${ofSpan(span, data, now)}. Keep it for small things.` }
+  else if (span.kind === 'weekend' && all.length <= 2) {
     const a = left[0], b = left[1], top = [...left].filter(d => d.best).sort((a, b) => b.best!.level - a.best!.level)[0]
     text = b ? a.quality === b.quality ? `Both days are ${a.quality}.` : `${a.weekday} is ${a.quality} and ${b.weekday} is ${b.quality}.` : `${cap(named(a.date))} is a ${a.quality} day.`
     if (top?.best) text += ` Your best time is on ${top.weekday} ${timeWords(top.best, data, now)}.`
@@ -103,11 +126,15 @@ const manyDays: Answer = (u, data, now) => {
     selected = ranked.filter(d => d.quality === 'strong').slice(0, 3).sort((a, b) => a.date.localeCompare(b.date))
     if (!selected.length) selected = [best]
     text = strong.length === 1 ? `${cap(name)} has one strong day${suffix}, ${named(strong[0].date)}.` : strong.length ? `${cap(name)} has ${strong.length} strong days${suffix}. The strongest is ${named(best.date)}.` : `No strong day is left ${span.kind === 'month' ? `in ${name}` : label}. The best is ${named(best.date)}.`
+    if (span.kind !== 'month') {
+      const n = strong.length, quantity = n > 10 ? `There are ${n}` : numberWord(n), noun = n === 1 ? 'strong day' : 'strong days'
+      text = n ? `${quantity} ${noun}${begun ? n === 1 ? ' is left' : ' are left' : ''} ${label}. The strongest is ${named(best.date)}.` : `No strong day${begun ? ' is left' : ''} ${label}. The best is ${named(best.date)}.`
+    }
   } else text = span.kind === 'week' ? weekReading(data, from, now).line : strong.length ? `${strong.length > 10 ? `There are ${strong.length}` : numberWord(strong.length)} strong ${strong.length === 1 ? 'day' : 'days'} ${label}: ${listOf(strong.map(d => d.when === 'today' ? 'today' : d.weekday))}.` : `No strong day ${label}. ${cap(named(best.date))} is the best of it.`
   const cards = selected.flatMap(d => dayCard(dayReading(data, parseIsoDate(d.date), now)))
   if (!u.pick && (span.kind === 'week' || span.kind === 'month')) cards.push({ type: 'rows', items: [{ icon: 'plan', title: `See the whole ${span.kind}`, to: { href: `#/plan/${span.kind}/${span.kind === 'month' ? span.from.slice(0, 7) : span.from}` } }] })
   const nextWeek = { intent: 'day' as const, when: coming(now, 'week', data) }, weekend = { intent: 'day' as const, when: coming(now, 'weekend', data) }, nextMonth = { intent: 'day' as const, when: coming(now, 'month', data) }
-  const tet = span.kind === 'month' && Array.from({ length: count }, (_, i) => almanac(addDays(from, i)).lunar).some(l => l.month === 1 && l.day === 1 && !l.leap)
+  const tet = span.kind === 'month' && daysOf(span).map(day => almanac(day).lunar).some(l => l.month === 1 && l.day === 1 && !l.leap)
   const questions: Question[] = u.pick === 'worst' ? [{ intent: 'day', when: span }, weekend, { intent: 'best-time', when: daySpan(now) }] : month ? [{ intent: 'day', when: daySpan(parseIsoDate(best.date)), again: true }, ...(tet ? [{ intent: 'when-is' as const, topic: 'tet' }] : []), nextWeek, { intent: 'when-is', topic: 'full-moon' }]
     : span.kind === 'weekend' ? span.from === weekend.when.from ? [{ intent: 'agenda', when: daySpan(parseIsoDate(left[0].date)) }, nextWeek, { intent: 'reach' }] : [weekend, nextWeek, nextMonth] : span.from <= isoDate(now) ? [{ intent: 'day', when: daySpan(addDays(now, 1)) }, weekend, nextWeek] : [{ intent: 'agenda', when: daySpan(parseIsoDate(selected[0].date)) }, { intent: 'day', when: daySpan(parseIsoDate(selected[0].date)) }, nextMonth]
   const namedFirst = month ? [best, ...selected.filter(d => d.date !== best.date)] : selected

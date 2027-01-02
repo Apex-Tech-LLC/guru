@@ -12,8 +12,8 @@ import { dayNumber } from '../../reading/shared'
 import { numberWord, spanWords } from '../phrase'
 import type { Answer, Span } from '../types'
 import { nextQuestions, type Question } from '../wording'
-import { agendaCards } from './agenda'
-import { coming, daySpan, noBirthday } from './days'
+import { agendaCards, bounds } from './agenda'
+import { coming, daysOf, daySpan, noBirthday } from './days'
 
 export const yearSpan = (year: number): Span => ({ kind: 'year', from: `${year}-01-01`, to: `${year}-12-31` })
 const yearRow = (year: number): Extract<ChatCard, { type: 'rows' }>['items'][number] => ({ icon: 'plan', title: 'See the whole year', to: { href: `#/plan/year/${year}` } })
@@ -33,7 +33,8 @@ export const year: Answer = (u, data, now) => {
   }
   if (u.topic === 'money') text = `I can't see money in a birthday. ${!rows.length ? text.split(/(?<=\.) /).slice(0, 2).join(' ') : text}`
   if (u.topic === 'health') text = `I can't know how your health will be. ${reading.line}`
-  const questions: Question[] = u.topic ? [{ intent: 'year', when: span }, ...['work', 'love', 'money'].filter(t => t !== u.topic).map(topic => ({ intent: 'year' as const, when: span, topic }))]
+  const questionsSpan = span.kind === 'year' ? span : yearSpan(y)
+  const questions: Question[] = u.topic ? [{ intent: 'year', when: questionsSpan }, ...['work', 'love', 'money'].filter(t => t !== u.topic).map(topic => ({ intent: 'year' as const, when: questionsSpan, topic }))]
     : [{ intent: 'year', when: span, topic: 'work' }, { intent: 'life' }, { intent: 'day', when: coming(now, 'month', data) }]
   return { text, cards: [{ type: 'rows', items: [...rows.map(r => ({ title: r.title, sub: r.when })), yearRow(y)] }], replies: nextQuestions(questions, u, data, now), topic: { ...u, when: span } }
 }
@@ -46,21 +47,22 @@ export const life: Answer = (u, data, now) => {
 }
 export const dateDistance = (day: Date, now: Date): string => {
   const n = dayNumber(day) - dayNumber(now)
-  return n === 0 ? 'That is today.' : n === 1 ? 'That is tomorrow.' : n < 0 ? `That was ${-n} days ago.` : `That is ${n} days from today.`
+  return n === 0 ? 'That is today.' : n === 1 ? 'That is tomorrow.' : n === -1 ? 'That was yesterday.' : n < 0 ? `That was ${-n} days ago.` : `That is ${n} days from today.`
 }
-export function fullDate(day: Date, data: AppData, now: Date): string {
+export function fullDate(day: Date, data: AppData, now: Date, year = day.getFullYear() !== now.getFullYear()): string {
   const f = formatOf(data.settings), n = dayNumber(day) - dayNumber(now)
-  return n === 0 ? 'today' : n === 1 ? `tomorrow, ${f.day(day)}` : `on ${f.day(day, { weekday: true, year: day.getFullYear() !== now.getFullYear() })}`
+  return n === 0 ? 'today' : n === 1 ? `tomorrow, ${f.day(day)}` : `on ${f.day(day, { weekday: true, year })}`
 }
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 export const whenIs: Answer = (u, data, now) => {
-  const f = formatOf(data.settings), from = u.when ? parseIsoDate(u.when.from) : startOfDay(now), end = u.when ? addDays(parseIsoDate(u.when.to), 1) : addDays(from, 400)
+  const f = formatOf(data.settings), { start: from, end } = u.when ? bounds(u.when) : { start: startOfDay(now), end: addDays(startOfDay(now), 400) }
   let day: Date | undefined, text = '', cards: ChatCard[] = []
-  const searching = u.text && (!u.when || u.when.kind !== 'day')
+  const searching = !!u.text
   if (searching) {
     const q = fold(u.text!).replace(/\bgio\b/g, 'memorial').split(' ').filter(w => !['s', 'the', 'day', 'for'].includes(w)), matches = (title: string) => q.every(w => fold(title).includes(w))
-    const kept = data.dates.filter(d => matches(d.title)).flatMap(d => { const date = nextKeep(d, from); return date && date < isoDate(end) ? [{ kind: 'date' as const, id: d.id, date }] : [] })
-    const birthdays = kept.length ? [] : data.people.filter(p => matches(`${p.name} birthday`)).flatMap(p => { const d = nextBirthdayDate(p, from); return d && d < end ? [{ kind: 'birthday' as const, id: p.id, date: isoDate(d) }] : [] })
+    const allowed = u.when ? new Set(daysOf(u.when).map(isoDate)) : undefined
+    const kept = data.dates.filter(d => matches(d.title)).flatMap(d => { const date = nextKeep(d, from); return date && date < isoDate(end) && (!allowed || allowed.has(date)) ? [{ kind: 'date' as const, id: d.id, date }] : [] })
+    const birthdays = kept.length ? [] : data.people.filter(p => matches(`${p.name} birthday`)).flatMap(p => { const d = nextBirthdayDate(p, from); return d && d < end && (!allowed || allowed.has(isoDate(d))) ? [{ kind: 'birthday' as const, id: p.id, date: isoDate(d) }] : [] })
     const found = [...kept, ...birthdays].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3)
     if (found.length) { day = parseIsoDate(found[0].date); text = `It is ${fullDate(day, data, now)}.${dayNumber(day) - dayNumber(now) > 1 ? ` ${dateDistance(day, now)}` : ''}`; cards = agendaCards(found) }
     else { text = 'I do not have that date yet.'; cards = [{ type: 'rows', items: [{ icon: 'plus', title: 'Add a date', to: { sheet: 'date' } }] }] }
@@ -68,11 +70,11 @@ export const whenIs: Answer = (u, data, now) => {
     const phases = findLunarPhases(toTT(jdFromDate(from)), toTT(jdFromDate(end)), { phases: ['full-moon'] })
     const first = phases[0]
     if (first) day = new Date((first.jdUT - 2440587.5) * 86400000)
-    text = day ? `${u.when ? 'The full moon' : 'The next full moon'}${u.when ? ` ${spanWords(u.when, data, now)}` : ''} is ${fullDate(day, data, now)}. ${dateDistance(day, now)}` : 'No full moon falls in that time.'
+    text = day ? `${u.when ? 'The full moon' : 'The next full moon'}${u.when ? ` ${spanWords(u.when, data, now)}` : ''} is ${fullDate(day, data, now, !u.when && day.getFullYear() !== now.getFullYear())}.${Math.abs(dayNumber(day) - dayNumber(now)) >= 2 ? ` ${dateDistance(day, now)}` : ''}` : 'No full moon falls in that time.'
   } else if (u.topic === 'tet' || u.topic === 'mid-autumn') {
-    for (let d = from; d < end && !day; d = addDays(d, 1)) { const l = almanac(d).lunar; if (!l.leap && l.month === (u.topic === 'tet' ? 1 : 8) && l.day === (u.topic === 'tet' ? 1 : 15)) day = d }
+    for (const d of daysOf(u.when ?? { kind: 'days', from: isoDate(from), to: isoDate(addDays(end, -1)) })) { const l = almanac(d).lunar; if (!l.leap && l.month === (u.topic === 'tet' ? 1 : 8) && l.day === (u.topic === 'tet' ? 1 : 15)) { day = d; break } }
     const title = u.topic === 'tet' ? 'Tết' : 'Mid-Autumn'
-    text = day ? `${title}${u.when ? ` ${spanWords(u.when, data, now)}` : ''} is ${fullDate(day, data, now)}. ${dateDistance(day, now)}` : `${title} does not fall in that time.`
+    text = day ? `${title}${u.when ? ` ${spanWords(u.when, data, now)}` : ''} is ${fullDate(day, data, now, !u.when && day.getFullYear() !== now.getFullYear())}.${Math.abs(dayNumber(day) - dayNumber(now)) >= 2 ? ` ${dateDistance(day, now)}` : ''}` : `${title} does not fall in that time.`
   } else {
     day = from
     const a = almanac(day), past = isoDate(day) < isoDate(now)

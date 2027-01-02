@@ -43,4 +43,15 @@ describe('a free hour is useful for the meeting the user wants to make', () => {
       expect(rankedDays(data, { from, days: 3 }, from).map(d => d.date).sort()).toEqual([0, 1, 2].map(i => isoDate(addDays(from, i))))
     }
   })
+  it('judges starts before bedtime and clips the end, while bedtime itself is outside', () => {
+    const data = sam()
+    for (const hour of [21.25, 21.5, 21.75]) {
+      const result = hourOf(data, at(hour), 60, NOW)
+      expect(result.kind).not.toBeNull()
+      expect(result.end).toEqual(at(22))
+    }
+    expect(hourOf(data, at(22), 60, NOW).kind).toBeNull()
+    const shortBest = hourOf(data, at(10.5), 60, NOW)
+    expect(shortBest.kind).toBe('best')
+  })
 })

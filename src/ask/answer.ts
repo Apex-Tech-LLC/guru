@@ -5,7 +5,8 @@ import { memory } from './answers/memory'
 import { people } from './answers/people'
 import { talk } from './answers/talk'
 import { write } from './answers/write'
-import type { Ability, Answers, Reply, Understood } from './types'
+import { WRITE_INTENTS, MEMORY_INTENTS, TALK_INTENTS, type Ability, type Answers, type Reply, type Understood } from './types'
+import { nextQuestions } from './wording'
 import { isoDate } from '../engine/dates'
 import { whoIsMeant } from './answers/who'
 import { bounds } from './answers/agenda'
@@ -14,11 +15,20 @@ export const ANSWERS: Answers<Ability> = { ...days, ...people, ...write, ...memo
 
 /** "Why?" and "another one" go to the ability that gave the answer before. */
 export function answer(u: Understood, data: AppData, now: Date, zone = Intl.DateTimeFormat().resolvedOptions().timeZone): Reply {
+  const externalWhy = u.intent === 'why' && u.of && [...WRITE_INTENTS, ...MEMORY_INTENTS, ...TALK_INTENTS].includes(u.of as never)
+  if (externalWhy) return ANSWERS[u.of!](u, data, now, zone)
   let question = { ...u, people: u.people.filter(id => data.people.some(p => p.id === id)) }
   let ability: Ability
   if (u.intent === 'why') ability = u.of && ['day', 'best-time', 'good-time', 'person', 'match', 'reach'].includes(u.of) ? u.of : 'help'
   else if (u.intent === 'other') ability = u.of ?? 'lost'
   else ability = u.intent
+  if (u.people.length && !question.people.length && !WRITE_INTENTS.includes(ability as never)) {
+    return {
+      text: 'That person is not in People any more.', cards: [],
+      replies: nextQuestions([{ intent: 'reach' }, { intent: 'birthday', next: true }, { intent: 'known' }, { intent: 'agenda' }, { intent: 'day' }], question, data, now),
+      topic: question,
+    }
+  }
   if (u.intent === 'why' && ability === 'help') question = { ...question, intent: 'help', topic: 'about' }
   if (u.intent === 'other' && u.of && !['best-time', 'good-time', 'reach', 'say'].includes(u.of)) question = { ...question, intent: u.of }
   const span = question.when, past = span && (span.to < isoDate(now) || bounds(span).end <= now)
