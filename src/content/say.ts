@@ -137,6 +137,7 @@ export const SHORT_MESSAGES = {
 export const WRITE = {
   /** Without words there is nothing to draft. */
   tapToWrite: 'Tap the line below, and write it there.',
+  birthdayRow: (name: string) => `Add ${name} birthday`,
   /** The rows that open the sheet to write it there. */
   addRow: { note: 'Add a note', 'follow-up': 'Add a reminder', meeting: 'Add a meeting', goal: 'Add a goal', date: 'Add a date', person: 'Add a person' },
   saved: 'Saved.',
@@ -153,6 +154,8 @@ export const WRITE = {
   noteStranger: (name: string) => `I do not know ${name} yet, so this goes to your own notes.`,
   seenAgain: (day: string) => `You will see it again ${day} when you open GURU.`,
   goesWith: (name: string) => `It goes with ${name} now.`,
+  saysAlready: 'It says that already.',
+  often: (times: string) => `It is ${times} a week now.`,
 
   seenToday: 'You will see it on Today.',
   seen: (day: string) => `You will see it ${day} when you open GURU.`,

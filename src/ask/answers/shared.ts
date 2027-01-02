@@ -2,13 +2,18 @@
 import { addDays, daysBetween, dayName, isoDate, parseIsoDate, startOfDay } from '../../engine/dates'
 import { framingFor } from '../../engine/framing'
 import { callName } from '../../engine/names'
+import { hourSpan } from '../../engine/tide'
 import { daysSinceContact } from '../../engine/people'
 import { personSigns } from '../../engine/synastry'
 import { formatOf } from '../../lib/format'
+import { hoursOf } from '../../reading/day'
 import type { AppData, ChatCard, Meeting, Person } from '../../types'
 import { spanWords } from '../phrase'
 import { nextQuestions, questionFor, type Question } from '../wording'
 import type { Reply, Span, Understood } from '../types'
+
+/** A text without marks and capitals, and đ as d: two spellings of one name or word are the same. */
+export const fold = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase()
 
 export const cap = (text: string): string => text.replace(/^\p{L}/u, first => first.toUpperCase())
 export const words = (...parts: (string | false | null | undefined)[]): string => parts.filter(Boolean).join(' ')
@@ -45,8 +50,35 @@ export function either(data: AppData, now: Date, ...options: Question[]): Questi
   return options.find(option => questionFor(option, data, now) !== null) ?? null
 }
 
-/** The next questions of an answer. */
-export const follow = (u: Understood, data: AppData, now: Date, ...candidates: (Question | string | null | false | undefined)[]): string[] => nextQuestions(candidates, u, data, now)
+/** The waking hours of today are over: what the next question asks about is tomorrow. */
+export function dayIsOver(data: AppData, now: Date): boolean {
+  const [, to] = hourSpan(data.settings.waking)
+  return to <= 24 && now.getHours() + now.getMinutes() / 60 >= to
+}
+
+/** A best or good hour is still to come today. */
+const goodHourLeft = (data: AppData, now: Date): boolean => !dayIsOver(data, now) && hoursOf(data, now, now).windows.some(w => w.kind !== 'careful' && w.end > now)
+
+/**
+ * A question about today that is asked when today has nothing left to ask about is asked about tomorrow. A question about a day or about the plan
+ * waits for the waking hours to end; with `hours` a question about a time waits until no good hour is left.
+ */
+export function ahead(q: Question, data: AppData, now: Date, hours = false): Question {
+  const today = !q.when || (q.when.kind === 'day' && q.when.from === isoDate(now) && !q.when.at)
+  if (!today || q.unit === 'day' || q.again) return q
+  const over = (['day', 'agenda'].includes(q.intent) && dayIsOver(data, now)) || (['best-time', 'good-time'].includes(q.intent) && (dayIsOver(data, now) || (hours && data.profile.birth && !goodHourLeft(data, now))))
+  return over ? { ...q, when: daySpan(isoDate(addDays(startOfDay(now), 1))) } : q
+}
+
+/** What is asked when the questions of an answer all fall out: this user can still get an answer to these. */
+const USUAL: Question[] = [{ intent: 'day' }, { intent: 'agenda' }, { intent: 'help' }]
+
+/** The next questions of an answer. Where all of them fall out, the usual ones take their place. */
+export function follow(u: Understood, data: AppData, now: Date, ...candidates: (Question | string | null | false | undefined)[]): string[] {
+  const ask = (list: (Question | string | null | false | undefined)[]) => nextQuestions(list.map(q => q && typeof q === 'object' ? ahead(q, data, now) : q), u, data, now)
+  const next = ask(candidates)
+  return next.length ? next : ask(USUAL)
+}
 
 /** The meeting that runs or comes next, of everybody or of one person. A cancelled one is none. */
 export function nextMeeting(data: AppData, now: Date, personId?: string): Meeting | undefined {
@@ -68,6 +100,12 @@ const pageCanSay = (p: Person): boolean => !!personSigns(p).sun
 export function lookUp(data: AppData, not: string[] = []): Person | undefined {
   return data.people.filter(p => (p.role === 'friend' || p.role === 'family' || COLLEAGUES.has(p.role)) && pageCanSay(p) && !not.includes(p.id))
     .sort((a, b) => (a.lastContact ?? '').localeCompare(b.lastContact ?? ''))[0]
+}
+
+/** A relative, else a friend: the one without contact for the longest time. Nobody from work. */
+export function closest(data: AppData): Person | undefined {
+  const kin = data.people.filter(p => p.role === 'family' || p.role === 'friend')
+  return [...kin].sort((a, b) => Number(b.role === 'family') - Number(a.role === 'family') || (a.lastContact ?? '').localeCompare(b.lastContact ?? ''))[0]
 }
 
 /** The friend or relative who has not been talked to for at least `days`, the longest first. Never somebody from work. */
@@ -98,6 +136,8 @@ export function spanText(span: Span, data: AppData, now: Date): string {
   return span.to <= isoDate(now) && daysBetween(parseIsoDate(span.from), now) <= 365 ? text.replace(/,? \d{4}/g, '') : text
 }
 export const isToday = (iso: string, now: Date): boolean => iso === isoDate(now)
+
+export const inSpan = (day: string, span: Span): boolean => day >= span.from && day <= span.to
 
 /** The week that follows the one that holds today. */
 export function nextWeek(data: AppData, now: Date): Span {

@@ -92,6 +92,7 @@ export const hello = (name: string, news: string | null, again: boolean) => [`He
 const WAIT = 'Wait an hour before you write back.'
 /** With somebody: the wait, and what the page of that person says for a disagreement. */
 export const angryWith = (line: string) => `${WAIT} ${line}`
+export const bestToday = (when: string) => `Your best time today is from ${when}.`
 export const goodTime = (when: string) => `Your next good time is today from ${when}.`
 export const meetAt = (names: string, at: string) => names ? `You meet ${names} at ${at} today.` : `You have a meeting at ${at} today.`
 export const FEELING = {

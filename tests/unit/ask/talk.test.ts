@@ -122,3 +122,46 @@ describe('small talk and lines that were not understood', () => {
     for (const text of [...THANKS, ...UPSET, ...LOST, CHAT, ...NEAR]) expect(plain(text)).not.toMatch(/\bI (?:feel|love|miss|remember)\b/)
   })
 })
+
+describe('hello names the best time that is left, when there is no meeting today', () => {
+  const at = (clock: string) => plain(ask('hello', worldOf('sam').data, { now: new Date(clock), zone: 'America/Los_Angeles' }).reply.text)
+  it('names it on a Saturday morning', () => {
+    expect(at('2027-01-09T08:00:00-08:00')).toBe('Hello, Sam. Your best time today is from 3:30 to 4:30 pm. What do you need?')
+  })
+  it('names nothing when none is left, or when a meeting is today, or when the waking hours are over', () => {
+    expect(at('2027-01-07T16:30:00-08:00')).toBe('Hello, Sam. What do you need?')
+    expect(at('2027-01-07T23:40:00-08:00')).toBe('Hello, Sam. What do you need?')
+    expect(at('2027-01-07T14:08:00-08:00')).toBe('Hello, Sam. You meet Dana at 3 today. What do you need?')
+  })
+  it('names nothing without a birthday', () => {
+    expect(plain(ask('hello', worldOf('no-birthday').data, { now: new Date('2027-01-09T08:00:00-08:00'), zone: 'America/Los_Angeles' }).reply.text)).toBe('Hello, Sam. What do you need?')
+  })
+})
+
+describe('every answer leads on, except thanks, danger and health', () => {
+  it('gives a word with no next question of its own the usual ones, in the world "new" too', () => {
+    const { data } = worldOf('new')
+    for (const topic of ['love', 'money', 'work', 'health', 'home']) {
+      const reply = answerTo(meant('word', { topic }), data)
+      expect(reply.replies.length, topic).toBeGreaterThan(0)
+    }
+    expect(answerTo(meant('word', { topic: 'love' }), data).replies).toEqual(['How is today?', 'What is coming up?', 'What else can you do?'])
+  })
+
+  it('ends with nothing only for thanks, danger and health', () => {
+    for (const [line, leads] of [['thanks', false], ['I don\'t want to live anymore', false], ['I can\'t breathe properly', false], ['hello', true], ['Will I win the lottery?', true], ['im so tired', true], ['asdf qwer', true]] as const)
+      expect(ask(line, worldOf('new').data, { sentences: 6 }).reply.replies.length > 0, line).toBe(leads)
+  })
+})
+
+describe('two people with the same first name', () => {
+  it('are told apart where the answer names the one who was not heard from', () => {
+    const { data } = worldOf('two-minhs')
+    for (const p of data.people) p.lastContact = p.id === 'minh-pham' ? '2026-10-01T08:00:00.000Z' : '2027-01-05T08:00:00.000Z'
+    for (const topic of ['lonely', 'bored']) {
+      const text = answerTo(meant('feeling', { topic }), data).text
+      expect(text, topic).toMatch(/Minh P/)
+      expect(text, topic).not.toMatch(/Minh\b(?! P)/)
+    }
+  })
+})

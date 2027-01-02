@@ -5,6 +5,7 @@ import type { Understood } from '../../../src/ask/types'
 import type { AppData } from '../../../src/types'
 import { answerTo, ask, cardLines } from './ask'
 import { NOW, inLosAngeles, sam } from './check'
+import { worldOf } from './talks'
 
 vi.mock('../../../src/lib/device', async original => ({ ...(await original<typeof import('../../../src/lib/device')>()), deviceWord: () => 'phone' }))
 beforeEach(() => inLosAngeles())
@@ -69,7 +70,7 @@ describe('looking back', () => {
 
   it('says that no meeting is written down, and leads on to somebody to write to', () => {
     const reply = answerTo(meant('back', { people: ['dana'], when: month('2026-06-01', '2026-06-30'), what: 'meetings' }))
-    expect(reply.text).toBe('No meeting with Dana in June is written down.')
+    expect(reply.text).toBe('No meeting with Dana is written down for June. The last one was on 31 December.')
     expect(reply.cards).toEqual([])
   })
 
@@ -101,7 +102,7 @@ describe('looking back', () => {
 describe('goals', () => {
   it('counts the ticks of a habit in a week that is over', () => {
     const data = sam(d => { d.goals.find(g => g.id === 'walk')!.ticks = ['2026-12-28', '2026-12-30'] })
-    expect(answerTo(meant('goals', { when: week('2026-12-27', '2027-01-02'), horizon: 'week' }), data).text).toBe('“Walk after lunch” has two ticks for last week.')
+    expect(answerTo(meant('goals', { when: week('2026-12-27', '2027-01-02'), horizon: 'week' }), data).text).toBe('“Walk after lunch” has two of its three ticks for last week.')
   })
 
   it('says that every goal is done, or that there is none', () => {
@@ -125,7 +126,7 @@ describe('charts', () => {
     expect(answerTo(meant('charts', { topic: 'western' }), city).text).toMatch(/For your Rising sign I need the city where you were born\.$/)
     const time = sam(d => { delete d.profile.birth!.time; d.profile.birth!.timeTier = 'not_public' })
     expect(answerTo(meant('charts', { topic: 'bazi' }), time).text).toBe('Your three pillars are the year, the month and the day of your birth. BaZi needs the hour for the fourth.')
-    expect(answerTo(meant('charts', { topic: 'places' }), time).text).toBe('Places need the hour and the city of your birth.')
+    expect(answerTo(meant('charts', { topic: 'places' }), time).text).toBe('For Places I need the hour and the city of your birth.')
   })
 
   it('use words from astrology nowhere but here', () => {
@@ -182,5 +183,140 @@ describe('why, and "another one"', () => {
   it('answer "another one" with the answer again when there is no other', () => {
     const first = ask('What do you know about me?')
     expect(ask('another one', first.data).reply.text).toBe(first.reply.text)
+  })
+})
+
+describe('charts of somebody else', () => {
+  it.each([
+    ['linh', 'western', "Linh's Sun is in Cancer. Add the birth time and city to see how Linh comes across."],
+    ['priya', 'western', "Priya's Sun is in Libra, the Moon is in Pisces, and Capricorn is rising."],
+    ['minh', 'western', "Minh's Sun is in Capricorn. Add the birth year to read more about Minh."],
+    ['dana', 'tuvi', 'Dana was born in the year Mậu Ngọ, the year of the Horse.'],
+    ['mom', 'tuvi', 'Mom was born in the year Nhâm Dần, the year of the Tiger.'],
+    ['minh', 'tuvi', "I need Minh's birth year for that."],
+    ['priya', 'bazi', "I draw this chart only for you. Priya's Sun is in Libra, the Moon is in Pisces, and Capricorn is rising."],
+    ['linh', 'places', "I draw this chart only for you. Linh's Sun is in Cancer. Add the birth time and city to see how Linh comes across."],
+  ])('%s, %s: what their page says, not the chart of the user', (id, topic, text) => {
+    const reply = answerTo(meant('charts', { topic, people: [id] }))
+    expect(reply.text).toBe(text)
+    expect(reply.cards[0]).toEqual({ type: 'someone', personId: id })
+    expect(reply.replies.length).toBeGreaterThan(0)
+    expect(reply.replies.join(' ')).toMatch(new RegExp(id === 'mom' ? 'Mom' : id[0].toUpperCase() + id.slice(1)))
+  })
+
+  it('reads the question too: "What sign is Linh?" never gives the chart of the user', () => {
+    expect(ask("What is Dana's Tử Vi?").reply.text).not.toMatch(/\bYour\b/)
+    expect(ask("Show Priya's chart").reply.text).toBe("Priya's Sun is in Libra, the Moon is in Pisces, and Capricorn is rising.")
+  })
+
+  it('leads to the form that adds what is missing, at the field that is missing', () => {
+    const rows = (line: [string, string]) => cardLines(answerTo(meant('charts', { topic: line[1], people: [line[0]] })))
+    expect(rows(['linh', 'western'])).toEqual(['someone linh', 'rows', "  [clock] Add Linh's birth time -> sheet person linh field=time"])
+    expect(rows(['minh', 'tuvi'])).toEqual(['someone minh', 'rows', "  [gift] Add Minh's birth year -> sheet person minh field=year"])
+    expect(rows(['priya', 'western'])).toEqual(['someone priya'])
+  })
+
+  it.each(['western', 'tuvi', 'bazi', 'places'])('needs the birthday first, for every topic (%s)', topic => {
+    const data = sam(d => { delete d.people.find(p => p.id === 'mom')!.birth })
+    const reply = answerTo(meant('charts', { topic, people: ['mom'] }), data)
+    expect(reply.text).toBe("I need Mom's birthday for that.")
+    expect(cardLines(reply)).toEqual(['someone mom', 'rows', "  [gift] Add Mom's birthday -> sheet person mom field=birthday"])
+  })
+
+  it('tells two people of the same first name apart', () => {
+    const data = worldOf('two-minhs').data, [first, second] = data.people.filter(p => p.name.startsWith('Minh'))
+    const texts = [first, second].map(p => answerTo(meant('charts', { topic: 'western', people: [p.id] }), data).text)
+    expect(texts[0]).not.toBe(texts[1])
+  })
+})
+
+describe('looking back, repaired', () => {
+  it('never throws for somebody who was deleted, whatever else stands in the question', () => {
+    const kinds = [undefined, 'meetings', 'days', 'people', 'goals'] as const
+    for (const what of kinds) for (const when of [undefined, week('2026-12-27', '2027-01-02')]) for (const nth of [undefined, -1, 2])
+      expect(() => answerTo(meant('back', { people: ['gone'], ...what ? { what } : {}, ...when ? { when } : {}, ...nth ? { nth } : {} })), JSON.stringify({ what, when, nth })).not.toThrow()
+    expect(answerTo(meant('back', { people: ['gone'] })).text).toBe('One meeting in the last seven days. You rated five days, and four of them matched.')
+    expect(answerTo(meant('back', { people: ['gone', 'dana'], what: 'meetings' })).text).toMatch(/^You met Dana six times/)
+  })
+
+  it.each([
+    [['goals', month('2027-01-01', '2027-01-31')], 'You finished one goal this month: “Book the dentist”.'],
+    [['goals', month('2026-12-01', '2026-12-31')], 'You finished no goal in December.'],
+  ] as const)('what was finished in a time: %j', ([what, when], text) => {
+    const reply = answerTo(meant('back', { what, when }))
+    expect(reply.text).toBe(text)
+  })
+
+  it('lists several finished goals as rows, each by the day it was done', () => {
+    const data = sam(d => {
+      for (const [i, day] of ['2026-12-03', '2026-12-12', '2026-12-30'].entries()) d.goals.push({ id: `made-${i}`, horizon: 'month', title: `Made-up goal ${i}`, status: 'done', createdAt: '2026-11-01T08:00:00.000Z', doneAt: `${day}T18:00:00.000Z` })
+      d.goals.push({ id: 'made-late', horizon: 'month', title: 'Made-up goal late', status: 'done', createdAt: '2026-11-01T08:00:00.000Z', doneAt: '2027-01-02T08:00:00.000Z' })
+    })
+    const reply = answerTo(meant('back', { what: 'goals', when: month('2026-12-01', '2026-12-31') }), data)
+    expect(reply.text).toBe('You finished three goals in December.')
+    expect(cardLines(reply)).toEqual(['rows', '  [check] Made-up goal 0', '  [check] Made-up goal 1', '  [check] Made-up goal 2'.replace('2', '2')])
+  })
+
+  it('counts how often somebody was met, when no time and no number was asked for', () => {
+    const many = answerTo(meant('back', { people: ['dana'], what: 'meetings' }))
+    expect(many.text).toBe('You met Dana six times, and three went well. The last one was on 31 December.')
+    expect(answerTo(meant('back', { people: ['linh'], what: 'meetings' })).text).toBe('You met Linh once, on 5 December, and it went well.')
+    expect(answerTo(meant('back', { people: ['dana'], what: 'meetings', nth: -1 })).text).toBe('You last met Dana on Thursday, 31 December.')
+    const none = sam(d => { for (const m of d.meetings) m.outcome = undefined })
+    expect(answerTo(meant('back', { people: ['dana'], what: 'meetings' }), none).text).toBe('You met Dana six times. The last one was on 31 December.')
+  })
+
+  it('names the last meeting when none was in the time asked for', () => {
+    expect(answerTo(meant('back', { people: ['linh'], what: 'meetings', when: month('2026-11-01', '2026-11-30') })).text).toBe('No meeting with Linh is written down for November. The last one was on 5 December.')
+    expect(answerTo(meant('back', { people: ['mom'], what: 'meetings', when: month('2026-11-01', '2026-11-30') })).text).toBe('No meeting with Mom is written down for November.')
+  })
+
+  it('says that the latest eight stand there, with or without somebody', () => {
+    const reply = answerTo(meant('back', { when: { kind: 'year', from: '2026-01-01', to: '2026-12-31' } }))
+    expect(reply.text).toMatch(/^You had 14 meetings in 2026.*The latest eight stand here\.$/)
+    const agenda = reply.cards[0]
+    expect(agenda.type === 'agenda' && agenda.items.length).toBe(8)
+  })
+
+  it('says how one single day went in the words of the user', () => {
+    const day = (from: string) => ({ kind: 'day' as const, from, to: from })
+    expect(answerTo(meant('back', { when: day('2027-01-06') })).text).toBe('One meeting yesterday. You said that the day matched.')
+    expect(answerTo(meant('back', { what: 'days', when: day('2027-01-04') })).text).toBe('You said that the day matched in part.')
+    const off = sam(d => { d.pulses.find(p => p.date === '2027-01-05')!.rating = 'off' })
+    expect(answerTo(meant('back', { what: 'days', when: day('2027-01-05') }), off).text).toBe('You said that the day did not match.')
+    expect(answerTo(meant('back', { what: 'days', when: week('2027-01-03', '2027-01-06') })).text).toBe('You rated four days, and three of them matched.')
+  })
+
+  it('says that no time means the last seven days with today', () => {
+    expect(answerTo(meant('back', {})).text).toBe('One meeting in the last seven days. You rated five days, and four of them matched.')
+    expect(answerTo(meant('back', { what: 'days' })).text).toBe('You rated five days, and four of them matched.')
+    const empty = sam(d => { d.meetings = []; d.pulses = [] })
+    expect(answerTo(meant('back', {}), empty).text).toBe('Nothing is written down for the last seven days.')
+    expect(answerTo(meant('back', { what: 'people' }), empty).text).toBe('You did not meet anybody in the last seven days.')
+  })
+})
+
+describe('goals, repaired', () => {
+  it('knows a goal that is done already, and one that was ticked today, and one that is no habit', () => {
+    expect(answerTo(meant('goals', { done: true, text: 'Book the dentist' })).text).toBe('“Book the dentist” is done already.')
+    expect(answerTo(meant('goals', { done: true, text: 'I did my walk after lunch' })).text).toBe('Tick it below, and it counts for today.')
+    const ticked = sam(d => { d.goals.find(g => g.id === 'walk')!.ticks = ['2027-01-07'] })
+    expect(answerTo(meant('goals', { done: true, text: 'I did my walk after lunch' }), ticked).text).toBe('It counts for today already.')
+    const reply = answerTo(meant('goals', { done: true, text: 'I finished the outline' }))
+    expect(reply.text).toBe('Tick it below, and it is done.')
+    expect(cardLines(reply)).toEqual(['goal-list week outline'])
+  })
+
+  it('leaves a goal that is archived out', () => {
+    const data = sam(d => { d.goals.find(g => g.id === 'walk')!.status = 'archived' })
+    expect(answerTo(meant('goals', { done: true, text: 'I did my walk after lunch' }), data).text).toBe('I did not find that goal. Here are your goals this week.')
+  })
+
+  it('says of how many ticks a week has them, and a month or a year does not', () => {
+    const data = sam(d => { Object.assign(d.goals.find(g => g.id === 'walk')!, { ticks: ['2026-12-28', '2026-12-30', '2026-12-08'], perWeek: 3 }) })
+    expect(answerTo(meant('goals', { when: week('2026-12-27', '2027-01-02'), horizon: 'week' }), data).text).toBe('“Walk after lunch” has two of its three ticks for last week.')
+    expect(answerTo(meant('goals', { when: month('2026-12-01', '2026-12-31'), horizon: 'month' }), data).text).toBe('“Walk after lunch” has three ticks in December.')
+    const one = sam(d => { d.goals.find(g => g.id === 'walk')!.ticks = ['2026-12-29'] })
+    expect(answerTo(meant('goals', { when: week('2026-12-27', '2027-01-02'), horizon: 'week' }), one).text).toBe('“Walk after lunch” has one of its three ticks for last week.')
   })
 })

@@ -10,7 +10,7 @@ import { formatOf } from '../../lib/format'
 import type { AppData, ChatCard, Draft, Horizon, Person } from '../../types'
 import { hourWord, numberWord } from '../phrase'
 import type { Span, Understood } from '../types'
-import { cap, daySpan, dayWord, nameOf } from './shared'
+import { cap, daySpan, dayWord, fold, nameOf } from './shared'
 import { addRow } from './who'
 
 type DraftOf<K extends Draft['kind']> = Extract<Draft, { kind: K }>
@@ -18,7 +18,6 @@ type DraftOf<K extends Draft['kind']> = Extract<Draft, { kind: K }>
 export interface Made { text: string; draft?: Draft; cards?: ChatCard[]; topic?: Partial<Understood> }
 
 export const draftCard = (draft: Draft): ChatCard => ({ type: 'draft', draft, state: 'open' })
-const fold = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase()
 export const HORIZON_GOES: Record<Horizon, string> = { week: 'the week', month: 'this month', year: 'this year', life: 'life' }
 const HORIZON_OF: Record<Horizon, string> = { week: 'this week', month: 'this month', year: 'this year', life: 'life' }
 
@@ -70,15 +69,27 @@ export function followUp(u: Understood, people: Person[], data: AppData, now: Da
 }
 
 const FREQUENCY = /[\s,]*\b(?:about\s+)?(?:\d+|one|once|two|twice|three|four|five|six|seven)(?:\s+times?)?\s*(?:a|per|each|every)\s*week\b|[\s,]*\b(?:every\s+day|each\s+day|daily)\b/iu
+/** "3 lần một tuần", "3 buổi/tuần", "tuần 3 lần", "mỗi ngày", "hằng ngày": read without marks. */
+const DIGIT = '(?:\\d+|mot|hai|ba|bon|nam|sau|bay)', TIMES = '(?:lan|buoi|bua)'
+const VIETNAMESE = new RegExp(`[\\s,]*\\b(?:${DIGIT}\\s*${TIMES}\\s*(?:/|(?:trong\\s+)?(?:mot|moi|1)\\s+)\\s*tuan|(?:moi\\s+)?tuan\\s*${DIGIT}\\s*${TIMES}|(?:moi|hang|tung)\\s+ngay)\\b`)
+
+/** The text without what the pattern finds in its folded form. The words that stay keep their marks and capitals. */
+function without(text: string, pattern: RegExp): string {
+  const chars = [...text.normalize('NFC')], parts = chars.map(fold), found = pattern.exec(parts.join(''))
+  if (!found) return text
+  const owner = parts.flatMap((part, i) => [...part].map(() => i))
+  return chars.slice(0, owner[found.index]).join('') + chars.slice(owner[found.index + found[0].length - 1] + 1).join('')
+}
+
 /** A habit is called what is left without the words of how often. */
 export function goalTitle(text: string, habit: boolean): string {
-  const left = habit ? text.replace(FREQUENCY, '').trim() : text.trim()
+  const left = habit ? without(text.replace(FREQUENCY, ''), VIETNAMESE).trim() : text.trim()
   return cap(left || text.trim())
 }
 
 export function goal(u: Understood, data: AppData): Made {
   const horizon: Horizon = u.perWeek ? 'week' : u.horizon ?? 'week'
-  if (!canAddGoal(data.goals, horizon)) return { text: WRITE.goalFull(numberWord(GOAL_LIMIT), HORIZON_OF[horizon]), topic: { horizon } }
+  if (!canAddGoal(data.goals, horizon)) return { text: full(horizon), topic: { horizon } }
   const draft: DraftOf<'goal'> = { kind: 'goal', horizon, title: goalTitle(u.text!, !!u.perWeek), ...(u.perWeek ? { perWeek: u.perWeek } : {}) }
   return { draft, text: `${WRITE.goalGoes(HORIZON_GOES[horizon])}${u.perWeek ? ` ${WRITE.goalTick}` : ''}`, topic: { horizon } }
 }
@@ -131,54 +142,73 @@ export function birthday(u: Understood, person: Person, data: AppData, now: Date
 
 // ---------- a change ----------
 
-/** What the draft was changed to, in a sentence that begins after "Done.". */
-export interface Changed { draft: Draft; detail: string }
+/** What the draft was changed to, in sentences that begin after "Done.". `same`: everything that was asked for stood there already. */
+export interface Changed { draft: Draft; detail: string; same?: true }
+
+/** One field of a draft that the line changes, and what it says about it. */
+interface Step<D extends Draft> { patch: Partial<D>; detail: string }
+
+/**
+ * Every field that was asked for and differs is applied; the sentence says each of them. `asked`: a field that says something on its own was there,
+ * so that nothing to change is "It says that already". A person does not count: the line may only carry the one from the answer before.
+ */
+function settle<D extends Draft>(draft: D, asked: boolean, steps: Step<D>[]): Changed | null {
+  if (steps.length) return { draft: Object.assign({}, draft, ...steps.map(s => s.patch)), detail: steps.map(s => s.detail).join(' ') }
+  return asked ? { draft, detail: WRITE.saysAlready, same: true } : null
+}
 
 /** The goal list that would not take another goal for that time: a refusal, not a draft. */
 export const full = (horizon: Horizon): string => WRITE.goalFull(numberWord(GOAL_LIMIT), HORIZON_OF[horizon])
 
+/** "once", "twice", "three times": how often a habit is done in a week. */
+const oftenWord = (n: number): string => n === 1 ? 'once' : n === 2 ? 'twice' : `${numberWord(n).toLowerCase()} times`
+
 export function changed(draft: Draft, u: Understood, people: Person[], data: AppData, now: Date): Changed | string | null {
-  const person = people[0]
+  const person = people[0], withPerson = (id: string | undefined): Step<Extract<Draft, { personId?: string }>>[] => person && person.id !== id ? [{ patch: { personId: person.id }, detail: WRITE.goesWith(nameOf(data, person)) }] : []
   switch (draft.kind) {
-    case 'note': case 'follow-up': {
-      if (u.when && draft.kind === 'follow-up') {
-        const { due, at, over } = dueFor(u.when, now)
-        if (!due || over) return null
-        const keep = at ?? (draft.due ? draft.at : undefined)
-        return { draft: { ...draft, due, ...(keep ? { at: keep } : { at: undefined }) }, detail: seenWords(due, keep, data, now) }
-      }
-      if (u.when && draft.kind === 'note') {
-        const day = dueFor(u.when, now).due
-        if (!day || day <= isoDate(now)) return null
-        return { draft: { ...draft, again: { date: day, on: true } }, detail: WRITE.seenAgain(dayWord(parseIsoDate(day), data, now, true)) }
-      }
-      if (person && person.id !== draft.personId) return { draft: { ...draft, personId: person.id }, detail: WRITE.goesWith(nameOf(data, person)) }
-      return null
+    case 'follow-up': {
+      const { due, at, over } = dueFor(u.when, now), keep = at ?? draft.at, moved = !!due && !over
+      return settle(draft, moved, [
+        ...moved && (due !== draft.due || keep !== draft.at) ? [{ patch: { due, at: keep }, detail: seenWords(due!, keep, data, now) }] : [],
+        ...withPerson(draft.personId),
+      ])
+    }
+    case 'note': {
+      const day = dueFor(u.when, now).due, moved = !!day && day > isoDate(now)
+      return settle(draft, moved, [
+        ...moved && draft.again?.date !== day ? [{ patch: { again: { date: day!, on: true } }, detail: WRITE.seenAgain(dayWord(parseIsoDate(day!), data, now, true)) }] : [],
+        ...withPerson(draft.personId),
+      ])
     }
     case 'meeting': {
-      if (u.minutes) return { draft: { ...draft, minutes: u.minutes }, detail: WRITE.takes(u.minutes) }
       const joined = people.filter(p => !draft.personIds.includes(p.id))
-      if (!joined.length) return null
-      return { draft: { ...draft, personIds: [...draft.personIds, ...joined.map(p => p.id)] }, detail: WRITE.joins(joined.map(p => nameOf(data, p))) }
+      return settle(draft, !!u.minutes, [
+        ...u.minutes && u.minutes !== draft.minutes ? [{ patch: { minutes: u.minutes }, detail: WRITE.takes(u.minutes) }] : [],
+        ...joined.length ? [{ patch: { personIds: [...draft.personIds, ...joined.map(p => p.id)] }, detail: WRITE.joins(joined.map(p => nameOf(data, p))) }] : [],
+      ])
     }
     case 'goal': {
-      if (!u.horizon || u.horizon === draft.horizon) return null
-      if (!canAddGoal(data.goals, u.horizon)) return full(u.horizon)
-      const { perWeek: _habit, ...rest } = draft
-      return { draft: { ...rest, horizon: u.horizon, ...(u.horizon === 'week' && draft.perWeek ? { perWeek: draft.perWeek } : {}) }, detail: WRITE.goalGoes(HORIZON_GOES[u.horizon]) }
+      const horizon = u.perWeek ? 'week' : u.horizon ?? draft.horizon
+      if (horizon !== draft.horizon && !canAddGoal(data.goals, horizon)) return full(horizon)
+      const habit = u.perWeek && u.perWeek !== draft.perWeek
+      return settle(draft, !!u.horizon || !!u.perWeek, [
+        ...horizon !== draft.horizon ? [{ patch: { horizon, ...(horizon === 'week' ? {} : { perWeek: undefined }) }, detail: WRITE.goalGoes(HORIZON_GOES[horizon]) }] : [],
+        ...habit ? [{ patch: { perWeek: u.perWeek }, detail: WRITE.often(oftenWord(u.perWeek!)) }] : [],
+      ])
     }
     case 'date': {
-      if (!u.when) return null
-      const [, month, day] = u.when.from.split('-').map(Number), own = draft.calendar === 'lunar' ? lunarOf(u.when.from) : { month, day }
-      const { leap: _leap, ...rest } = draft
-      const next: DraftOf<'date'> = { ...rest, ...own }
-      return { draft: next, detail: nextOne(next, data, now).text }
+      const [, month, day] = u.when?.from.split('-').map(Number) ?? [], own: { month: number; day: number; leap?: true } | null = u.when ? draft.calendar === 'lunar' ? lunarOf(u.when.from) : { month, day } : null
+      const moved = own && (own.month !== draft.month || own.day !== draft.day || !!own.leap !== !!draft.leap)
+      return settle(draft, !!own, [
+        ...moved ? [{ patch: { month: own.month, day: own.day, leap: own.leap }, detail: nextOne({ ...draft, ...own, leap: own.leap }, data, now).text }] : [],
+        ...withPerson(draft.personId),
+      ])
     }
     case 'birthday': {
       if (!u.when) return null
       const [y, month, day] = u.when.from.split('-').map(Number), year = y < now.getFullYear() ? y : undefined
-      const { year: _year, ...rest } = draft
-      return { draft: { ...rest, month, day, ...(year ? { year } : {}) }, detail: WRITE.itIs(formatOf(data.settings).day(new Date(2000, month - 1, day))) }
+      return settle(draft, true, month !== draft.month || day !== draft.day || year !== draft.year
+        ? [{ patch: { month, day, year: year ?? undefined }, detail: WRITE.itIs(formatOf(data.settings).day(new Date(2000, month - 1, day))) }] : [])
     }
   }
 }

@@ -11,11 +11,10 @@ import { numberWord } from '../phrase'
 import type { Answer, Understood } from '../types'
 import type { Question } from '../wording'
 import { asked } from './asked'
-import { cap, coldest, dateWord, either, follow, isWork, livePeople, nameOf, nextMeeting, openWith, reply, rowsCard } from './shared'
+import { cap, coldest, dateWord, either, fold, follow, isWork, livePeople, nameOf, nextMeeting, openWith, reply, rowsCard } from './shared'
 import { whoIsMeant } from './who'
 
 const SHOWN = 8
-const fold = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 type Own = Note & { personId?: string }
 const allNotes = (data: AppData): Own[] => [...data.notes, ...data.people.flatMap(p => p.notes.map(n => ({ ...n, personId: p.id })))]

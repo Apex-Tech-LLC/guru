@@ -1,7 +1,7 @@
 // Writing down. An answer that writes has one draft card and nothing beside it that is not true before and after "Save".
 import { WRITE } from '../../content/say'
 import { addDays, daysBetween, isoDate, parseIsoDate, startOfDay } from '../../engine/dates'
-import { firstName } from '../../engine/names'
+import { firstName, possessive } from '../../engine/names'
 import type { AppData, ChatCard, Draft } from '../../types'
 import { draftState } from '../cards'
 import { openDraft } from '../context'
@@ -10,14 +10,13 @@ import type { Question } from '../wording'
 import { asked } from './asked'
 import { birthday, changed, date, draftCard, followUp, goal, note, type Made } from './drafts'
 import { say } from './message'
-import { daySpan, dayWord, either, follow, livePeople, nameOf, reply, rowsCard } from './shared'
+import { daySpan, dayWord, fold, either, follow, livePeople, nameOf, reply, rowsCard } from './shared'
 import { addRow, whoIsMeant } from './who'
 
 // The hours of a meeting are judged in `src/reading/times.ts` only. Until that file is there, a meeting waits.
 const later: Answer = u => reply(u, 'I cannot answer this yet.')
 
 const today = (now: Date): Question => ({ intent: 'agenda', when: daySpan(isoDate(now)) })
-const fold = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 // ---------- what follows each kind ----------
 
@@ -26,8 +25,11 @@ function dayChips(due: string | undefined, now: Date): Question[] {
   if (!due) return [today(now), { intent: 'agenda', when: daySpan(isoDate(addDays(startOfDay(now), 1))) }]
   const n = daysBetween(now, parseIsoDate(due)), when = daySpan(due)
   if (n <= 1) return [{ intent: 'agenda', when }, { intent: 'day', when }]
-  return n <= 6 ? [{ intent: 'day', when }, { intent: 'agenda', when }] : [{ intent: 'day', when, again: true }, { intent: 'agenda' }]
+  return n <= 6 ? [{ intent: 'day', when }, { intent: 'agenda', when }] : [dayAsked(due, now), { intent: 'agenda' }]
 }
+
+/** "How is that day?" is for a day that is more than six days away; a nearer one is named. */
+const dayAsked = (day: string, now: Date): Question => ({ intent: 'day', when: daySpan(day), ...(daysBetween(now, parseIsoDate(day)) > 6 ? { again: true as const } : {}) })
 
 function nextAfter(draft: Draft, u: Understood, data: AppData, now: Date): (Question | null)[] {
   switch (draft.kind) {
@@ -41,7 +43,7 @@ function nextAfter(draft: Draft, u: Understood, data: AppData, now: Date): (Ques
     case 'goal': return goalChips(draft.horizon, data, now)
     case 'date': {
       const day = u.when?.from
-      return [day ? { intent: 'day', when: daySpan(day), again: true } : { intent: 'agenda' }, draft.calendar === 'lunar' ? { intent: 'when-is', topic: 'tet' } : { intent: 'birthday' }]
+      return [day ? dayAsked(day, now) : { intent: 'agenda' }, draft.calendar === 'lunar' ? { intent: 'when-is', topic: 'tet' } : { intent: 'birthday' }]
     }
     case 'birthday': {
       const person = data.people.find(p => p.id === draft.personId)
@@ -68,8 +70,16 @@ const ROW_ICON = { note: 'note', 'follow-up': 'bell', meeting: 'plan', goal: 'go
 type Kind = keyof typeof ROW_ICON
 
 /** Without words there is nothing to draft. */
-const noText = (u: Understood, kind: Kind, data: AppData, now: Date): Reply =>
-  reply(u, WRITE.tapToWrite, [rowsCard({ icon: ROW_ICON[kind], title: WRITE.addRow[kind], to: { sheet: kind } })], follow(u, data, now, today(now), { intent: 'help' }))
+function noText(u: Understood, kind: Kind, data: AppData, now: Date): Reply {
+  const person = livePeople(u, data)[0], next = follow(u, data, now, today(now), { intent: 'help' })
+  // The sheet opens with what is known: the person, or the time of a goal; a birthday without its day is the page of the person.
+  const row = kind === 'date' && u.what === 'birthday' && person ? { icon: 'gift', title: WRITE.birthdayRow(possessive(nameOf(data, person))), to: { sheet: 'person', id: person.id, values: { field: 'birthday' } } }
+    : { icon: ROW_ICON[kind], title: WRITE.addRow[kind], to: { sheet: kind, ...known(kind, u, person?.id) } }
+  return reply(u, WRITE.tapToWrite, [rowsCard(row)], next)
+}
+
+const known = (kind: Kind, u: Understood, personId: string | undefined): { values?: Record<string, string> } =>
+  kind === 'goal' ? u.horizon ? { values: { for: u.horizon } } : {} : personId ? { values: { with: personId } } : {}
 
 /** Somebody who has to be asked about first, or the words that the draft is made of. */
 function written(u: Understood, data: AppData, now: Date, kind: Kind, make: () => Made | null): Reply {
@@ -170,9 +180,9 @@ const change: Answer = (u, data, now, zone) => {
   const unsure = whoIsMeant(u, data, now)
   if (unsure) return unsure
   const result = changed(open.draft, u, livePeople(u, data), data, now)
-  if (!result || typeof result === 'string') return reply(u, result ?? WRITE.cannotChange)
+  if (!result || typeof result === 'string') return reply(u, result ?? WRITE.cannotChange, [], follow(u, data, now, today(now), { intent: 'help' }))
   const topic = meaning(result.draft, u, data)
-  return { text: WRITE.done(result.detail), cards: [draftCard(result.draft)], topic, act: 'replace-draft', replies: follow(topic, data, now, ...nextAfter(result.draft, topic, data, now)) }
+  return { text: result.same ? result.detail : WRITE.done(result.detail), cards: [draftCard(result.draft)], topic, act: 'replace-draft', replies: follow(topic, data, now, ...nextAfter(result.draft, topic, data, now)) }
 }
 
 export const write: Answers<WriteIntent> = {

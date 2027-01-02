@@ -1,9 +1,11 @@
 // Writing down: what each draft holds, what is said beside it, and that every draft can really be saved.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { changed, goalTitle } from '../../../src/ask/answers/drafts'
+import type { Understood } from '../../../src/ask/types'
 import type { Draft } from '../../../src/types'
 import { MemoryStorage } from '../data/helpers'
 import { answerTo, ask, cardLines, plain } from './ask'
-import { NOW, inLosAngeles, sam } from './check'
+import { NOW, inLosAngeles, sam, talked } from './check'
 
 vi.mock('../../../src/lib/device', async original => ({ ...(await original<typeof import('../../../src/lib/device')>()), deviceWord: () => 'phone' }))
 beforeEach(() => inLosAngeles())
@@ -217,5 +219,154 @@ describe('every draft can be saved', () => {
         case 'meeting': expect.fail('a meeting waits for the hours')
       }
     }
+  })
+})
+
+describe('a change takes every field that was asked for', () => {
+  const day = (from: string) => ({ kind: 'day' as const, from, to: from })
+  const meant = (more: Partial<Understood>): Understood => ({ intent: 'change', people: [], unknown: [], unsure: [], ...more })
+  const open = (line: string) => ask(line).data
+
+  it('a new person with a day: both are applied, and both are said', () => {
+    const reply = answerTo(meant({ people: ['linh'], when: day('2027-01-08') }), open('Remind me to call the bank next week'))
+    expect(reply.text).toBe('Done. You will see it tomorrow when you open GURU. It goes with Linh now.')
+    expect(reply.cards).toEqual([{ type: 'draft', state: 'open', draft: { kind: 'follow-up', personId: 'linh', text: 'Call the bank', due: '2027-01-08' } }])
+    expect(reply.act).toBe('replace-draft')
+  })
+
+  it('what differs is said, and what stands there already is not', () => {
+    // The draft is already about Linh, so only the day differs and only the day is said.
+    const data = open('Remind me to call Linh about the keys tomorrow')
+    expect(answerTo(meant({ people: ['linh'], when: day('2027-01-09') }), data).text).toBe('Done. You will see it on Saturday when you open GURU.')
+  })
+
+  it('says that it says that already, and gives the draft as it is', () => {
+    const data = open('Remind me to call the bank tomorrow')
+    const reply = answerTo(meant({ when: day('2027-01-08') }), data)
+    expect(reply.text).toBe('It says that already.')
+    expect(reply.cards).toEqual([{ type: 'draft', state: 'open', draft: { kind: 'follow-up', text: 'Call the bank', due: '2027-01-08' } }])
+    const note = answerTo(meant({ when: day('2027-01-12') }), open('Note: buy stamps'))
+    expect(answerTo(meant({ when: day('2027-01-12') }), talked(open('Note: buy stamps'), 'make it Tuesday', note)).text).toBe('It says that already.')
+  })
+
+  it('does not call a person that only came along from the answer before a change', () => {
+    expect(answerTo(meant({ people: ['dana'] }), open('Note on Dana: send the deck')).text).toBe('Tap “Change” to do that.')
+  })
+
+  it('a meeting takes its new people and its minutes together', () => {
+    const draft: Draft = { kind: 'meeting', title: 'Lunch with Linh', start: '2027-01-09T12:00', minutes: 60, personIds: ['linh'], names: [] }
+    const data = sam(), now = NOW
+    const both = changed(draft, meant({ people: ['dana', 'priya'], minutes: 45 }), data.people.filter(p => ['dana', 'priya'].includes(p.id)), data, now)
+    expect(both).toEqual({ draft: { ...draft, minutes: 45, personIds: ['linh', 'dana', 'priya'] }, detail: 'It takes 45 minutes now. Dana and Priya are in the meeting now.' })
+    const same = changed(draft, meant({ people: [], minutes: 60 }), [], data, now)
+    expect(same).toEqual({ draft, detail: 'It says that already.', same: true })
+  })
+
+  it('a goal takes its horizon and how often together, and a habit only lives in a week', () => {
+    const draft: Draft = { kind: 'goal', horizon: 'month', title: 'Read' }, data = sam(d => { d.goals = [] })
+    expect(changed(draft, meant({ perWeek: 3 }), [], data, NOW)).toEqual({ draft: { kind: 'goal', horizon: 'week', title: 'Read', perWeek: 3 }, detail: 'It goes to your goals for the week. It is three times a week now.' })
+    const habit: Draft = { kind: 'goal', horizon: 'week', title: 'Walk', perWeek: 3 }
+    expect(changed(habit, meant({ horizon: 'year' }), [], data, NOW)).toEqual({ draft: { kind: 'goal', horizon: 'year', title: 'Walk' }, detail: 'It goes to your goals for this year.' })
+    expect(changed(habit, meant({ perWeek: 3, horizon: 'week' }), [], data, NOW)).toEqual({ draft: habit, detail: 'It says that already.', same: true })
+  })
+
+  it('a date takes its day and its person together', () => {
+    const draft: Draft = { kind: 'date', title: 'Anniversary', calendar: 'solar', month: 2, day: 3 }, data = sam()
+    const reply = changed(draft, meant({ when: day('2027-03-05'), people: ['linh'] }), data.people.filter(p => p.id === 'linh'), data, NOW)
+    expect(reply).toMatchObject({ draft: { ...draft, month: 3, day: 5, personId: 'linh' } })
+    expect((reply as { detail: string }).detail).toMatch(/^The next one is .*That is 57 days from today\. It goes with Linh now\.$/)
+  })
+
+  it('a birthday that is the same says that it says that already', () => {
+    const draft: Draft = { kind: 'birthday', personId: 'mom', month: 5, day: 2 }
+    expect(changed(draft, meant({ when: day('2027-05-02') }), [], sam(), NOW)).toEqual({ draft, detail: 'It says that already.', same: true })
+  })
+})
+
+describe('"another one" and the tone of the words that stand there', () => {
+  const words = (r: ReturnType<typeof ask>) => { const c = r.reply.cards.find(x => x.type === 'words'); return c?.type === 'words' ? c.text : '' }
+
+  it('never offers the tone of the words that "another one" showed', () => {
+    let turn = ask('Tell Linh I will be late')
+    expect(turn.reply.replies).toEqual(['Make it softer', 'Make it shorter'])
+    // The second wording is the short one, the third the soft one.
+    const offered: string[][] = []
+    for (let i = 0; i < 2; i++) { turn = ask('another one', turn.data); offered.push(turn.reply.replies) }
+    expect(offered).toEqual([['Make it softer'], ['Make it shorter']])
+    expect(words(turn)).toMatch(/sorry/i)
+  })
+
+  it('also offers both again when the plain words come back', () => {
+    let turn = ask('Tell Linh I will be late')
+    for (let i = 0; i < 3; i++) turn = ask('another one', turn.data)
+    expect(turn.reply.text).toBe('Those are all the words I have. You can change them before they go out.')
+    expect(turn.reply.replies).toEqual(['Make it softer', 'Make it shorter'])
+  })
+})
+
+describe('"I will be late" for a friend or a relative', () => {
+  const today = (id: string) => sam(d => { d.meetings.push({ id: 'made-up', title: 'Coffee', start: '2027-01-07T16:00:00-08:00', minutes: 30, attendeeIds: [id] }) })
+  const words = (line: string, data: ReturnType<typeof sam>) => { const c = ask(line, data).reply.cards.find(x => x.type === 'words'); return c?.type === 'words' ? c.text : '' }
+
+  it('gets the personal words, not the words of work', () => {
+    for (const id of ['linh', 'mom']) {
+      const text = words(`Tell ${id === 'mom' ? 'Mom' : 'Linh'} I will be late`, today(id))
+      expect(text).not.toMatch(/meeting|start without me/)
+      expect(text).toMatch(/late/)
+    }
+  })
+
+  it('leaves the words of work to somebody from work', () => {
+    expect(words('Tell Dana I will be late', sam())).toBe('I will be a little late for our meeting at 3. Please start without me.')
+  })
+})
+
+describe('the day of a date to keep', () => {
+  const next = (from: string) => answerTo({ intent: 'date', people: [], unknown: [], unsure: [], text: 'Anniversary', when: { kind: 'day', from, to: from } }).replies[0]
+  it.each([['2027-01-07', 'How is today?'], ['2027-01-08', 'How is tomorrow?'], ['2027-01-10', 'How is Sunday?'], ['2027-01-13', 'How is Wednesday?'], ['2027-01-14', 'How is that day?'], ['2027-01-20', 'How is that day?']])('%s asks "%s"', (from, question) => {
+    expect(next(from)).toBe(question)
+  })
+})
+
+describe('a line without words', () => {
+  const none = (intent: Understood['intent'], more: Partial<Understood> = {}) => cardLines(answerTo({ intent, people: [], unknown: [], unsure: [], ...more }))
+  it('opens the sheet with what is known', () => {
+    expect(none('note', { people: ['linh'] })).toEqual(['rows', '  [note] Add a note -> sheet note with=linh'])
+    expect(none('follow-up', { people: ['linh'] })).toEqual(['rows', '  [bell] Add a reminder -> sheet follow-up with=linh'])
+    expect(none('date', { people: ['linh'] })).toEqual(['rows', '  [plan] Add a date -> sheet date with=linh'])
+    expect(none('goal', { horizon: 'month' })).toEqual(['rows', '  [goal] Add a goal -> sheet goal for=month'])
+    expect(none('note')).toEqual(['rows', '  [note] Add a note -> sheet note'])
+  })
+
+  it('opens the page of the person for a birthday without its day', () => {
+    expect(none('date', { what: 'birthday', people: ['mom'] })).toEqual(['rows', "  [gift] Add Mom's birthday -> sheet person mom field=birthday"])
+  })
+
+  it('leaves a person who was deleted out', () => {
+    expect(none('note', { people: ['gone'] })).toEqual(['rows', '  [note] Add a note -> sheet note'])
+  })
+})
+
+describe('the title of a habit in Vietnamese', () => {
+  it.each([
+    ['Đọc sách 3 lần một tuần', 'Đọc sách'], ['doc sach 3 lan mot tuan', 'Doc sach'], ['Tập yoga 3 buổi/tuần', 'Tập yoga'], ['Tap yoga 3 buoi/tuan', 'Tap yoga'],
+    ['Chạy bộ tuần 3 lần', 'Chạy bộ'], ['Chạy bộ mỗi tuần 3 lần', 'Chạy bộ'], ['Thiền mỗi ngày', 'Thiền'], ['Thiền hằng ngày', 'Thiền'], ['thien hang ngay', 'Thien'], ['Uống nước hàng ngày', 'Uống nước'],
+    ['Walk 3 times a week', 'Walk'], ['Read every day', 'Read'], ['Đọc sách', 'Đọc sách'],
+  ])('%s is called "%s"', (text, title) => {
+    expect(goalTitle(text, true)).toBe(title)
+  })
+
+  it('keeps the words of a goal that is no habit', () => {
+    expect(goalTitle('Đọc sách 3 lần một tuần', false)).toBe('Đọc sách 3 lần một tuần')
+  })
+})
+
+describe('a goal list that is full', () => {
+  it('says the same in a goal and in a change', () => {
+    const full = sam(d => { d.goals = d.goals.filter(g => g.horizon !== 'month'); for (const i of [0, 1, 2]) d.goals.push({ id: `m${i}`, horizon: 'month', title: `Made-up ${i}`, status: 'active', createdAt: '2027-01-01T08:00:00.000Z' }) })
+    const refused = ask('I want to read a book this month', full).reply.text
+    const data = sam(d => { d.goals = d.goals.filter(g => g.horizon !== 'month'); for (const i of [0, 1, 2]) d.goals.push({ id: `m${i}`, horizon: 'month', title: `Made-up ${i}`, status: 'active', createdAt: '2027-01-01T08:00:00.000Z' }) })
+    const draft: Draft = { kind: 'goal', horizon: 'week', title: 'Read' }
+    expect(changed(draft, { intent: 'change', people: [], unknown: [], unsure: [], horizon: 'month' }, [], data, NOW)).toBe(refused)
   })
 })

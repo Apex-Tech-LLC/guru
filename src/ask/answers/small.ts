@@ -1,7 +1,8 @@
 // Hello, thank you, and the lines that GURU did not understand.
-import { CHAT, LOST, NEAR, THANKS, UPSET, hello as greeting, meetAt } from '../../content/talk'
+import { CHAT, LOST, NEAR, THANKS, UPSET, bestToday, hello as greeting, meetAt } from '../../content/talk'
 import { addDays, isoDate, startOfDay } from '../../engine/dates'
 import { firstName } from '../../engine/names'
+import { hoursOf } from '../../reading/day'
 import { listOf } from '../../screens/me/say'
 import type { AppData } from '../../types'
 import { hourWord } from '../phrase'
@@ -10,7 +11,7 @@ import { askingStarters } from '../starters'
 import type { Answer } from '../types'
 import { guessedQuestions, type Question } from '../wording'
 import { asked } from './asked'
-import { daySpan, follow, nameOf, nextMeeting, reply } from './shared'
+import { dayIsOver, daySpan, follow, nameOf, nextMeeting, reply } from './shared'
 import { turnOf } from './turns'
 
 /** The meeting that is today and not over: who, and when. */
@@ -21,12 +22,18 @@ function meetingNews(data: AppData, now: Date): string | null {
   return meetAt(names, hourWord(new Date(meeting.start), data.settings))
 }
 
+/** The best time of today that is still to come, when there is one. */
+function bestLeft(data: AppData, now: Date): string | null {
+  const best = data.profile.birth && !dayIsOver(data, now) ? hoursOf(data, now, now).windows.find(w => w.kind === 'best' && w.end > now) : undefined
+  return best ? bestToday(best.when) : null
+}
+
 const today = (now: Date): Question => ({ intent: 'day', when: daySpan(isoDate(now)) })
 const tomorrow = (now: Date): Question => ({ intent: 'day', when: daySpan(isoDate(addDays(startOfDay(now), 1))) })
 
 export const hello: Answer = asked((u, data, now) => {
   const again = lastAnswer(data)?.topic?.intent === 'hello', name = data.profile.name.trim() ? firstName(data.profile.name) : ''
-  const text = greeting(name, meetingNews(data, now), again)
+  const text = greeting(name, meetingNews(data, now) ?? bestLeft(data, now), again)
   return reply(u, text, [], follow(u, data, now, ...askingStarters(data, now), { intent: 'help' }))
 })
 

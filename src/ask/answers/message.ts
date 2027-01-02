@@ -31,7 +31,7 @@ function wordings(u: Understood, people: Person[], data: AppData, now: Date): Ma
       rest: pool.filter(x => x.id !== plain.id && x.id !== soft.id),
     }
   }
-  const own = SAY[message][lens], late = message === 'late' && people.length === 1 && !u.unknown.length ? lateFor(people[0], data, now) : null
+  const own = SAY[message][lens], late = message === 'late' && people.length === 1 && isWork(people[0]) && !u.unknown.length ? lateFor(people[0], data, now) : null
   if (late) return { plain: one('late-for-plain', LATE_FOR.plain(late)), short: one('late-for-short', LATE_FOR.short(late)), soft: one('late-for-soft', LATE_FOR.soft(late)), rest: [] }
   return { plain: one(`${message}-${lens}-plain`, own.plain), short: one(`${message}-${lens}-short`, own.short), soft: one(`${message}-${lens}-soft`, own.soft), rest: [] }
 }
@@ -53,13 +53,18 @@ const order = (made: Made): Wording[] => {
   return [made.plain, made.short, made.soft, ...made.rest].filter(x => !seen.has(x.id) && !!seen.add(x.id))
 }
 
-function offer(u: Understood, people: Person[], data: AppData, now: Date, wording: Wording, text: string, shown: string[]): Reply {
+/** The tone of the words that stand there: none for the plain ones. */
+const toneOf = (made: Made, wording: Wording): 'soft' | 'short' | undefined => wording.id === made.short.id ? 'short' : wording.id === made.soft.id ? 'soft' : undefined
+
+function offer(u: Understood, people: Person[], data: AppData, now: Date, made: Made, wording: Wording, text: string, shown: string[]): Reply {
   const names = [...people.map(p => firstName(p.name)), ...u.unknown]
   const only = people.length === 1 && !u.unknown.length ? people[0] : undefined
-  const tones = (['soft', 'short'] as const).filter(tone => tone !== u.tone)
+  const standing = toneOf(made, wording), tones = (['soft', 'short'] as const).filter(tone => tone !== standing)
   const meeting = u.message === 'late' && only && lateFor(only, data, now) !== null
   const topic: Understood = { ...u, intent: 'say', people: people.map(p => p.id), shown }
   delete topic.of
+  delete topic.tone
+  if (standing) topic.tone = standing
   const asks = tones.map(tone => ({ intent: 'change' as const, tone }))
   return {
     text, topic, cards: [{ type: 'words', text: fill(wording.text, names), ...(only ? { personId: only.id } : {}) }],
@@ -79,8 +84,8 @@ export const say: Answer = (u, data, now) => {
   const made = wordings(u, people, data, now)!, list = order(made), shown = u.shown ?? []
   if (u.intent !== 'other') {
     const wording = made[u.tone ?? 'plain']
-    return offer(u, people, data, now, wording, u.tone === 'soft' ? MESSAGE.softer : u.tone === 'short' ? MESSAGE.shorter : MESSAGE.here, [...shown, wording.id])
+    return offer(u, people, data, now, made, wording, u.tone === 'soft' ? MESSAGE.softer : u.tone === 'short' ? MESSAGE.shorter : MESSAGE.here, [...shown, wording.id])
   }
   const next = list.find(x => !shown.includes(x.id))
-  return next ? offer(u, people, data, now, next, MESSAGE.another, [...shown, next.id]) : offer(u, people, data, now, list[0], MESSAGE.allShown, [list[0].id])
+  return next ? offer(u, people, data, now, made, next, MESSAGE.another, [...shown, next.id]) : offer(u, people, data, now, made, list[0], MESSAGE.allShown, [list[0].id])
 }

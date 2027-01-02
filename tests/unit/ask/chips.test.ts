@@ -5,7 +5,7 @@ import { examplesFor, startersFor } from '../../../src/ask/starters'
 import { WRITE_INTENTS, type Intent } from '../../../src/ask/types'
 import { understand } from '../../../src/ask/understand'
 import { questionFor } from '../../../src/ask/wording'
-import { ask } from './ask'
+import { ask, plain } from './ask'
 import { inLosAngeles } from './check'
 import { worldOf } from './talks'
 
@@ -78,6 +78,7 @@ describe('the sheet "What else GURU can do"', () => {
     on.data.settings.lunar = true
     const lines = (w: typeof on) => examplesFor(w.data, w.now).flatMap(g => g.lines)
     expect(lines(lunarOff).some(l => /lunar|Tết/.test(l))).toBe(false)
+    expect(examplesFor(lunarOff.data, lunarOff.now).find(g => g.title === 'Calendar')!.lines).toContain('When is the next full moon?')
     expect(lines(on)).toEqual(expect.arrayContaining(['When is Tết?', 'What is 10/3 lunar this year?']))
     const none = worldOf('new')
     expect(examplesFor(none.data, none.now).flatMap(g => g.lines).some(l => /best hour|birthday is next|Priya|Dana/.test(l))).toBe(false)
@@ -110,4 +111,66 @@ describe('the next questions', () => {
         }
       }
     })
+})
+
+describe('the first questions, without a boss and at the end of the day', () => {
+  const at = (clock: string) => new Date(clock)
+  const without = (roles: string[]) => { const w = worldOf('sam'); for (const p of w.data.people) if (roles.includes(p.role)) p.role = 'coworker'; return w }
+
+  it('ask about family or a friend when nobody is a boss, a client or an investor', () => {
+    const { data, now } = without(['boss', 'client', 'investor'])
+    const starters = startersFor(data, now)
+    expect(starters[0]).toMatchObject({ text: 'When should I call Mom?', sub: 'Find a time' })
+    const u = understand(starters[0].text, contextOf(data, now))
+    expect(u.intent).toBe('best-time')
+    expect(u.people).toEqual(['mom'])
+  })
+
+  it('never put one person into two of the four, but the one of the first two', () => {
+    for (const world of WORLDS) {
+      const { data, now } = worldOf(world)
+      const who = (text: string) => understand(text, contextOf(data, now)).people
+      const [time, ready, people] = startersFor(data, now).map(s => who(s.text))
+      for (const id of people) {
+        expect(time, `${world}: the person of the third is not in the first`).not.toContain(id)
+        expect(ready, `${world}: the person of the third is not in the second`).not.toContain(id)
+      }
+    }
+    const { data, now } = without(['boss', 'client', 'investor'])
+    const [time, ready, people] = startersFor(data, now).map(s => understand(s.text, contextOf(data, now)).people)
+    expect(people.length).toBe(1)
+    for (const id of people) expect([...time, ...ready]).not.toContain(id)
+  })
+
+  it('name the meeting, not its hour, when it is on another day', () => {
+    const sunday = worldOf('sam')
+    const next = (clock: string) => startersFor(sunday.data, at(clock)).map(s => plain(s.text)).find(t => /ready/.test(t))
+    expect(next('2027-01-07T14:08:00-08:00')).toBe('Get me ready for my 3 pm')
+    expect(next('2027-01-09T08:00:00-08:00')).toBe('Get me ready for my meeting with Alex')
+    expect(next('2027-01-07T16:30:00-08:00')).toBe('Get me ready for my meeting with Minh')
+  })
+
+  it('ask about tomorrow once no good hour is left today, and not before', () => {
+    const { data } = worldOf('sam')
+    const first = (clock: string) => startersFor(data, at(clock))[0].text
+    expect(first('2027-01-07T14:08:00-08:00')).toBe('When should I ask Dana for more budget?')
+    expect(first('2027-01-07T16:30:00-08:00')).toBe('When should I ask Minh for more budget tomorrow?')
+    expect(first('2027-01-07T23:40:00-08:00')).toBe('When should I ask Minh for more budget tomorrow?')
+    expect(first('2027-01-09T08:00:00-08:00')).toBe('When should I ask Alex for more budget?')
+  })
+
+  it('ask about tomorrow, everywhere, when the waking hours are over', () => {
+    const { data, zone } = worldOf('sam'), now = at('2027-01-07T23:40:00-08:00')
+    for (const line of ['hello', 'What can you do', 'im so tired', 'I am so angry', 'Note: buy stamps', 'Will I win the lottery?', 'What do you know about me?', 'hmm', 'Who can see what I write?']) {
+      const { reply } = ask(line, data, { now, zone, sentences: 6 })
+      for (const next of reply.replies) expect(next, `after "${line}"`).not.toMatch(/\btoday\b/)
+    }
+    expect(startersFor(data, now).some(s => /\btoday\b/.test(s.text))).toBe(false)
+    expect(examplesFor(data, now).flatMap(g => g.lines).some(l => /\btoday\b/.test(l))).toBe(false)
+  })
+
+  it('still ask about today while the waking hours last', () => {
+    const { data, zone } = worldOf('sam'), now = at('2027-01-07T21:30:00-08:00')
+    expect(ask('What can you do', data, { now, zone }).reply.replies).toEqual(expect.arrayContaining(['What is planned today?']))
+  })
 })

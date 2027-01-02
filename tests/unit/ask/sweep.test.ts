@@ -14,8 +14,8 @@ beforeEach(() => inLosAngeles())
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs() })
 
 const WORLDS = ['sam', 'no-birthday', 'no-time', 'no-people', 'new', 'kim', 'two-minhs', 'ai']
-/** Morning, just after two, late evening, a Sunday, the last day of the year, and the two days on which the clock changes. */
-const CLOCKS = ['2027-01-07T07:30:00-08:00', '2027-01-07T14:08:00-08:00', '2027-01-07T23:00:00-08:00', '2027-01-10T10:00:00-08:00', '2026-12-31T20:00:00-08:00', '2027-03-14T12:00:00-07:00', '2027-11-07T12:00:00-08:00']
+/** Morning, just after two, late evening, twenty to midnight, a Sunday, the last day of the year, and the two days on which the clock changes. */
+const CLOCKS = ['2027-01-07T07:30:00-08:00', '2027-01-07T14:08:00-08:00', '2027-01-07T23:00:00-08:00', '2027-01-10T10:00:00-08:00', '2026-12-31T20:00:00-08:00', '2027-03-14T12:00:00-07:00', '2027-11-07T12:00:00-08:00', '2027-01-07T23:40:00-08:00']
 const INTENTS = [...WRITE_INTENTS.filter(i => i !== 'meeting'), ...MEMORY_INTENTS, ...TALK_INTENTS]
 
 const day = (now: Date, n: number): string => isoDate(addDays(startOfDay(now), n))
@@ -40,6 +40,7 @@ function variants(intent: Understood['intent'], data: AppData, now: Date): Under
   const ids = new Set(data.people.map(p => p.id)), has = (...list: string[]) => list.filter(id => ids.has(id))
   const people: Pick<Understood, 'people' | 'unknown' | 'unsure'>[] = [
     { people: [], unknown: [], unsure: [] }, { people: has('dana'), unknown: [], unsure: [] }, { people: has('linh'), unknown: [], unsure: [] }, { people: has('dana', 'linh'), unknown: [], unsure: [] },
+    { people: has('linh', 'dana'), unknown: [], unsure: [] }, { people: ['gone'], unknown: [], unsure: [] }, { people: ['gone', ...has('dana')], unknown: [], unsure: [] },
     { people: [], unknown: ['Tom'], unsure: [] }, { people: [], unknown: [], unsure: [{ name: 'Minh', ids: has('minh', 'minh-pham') }] }, { people: has('mom'), unknown: [], unsure: [] },
   ]
   const spans = times(now), out: Understood[] = []
@@ -73,6 +74,8 @@ const WITH_DRAFT = (data: AppData): AppData => ask('Note: call the bank', data).
 
 const drafts = (reply: { cards: { type: string; draft?: Draft }[] }): Draft[] => reply.cards.flatMap(c => c.type === 'draft' ? [c.draft!] : [])
 const PRIVATE = (data: AppData): string[] => [...data.notes, ...data.reminders, ...data.people.flatMap(p => [...p.notes, ...p.followUps])].map(n => n.text)
+/** These may end with nothing to ask next; the talk files end "Saved." and "Not saved." with none too. */
+const ENDS = new Set(['thanks', 'danger', 'health', 'save', 'drop'])
 const CLAIMS = /\b(?:will ring|rings at|I (?:have )?saved|is now saved|has been saved|synced|syncs with|is sent)\b/i
 const fold = (text: string) => text.slice(1)
 
@@ -101,6 +104,7 @@ describe('the answers of writing, memory and talk', () => {
         // No private note reaches a next question, and nothing is promised that does not happen.
         for (const note of PRIVATE(data)) for (const next of checked.replies) expect(next).not.toContain(note)
         expect(`${checked.text} ${checked.cards.flatMap(card => card.type === 'rows' ? card.items.map(item => `${item.title} ${item.sub ?? ''}`) : []).join(' ')}`).not.toMatch(CLAIMS)
+        if (!ENDS.has(intent)) expect(checked.replies.length, `${intent} leads on: ${checked.text}`).toBeGreaterThan(0)
         if (checked.act) expect(['save-draft', 'drop-draft', 'replace-draft']).toContain(checked.act)
         if (checked.act === 'save-draft') expect(checked.text).toBe('Saved.')
         expect(checked.text.split(/(?<=[.?!])\s+/).every(sentence => !/^\d/.test(sentence)), `no sentence begins with a digit: ${checked.text}`).toBe(true)
@@ -108,8 +112,8 @@ describe('the answers of writing, memory and talk', () => {
     })
   })))
 
-  it('is more than fifteen hundred answers, and each takes far less than 20 ms', () => {
-    expect(count).toBeGreaterThanOrEqual(1500)
+  it('is more than two thousand answers, and each takes far less than 20 ms', () => {
+    expect(count).toBeGreaterThanOrEqual(2000)
     const average = times.reduce((sum, t) => sum + t, 0) / times.length
     // The test fails only at ten times the aim of 20 ms: the machine may be busy.
     expect(average, `${average.toFixed(2)} ms on average`).toBeLessThan(200)

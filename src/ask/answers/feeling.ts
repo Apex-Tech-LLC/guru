@@ -8,7 +8,7 @@ import type { AppData } from '../../types'
 import type { Answer, Understood } from '../types'
 import type { Question } from '../wording'
 import { asked } from './asked'
-import { coldest, dateWord, daySpan, follow, livePeople, nextMeeting, reply, rowsCard } from './shared'
+import { coldest, dateWord, daySpan, follow, livePeople, nameOf, nextMeeting, reply, rowsCard } from './shared'
 import { turnOf } from './turns'
 
 /** "Your next good time is today from 3 to 4:20 pm." when the page of today still has one; else nothing. */
@@ -28,10 +28,9 @@ export const feeling: Answer = asked((u: Understood, data, now) => {
   const quiet = coldest(data, now), person = livePeople(u, data)[0], topic = u.topic as keyof typeof FEELING | undefined
   const writeTo = (id: string, name: string): Question => ({ intent: 'best-time', people: [id], purpose: 'together', text: `write to ${name}` })
   const say = (text: string, next: (Question | null)[], cards: Parameters<typeof reply>[2] = []) => reply(u, text, cards, follow(u, data, now, ...next))
-  const ownName = (p: { name: string }) => p.name.split(' ')[0]
   switch (topic) {
     case 'tired': return say(FEELING.tired[turnOf(FEELING.tired, data)], [today, tomorrow])
-    case 'lonely': return quiet ? say(lonelyWith(ownName(quiet.person), quiet.days), [writeTo(quiet.person.id, ownName(quiet.person)), tomorrow], [{ type: 'someone', personId: quiet.person.id }]) : say(FEELING.lonely, [today, tomorrow])
+    case 'lonely': return quiet ? say(lonelyWith(nameOf(data, quiet.person), quiet.days), [writeTo(quiet.person.id, nameOf(data, quiet.person)), tomorrow], [{ type: 'someone', personId: quiet.person.id }]) : say(FEELING.lonely, [today, tomorrow])
     case 'stressed': return say([FEELING.stressed, timeLeft(data, now)].filter(Boolean).join(' '), [today, nextMeeting(data, now) ? { intent: 'prep' } : null, { intent: 'day', topic: 'skip', when: daySpan(isoDate(now)) }])
     case 'angry': {
       const line = person && disagreement(data, person.id, now)
@@ -41,7 +40,7 @@ export const feeling: Answer = asked((u: Understood, data, now) => {
     case 'sad': return say(FEELING.sad, [{ intent: 'reach' }, today])
     case 'bored': {
       const since = quiet?.person.lastContact
-      return quiet && since ? say(boredWith(ownName(quiet.person), dateWord(since.slice(0, 10), data, now)), [writeTo(quiet.person.id, ownName(quiet.person)), today], [{ type: 'someone', personId: quiet.person.id }]) : say(FEELING.bored, [today, tomorrow])
+      return quiet && since ? say(boredWith(nameOf(data, quiet.person), dateWord(since.slice(0, 10), data, now)), [writeTo(quiet.person.id, nameOf(data, quiet.person)), today], [{ type: 'someone', personId: quiet.person.id }]) : say(FEELING.bored, [today, tomorrow])
     }
     default: return say(FEELING.other, [tomorrow, { intent: 'reach' }], [rowsCard({ icon: 'check', title: WRITE.rateRow('today'), to: { sheet: 'rate', id: isoDate(now) } })])
   }
