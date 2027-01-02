@@ -75,6 +75,16 @@ export function timeWords(w: { start: Date; end: Date }, data: AppData, now: Dat
   return +w.start <= +now && w.end > now ? `now, until ${f.time(w.end)}` : `from ${f.range(w.start, w.end)}`
 }
 
+/** The same time as the subject of a sentence: "From now until 11 am is good for both of you." */
+export const timeSubject = (w: { start: Date; end: Date }, data: AppData, now: Date): string =>
+  timeWords(w, data, now).replace(/^now, until/, 'from now until')
+
+/** A time with its day: "on Tuesday from 8 to 9 pm", "on Sunday, 17 January, from 1 to 2 pm", and while it runs "now, until 4:20 pm". */
+export function dayAndTime(w: { start: Date; end: Date }, data: AppData, now: Date, day = dayWord(w.start, data, now, true, true)): string {
+  const time = timeWords(w, data, now)
+  return time.startsWith('now') ? time : `${day}${/\d/.test(day) ? ',' : ''} ${time}`
+}
+
 function nearTet(day: Date): boolean {
   for (let i = -7; i <= 7; i++) { const l = almanac(addDays(day, i)).lunar; if (l.month === 1 && l.day === 1 && !l.leap) return true }
   return false
@@ -186,7 +196,7 @@ const oneDay: Answer = (u, data, now) => {
     let next: WindowRow | undefined
     for (let i = 1; i <= 8 && !next; i++) next = dayReading(data, addDays(day, i), now).windows.find(w => w.kind === 'best')
     text = `${subject} is a ${r.quality} day${r.quality === 'strong' ? ', but' : ', and'} its good hours are over.`
-    if (next) text += ` Your next good time is ${dayWord(next.start, data, now, true, true)} ${timeWords(next, data, now)}.`
+    if (next) text += ` Your next good time is ${dayAndTime(next, data, now)}.`
   } else text = `${subject} is a ${r.quality} day. No hour stands out.`
   return {
     text,
@@ -289,7 +299,7 @@ const manyDays: Answer = (u, data, now) => {
     text = b
       ? a.quality === b.quality ? `Both days are ${a.quality}.` : `${a.weekday} is ${a.quality} and ${b.weekday} is ${b.quality}.`
       : `${cap(named(a.date))} is a ${a.quality} day.`
-    if (top?.best) text += ` Your best time is on ${top.weekday} ${timeWords(top.best, data, now)}.`
+    if (top?.best) text += ` Your best time is ${dayAndTime(top.best, data, now, `on ${top.weekday}`)}.`
     selected = left
   } else if (month) {
     const summary = longSummary(u, data, now, ranked, strong, best)

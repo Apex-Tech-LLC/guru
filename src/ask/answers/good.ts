@@ -16,7 +16,7 @@ import type { Answer, Reply, Span, Understood } from '../types'
 import { nextQuestions, type Question } from '../wording'
 import { bestTime, missingPerson, nextOwn, ownPicks, personQuestion, pickOf, purposeOf, sharedPicks, timeNext, timeReply,
   noWorkReply, activityFallback, ordinaryWords } from './best'
-import { bareDay, clockOf, coming, daysOf, daySpan, dayWord, inPart, noBirthday, timeWords } from './days'
+import { bareDay, clockOf, coming, dayAndTime, daysOf, daySpan, dayWord, inPart, noBirthday, timeSubject, timeWords } from './days'
 import { why } from './why'
 import { offerHours, ownHours } from './shared'
 import { sharedSearch, sharedChoices, nextShared, chooseDays, sharedPick } from './choices'
@@ -64,22 +64,23 @@ function comparedDay(name: string, current: DayReading, earlier: DayReading | nu
 
 function wholeDayWords(u: Understood, data: AppData, now: Date, r: DayReading, earlier: DayReading | null, first: ChatPick): string {
   const day = parseIsoDate(u.when!.from), name = cap(bareDay(day, data, now))
-  const range = timeWords({ start: new Date(first.start!), end: new Date(first.end!) }, data, now)
+  const time = { start: new Date(first.start!), end: new Date(first.end!) }
+  const range = timeWords(time, data, now), subject = timeSubject(time, data, now)
   const shared = u.people.length === 1 && !missingPerson(u, data).text
   if (earlier) {
     const lead = comparedDay(name, r, earlier)
-    if (first.text) return `${lead} ${cap(range)} is good for both of you.`
-    if (shared) return `${lead} No hour stands out for both of you, but ${range} is the best of it.`
+    if (first.text) return `${lead} ${cap(subject)} is good for both of you.`
+    if (shared) return `${lead} No hour stands out for both of you, but ${subject} is the best of it.`
     if (first.kind === 'even' && ownHours(u, data)) return `${lead} ${ordinaryWords(u, data, now, first, false)}`
     return `${lead} Your best time is ${range}.`
   }
   if (shared && first.kind === 'even') {
-    return `No hour ${spanWords(u.when!, data, now)} stands out for both of you, but ${range} is the best of it.`
+    return `No hour ${spanWords(u.when!, data, now)} stands out for both of you, but ${subject} is the best of it.`
   }
   if (shared && first.text) {
-    if (r.quality === 'strong') return `Yes. ${name} is a strong day, and ${range} is good for both of you.`
-    if (r.quality === 'slow') return `It is a slow day, but ${range} is good for both of you.`
-    return `It is a steady day. ${cap(range)} is good for both of you.`
+    if (r.quality === 'strong') return `Yes. ${name} is a strong day, and ${subject} is good for both of you.`
+    if (r.quality === 'slow') return `It is a slow day, but ${subject} is good for both of you.`
+    return `It is a steady day. ${cap(subject)} is good for both of you.`
   }
   if (ownHours(u, data)) {
     if (first.kind === 'even') return ordinaryWords(u, data, now, first)
@@ -184,22 +185,20 @@ function nextGood(u: Understood, data: AppData, now: Date, from: Date): ChatPick
 }
 
 function nextSentence(u: Understood, data: AppData, now: Date, pick: ChatPick, purpose = false): string {
-  const aim = purpose ? purposeOf(u, data) : '', day = dayWord(new Date(pick.start!), data, now, true, true)
-  const range = timeWords({ start: new Date(pick.start!), end: new Date(pick.end!) }, data, now)
-  return `Your next good time${aim ? ` ${aim}` : ''} is ${day} ${range}.${pick.text ? ' It is good for both of you.' : ''}`
+  const aim = purpose ? purposeOf(u, data) : '', time = { start: new Date(pick.start!), end: new Date(pick.end!) }
+  return `Your next good time${aim ? ` ${aim}` : ''} is ${dayAndTime(time, data, now)}.${pick.text ? ' It is good for both of you.' : ''}`
 }
 
 function alternativeWords(u: Understood, data: AppData, now: Date, start: Date, kind: string | null, better: ChatPick): string {
-  const from = new Date(better.start!), to = new Date(better.end!)
-  const range = formatOf(data.settings).range(from, to)
+  const from = new Date(better.start!), time = { start: from, end: new Date(better.end!) }
   if (better.text) {
-    const name = isoDate(from) === isoDate(start) ? '' : `${cap(bareDay(from, data, now))}${/\d/.test(bareDay(from, data, now)) ? ',' : ''} `
-    return ` ${name || 'From '}${name ? 'from ' : ''}${range} is good for both of you.`
+    const name = isoDate(from) === isoDate(start) ? '' : bareDay(from, data, now), subject = timeSubject(time, data, now)
+    return ` ${cap(name ? `${name}${/\d/.test(name) ? ',' : ''} ${subject}` : subject)} is good for both of you.`
   }
   if (better.date !== isoDate(start)) return ` ${nextSentence(u, data, now, better)}`
   const wait = isoDate(start) === isoDate(now) && kind === 'even' && from > start
   const lead = wait ? 'If you can wait, your' : 'Your'
-  return ` ${lead} best time ${dayWord(from, data, now, true, true)} is from ${range}.`
+  return ` ${lead} best time ${dayWord(from, data, now, true, true)} is ${timeWords(time, data, now)}.`
 }
 
 function busyAlternative(u: Understood, data: AppData, now: Date, start: Date, kind: string | null, better: ChatPick): string {
@@ -208,20 +207,19 @@ function busyAlternative(u: Understood, data: AppData, now: Date, start: Date, k
     return alternativeWords(u, data, now, start, kind, better)
   }
   if (better.text) return alternativeWords(u, data, now, start, kind, better)
-  const range = formatOf(data.settings).range(new Date(better.start!), new Date(better.end!))
+  const subject = timeSubject({ start: new Date(better.start!), end: new Date(better.end!) }, data, now)
   const asGood = kind === 'good' && better.kind === 'good' ? ', and it is just as good' : ''
-  return ` From ${range} you are free${asGood}.`
+  return ` ${cap(subject)} you are free${asGood}.`
 }
 
 function pastHour(u: Understood, data: AppData, now: Date): Reply {
-  const missing = missingPerson(u, data), f = formatOf(data.settings)
+  const missing = missingPerson(u, data)
   const picks = (u.people.length === 1 && !missing.text ? nextShared(u, data, now, now) : nextOwn(u, data, now, now)).slice(0, 1)
   const first = picks[0], aim = purposeOf(u, data)
   let text = 'That time is over.'
   if (first) {
-    const day = dayWord(new Date(first.start!), data, now, true, true)
-    const range = f.range(new Date(first.start!), new Date(first.end!))
-    text += ` Your next good time${aim ? ` ${aim}` : ''} is ${day} from ${range}.`
+    const time = { start: new Date(first.start!), end: new Date(first.end!) }
+    text += ` Your next good time${aim ? ` ${aim}` : ''} is ${dayAndTime(time, data, now)}.`
   } else text += ' No other good time stands out.'
   if (missing.text) text += ` ${missing.text}`
   return timeReply(u, data, now, text, picks, undefined, missing.cards)
@@ -282,6 +280,8 @@ export const goodTime: Answer = (u, data, now, zone) => {
   return timeReply(u, data, now, text, picks, goodNext({ ...u, when: span }, data, now, picks, both), [...extra, ...missing.cards])
 }
 
+const hourOfDay = (day: Date) => day.getHours() + day.getMinutes() / 60
+
 function meetingUse(u: Understood, running: boolean): string {
   const when = running ? 'now' : 'then'
   if (u.purpose === 'ask') return `Ask ${when}.`
@@ -301,16 +301,18 @@ function ordinaryMeeting(opening: string, first: ChatPick | undefined, slow: boo
   const lead = `${opening}${slow ? ', but that hour is slow for you' : ''}.`
   if (!first) return lead
   if (slow) return `${lead} ${cap(bareDay(parseIsoDate(first.date), data, now))} is better.`
-  const day = dayWord(parseIsoDate(first.date), data, now, true, true)
-  return `${lead} Your better time is ${day} from ${formatOf(data.settings).range(new Date(first.start!), new Date(first.end!))}.`
+  return `${lead} Your better time is ${dayAndTime({ start: new Date(first.start!), end: new Date(first.end!) }, data, now)}.`
 }
 
 export function meetingFirst(u: Understood, data: AppData, now: Date, picks: ChatPick[], span: Span | undefined = u.when): Reply | null {
   if (u.people.length !== 1 || u.intent === 'other') return null
   const missing = missingPerson(u, data), { start: from, end } = span ? bounds(span) : { start: now, end: addDays(now, 14) }
   const allowed = span ? new Set(daysOf(span).map(isoDate)) : undefined
+  // A meeting at 3 pm is no answer to "When can I have lunch with Dana?".
+  const hours = span?.at ? null : ownHours(u, data)
+  const fits = (day: Date) => !hours || hourOfDay(day) >= hours[0] && hourOfDay(day) < hours[1]
   const m = planned(data, now, u.people).find(m => m.attendeeIds.length === 1 && new Date(m.start) < end && meetingEnd(m) > from
-    && (!allowed || allowed.has(isoDate(new Date(m.start)))))
+    && (!allowed || allowed.has(isoDate(new Date(m.start)))) && fits(new Date(m.start)))
   if (!m) return null
   const start = new Date(m.start), finish = new Date(+start + m.minutes * 60000)
   const kind = hourRead(data, start, finish, 'work')?.kind ?? 'even', running = start <= now

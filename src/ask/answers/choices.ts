@@ -89,12 +89,12 @@ export function sharedChoices(times: Match[], next = false): ChatPick[] {
   return even ? [sharedPick(even, false)] : []
 }
 
+/** The first day from `from` on with a time that is good for both. `from` counts as a whole day. */
 export function nextShared(u: Understood, data: AppData, now: Date, from: Date): ChatPick[] {
-  const clean = { ...u, when: undefined }
-  const first = sharedSearch(clean, data, now, from, 8)
-  const good = chooseDays(first, true)
+  const clean = { ...u, when: undefined }, start = new Date(Math.max(+now, +startOfDay(from)))
+  const good = chooseDays(sharedSearch(clean, data, now, start, 8), true)
   if (good.length) return good.map(w => sharedPick(w))
-  const later = sharedSearch(clean, data, now, addDays(from, 8), 6)
+  const later = sharedSearch(clean, data, now, startOfDay(addDays(start, 8)), 6)
   return chooseDays(later, true).map(w => sharedPick(w))
 }
 
@@ -115,9 +115,10 @@ export function ownPicks(u: Understood, data: AppData, now: Date): ChatPick[] {
       ? rankedDays(data, ask, now).map(d => ({ date: d.date, fit: d.fit, window: d.time, quality: d.index.quality }))
       : datePicks(data, ask, now).map(d => ({ ...d, quality: dayReading(data, parseIsoDate(d.date), now).quality }))
     const allowed = u.when ? new Set(daysOf(u.when).map(isoDate)) : undefined
-    const candidates = rows.filter(d => !allowed || allowed.has(d.date)), useful = candidates.filter(d => d.window
-      && (d.quality !== 'slow' || !candidates.some(d => d.quality && d.quality !== 'slow'))).slice(0, 3)
-    return useful.map(d => pickOf({
+    const timed = rows.filter(d => d.window && (!allowed || allowed.has(d.date)))
+    // A slow day never stands beside better ones, but it stands there when no other day has a time.
+    const better = timed.filter(d => d.quality !== 'slow')
+    return (better.length ? better : timed).slice(0, 3).map(d => pickOf({
       ...d.window!,
       level: d.fit,
       kind: hoursOf(data, parseIsoDate(d.date), now).windows.find(w => w.start <= d.window!.start && w.end >= d.window!.end)?.kind ?? 'good'
@@ -136,10 +137,11 @@ export function ownPicks(u: Understood, data: AppData, now: Date): ChatPick[] {
 export function nextOwn(u: Understood, data: AppData, now: Date, from: Date): ChatPick[] {
   const p = u.people.length === 1 ? data.people.find(p => p.id === u.people[0]) : undefined
   const workPerson = data.people.find(p => u.people.includes(p.id) && isWork(p))
+  const within = offerHours({ ...u, when: undefined }, data, p ?? workPerson)
   for (let i = 0; i < 14; i++) {
     const day = addDays(startOfDay(from), i)
-    if (u.people.some(id => data.people.some(p => p.id === id && isWork(p))) && !workWeek(data.settings).includes(day.getDay())) continue
-    const time = goodTimes(data, day, now, offerHours(u, data, p ?? workPerson))[0]
+    if (workPerson && !workWeek(data.settings).includes(day.getDay())) continue
+    const time = goodTimes(data, day, now, within)[0]
     if (time) return [pickOf(time)]
   }
   return []

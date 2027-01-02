@@ -2,13 +2,13 @@ import type { AppData, ChatCard, ChatPick } from '../../types'
 import { addDays, isoDate, parseIsoDate, startOfDay } from '../../engine/dates'
 import { formatOf } from '../../lib/format'
 import { dayReading, hoursOf } from '../../reading/day'
-import { sharedSearch, sharedChoices, nextShared, goodForBoth, ownPicks, nextOwn, remaining, offeredGood } from './choices'
+import { sharedSearch, sharedChoices, nextShared, goodForBoth, ownPicks, nextOwn, remaining, offeredGood, chooseDays, sharedPick } from './choices'
 import { cap, dayNumber, readerOf } from '../../reading/shared'
 import { goodTimes, rankedDays, workWeek, ordinaryPart } from '../../reading/times'
 import { spanWords } from '../phrase'
 import type { Answer, Reply, Understood } from '../types'
 import { nextQuestions, type Question } from '../wording'
-import { bareDay, daysOf, daySpan, dayWord, inPart, noBirthday, timeWords } from './days'
+import { bareDay, dayAndTime, daysOf, daySpan, dayWord, inPart, noBirthday, timeSubject, timeWords } from './days'
 import { why } from './why'
 export { titleFor, purposeOf, pickOf, missingPerson, birthRow } from './shared'
 import { titleFor, purposeOf, pickOf, missingPerson, ownHours, offerHours, isWork, nameOf } from './shared'
@@ -86,8 +86,8 @@ function another(u: Understood, data: AppData, now: Date): Reply {
   }
   const first = picks[0]
   if (!first) return timeReply(u, data, now, 'No other good time stands out.', [])
-  const range = formatOf(data.settings).range(new Date(first.start!), new Date(first.end!))
-  const text = `${prefix}Then ${bareDay(new Date(first.start!), data, now)}, from ${range}.${first.text ? ' It is good for both of you.' : ''}`
+  const time = { start: new Date(first.start!), end: new Date(first.end!) }
+  const text = `${prefix}Then ${bareDay(time.start, data, now)}, ${timeSubject(time, data, now)}.${first.text ? ' It is good for both of you.' : ''}`
   return timeReply(u, data, now, text, [first])
 }
 
@@ -115,7 +115,7 @@ const worst: Answer = (u, data, now) => {
     }
   }
   const day = w?.start ?? dates[0], when = single ? dayWord(day, data, now, true, true) : spanWords(span, data, now)
-  const location = !single && w ? ` ${dayWord(w.start, data, now, true, true)},` : '', text = w
+  const location = !single && w && w.start > now ? ` ${dayWord(w.start, data, now, true, true)},` : '', text = w
     ? `${prefix}Your slowest hour ${when} is${location} ${timeWords(w, data, now)}.${prefix ? '' : ` ${w.title}`}`
     : `No slow hour is left ${when}.`
   return timeReply(u,
@@ -132,12 +132,15 @@ const worst: Answer = (u, data, now) => {
 
 export function noWorkReply(u: Understood, data: AppData, now: Date): Reply | null {
   if (!u.when || u.when.to < isoDate(now) || u.when.at || !u.people.some(id => data.people.some(p => p.id === id && isWork(p)))) return null
-  if (daysOf(u.when).some(day => workWeek(data.settings).includes(day.getDay()))) return null
+  const workdays = daysOf(u.when).filter(day => workWeek(data.settings).includes(day.getDay()))
+  if (workdays.some(day => isoDate(day) >= isoDate(now))) return null
   const single = u.when.from === u.when.to, when = spanWords(u.when, data, now)
   const fixed = data.settings.workdays.length > 0
   const who = u.people.length === 1 ? nameOf(data, u.people[0]) : 'They'
-  const prefix = fixed ? single ? `${cap(bareDay(parseIsoDate(u.when.from), data, now))} is not one of your workdays.`
-    : `You have no workdays ${when}.` : `${who} may be off ${when}.`
+  const prefix = workdays.length ? `No workday is left ${when}.`
+    : !fixed ? `${who} may be off ${when}.`
+      : single ? `${cap(bareDay(parseIsoDate(u.when.from), data, now))} is not one of your workdays.`
+        : `You have no workdays ${when}.`
   const from = new Date(Math.max(+now, +addDays(parseIsoDate(u.when.to), 1))), missing = missingPerson(u, data)
   let picks = u.people.length === 1 && !missing.text ? nextShared(u, data, now, from) : nextOwn(u, data, now, from)
   if (single && u.intent === 'good-time') picks = picks.slice(0, 1)
@@ -161,7 +164,7 @@ export function ordinaryWords(u: Understood, data: AppData, now: Date, first: Ch
   const when = named ? ` ${spanWords(u.when!, data, now)}` : ''
   const aim = !u.people.length && !u.unknown.length ? ' for it' : ''
   const lead = `No hour stands out${aim}${when}`
-  if (!all) return `${lead}, but ${timeWords({ start: day, end }, data, now)} is the best of it.`
+  if (!all) return `${lead}, but ${timeSubject({ start: day, end }, data, now)} is the best of it.`
   const range = +day === +now ? `until ${formatOf(data.settings).time(end)}` : timeWords({ start: day, end }, data, now)
   return `${lead}. Any time ${range} is fine.`
 }
@@ -184,17 +187,18 @@ function noTimePrefix(u: Understood, data: AppData, now: Date, day: Date, over: 
   if (raw.length && !goodTimes(data, day, now, within).length) {
     return `Your good hours ${dayWord(day, data, now, true, true)} are taken. `
   }
-  return `${cap(bareDay(day, data, now))} is a ${dayReading(data, day, now).quality} day, but no hour stands out. `
+  return u.when.part ? `Nothing stands out ${spanWords(u.when, data, now)}. `
+    : `${cap(bareDay(day, data, now))} is a ${dayReading(data, day, now).quality} day, but no hour stands out. `
 }
 
 function bestSentence(u: Understood, data: AppData, now: Date, picks: ChatPick[], prefix: string, earlierShared = false): string {
   const first = picks[0], day = new Date(first.start!)
-  const purpose = purposeOf(u, data), range = timeWords({ start: day, end: new Date(first.end!) }, data, now)
+  const time = { start: day, end: new Date(first.end!) }, purpose = purposeOf(u, data), range = timeWords(time, data, now)
   const aim = purpose ? ` ${purpose}` : '', single = !!u.when && u.when.from === u.when.to
   const named = single && u.when?.part && !prefix ? spanWords(u.when, data, now) : dayWord(day, data, now, true, true)
   if (first.kind === 'even' && u.people.length === 1) {
     const when = u.when ? spanWords(u.when, data, now) : 'ahead', where = single ? '' : `${bareDay(day, data, now)} `
-    return `No hour ${when} stands out for both of you, but ${where}${range} is the best of it.`
+    return `No hour ${when} stands out for both of you, but ${where}${timeSubject(time, data, now)} is the best of it.`
   }
   if (u.unit === 'day' && !prefix) {
     const name = bareDay(day, data, now)
@@ -204,11 +208,12 @@ function bestSentence(u: Understood, data: AppData, now: Date, picks: ChatPick[]
   const ranked = !u.people.length && !!u.purpose && ['sign', 'launch', 'travel', 'start', 'first-meeting'].includes(u.purpose)
   const earlier = earlierShared || picks.some(p => p.start && p.start < first.start!)
   let quality = u.when || earlier || ranked ? 'best' : 'next good'
-  if (prefix && !prefix.startsWith('Nothing')) quality = 'next good'
-  const namedDay = single && (!prefix || prefix.startsWith('Nothing')), before = namedDay ? ` ${named}` : ''
-  const comma = !u.people.length && (!u.when || !single) && /\d/.test(named) ? ',' : ''
-  const after = namedDay ? '' : ` ${named}${comma}`
-  return `${prefix}Your ${quality} time${aim}${before} is${after} ${range}.${first.text ? ' It is good for both of you.' : ''}`
+  // "Nothing stands out tomorrow afternoon." goes on with the rest of that day, or with the next good day.
+  const inside = prefix.startsWith('Nothing') && !!u.when && first.date >= u.when.from && first.date <= u.when.to
+  if (prefix && !inside) quality = 'next good'
+  const namedDay = single && (!prefix || inside), before = namedDay ? ` ${named}` : ''
+  const after = namedDay ? range : dayAndTime(time, data, now)
+  return `${prefix}Your ${quality} time${aim}${before} is ${after}.${first.text ? ' It is good for both of you.' : ''}`
 }
 
 export const bestTime: Answer = (u, data, now, zone) => {
@@ -246,7 +251,7 @@ export const bestTime: Answer = (u, data, now, zone) => {
     const original = u.when, day = original ? parseIsoDate(original.to) : now
     if (original?.part) {
       const whole = { ...u, when: { ...original, part: undefined } }
-      picks = p && !missing.text ? sharedPicks(whole, data, now) : ownPicks(whole, data, now)
+      picks = p && !missing.text ? chooseDays(sharedSearch(whole, data, now)).map(w => sharedPick(w)) : ownPicks(whole, data, now)
       prefix = `Nothing stands out ${spanWords(original, data, now)}. `
     }
     if (!picks.length) {
@@ -268,7 +273,7 @@ export const bestTime: Answer = (u, data, now, zone) => {
   let text = bestSentence(u, data, now, picks, prefix, matches.some(w => goodForBoth(w) && isoDate(w.start) < first.date))
   if (missing.text) text += ` ${missing.text}`
   const bySharedTimes = p && !missing.text && u.unit !== 'day'
-  if (!bySharedTimes && u.when && u.when.from !== u.when.to
+  if (!prefix && !bySharedTimes && u.when && u.when.from !== u.when.to
     && picks.every(p => dayReading(data, parseIsoDate(p.date), now).quality === 'slow')) {
     const forWhat = purposeOf(u, data).replace(/^to (\w+)(.*)$/,
       (_, verb: string, rest: string) => `for ${verb === 'finish' ? 'finishing' : `${verb}ing`}${rest}`)
