@@ -2,6 +2,8 @@
 import type { AppData, ChatMessage, Draft, Purpose } from '../types'
 import type { Situation } from '../content/people'
 import { addDays } from '../engine/dates'
+import { framingFor } from '../engine/framing'
+import { activityMinutes } from '../engine/sentence/activity'
 import { readSentence, type Sentence, type SentenceInput } from '../engine/sentence'
 import { formatOf } from '../lib/format'
 import { hoursOf } from '../reading/day'
@@ -18,11 +20,19 @@ export function sentenceInput(data: AppData, now: Date): SentenceInput {
   }
 }
 
-/** One typed line as a meeting. Without an hour in it, the good hours of its day decide: that day is read first, then the line once more. */
+/** How long a line takes that does not say: an hour for a meal, for an evening out and for time with friends or family (with several people, when nobody is from work); else half an hour. Somebody GURU does not know changes nothing. */
+function usualMinutes(line: string, read: Sentence, data: AppData): number | undefined {
+  if (read.said.minutes) return undefined
+  const kept = read.attendeeIds.length > 0 && read.attendeeIds.every(id => framingFor(data.people.find(p => p.id === id)?.role) !== 'workplace')
+  return kept || (activityMinutes(line, data.settings.waking) ?? 0) >= 60 ? 60 : undefined
+}
+
+/** One typed line as a meeting. Without an hour in it, the good hours of its days decide: that day is read first, then the line once more. */
 export function readLine(line: string, data: AppData, now: Date): Sentence {
-  const input = sentenceInput(data, now), read = readSentence(line, input)
-  if (read.said.time) return read
-  const days = [read.start, ...(read.said.day ? [] : [addDays(now, 1)])]
+  const first = readSentence(line, sentenceInput(data, now)), minutes = usualMinutes(line, first, data)
+  const input = { ...sentenceInput(data, now), ...(minutes ? { minutes } : {}) }
+  if (first.said.time) return minutes ? readSentence(line, input) : first
+  const days = [first.start, ...(first.said.day ? [] : [addDays(now, 1)])]
   return readSentence(line, { ...input, windows: days.flatMap(day => hoursOf(data, day, now).windows) })
 }
 

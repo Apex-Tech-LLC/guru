@@ -92,6 +92,8 @@ const LEARNING = new Set([
   'career',
   'I feel weird today',
   'on Saturday',
+  'in the afternoon',
+  'Add Priya and Tom',
 ])
 /** What the answer before named goes on with "why", "another one" and "add it". */
 const goingOn = (meant: Understood, last: Understood | null): Understood =>

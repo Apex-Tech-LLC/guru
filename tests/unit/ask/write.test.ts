@@ -1,6 +1,7 @@
 // Writing down: what each draft holds, what is said beside it, and that every draft can really be saved.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changed, goalTitle } from '../../../src/ask/answers/drafts'
+import { WRITE } from '../../../src/content/say'
 import type { Understood } from '../../../src/ask/types'
 import type { Draft } from '../../../src/types'
 import { MemoryStorage } from '../data/helpers'
@@ -181,9 +182,9 @@ describe('every draft can be saved', () => {
     const saved = <T,>(result: { ok: boolean; value?: T }): T => { if (!result.ok) throw Error('not saved'); return result.value as T }
     const drafts = [
       'note: the spare key is with the neighbour', 'Note on Dana: send the deck on 28 January', 'Remind me to call the bank tomorrow at 10', 'Remind me to send Dana the revised dates tomorrow',
-      'I want to run 3 times a week', 'I want to read one book a month', 'our anniversary is June 12', "Grandpa's giỗ is 10/12 lunar", "Mom's birthday is May 3 1962", "Linh's birthday is 3/15",
+      'I want to run 3 times a week', 'I want to read one book a month', 'our anniversary is June 12', "Grandpa's giỗ is 10/12 lunar", "Mom's birthday is May 3 1962", "Linh's birthday is 3/15", 'Coffee with Priya tomorrow', 'Lunch with Linh on Saturday',
     ].map(line => draftOf(line, world))
-    expect(drafts.map(d => d.kind)).toEqual(['note', 'note', 'follow-up', 'follow-up', 'goal', 'goal', 'date', 'date', 'birthday', 'birthday'])
+    expect(drafts.map(d => d.kind)).toEqual(['note', 'note', 'follow-up', 'follow-up', 'goal', 'goal', 'date', 'date', 'birthday', 'birthday', 'meeting', 'meeting'])
     for (const draft of drafts) {
       const data = () => store.getData()
       switch (draft.kind) {
@@ -216,7 +217,11 @@ describe('every draft can be saved', () => {
           expect(draft.year ? birth?.date : birth?.monthDay).toBe(draft.year ? `${draft.year}-${md}` : md)
           break
         }
-        case 'meeting': expect.fail('a meeting waits for the hours')
+        case 'meeting': {
+          const id = saved(a.addMeeting({ title: draft.title, start: draft.start, minutes: draft.minutes, attendeeIds: draft.personIds }))
+          expect(data().meetings.find(m => m.id === id)).toMatchObject({ title: draft.title, start: draft.start, minutes: draft.minutes, attendeeIds: draft.personIds })
+          break
+        }
       }
     }
   })
@@ -226,6 +231,31 @@ describe('a change takes every field that was asked for', () => {
   const day = (from: string) => ({ kind: 'day' as const, from, to: from })
   const meant = (more: Partial<Understood>): Understood => ({ intent: 'change', people: [], unknown: [], unsure: [], ...more })
   const open = (line: string) => ask(line).data
+
+  it('a change of two fields has up to four sentences, and "Done." falls away when more than three follow', () => {
+    const draft: Draft = { kind: 'date', title: 'Anniversary', calendar: 'solar', month: 2, day: 3 }, data = sam()
+    const both = changed(draft, meant({ when: day('2027-03-05'), people: ['linh'] }), data.people.filter(p => p.id === 'linh'), data, NOW) as { detail: string }
+    expect(both.detail.split(/(?<=[.?])\s/).length).toBe(3)
+    const reply = answerTo(meant({ when: day('2027-03-05'), people: ['linh'] }), talked(data, 'Our anniversary is February 3', ask('Our anniversary is February 3', data).reply), { sentences: 4 })
+    expect(reply.text.split(/(?<=[.?])\s/).length).toBeLessThanOrEqual(4)
+    expect(reply.text).toMatch(/^Done\. /)
+  })
+
+  it('says "Done." once, and not before a detail of four sentences', () => {
+    expect(WRITE.done('One. Two. Three.')).toBe('Done. One. Two. Three.')
+    expect(WRITE.done('One. Two. Three. Four.')).toBe('One. Two. Three. Four.')
+    expect(WRITE.done('Is it one? Two.')).toBe('Done. Is it one? Two.')
+  })
+
+  it('a day that is over is said to be over, and the reminder stays as it is', () => {
+    const data = open('Remind me to file the form today')
+    const reply = answerTo(meant({ when: day('2027-01-06') }), data)
+    expect(reply.text).toBe('That day is over, so it stays as it is. Say a day that is still ahead.')
+    expect(reply.cards).toEqual([])
+    expect(ask('Make it yesterday', data).reply.text).toBe(reply.text)
+    const note = answerTo(meant({ when: day('2027-01-06') }), open('Note: buy stamps'))
+    expect(note.text).not.toMatch(/^Done/)
+  })
 
   it('a new person with a day: both are applied, and both are said', () => {
     const reply = answerTo(meant({ people: ['linh'], when: day('2027-01-08') }), open('Remind me to call the bank next week'))

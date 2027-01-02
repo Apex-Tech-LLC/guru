@@ -11,8 +11,9 @@ import { useDraft } from '../../state/drafts'
 import { draftAt, settleDraft } from '../../ask/cards'
 import { hoursOf, hourRead } from '../../reading/day'
 import { peopleRows } from '../../reading/people'
-import { addDays, hhmm, isoDate, parseIsoDate } from '../../engine/dates'
-import { asTitle, readSentence, type Sentence } from '../../engine/sentence'
+import { hhmm, isoDate, parseIsoDate } from '../../engine/dates'
+import { asTitle, type Sentence } from '../../engine/sentence'
+import { readLine } from '../../ask/context'
 import { ROLE_LABEL } from '../../engine/framing'
 import type { Meeting, Role } from '../../types'
 import { Tide } from '../../parts/Tide'
@@ -30,12 +31,7 @@ function MeetingForm({ close, id, values, meeting }: SheetProps & { meeting?: Me
   const [opened] = useState(meeting ? structuredClone(meeting) : undefined)
   const [typed] = useState(!meeting && !Object.keys(values).length)
   const busy = useMemo(() => data.meetings.filter(m => m.id !== id && !m.cancelled).map(m => ({ start: new Date(m.start), end: endAt(new Date(m.start), m.minutes) })), [data.meetings, id])
-  const parser = (line: string) => {
-    const input = { now:readNow(),people:data.people,dayFirst:format.dayFirst,waking:data.settings.waking,workHours:data.settings.workHours,workdays:data.settings.workdays,busy }
-    const parsed = readSentence(line,input)
-    if (parsed.said.time) return parsed
-    return readSentence(line,{...input,windows:[parsed.start,...(parsed.said.day ? [] : [addDays(input.now,1)])].flatMap(d => hoursOf(data,d,input.now).windows)})
-  }
+  const parser = (line: string) => readLine(line, data, readNow())
   // "Change" on a card of Ask: the sheet starts from what the card proposed, as long as the card is still open.
   const [proposed] = useState(() => {
     const card = meeting ? null : draftAt(data, values.card)

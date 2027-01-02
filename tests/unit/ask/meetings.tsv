@@ -1,0 +1,86 @@
+line	people	title	start	minutes	first sentence	the hour is	better	chip	another time
+Coffee with Linh on Tuesday	linh	Coffee with Linh	2027-01-12 20:00	60	You gave no hour, so I chose 8 pm.	both	-	Make it 6:50 pm	-
+Coffee with Linh on Sunday the 17th	linh	Coffee with Linh	2027-01-17 13:40	60	You gave no hour, so I chose 1:40 pm.	both	-	Make it 2:40 pm	-
+Coffee with Linh tomorrow	linh	Coffee with Linh	2027-01-08 18:00	60	You gave no hour, so I chose 6 pm.	-	-	-	2027-01-11 18:00 both | 2027-01-11 19:00 both | 2027-01-12 20:00 both | 2027-01-12 18:50 both | 2027-01-14 19:20 both
+Coffee with Linh on Saturday morning	linh	Coffee with Linh	2027-01-09 09:50	60	You gave no hour, so I chose 9:50 am.	good	-	-	-
+Coffee with Linh on Monday morning	linh	Coffee with Linh	2027-01-11 11:00	60	You gave no hour, so I chose 11 am.	both	-	Make it 9:30 am	-
+Coffee with Linh tomorrow afternoon	linh	Coffee with Linh	2027-01-08 15:00	60	You gave no hour, so I chose 3 pm.	good	-	Make it 1:10 pm	-
+Dinner with Mom tomorrow	mom	Dinner with Mom	2027-01-08 19:10	60	You gave no hour, so I chose 7:10 pm.	both	-	Make it 6:10 pm	-
+Dinner with Mom on Wednesday	mom	Dinner with Mom	2027-01-13 18:50	60	You gave no hour, so I chose 6:50 pm.	both	-	Make it 8 pm	-
+Lunch with Linh on Monday	linh	Lunch with Linh	2027-01-11 12:40	60	You gave no hour, so I chose 12:40 pm.	both	-	Make it 11:30 am	-
+Coffee with Priya on Monday	priya	Coffee with Priya	2027-01-11 09:00	30	You gave no hour, so I chose 9 am.	both	-	Make it 11 am	-
+Coffee with Priya on Tuesday	priya	Coffee with Priya	2027-01-12 14:40	30	You gave no hour, so I chose 2:40 pm.	good	-	-	-
+Coffee with Priya on Saturday	priya	Coffee with Priya	2027-01-09 15:30	30	You gave no hour, so I chose 3:30 pm.	best	-	Make it 9:50 am	-
+Coffee with Priya tonight	priya	Coffee with Priya	2027-01-07 18:00	30	You gave no hour, so I chose 6 pm.	-	-	-	-
+Call with Alex on Monday	alex	Call with Alex	2027-01-11 14:40	30	You gave no hour, so I chose 2:40 pm.	both	-	Make it 3:40 pm	-
+Call with Alex tomorrow	alex	Call with Alex	2027-01-08 15:00	30	You gave no hour, so I chose 3 pm.	both	-	Make it 2 pm	-
+Talk with Dana on Tuesday	dana	Talk with Dana	2027-01-12 14:50	30	You gave no hour, so I chose 2:50 pm.	both	-	Make it 1:50 pm	-
+Talk with Dana on Monday afternoon	dana	Talk with Dana	2027-01-11 14:40	30	You gave no hour, so I chose 2:40 pm.	both	-	Make it 3:40 pm	-
+Talk with Minh tomorrow	minh	Talk with Minh	2027-01-08 10:20	30	You gave no hour, so I chose 10:20 am.	best	-	Make it 3 pm	-
+Breakfast with Alex tomorrow	alex	Breakfast with Alex	2027-01-08 08:10	60	You gave no hour, so I chose 8:10 am.	both	-	Make it 7:10 am	-
+Movie with Linh on Saturday	linh	Movie with Linh	2027-01-09 21:00	60	You gave no hour, so I chose 9 pm.	good	-	-	-
+Yoga on Tuesday	-	Yoga	2027-01-12 14:40	30	You gave no hour, so I chose 2:40 pm.	good	-	Make it 6:30 pm	-
+Yoga on Tuesday evening	-	Yoga	2027-01-12 18:30	30	You gave no hour, so I chose 6:30 pm.	good	-	-	-
+Board meeting on 22 January	-	Board meeting	2027-01-22 14:20	30	You gave no hour, so I chose 2:20 pm.	good	-	-	-
+Haircut on the 16th	-	Haircut	2027-01-16 15:20	30	You gave no hour, so I chose 3:20 pm.	good	-	Make it 2 pm	-
+Call tomorrow	-	Call	2027-01-08 10:20	30	You gave no hour, so I chose 10:20 am.	best	-	Make it 3 pm	-
+Lunch tomorrow	-	Lunch	2027-01-08 13:10	60	You gave no hour, so I chose 1:10 pm.	good	-	-	-
+Block 2 hours for the report tomorrow	-	The report	2027-01-08 13:10	120	You gave no hour, so I chose 1:10 pm.	good	-	-	-
+Coffee with Tom tomorrow	?Tom	Coffee with Tom	2027-01-08 10:20	30	You gave no hour, so I chose 10:20 am.	best	-	Make it 3 pm	-
+Call with Dana and Priya tomorrow	dana,priya	Call with Dana and Priya	2027-01-08 10:20	30	You gave no hour, so I chose 10:20 am.	best	-	Make it 3 pm	-
+Call with Mom tomorrow after work	mom	Call with Mom after work	2027-01-08 19:10	60	You gave no hour, so I chose 7:10 pm.	both	-	Make it 6:10 pm	-
+Coffee with Priya on Monday at lunchtime	priya	Coffee with Priya at lunchtime	2027-01-11 11:30	30	You gave no hour, so I chose 11:30 am.	both	-	Make it 12:30 pm	-
+Walk with Linh on Saturday before dinner	linh	Walk with Linh before dinner	2027-01-09 15:30	60	You gave no hour, so I chose 3:30 pm.	best	-	-	-
+Talk with Dana on Monday after work	dana	Talk with Dana after work	2027-01-11 17:50	30	You gave no hour, so I chose 5:50 pm.	both	-	Make it 6:50 pm	-
+Call with Alex on Tuesday before lunch	alex	Call with Alex before lunch	2027-01-12 09:00	30	You gave no hour, so I chose 9 am.	-	-	-	-
+Talk with Priya first thing on Tuesday	priya	Talk with Priya	2027-01-12 09:00	30	You gave no hour, so I chose 9 am.	-	-	-	-
+Coffee with Priya next week	priya	Coffee with Priya	2027-01-11 09:00	30	You gave no day, so I chose Monday at 9 am.	both	-	Make it 11 am	-
+Coffee with Priya in the next two weeks	priya	Coffee with Priya	2027-01-19 14:30	30	You gave no day, so I chose Tuesday, 19 January at 2:30 pm.	both	-	Make it 1:30 pm	-
+Coffee with Priya on Monday or Tuesday morning	priya	Coffee with Priya	2027-01-11 09:00	30	You gave no hour, so I chose Monday at 9 am.	both	-	Make it 11 am	-
+Coffee with Linh this weekend	linh	Coffee with Linh	2027-01-10 14:00	60	You gave no day, so I chose Sunday at 2 pm.	best	-	-	-
+Coffee with Linh one evening next week	linh	Coffee with Linh	2027-01-12 20:00	60	You gave no day, so I chose Tuesday at 8 pm.	both	-	Make it 6:50 pm	-
+Coffee with Linh later this week	linh	Coffee with Linh	2027-01-09 15:30	60	You gave no day, so I chose Saturday at 3:30 pm.	best	-	Make it 9:50 am	-
+Lunch with Linh this weekend	linh	Lunch with Linh	2027-01-09 13:10	60	You gave no day, so I chose Saturday at 1:10 pm.	-	-	-	-
+Dinner with Mom this weekend	mom	Dinner with Mom	2027-01-09 18:20	60	You gave no day, so I chose Saturday at 6:20 pm.	both	-	Make it 8 pm	-
+Drinks with Linh next week	linh	Drinks with Linh	2027-01-12 21:00	60	You gave no day, so I chose Tuesday at 9 pm.	both	-	Make it 8 pm	-
+Call with Mom next week	mom	Call with Mom	2027-01-13 18:50	60	You gave no day, so I chose Wednesday at 6:50 pm.	both	-	Make it 8 pm	-
+Call with Dana on Monday or Wednesday	dana	Call with Dana	2027-01-13 15:10	30	You gave no hour, so I chose Wednesday at 3:10 pm.	both	-	Make it 12:50 pm	-
+Call with Dana before Friday	dana	Call with Dana	2027-01-07 15:30	30	You gave no day, so I chose today at 3:30 pm.	both	-	-	-
+Call with Dana early next week	dana	Call with Dana	2027-01-12 14:50	30	You gave no day, so I chose Tuesday at 2:50 pm.	both	-	Make it 1:50 pm	-
+Call with Alex late next week	alex	Call with Alex	2027-01-14 15:00	30	You gave no day, so I chose Thursday, 14 January at 3 pm.	both	-	Make it 9:20 am	-
+Lunch with Dana in February	dana	Lunch with Dana	2027-02-03 13:00	60	You gave no day, so I chose Wednesday, 3 February at 1 pm.	both	-	Make it 12 pm	-
+Dentist next week	-	Dentist	2027-01-11 14:50	30	You gave no day, so I chose Monday at 2:50 pm.	best	-	Make it 8:40 am	-
+Haircut this weekend	-	Haircut	2027-01-10 14:00	30	You gave no day, so I chose Sunday at 2 pm.	best	-	Make it 8:10 am	-
+Schedule a dinner with Mom	mom	Dinner with Mom	2027-01-08 19:10	60	You gave no day, so I chose tomorrow at 7:10 pm.	both	-	Make it 6:10 pm	-
+Call with Dana on Monday or Wednesday at 9	dana	Call with Dana	2027-01-13 09:00	30	-	both	-	-	-
+Call with Dana next week at 3 pm	dana	Call with Dana	2027-01-11 15:00	30	You gave no day, so I chose Monday.	both	-	-	-
+Lunch with Linh next week at noon	linh	Lunch with Linh	2027-01-11 12:00	60	You gave no day, so I chose Monday.	both	-	-	-
+Yoga next week at 6 pm	-	Yoga	2027-01-10 18:00	30	You gave no day, so I chose Sunday.	even	yours 2 to 4 pm	Make it 2 pm	-
+Haircut this weekend at 2	-	Haircut	2027-01-10 14:00	30	You gave no day, so I chose Sunday.	best	-	-	-
+Coffee with Linh on Saturday or Sunday at 4 pm	linh	Coffee with Linh	2027-01-09 16:00	60	-	best	-	-	-
+Dinner with Linh this weekend at 7	linh	Dinner with Linh	2027-01-09 19:00	60	You gave no day, so I chose Saturday.	even	-	-	-
+Lunch with Dana on Monday at 12 or 1	dana	Lunch with Dana	2027-01-11 12:00	60	-	both	-	-	-
+Coffee with Priya at 10 or 11 tomorrow	priya	Coffee with Priya	2027-01-08 10:00	30	-	even	yours 10:20 to 10:50 am	Make it 10:20 am	-
+Dinner with Linh on Tuesday at 6 pm	linh	Dinner with Linh	2027-01-12 18:00	60	-	both	-	-	-
+Coffee with Linh tomorrow at 4	linh	Coffee with Linh	2027-01-08 16:00	60	-	taken	yours 3 to 4 pm	Make it 3 pm	-
+Coffee with Linh on Monday at 1	linh	Coffee with Linh	2027-01-11 13:00	60	-	both	-	-	-
+Dinner with Mom on Sunday at 6	mom	Dinner with Mom	2027-01-10 18:00	60	-	even	-	-	-
+Dinner with Mom on Saturday at 7	mom	Dinner with Mom	2027-01-09 19:00	60	-	even	both 6:20 to 7:20 pm	Make it 6:20 pm	-
+Call with Alex on Monday at 3 for 45 minutes	alex	Call with Alex	2027-01-11 15:00	45	-	both	-	-	-
+Talk with Dana tomorrow at 10	dana	Talk with Dana	2027-01-08 10:00	30	-	both	-	-	-
+Talk with Dana on Monday at 9 am	dana	Talk with Dana	2027-01-11 09:00	30	-	good	-	-	-
+Talk on Monday at 7 am	-	Talk	2027-01-11 07:00	30	-	slow	easier 7:50 to 9 am	Make it 7:50 am	-
+Talk on Monday at 9 am	-	Talk	2027-01-11 09:00	30	-	good	-	-	-
+Talk tomorrow at 9	-	Talk	2027-01-08 09:00	30	-	even	yours 10:20 to 10:50 am	Make it 10:20 am	-
+Board meeting on 22 January at 11:30	-	Board meeting	2027-01-22 11:30	30	-	slow	yours 2:20 to 3:10 pm	Make it 2:20 pm	-
+Lunch on Monday at 11:30	-	Lunch	2027-01-11 11:30	60	-	even	-	-	-
+Call with Alex tomorrow at 4	alex	Call with Alex	2027-01-08 16:00	30	-	taken	both 3 to 4 pm	Make it 3 pm	-
+Call with Dana on Tuesday at noon	dana	Call with Dana	2027-01-12 12:00	30	-	slow	both 2:50 to 3:50 pm	Make it 2:50 pm	-
+Cà phê với Priya chiều mai	priya	Cà phê với Priya	2027-01-08 15:00	30	You gave no hour, so I chose 3 pm.	good	-	Make it 1:10 pm	-
+Cà phê với Linh cuối tuần này	linh	Cà phê với Linh	2027-01-10 14:00	60	You gave no day, so I chose Sunday at 2 pm.	best	-	-	-
+Họp với Dana tuần sau	dana	Họp với Dana	2027-01-12 14:50	30	You gave no day, so I chose Tuesday at 2:50 pm.	both	-	Make it 1:50 pm	-
+Họp với Alex đầu tuần sau	alex	Họp với Alex	2027-01-11 14:40	30	You gave no day, so I chose Monday at 2:40 pm.	both	-	Make it 3:40 pm	-
+Ăn tối với Linh thứ Ba lúc 8 giờ tối	linh	Ăn tối với Linh	2027-01-12 20:00	60	-	both	-	-	-
+Coffee with Priya tomorrow	priya	Coffee with Priya	2027-01-08 10:20	30	You gave no hour, so I chose 10:20 am.	best	-	Make it 3 pm	2027-01-08 15:00 good | 2027-01-08 13:10 good | 2027-01-11 09:00 both | 2027-01-11 11:00 both | 2027-01-11 12:00 both | 2027-01-11 14:50 best | 2027-01-19 14:30 both
+Lunch with Linh tomorrow	linh	Lunch with Linh	2027-01-08 13:10	60	You gave no hour, so I chose 1:10 pm.	good	-	-	2027-01-11 12:40 both | 2027-01-11 11:30 both | 2027-01-13 12:30 both | 2027-01-14 13:00 both
+Yoga on Tuesday at 6 pm	-	Yoga	2027-01-12 18:00	30	-	even	yours 6:30 to 7:10 pm	Make it 6:30 pm	2027-01-12 14:40 good | 2027-01-13 15:30 best | 2027-01-13 18:20 good | 2027-01-13 12:50 good

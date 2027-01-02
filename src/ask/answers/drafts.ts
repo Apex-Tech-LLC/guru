@@ -10,12 +10,13 @@ import { formatOf } from '../../lib/format'
 import type { AppData, ChatCard, Draft, Horizon, Person } from '../../types'
 import { hourWord, numberWord } from '../phrase'
 import type { Span, Understood } from '../types'
+import type { Question } from '../wording'
 import { cap, daySpan, dayWord, fold, nameOf } from './shared'
 import { addRow } from './who'
 
 type DraftOf<K extends Draft['kind']> = Extract<Draft, { kind: K }>
 /** What the user would expect beside the draft: the sentence, and the rows that lead on. */
-export interface Made { text: string; draft?: Draft; cards?: ChatCard[]; topic?: Partial<Understood> }
+export interface Made { text: string; draft?: Draft; cards?: ChatCard[]; topic?: Partial<Understood>; /** the next questions, when the draft does not have the usual ones */ next?: (Question | null)[] }
 
 export const draftCard = (draft: Draft): ChatCard => ({ type: 'draft', draft, state: 'open' })
 export const HORIZON_GOES: Record<Horizon, string> = { week: 'the week', month: 'this month', year: 'this year', life: 'life' }
@@ -168,13 +169,15 @@ export function changed(draft: Draft, u: Understood, people: Person[], data: App
   switch (draft.kind) {
     case 'follow-up': {
       const { due, at, over } = dueFor(u.when, now), keep = at ?? draft.at, moved = !!due && !over
+      if (over) return WRITE.changeOver
       return settle(draft, moved, [
         ...moved && (due !== draft.due || keep !== draft.at) ? [{ patch: { due, at: keep }, detail: seenWords(due!, keep, data, now) }] : [],
         ...withPerson(draft.personId),
       ])
     }
     case 'note': {
-      const day = dueFor(u.when, now).due, moved = !!day && day > isoDate(now)
+      const { due: day, over } = dueFor(u.when, now), moved = !!day && day > isoDate(now)
+      if (over) return WRITE.changeOver
       return settle(draft, moved, [
         ...moved && draft.again?.date !== day ? [{ patch: { again: { date: day!, on: true } }, detail: WRITE.seenAgain(dayWord(parseIsoDate(day!), data, now, true)) }] : [],
         ...withPerson(draft.personId),
