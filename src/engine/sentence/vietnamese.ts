@@ -53,7 +53,7 @@ export const vietnamese: Table = {
     firstPerson: ['tôi'],
     nativeMonthWords: list('may|sep'),
     dayPronoun: list('nay|này|sau|tới|rồi|trước'),
-    personPredicate: list('thích|ghét|muốn|cần|là|sinh|nói|sống'),
+    personPredicate: list('thích|ghét|muốn|cần|là|sinh|nói|sống|đã|đang|sẽ|không'),
     unknownVerb: ['thêm'],
     capitalNames: ['Me'],
     ambiguousPlaceJoin: ['cho'],
