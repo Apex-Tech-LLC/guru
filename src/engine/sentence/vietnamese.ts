@@ -283,14 +283,14 @@ export const vietnamese: Table = {
     'mỗi sáng': 'morning',
     'mỗi tháng': 'month',
   }),
-  halves: aliases({ 'ăn sáng|sáng': 0, 'ăn tối|chiều|tối': 12 }),
+  halves: aliases({ 'ăn sáng|bữa sáng|sáng': 0, 'ăn tối|cơm tối|bữa tối|chiều|tối': 12 }),
   counts: list('người|trang|cây|triệu|cái|đêm'),
-  meals: {
-    'ăn sáng': [7, 10],
-    'ăn trưa': [11.5, 14],
-    'ăn tối': [18, 21],
-  },
-  occasions: {},
+  meals: aliases<[number, number]>({
+    'ăn sáng|bữa sáng': [7, 10],
+    'ăn trưa|cơm trưa|bữa trưa': [11.5, 14],
+    'ăn tối|cơm tối|bữa tối': [18, 21],
+  }),
+  occasions: aliases<'evening'>({ 'nhậu|tiệc|xem phim|hòa nhạc': 'evening' }),
   spans: aliases({
     'tuần này': 'week',
     'tuần sau|tuần tới': 'week+1',

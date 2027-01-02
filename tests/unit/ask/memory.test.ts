@@ -1,5 +1,6 @@
 // What GURU knows and can do: notes, looking back, goals, charts and help. Each case runs the whole answer and the checks of every answer.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { BACK } from '../../../src/content/memory'
 import { HELP } from '../../../src/content/talk'
 import type { Understood } from '../../../src/ask/types'
 import type { AppData } from '../../../src/types'
@@ -318,5 +319,51 @@ describe('goals, repaired', () => {
     expect(answerTo(meant('goals', { when: month('2026-12-01', '2026-12-31'), horizon: 'month' }), data).text).toBe('“Walk after lunch” has three ticks in December.')
     const one = sam(d => { d.goals.find(g => g.id === 'walk')!.ticks = ['2026-12-29'] })
     expect(answerTo(meant('goals', { when: week('2026-12-27', '2027-01-02'), horizon: 'week' }), one).text).toBe('“Walk after lunch” has one of its three ticks for last week.')
+  })
+})
+
+describe('charts from the birth data that is stored', () => {
+  const person = (id: string, name: string, birth: object) => ({ id, name, role: 'friend' as const, circle: 'active' as const, followUps: [], notes: [], manual: [], createdAt: '2026-01-01T12:00:00.000Z', birth } as AppData['people'][number])
+  const world = sam(d => { d.people.push(person('ben', 'Ben Hall', { monthDay: '04-12' }), person('ana', 'Ana Ruiz', { date: '1990-05-05' })) })
+
+  it('asks for the birth year of a birthday that has none, and leads to that field', () => {
+    const reply = answerTo(meant('charts', { topic: 'tuvi', people: ['ben'] }), world)
+    expect(reply.text).toBe("I need Ben's birth year for that.")
+    expect(cardLines(reply)).toEqual(['someone ben', 'rows', "  [gift] Add Ben's birth year -> sheet person ben field=year"])
+  })
+
+  it('asks for the birth time of a full date without a time, at the field of the time', () => {
+    const reply = answerTo(meant('charts', { topic: 'places', people: ['ana'] }), world)
+    expect(reply.text).toContain('Add the birth time and city to see how Ana comes across.')
+    expect(cardLines(reply).at(-1)).toBe("  [clock] Add Ana's birth time -> sheet person ana field=time")
+    expect(answerTo(meant('charts', { topic: 'western', people: ['ana'] }), world).text).toBe("Ana's Sun is in Taurus. Add the birth time and city to see how Ana comes across.")
+  })
+
+  it('names the animal of a full date for Tử Vi, with or without a time', () => {
+    expect(answerTo(meant('charts', { topic: 'tuvi', people: ['ana'] }), world).text).toBe('Ana was born in the year Canh Ngọ, the year of the Horse.')
+    expect(answerTo(meant('charts', { topic: 'tuvi', people: ['priya'] })).text).toBe('Priya was born in the year Quý Dậu, the year of the Rooster.')
+  })
+
+  it('says one sentence about each of two or three people, and leads on to both of them', () => {
+    const two = answerTo(meant('charts', { topic: 'western', people: ['priya', 'linh'] }))
+    expect(two.text).toBe("Priya's Sun is in Libra, the Moon is in Pisces, and Capricorn is rising. Linh's Sun is in Cancer.")
+    expect(two.cards.filter(c => c.type === 'someone').length).toBe(2)
+    expect(two.replies[0]).toBe('How do Priya and Linh get on?')
+    const three = answerTo(meant('charts', { topic: 'tuvi', people: ['priya', 'linh', 'minh'] }))
+    expect(three.text.split(/(?<=\.)\s/).length).toBe(3)
+    expect(three.text).toContain("I need Minh's birth year for that.")
+    expect(answerTo(meant('charts', { topic: 'western', people: ['priya', 'linh', 'minh', 'mom'] })).cards.filter(c => c.type === 'someone').length).toBe(3)
+  })
+})
+
+describe('a time that is said without its in', () => {
+  it.each([['in June', 'June'], ['from 10 to 12 December', '10 to 12 December'], ['on 1 June', '1 June'], ['2024', '2024'], ['last week', 'last week']])('%s', (span, bare) => {
+    expect(BACK.nothing(span)).toBe(`Nothing is written down for ${bare}.`)
+    expect(BACK.never('Dana', span)).toBe(`No meeting with Dana is written down for ${bare}.`)
+  })
+
+  it('reads well in the answer itself', () => {
+    expect(answerTo(meant('back', { people: ['dana'], when: { kind: 'day', from: '2026-06-01', to: '2026-06-01' }, what: 'meetings' })).text).toBe('No meeting with Dana is written down for 1 June. The last one was on 31 December.')
+    expect(answerTo(meant('back', { people: ['dana'], when: month('2026-06-01', '2026-06-30'), what: 'meetings' })).text).toBe('No meeting with Dana is written down for June. The last one was on 31 December.')
   })
 })

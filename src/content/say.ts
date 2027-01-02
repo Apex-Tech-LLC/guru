@@ -146,7 +146,8 @@ export const WRITE = {
   savedAlready: 'It is saved already. You can change it here.',
   /** The row under `savedAlready`, by the kind of the draft that was saved. */
   changeRow: { note: 'Change the note', 'follow-up': 'Change the reminder', meeting: 'Change the meeting', goal: 'Change the goal', date: 'Change the date', birthday: 'Change the birthday' },
-  done: (detail: string) => `Done. ${detail}`,
+  /** A change of two fields has up to four sentences. Where more than three follow, "Done." falls away. */
+  done: (detail: string) => (detail.match(/[.?](?=\s|$)/g)?.length ?? 0) > 3 ? detail : `Done. ${detail}`,
   cannotChange: 'Tap “Change” to do that.',
 
   noteMine: 'I will keep this in your notes.',
@@ -163,6 +164,7 @@ export const WRITE = {
   cannotRing: (at: string) => `I cannot ring at ${at}, but your calendar can.`,
   noDay: 'It has no day yet, so you find it under Me. Say a day, and it comes up on Today.',
   dayOver: 'That day is over, so it has no day yet. Say one, and it comes up on Today.',
+  changeOver: 'That day is over, so it stays as it is. Say a day that is still ahead.',
 
   goalGoes: (time: string) => `It goes to your goals for ${time}.`,
   goalTick: 'Tick it each time you do it.',
@@ -196,6 +198,38 @@ export const WRITE = {
 
   takes: (minutes: number) => `It takes ${minutes} minutes now.`,
   joins: (names: string[]) => `${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} are` : `${names[0]} is`} in the meeting now.`,
+
+  /** What GURU says about the hour of a meeting it wrote down. `day` is the day as a sentence names it ("tomorrow", "on Monday"). */
+  meeting: {
+    noDay: (day: string, at: string) => `You gave no day, so I chose ${day} at ${at}.`,
+    noHour: (at: string) => `You gave no hour, so I chose ${at}.`,
+    oneOnly: 'I can only keep one meeting, so this is the first one.',
+    over: 'That time is over. Change the day, or save it if it took place.',
+    outside: (from: string, to: string) => `I only look at the hours you are up, from ${from} to ${to}.`,
+    blind: 'I can say whether it is a good hour when I know your birthday.',
+    best: { named: (day: string) => `That is your best hour ${day}.`, chosen: (day: string) => `That is your best time ${day}.`, ofDay: 'That is your best time of the day.' },
+    good: 'That is a good hour for you.',
+    works: 'That works.',
+    ordinary: 'It is an ordinary hour.',
+    ordinaryForYou: 'It is an ordinary hour for you.',
+    slow: 'That hour is slow for you, so expect delays.',
+    easier: 'That hour is easier for you.',
+    bestAt: (range: string, day: string, forIt: boolean) => `Your best time ${forIt ? 'for it ' : ''}${day} is from ${range}.`,
+    easierAt: (range: string) => `It is easier from ${range}.`,
+    taken: 'You already have a meeting then.',
+    freeAt: (range: string, how: 'best' | 'good' | 'even') => `From ${range} you are free${how === 'best' ? ', and that is your best hour' : how === 'good' ? ', and that is a good hour for you' : ''}.`,
+    nothingFree: 'You already have a meeting then, and no other hour is free for it that day.',
+    nextBegins: (at: string) => `Your next meeting begins at ${at}, before this one ends.`,
+    /** `names` is the list as a sentence writes it ("Tom and Ann"). */
+    strangers: (names: string, many: boolean) => `I do not know ${names} yet, so only ${many ? 'their names stand' : 'the name stands'} there.`,
+    itIs: (when: string) => `It is ${when} now.`,
+    noOther: 'No other good time stands out.',
+    plannedAlready: (when: string) => `${when} is planned already.`,
+    overAlready: (when: string) => `${when} is over already.`,
+    allGone: 'Those times are planned or over.',
+    both: 'That is a good hour for both of you.',
+    bothAt: (day: string, range: string) => `${day} from ${range} is good for both of you.`,
+  },
 }
 
 /** Words for a message (`say`). */

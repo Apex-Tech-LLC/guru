@@ -1,7 +1,6 @@
 // The first questions, and the lines of the sheet "What else GURU can do". Each is written through `questionFor` where it is a question,
 // and is made for this user: without a birthday, without people, or about the person whose page led here.
 import { addDays, hhmm, isoDate, startOfDay } from '../engine/dates'
-
 import type { AppData, Person } from '../types'
 import { ahead, closest, daySpan, isWork, lastMonth, lookUp, nameOf, nextMeeting, nextWeek, timePerson } from './answers/shared'
 import type { Examples, Starter } from './types'

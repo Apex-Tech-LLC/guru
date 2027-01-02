@@ -1,6 +1,8 @@
 import * as grammar from './words'
 import * as confidence from './pieces'
 import { addDays, hhmm, isoDate, zoneOffsetForLocal } from '../dates'
+import { activityFrame } from './activity'
+import { goodStart, ordinaryStart } from './choose'
 import { dictionary, halves, meals, units, parts, is, terms, zones } from './words'
 import {
   key,
@@ -630,14 +632,18 @@ export function frameOf(
   input: HourInput,
   guards: Piece[] = [],
 ): { frame: [number, number] | null; hint: number | null } {
+  const guarded = (index: number) => guards.some((guard) => index >= guard.a && index < guard.b)
   let hint: number | null = null,
-    frame: [number, number] | null = null
+    byActivity = false,
+    frame: [number, number] | null = activityFrame(tokens, input.waking, guarded)
   for (let index = 0; index < tokens.length; index++) {
-    if (guards.some((guard) => index >= guard.a && index < guard.b)) continue
-    const meal = lookup(tokens, index, meals),
-      half = lookup(tokens, index, halves)
-    if (meal) frame = meal.value
-    if (half && (tokens[index].locale === 0 || !parts[key(tokens, index)])) hint = half.value
+    if (guarded(index)) continue
+    const half = lookup(tokens, index, halves)
+    if (half && (tokens[index].locale === 0 || !parts[key(tokens, index)])) {
+      hint = half.value
+      // A word for what takes place has its frame from its activity: "party planning call" has none.
+      byActivity = !!lookup(tokens, index, meals) || !!lookup(tokens, index, dictionary('occasions'))
+    }
   }
   for (let index = 0; index < tokens.length; index++) {
     const found = lookup(tokens, index, dictionary('frames'))
@@ -657,7 +663,7 @@ export function frameOf(
     if (phrase(tokens, index, grammar.afterWork)) frame = [input.workHours[1], input.waking[1]]
     if (phrase(tokens, index, grammar.beforeWork)) frame = [input.waking[0], input.workHours[0]]
   }
-  if (!frame && hint !== null) frame = hint === 12 ? [18, input.waking[1]] : [input.waking[0], 12]
+  if (!frame && hint !== null && !byActivity) frame = hint === 12 ? [18, input.waking[1]] : [input.waking[0], 12]
   return { hint: hint, frame: frame }
 }
 export const partFrame = (part: string, input: HourInput): [number, number] =>
@@ -681,19 +687,23 @@ export function chooseHour(
   past: boolean,
   stay = false,
   firstFreeFrame = false,
+  partSaid = false,
 ): Date {
   const { now, workHours, waking } = input
   if (part && part[0] === part[1]) {
     const nearest = atHour(day, part[0])
     return !fixed && nearest < now ? addDays(nearest, 1) : nearest
   }
-  const slotsFor = (d: Date) => {
+  const boundsOf = (d: Date) => {
     const awake = hoursSpan(d, waking),
       partSpan = part ? hoursSpan(d, part) : awake
-    const bounds = {
+    return {
       start: new Date(Math.max(+awake.start, +partSpan.start)),
       end: new Date(Math.min(+awake.end, +partSpan.end)),
     }
+  }
+  const slotsFor = (d: Date) => {
+    const bounds = boundsOf(d)
     const within = (slot: Busy, rank: number) => ({
       start: new Date(Math.max(+slot.start, +bounds.start)),
       end: new Date(Math.min(+slot.end, +bounds.end)),
@@ -705,7 +715,17 @@ export function chooseHour(
     const work = [-1, 0, 1].map((offset) => within(hoursSpan(addDays(d, offset), workHours), 2))
     return [...windows, ...work, { ...bounds, rank: 3 }]
   }
+  // A part of the day that was said, today, takes the first free hour in it; every other line takes the best good part.
+  const good = input.windows !== undefined && !firstFreeFrame && !past && !(partSaid && fixed && stay && isoDate(day) === isoDate(now))
+  const pickGood = (days: Date[]): Date | null => {
+    const busy = input.busy ?? [], windows = input.windows ?? []
+    const best = goodStart(days, minutes, now, windows, busy, (d) => boundsOf(d))
+    if (best) return best
+    const slots = days.flatMap(slotsFor).filter((slot) => slot.rank >= 2).sort((a, b) => a.rank - b.rank || +a.start - +b.start)
+    return ordinaryStart(slots, minutes, now, windows, busy)
+  }
   const pick = (days: Date[]) => {
+    if (good) return pickGood(days)
     const firstFree = firstFreeFrame || (fixed && stay && isoDate(day) === isoDate(now))
     const slots = days
       .flatMap(slotsFor)
