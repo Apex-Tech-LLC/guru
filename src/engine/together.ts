@@ -7,6 +7,14 @@ import { hourSpan, dayTide } from './tide'
 export interface SharedWindow { start: Date; end: Date; level: number; mine: number; theirs: number }
 interface PersonTiming { chart: NatalChart | null; place?: LatLon | null; hours?: [number, number]; weekdays?: number[] }
 
+function localTimeFits(person: PersonTiming, t: number): boolean {
+  const clock = clockAtPlace(new Date(t), person.place!), [startHour, endHour] = hourSpan(person.hours ?? [8, 21])
+  const afterMidnight = endHour > 24 && clock.minute < startHour * 60
+  const minute = clock.minute + (afterMidnight ? 1440 : 0)
+  const weekday = new Date(Date.UTC(clock.year, clock.month - 1, clock.day - (afterMidnight ? 1 : 0))).getUTCDay()
+  return minute >= startHour * 60 && minute <= endHour * 60 && (!person.weekdays || person.weekdays.includes(weekday))
+}
+
 export function sharedTimes(me: PersonTiming, them: PersonTiming, from: Date, days: number,
   opts: {
     hours: [number, number]; weekdays: number[]; tune?: Tuning; taken?: { start: Date; end: Date }[]
@@ -15,6 +23,14 @@ export function sharedTimes(me: PersonTiming, them: PersonTiming, from: Date, da
   const [begin, finish] = hourSpan(opts.hours)
   if (!me.chart || !them.chart || finish <= begin || Math.floor(days) <= 0) return []
   const candidates: SharedWindow[] = []
+  const clocks = new Map<number, boolean>()
+  const available = (t: number): boolean => {
+    const saved = clocks.get(t)
+    if (saved !== undefined) return saved
+    const fits = localTimeFits(them, t)
+    clocks.set(t, fits)
+    return fits
+  }
   for (let i = finish > 24 ? -1 : 0;i < Math.max(0, Math.floor(days));i++) {
     const day = addDays(from, i)
     if (!opts.weekdays.includes(day.getDay())) continue
@@ -36,15 +52,7 @@ export function sharedTimes(me: PersonTiming, them: PersonTiming, from: Date, da
         const a = mine.points.filter(p => p.t >= first.t && p.t <= endTime)
         const b = theirs.points.filter(p => p.t >= first.t && p.t <= endTime)
         if (them.place && opts.localClock !== false) {
-          const hours = them.hours ?? [8, 21]
-          if ([...a.map(p => p.t), endTime].some(t => {
-            const clock = clockAtPlace(new Date(t), them.place!)
-            const [startHour, endHour] = hourSpan(hours)
-            const afterMidnight = endHour > 24 && clock.minute < startHour * 60
-            const minute = clock.minute + (afterMidnight ? 1440 : 0)
-            const weekday = new Date(Date.UTC(clock.year, clock.month - 1, clock.day - (afterMidnight ? 1 : 0))).getUTCDay()
-            return minute < startHour * 60 || minute > endHour * 60 || !!them.weekdays && !them.weekdays.includes(weekday)
-          })) continue
+          if ([...a.map(p => p.t), endTime].some(t => !available(t))) continue
         }
         if (!a.length || !b.length) continue
         const mineLevel = a.reduce((sum, p) => sum + p.level, 0) / a.length
