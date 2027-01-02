@@ -5,11 +5,7 @@ import { numberWord } from '../phrase'
 import type { Reply, Understood } from '../types'
 import { nextQuestions } from '../wording'
 
-/** The name by which an answer calls somebody. */
-export function nameOf(data: AppData, id: string): string {
-  const person = data.people.find(p => p.id === id)
-  return person ? callName(data.people, person) : 'Someone'
-}
+export { nameOf } from './shared'
 
 /** The row that adds somebody, with the name when one was said. */
 export const addRow = (name?: string): ChatCard => ({

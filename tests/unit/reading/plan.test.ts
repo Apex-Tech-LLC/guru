@@ -15,8 +15,29 @@ import * as cycleEngine from '../../../src/engine/cycles'
 import * as milestoneEngine from '../../../src/engine/milestones'
 import { YEAR } from '../../../src/content/turning'
 import { checkText, sampleData } from './check'
+import { NOW, sam } from '../ask/check'
+import { takenTimes } from '../../../src/reading/times'
+import { withDeviceZone } from '../../fixtures/leaf/chart'
 
 describe('planning from the same day leaf', () => {
+  it('offers free hours in Find a good day over an explicit range, with the same certain chart as People', () => {
+    withDeviceZone('America/Los_Angeles', () => {
+      const data = sam()
+      for (const personId of [undefined, 'dana', 'linh']) {
+        const picks = datePicks(data, { purpose: 'sign', personId, days: 7, from: new Date('2027-01-10T00:00:00-08:00') }, NOW)
+        expect(picks.length).toBeGreaterThan(0)
+        for (const p of picks) {
+          expect(p.date >= '2027-01-10' && p.date <= '2027-01-16').toBe(true)
+          if (!p.window) continue
+          const w = p.window
+          expect(+w.end - +w.start).toBeGreaterThanOrEqual(1800000)
+          expect(takenTimes(data).some(b => w.start < b.end && w.end > b.start)).toBe(false)
+          if (personId !== 'linh') { expect(w.start.getHours()).toBeGreaterThanOrEqual(personId ? 9 : 8); expect(w.end.getHours()).toBeLessThanOrEqual(personId ? 17 : 20) }
+          else expect(w.start.getHours()).toBeGreaterThanOrEqual(data.settings.workdays.includes(w.start.getDay()) ? 18 : 9)
+        }
+      }
+    })
+  })
   it('keeps the day line, score and level identical for 60 dates', () => {
     const data = sampleData(), now = new Date(2027, 0, 7, 13)
     for (let i = 0; i < 60; i++) {

@@ -8,7 +8,7 @@ export interface SharedWindow { start: Date; end: Date; level: number; mine: num
 interface PersonTiming { chart: NatalChart | null; place?: LatLon | null; hours?: [number, number]; weekdays?: number[] }
 
 export function sharedTimes(me: PersonTiming, them: PersonTiming, from: Date, days: number,
-  opts: { hours: [number, number]; weekdays: number[]; tune?: Tuning }): SharedWindow[] {
+  opts: { hours: [number, number]; weekdays: number[]; tune?: Tuning; taken?: { start: Date; end: Date }[]; minutes?: number }): SharedWindow[] {
   const [begin, finish] = hourSpan(opts.hours)
   if (!me.chart || !them.chart || finish <= begin || Math.floor(days) <= 0) return []
   const candidates: SharedWindow[] = []
@@ -19,9 +19,10 @@ export function sharedTimes(me: PersonTiming, them: PersonTiming, from: Date, da
     const mine = dayTide(me.chart, day, me.place ?? undefined, { ...options, tune: opts.tune })
     const theirs = dayTide(them.chart, day, them.place ?? undefined, options)
     for (let j = 0; j < mine.points.length; j++) {
-      const first = mine.points[j], endTime = first.t + Math.min(60, (finish - begin) * 60) * 60000
+      const first = mine.points[j], endTime = first.t + Math.min(opts.minutes ?? 60, (finish - begin) * 60) * 60000
       const start = new Date(first.t), end = new Date(endTime)
       if (start < from || endTime > mine.points[mine.points.length - 1].t || endTime - first.t < 1800000) continue
+      if (opts.taken?.some(t => start < t.end && end > t.start)) continue
       const a = mine.points.filter(p => p.t >= first.t && p.t <= endTime)
       const b = theirs.points.filter(p => p.t >= first.t && p.t <= endTime)
       if (them.place) {

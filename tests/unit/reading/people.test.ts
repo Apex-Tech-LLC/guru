@@ -14,6 +14,7 @@ import { verifyMatch } from '../../../src/engine/verify'
 import { normalise } from '../../../src/state/store'
 import { meetingRows, peopleRows, personReading, prepFor, reachFor, searchPeople, someoneToReach } from '../../../src/reading/people'
 import { checkText, sampleData } from './check'
+import { NOW, sam } from '../ask/check'
 import { withDeviceZone } from '../../fixtures/leaf/chart'
 
 const now = new Date(2027, 0, 7, 14, 8)
@@ -341,5 +342,17 @@ describe('people before a conversation', () => {
     expect(advice.has(`Ask if ${wants} advice before offering it.`)).toBe(true)
     expect(todays.has(`Ask Mom about the thing ${pronoun} last mentioned.`)).toBe(true)
     expect(todays.has(`Ask Mom how ${possessive} week is going.`)).toBe(true)
+  })
+})
+
+
+it('keeps the five person pages identical when the new shared search options are omitted', () => {
+  withDeviceZone('America/Los_Angeles', () => {
+    const data = sam(), expected = {"dana":[["2027-01-07T23:10:00.000Z","2027-01-08T00:10:00.000Z",65.35582673],["2027-01-12T22:50:00.000Z","2027-01-12T23:50:00.000Z",70.3375819],["2027-01-13T23:10:00.000Z","2027-01-14T00:10:00.000Z",69.80891198]],"priya":[["2027-01-11T17:00:00.000Z","2027-01-11T18:00:00.000Z",62.99921894],["2027-01-12T22:50:00.000Z","2027-01-12T23:50:00.000Z",50.01335795],["2027-01-14T23:00:00.000Z","2027-01-15T00:00:00.000Z",49.58409065]],"alex":[["2027-01-08T23:50:00.000Z","2027-01-09T00:50:00.000Z",64.22043663],["2027-01-11T22:40:00.000Z","2027-01-11T23:40:00.000Z",63.84560548],["2027-01-13T23:10:00.000Z","2027-01-14T00:10:00.000Z",55.14934095]],"linh":[["2027-01-13T04:00:00.000Z","2027-01-13T05:00:00.000Z",59.63063593],["2027-01-14T02:20:00.000Z","2027-01-14T03:20:00.000Z",52.65924615],["2027-01-15T03:20:00.000Z","2027-01-15T04:20:00.000Z",54.69880255]],"mom":[["2027-01-09T03:10:00.000Z","2027-01-09T04:10:00.000Z",60.03715915],["2027-01-14T02:50:00.000Z","2027-01-14T03:50:00.000Z",63.42174916],["2027-01-15T03:30:00.000Z","2027-01-15T04:30:00.000Z",56.9565621]]}
+    for (const [id, windows] of Object.entries(expected)) {
+      const actual = personReading(data, id, NOW)!.shared
+      expect(actual.map(w => [w.start.toISOString(), w.end.toISOString(), Number(w.level.toFixed(8))])).toEqual(windows)
+      expect(actual.every(w => Number.isFinite(w.mine) && Number.isFinite(w.theirs))).toBe(true)
+    }
   })
 })

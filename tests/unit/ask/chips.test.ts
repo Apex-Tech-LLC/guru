@@ -107,7 +107,13 @@ describe('the next questions', () => {
           if (LEARNING.has(next)) continue
           const u = understand(next, contextOf(after, now))
           // Only the questions that go on with the answer before have a second usual wording.
-          if (!GOES_ON.test(next)) expect(questionFor(u, after, now), `${world}: "${next}" after "${line}"`).toBe(next)
+          if (!GOES_ON.test(next)) {
+            const usual = questionFor(u, after, now)
+            // `again` is a wording choice, not a field of Understood. Both forms stand in wording.ts.
+            const alternate = u.intent === 'prep' || u.intent === 'why' && u.of === 'best-time'
+              ? questionFor({ ...u, again: true }, after, now) : usual
+            expect([usual, alternate], `${world}: "${next}" after "${line}"`).toContain(next)
+          }
         }
       }
     })

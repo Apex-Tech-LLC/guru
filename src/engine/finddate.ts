@@ -15,7 +15,7 @@ const TARGETS: Record<Purpose, string[]> = {
   together: ['Venus', 'Moon'], start: ['Mars', 'Sun'], finish: ['Saturn'],
 }
 interface Input {
-  chart: NatalChart; place?: LatLon | null; purpose: Purpose; from: Date; days: number; weekdays?: number[]
+  chart: NatalChart; place?: LatLon | null; purpose?: Purpose; from: Date; days: number; weekdays?: number[]
   hours?: [number, number]; workHours?: [number, number]; workdays?: number[]; within?: [number, number]
   person?: { chart: NatalChart | null; place?: LatLon | null }; tune?: Tuning; count?: number
 }
@@ -29,7 +29,8 @@ export function findDates(input: Input): DatePick[] {
     const contributions = new Map<string, number>()
     for (const p of index.parts) {
       if (p.value <= 0 || p.aspect === 'retrograde') continue
-      const target = TARGETS[input.purpose].includes(p.to) ? p.to : TARGETS[input.purpose].includes(p.from) ? p.from : undefined
+      const targets = input.purpose ? TARGETS[input.purpose] : []
+      const target = targets.includes(p.to) ? p.to : targets.includes(p.from) ? p.from : undefined
       if (target) contributions.set(target, (contributions.get(target) ?? 0) + p.value)
     }
     let fit = index.score + [...contributions.values()].reduce((sum, value) => sum + value, 0)
@@ -44,7 +45,7 @@ export function findDates(input: Input): DatePick[] {
       }
     }
     const retrograde = index.parts.some(p => p.from === 'Mercury' && p.aspect === 'retrograde')
-    if (['sign', 'launch', 'travel'].includes(input.purpose) && retrograde) {
+    if (input.purpose && ['sign', 'launch', 'travel'].includes(input.purpose) && retrograde) {
       fit -= input.purpose === 'sign' ? 20 : 12
     }
     if (input.person?.chart) {

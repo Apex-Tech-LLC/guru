@@ -235,7 +235,7 @@ describe('looking back, repaired', () => {
     const kinds = [undefined, 'meetings', 'days', 'people', 'goals'] as const
     for (const what of kinds) for (const when of [undefined, week('2026-12-27', '2027-01-02')]) for (const nth of [undefined, -1, 2])
       expect(() => answerTo(meant('back', { people: ['gone'], ...what ? { what } : {}, ...when ? { when } : {}, ...nth ? { nth } : {} })), JSON.stringify({ what, when, nth })).not.toThrow()
-    expect(answerTo(meant('back', { people: ['gone'] })).text).toBe('One meeting in the last seven days. You rated five days, and four of them matched.')
+    expect(answerTo(meant('back', { people: ['gone'] })).text).toBe('That person is not in People any more.')
     expect(answerTo(meant('back', { people: ['gone', 'dana'], what: 'meetings' })).text).toMatch(/^You met Dana six times/)
   })
 
