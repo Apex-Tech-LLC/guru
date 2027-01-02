@@ -24,25 +24,68 @@ export function answer(u: Understood, data: AppData, now: Date, zone = Intl.Date
   else ability = u.intent
   if (u.people.length && !question.people.length && !WRITE_INTENTS.includes(ability as never)) {
     return {
-      text: 'That person is not in People any more.', cards: [],
-      replies: nextQuestions([{ intent: 'reach' }, { intent: 'birthday', next: true }, { intent: 'known' }, { intent: 'agenda' }, { intent: 'day' }], question, data, now),
+      text: 'That person is not in People any more.',
+
+      cards: [],
+
+
+      replies: nextQuestions([
+        { intent: 'reach' },
+
+        { intent: 'birthday', next: true },
+
+        { intent: 'known' },
+
+        { intent: 'agenda' },
+
+        { intent: 'day' }
+
+      ],
+
+        question,
+
+        data,
+
+        now),
+
+
       topic: question,
+
+
     }
   }
   if (u.intent === 'why' && ability === 'help') question = { ...question, intent: 'help', topic: 'about' }
   if (u.intent === 'other' && u.of && !['best-time', 'good-time', 'reach', 'say'].includes(u.of)) question = { ...question, intent: u.of }
-  const span = question.when, past = span && (span.to < isoDate(now) || bounds(span).end <= now)
+  const span = question.when
+  const past = span && (span.to < isoDate(now) || bounds(span).end <= now)
   if (ability === 'day' && u.intent !== 'why') {
     if (past && span.from !== span.to) ability = 'back'
     else if (span?.kind === 'year') ability = 'year'
     if (ability !== 'day') question = { ...question, intent: ability }
   }
-  if (ability === 'good-time' && question.intent === 'good-time' && span && span.from !== span.to) { ability = 'best-time'; question = { ...question, intent: ability, unit: 'day' } }
+  if (ability === 'good-time'
+    && question.intent === 'good-time'
+    && span
+    && span.from !== span.to) {
+    ability = 'best-time'
+    question = { ...question, intent: ability, unit: 'day' }
+  }
   if (ability === 'free' && past) { ability = 'agenda'; question = { ...question, intent: ability } }
   const aboutPeople = ['person', 'match', 'prep', 'open', 'birthday', 'reach', 'agenda', 'best-time', 'good-time'].includes(ability)
   if (['day', 'year', 'life'].includes(ability)) question = { ...question, people: [], unknown: [], unsure: [] }
   if (aboutPeople) {
-    const needed = (ability === 'person' || ability === 'match') && question.topic !== 'animals' || ['agenda', 'open', 'birthday', 'prep', 'reach'].includes(ability) && question.unknown.length > 0 && !question.people.length ? 1 : 0
+    const needed = (ability === 'person'
+      || ability === 'match')
+      && question.topic !== 'animals'
+
+      || ['agenda', 'open', 'birthday', 'prep', 'reach'].includes(ability)
+      && question.unknown.length > 0
+
+      && !question.people.length
+
+      ? 1
+
+      : 0
     const unclear = whoIsMeant(question, data, now, needed)
     if (unclear) return unclear
     if (question.people.length && !['best-time', 'good-time'].includes(ability)) question = { ...question, unknown: [] }
