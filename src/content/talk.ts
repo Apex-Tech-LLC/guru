@@ -147,3 +147,11 @@ export const helpOn = {
   private: (device: string) => `Only you, and anyone who opens this ${device}. What you write stays here.`,
   privateWith: (device: string, service: string) => `Only you, and anyone who opens this ${device}. With AI answers on, your question and the notes about its people also go to ${service}.`,
 }
+
+/** `why` after an answer that is not a day or an hour, and the doubt that GURU only sees a tendency. */
+export const WHY = {
+  write: 'I only put your words into a draft. Nothing is saved before you tap Save.',
+  memory: 'I read it from what you told me and what you wrote down, nothing else.',
+  talk: 'I do not have more to say on that. Ask about a day, an hour or a person.',
+}
+export const DOUBT = 'No, I only see a tendency. What you know about your day counts more.'
